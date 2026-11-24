@@ -142,63 +142,43 @@ def preview_file(
                 raise HTTPException(404, "Worksheet not found")
 
             worksheet = workbook[sheet_name]
-            rows_iterator = worksheet.iter_rows(values_only=True)
 
-            header_row = next(rows_iterator, None)
+            # อ่านแบบ grid ดิบตามตำแหน่งจริงเหมือน Excel (ไม่ตีความแถวแรกเป็นหัวตาราง)
+            grid = []
+            max_cols = 0
+            truncated = False
 
-            if not header_row:
-                return {
-                    "file_id": file.id,
-                    "filename": file.original_filename,
-                    "sheets": sheet_names,
-                    "active_sheet": sheet_name,
-                    "columns": [],
-                    "rows": [],
-                    "total_rows": 0
-                }
-
-            columns = []
-            for index, value in enumerate(header_row):
-                column_name = str(value).strip() if value is not None else ""
-                columns.append(column_name or f"column_{index + 1}")
-
-            # ป้องกันชื่อคอลัมน์ซ้ำ
-            seen = {}
-            unique_columns = []
-
-            for column in columns:
-                seen[column] = seen.get(column, 0) + 1
-                if seen[column] > 1:
-                    column = f"{column}_{seen[column]}"
-                unique_columns.append(column)
-
-            preview_rows = []
-
-            for row in rows_iterator:
-                if len(preview_rows) >= limit:
+            for row in worksheet.iter_rows(values_only=True):
+                if len(grid) >= limit:
+                    truncated = True
                     break
 
-                values = list(row)
+                values = [json_safe(value) for value in row]
+                grid.append(values)
 
-                if not any(value is not None for value in values):
-                    continue
+                # หาจำนวนคอลัมน์ที่มีข้อมูลจริง
+                for index in range(len(values) - 1, -1, -1):
+                    if values[index] is not None:
+                        max_cols = max(max_cols, index + 1)
+                        break
 
-                item = {}
+            # ตัดแถวว่างท้ายตาราง
+            while grid and not any(value is not None for value in grid[-1]):
+                grid.pop()
 
-                for index, column in enumerate(unique_columns):
-                    value = values[index] if index < len(values) else None
-                    item[column] = json_safe(value)
-
-                preview_rows.append(item)
+            rows = [
+                [row[i] if i < len(row) else None for i in range(max_cols)]
+                for row in grid
+            ]
 
             return {
                 "file_id": file.id,
                 "filename": file.original_filename,
                 "sheets": sheet_names,
                 "active_sheet": sheet_name,
-                "columns": unique_columns,
-                "rows": preview_rows,
-                "total_rows": max(worksheet.max_row - 1, 0),
+                "column_count": max_cols,
+                "rows": rows,
+                "truncated": truncated,
                 "preview_limit": limit
             }
 

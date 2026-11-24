@@ -4,7 +4,8 @@ import './App.css'
 import FileManager from './pages/fileManager'
 
 
-function App() {
+function App() 
+{
   return <FileManager />;
 }
 
