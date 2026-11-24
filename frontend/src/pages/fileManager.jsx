@@ -1,11 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
-import {
-  getFiles,
-  uploadFile,
-  getFilePreview,
-  deleteFile,
-} from "../services/api";
+import { getFiles, uploadFile, getFilePreview, deleteFile } from "../services/api";
 
 function formatFileSize(bytes) {
   if (bytes < 1024) return `${bytes} B`;
