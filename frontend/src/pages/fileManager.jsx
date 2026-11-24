@@ -182,9 +182,15 @@ function FileManager() {
           </div>
 
           <div className="stat-card">
-            <span className="stat-label">ไฟล์ที่ค้นพบ</span>
+            <span className="stat-label">ไฟล์ย้อนหลัง</span>
             <strong>{filteredFiles.length}</strong>
-            <span className="stat-description">Search results</span>
+            <span className="stat-description">Week</span>
+          </div>
+
+          <div className="stat-card">
+            <span className="stat-label">ยังค้างงาน</span>
+            <strong>{filteredFiles.length}</strong>
+            <span className="stat-description">Pending files</span>
           </div>
         </section>
 

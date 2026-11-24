@@ -113,7 +113,7 @@
 /* Statistics */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(180px, 230px));
+  grid-template-columns: repeat(3, minmax(180px, 230px));
   gap: 18px;
   margin-bottom: 30px;
 }
