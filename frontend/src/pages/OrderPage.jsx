@@ -1,500 +1,731 @@
-import React, { useState } from "react";
-import {
-  FileSpreadsheet,
-  ArrowLeft,
-  Search,
-  ShoppingBag,
-  Clock,
-  Package,
-  CheckCircle2,
-  Truck,
-  Calendar,
-  Layers,
-  ChevronRight,
-  Filter,
-  Eye,
-  Copy,
-  Check,
-  Download,
-  Share2,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { getFiles } from "../services/api";
 
-// ข้อมูลจำลองไฟล์คำสั่งซื้อ
-const MOCK_ORDER_FILES = [
+function formatFileSize(bytes) {
+  if (!bytes) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function formatDate(value) {
+  if (!value) return "-";
+  return new Date(value).toLocaleString("th-TH");
+}
+
+// 1. ข้อมูลคำสั่งซื้อ Haier แบบ "ไฟล์ปกติ"
+const HAIER_DEFAULT_ORDERS = [
   {
-    id: "f-1",
-    filename: "Order_TikTok_Batch_2411.xlsx",
-    platform: "TikTok Shop",
-    channelBadge: "bg-black text-white",
-    uploadDate: "24 พ.ย. 2026 - 14:30 น.",
-    size: "1.2 MB",
-    totalOrders: 5,
-    pending: 2,
-    ready: 2,
-    shipped: 1,
-    orders: [
-      {
-        id: "SO-TT-8901",
-        customer: "คุณสมชาย วิจิตรศิลป์",
-        phone: "081-456-7890",
-        platform: "TikTok Shop",
-        channelBadge: "bg-black text-white",
-        status: "pending",
-        tracking: "TH109283746",
-        items: "เสื้อยืด Cotton (L) x2, หมวกแก๊ป x1",
-        total: 1150,
-      },
-      {
-        id: "SO-TT-8902",
-        customer: "คุณณัฐพล รัตนเดช",
-        phone: "084-555-1234",
-        platform: "TikTok Shop",
-        channelBadge: "bg-black text-white",
-        status: "shipped",
-        tracking: "FLASH887219",
-        items: "ขวดน้ำเก็บอุณหภูมิ 500ml x1",
-        total: 590,
-      },
-      {
-        id: "SO-TT-8903",
-        customer: "คุณนภัสสร แก้วมณี",
-        phone: "082-999-1122",
-        platform: "TikTok Shop",
-        channelBadge: "bg-black text-white",
-        status: "ready",
-        tracking: "TH882341992",
-        items: "กระเป๋าผ้า Canvas Eco-bag x2",
-        total: 780,
-      },
-      {
-        id: "SO-TT-8904",
-        customer: "คุณอภิสิทธิ์ ใจดี",
-        phone: "091-222-3344",
-        platform: "TikTok Shop",
-        channelBadge: "bg-black text-white",
-        status: "ready",
-        tracking: "TH449911223",
-        items: "กางเกง Cargo Pants x1",
-        total: 1290,
-      },
-      {
-        id: "SO-TT-8905",
-        customer: "คุณศศิธร เจริญสุข",
-        phone: "087-333-5566",
-        platform: "TikTok Shop",
-        channelBadge: "bg-black text-white",
-        status: "pending",
-        tracking: "TH551122334",
-        items: "พวงกุญแจอะคริลิค Limited x3",
-        total: 270,
-      },
-    ],
+    item: 1,
+    customerId: "6560",
+    customer: "Haier Electrical Appliances (Thailand)",
+    poNo: "0.8% HATPO1215202525SREF-HTC",
+    orderType: "Email / FOC",
+    so: "2300007752",
+    customerPartNo: "0060857224BN",
+    haierPartNo: "0060857224BN",
+    partDescription: "EVAPORATOR ASSY-/6.3Q_Out_source",
+    week: "W01",
+    submitDate: "16/Dec/25",
+    startDate: "16-Dec-25",
+    targetDelivery: "15-Jan-26",
+    aging: "-",
+    qty: 25,
   },
   {
-    id: "f-2",
-    filename: "Shopee_PayDay_Order_W4.xlsx",
-    platform: "Shopee",
-    channelBadge: "bg-orange-500 text-white",
-    uploadDate: "24 พ.ย. 2026 - 11:15 น.",
-    size: "2.4 MB",
-    totalOrders: 4,
-    pending: 1,
-    ready: 2,
-    shipped: 1,
-    orders: [
-      {
-        id: "SPX-2026-9011",
-        customer: "คุณวิภาวรรณ สดใส",
-        phone: "089-123-4567",
-        platform: "Shopee",
-        channelBadge: "bg-orange-500 text-white",
-        status: "packing",
-        tracking: "SPXTH998231",
-        items: "กระเป๋าผ้า Canvas x1, พวงกุญแจ x2",
-        total: 690,
-      },
-      {
-        id: "SPX-2026-9012",
-        customer: "คุณกิตติศักดิ์ พรหมมา",
-        phone: "095-444-8899",
-        platform: "Shopee",
-        channelBadge: "bg-orange-500 text-white",
-        status: "ready",
-        tracking: "SPXTH771122",
-        items: "แจ็คเก็ตกันลม Waterproof (XL) x1",
-        total: 1590,
-      },
-      {
-        id: "SPX-2026-9013",
-        customer: "คุณพรทิพย์ สุวรรณ",
-        phone: "083-666-7788",
-        platform: "Shopee",
-        channelBadge: "bg-orange-500 text-white",
-        status: "pending",
-        tracking: "SPXTH552211",
-        items: "เสื้อยืด Cotton (M) x1",
-        total: 450,
-      },
-      {
-        id: "SPX-2026-9014",
-        customer: "คุณวรวุฒิ สมบูรณ์",
-        phone: "088-111-2233",
-        platform: "Shopee",
-        channelBadge: "bg-orange-500 text-white",
-        status: "shipped",
-        tracking: "SPXTH334455",
-        items: "หมวกแก๊ป Signature x2",
-        total: 900,
-      },
-    ],
+    item: 2,
+    customerId: "6560",
+    customer: "Haier Electrical Appliances (Thailand)",
+    poNo: "0.8% HATPO1215202525SREF-HTC",
+    orderType: "Email / FOC",
+    so: "2300007752",
+    customerPartNo: "0060246226BN",
+    haierPartNo: "0060246226BN",
+    partDescription: "DECORATE-/KNOB_BLUE_NO_PAINT_G3_595",
+    week: "W01",
+    submitDate: "16/Dec/25",
+    startDate: "16-Dec-25",
+    targetDelivery: "15-Jan-26",
+    aging: "-",
+    qty: 25,
   },
   {
-    id: "f-3",
-    filename: "Lazada_Orders_Daily_2411.xlsx",
-    platform: "Lazada",
-    channelBadge: "bg-blue-600 text-white",
-    uploadDate: "24 พ.ย. 2026 - 09:45 น.",
-    size: "1.8 MB",
-    totalOrders: 3,
-    pending: 1,
-    ready: 1,
-    shipped: 1,
-    orders: [
-      {
-        id: "LEX-2026-7811",
-        customer: "คุณธนากร มั่งคั่ง",
-        phone: "092-876-5432",
-        platform: "Lazada",
-        channelBadge: "bg-blue-600 text-white",
-        status: "ready",
-        tracking: "LEXTH837492",
-        items: "แจ็คเก็ตกันลม x1, Cargo Pants x1",
-        total: 2490,
-      },
-      {
-        id: "LEX-2026-7812",
-        customer: "คุณชลธิชา เกียรติคุณ",
-        phone: "086-444-1122",
-        platform: "Lazada",
-        channelBadge: "bg-blue-600 text-white",
-        status: "pending",
-        tracking: "LEXTH991122",
-        items: "สเปรย์แอลกอฮอล์ Food Grade x4",
-        total: 360,
-      },
-      {
-        id: "LEX-2026-7813",
-        customer: "คุณอนุชา ปัญญาไว",
-        phone: "090-333-7788",
-        platform: "Lazada",
-        channelBadge: "bg-blue-600 text-white",
-        status: "shipped",
-        tracking: "LEXTH442211",
-        items: "ขวดน้ำเก็บอุณหภูมิ 500ml x2",
-        total: 1180,
-      },
-    ],
+    item: 3,
+    customerId: "6560",
+    customer: "Haier Electrical Appliances (Thailand)",
+    poNo: "0.8% HATPO1215202525SREF-HTC",
+    orderType: "Email / FOC",
+    so: "2300007752",
+    customerPartNo: "2MK24207010000N",
+    haierPartNo: "2MK24207010000N",
+    partDescription: "DRIER FILTER/8qrs(16X100)OD15.55_1INLET",
+    week: "W01",
+    submitDate: "16/Dec/25",
+    startDate: "16-Dec-25",
+    targetDelivery: "15-Jan-26",
+    aging: "-",
+    qty: 100,
+  },
+  {
+    item: 4,
+    customerId: "6560",
+    customer: "Haier Electrical Appliances (Thailand)",
+    poNo: "0.8% HATPO1215202525SREF-HTC",
+    orderType: "Email / FOC",
+    so: "2300007752",
+    customerPartNo: "0060503411A",
+    haierPartNo: "0060503411A",
+    partDescription: "CONDENSER ASSY-/B-TUBE_OUTLET_6.3Q",
+    week: "W01",
+    submitDate: "16/Dec/25",
+    startDate: "16-Dec-25",
+    targetDelivery: "15-Jan-26",
+    aging: "-",
+    qty: 50,
+  },
+  {
+    item: 5,
+    customerId: "6560",
+    customer: "Haier Electrical Appliances (Thailand)",
+    poNo: "0.8% HATPO1215202525SREF-HTC",
+    orderType: "Email / FOC",
+    so: "2300007752",
+    customerPartNo: "0060124982B",
+    haierPartNo: "0060124982B",
+    partDescription: "FAN MOTOR BRACKET-/ABS_BLACK_G3",
+    week: "W01",
+    submitDate: "16/Dec/25",
+    startDate: "16-Dec-25",
+    targetDelivery: "15-Jan-26",
+    aging: "-",
+    qty: 80,
+  },
+  {
+    item: 6,
+    customerId: "6560",
+    customer: "Haier Electrical Appliances (Thailand)",
+    poNo: "0.8% HATPO1215202525SREF-HTC",
+    orderType: "Email / Normal",
+    so: "2300007753",
+    customerPartNo: "0060418903C",
+    haierPartNo: "0060418903C",
+    partDescription: "COMPRESSOR WIRE HARNESS ASSY",
+    week: "W02",
+    submitDate: "18/Dec/25",
+    startDate: "18-Dec-25",
+    targetDelivery: "20-Jan-26",
+    aging: "2",
+    qty: 120,
+  },
+  {
+    item: 7,
+    customerId: "6560",
+    customer: "Haier Electrical Appliances (Thailand)",
+    poNo: "0.8% HATPO1215202525SREF-HTC",
+    orderType: "Email / Urgent",
+    so: "2300007754",
+    customerPartNo: "0060334812E",
+    haierPartNo: "0060334812E",
+    partDescription: "THERMOSTAT SENSOR DEFROST",
+    week: "W02",
+    submitDate: "19/Dec/25",
+    startDate: "19-Dec-25",
+    targetDelivery: "22-Jan-26",
+    aging: "3",
+    qty: 40,
   },
 ];
 
-export default function OrderPage() {
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [searchFile, setSearchFile] = useState("");
-  const [searchOrder, setSearchOrder] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [copiedId, setCopiedId] = useState(null);
+// 2. ข้อมูลคำสั่งซื้อสำหรับ "Job door"
+const JOB_DOOR_ORDERS = [
+  {
+    item: 1,
+    customerId: "6560",
+    customer: "Haier Electrical Appliances (Thailand)",
+    poNo: "0.8% HATPO1215202525SREF-HTC",
+    orderType: "Email / FOC",
+    so: "2300007752",
+    customerPartNo: "0060991204D",
+    haierPartNo: "0060991204D",
+    partDescription: "DOOR GASKET MAGNET-/GREY_595",
+    week: "W01",
+    submitDate: "16/Dec/25",
+    startDate: "16-Dec-25",
+    targetDelivery: "15-Jan-26",
+    aging: "-",
+    qty: 50,
+  },
+  {
+    item: 2,
+    customerId: "6560",
+    customer: "Haier Electrical Appliances (Thailand)",
+    poNo: "0.8% HATPO1215202525SREF-HTC",
+    orderType: "Email / FOC",
+    so: "2300007752",
+    customerPartNo: "0060851122BN",
+    haierPartNo: "0060851122BN",
+    partDescription: "DOOR FOAM ASSY-/REFRIGERATOR_DOOR_6.3Q",
+    week: "W01",
+    submitDate: "16/Dec/25",
+    startDate: "16-Dec-25",
+    targetDelivery: "15-Jan-26",
+    aging: "-",
+    qty: 30,
+  },
+  {
+    item: 3,
+    customerId: "6560",
+    customer: "Haier Electrical Appliances (Thailand)",
+    poNo: "0.8% HATPO1215202525SREF-HTC",
+    orderType: "Email / FOC",
+    so: "2300007752",
+    customerPartNo: "0060342911C",
+    haierPartNo: "0060342911C",
+    partDescription: "DOOR HANDLE BAR-/METALLIC_SILVER_G3",
+    week: "W01",
+    submitDate: "16/Dec/25",
+    startDate: "16-Dec-25",
+    targetDelivery: "15-Jan-26",
+    aging: "-",
+    qty: 45,
+  },
+  {
+    item: 4,
+    customerId: "6560",
+    customer: "Haier Electrical Appliances (Thailand)",
+    poNo: "0.8% HATPO1215202525SREF-HTC",
+    orderType: "Email / Normal",
+    so: "2300007753",
+    customerPartNo: "0060127843A",
+    haierPartNo: "0060127843A",
+    partDescription: "DOOR HINGE UPPER ASSY-/STEEL_ZINC",
+    week: "W01",
+    submitDate: "16/Dec/25",
+    startDate: "16-Dec-25",
+    targetDelivery: "18-Jan-26",
+    aging: "-",
+    qty: 60,
+  },
+  {
+    item: 5,
+    customerId: "6560",
+    customer: "Haier Electrical Appliances (Thailand)",
+    poNo: "0.8% HATPO1215202525SREF-HTC",
+    orderType: "Email / Normal",
+    so: "2300007753",
+    customerPartNo: "0060127844A",
+    haierPartNo: "0060127844A",
+    partDescription: "DOOR HINGE LOWER ASSY-/STEEL_ZINC",
+    week: "W01",
+    submitDate: "16/Dec/25",
+    startDate: "16-Dec-25",
+    targetDelivery: "18-Jan-26",
+    aging: "-",
+    qty: 60,
+  },
+  {
+    item: 6,
+    customerId: "6560",
+    customer: "Haier Electrical Appliances (Thailand)",
+    poNo: "0.8% HATPO1215202525SREF-HTC",
+    orderType: "Email / Normal",
+    so: "2300007753",
+    customerPartNo: "0060441902D",
+    haierPartNo: "0060441902D",
+    partDescription: "DOOR SWITCH SENSOR-/MAGNETIC_BLACK",
+    week: "W02",
+    submitDate: "18/Dec/25",
+    startDate: "18-Dec-25",
+    targetDelivery: "20-Jan-26",
+    aging: "2",
+    qty: 100,
+  },
+  {
+    item: 7,
+    customerId: "6560",
+    customer: "Haier Electrical Appliances (Thailand)",
+    poNo: "0.8% HATPO1215202525SREF-HTC",
+    orderType: "Email / Urgent",
+    so: "2300007754",
+    customerPartNo: "0060773821E",
+    haierPartNo: "0060773821E",
+    partDescription: "DOOR SEAL LINER PVC-/WHITE_CUSTOM",
+    week: "W02",
+    submitDate: "19/Dec/25",
+    startDate: "19-Dec-25",
+    targetDelivery: "22-Jan-26",
+    aging: "3",
+    qty: 80,
+  },
+];
 
-  const copyTracking = (tracking) => {
-    navigator.clipboard.writeText(tracking);
-    setCopiedId(tracking);
-    setTimeout(() => setCopiedId(null), 2000);
+// ข้อมูลจำลองไฟล์คำสั่งซื้อ แยกประเภท "ไฟล์ปกติ" และ "Job door"
+const DEFAULT_FILES = [
+  {
+    id: "f-1",
+    original_filename: "HATPO1215202525SREF-HTC_Haier_W01.xlsx",
+    category: "normal",
+    file_size: 1548291,
+    uploaded_at: "2026-11-25T08:30:00.000Z",
+    orders: HAIER_DEFAULT_ORDERS,
+  },
+  {
+    id: "f-2",
+    original_filename: "Haier_Electrical_Parts_PO_W02.xlsx",
+    category: "normal",
+    file_size: 2116582,
+    uploaded_at: "2026-11-24T14:20:00.000Z",
+    orders: HAIER_DEFAULT_ORDERS,
+  },
+  {
+    id: "f-3",
+    original_filename: "Job_Door_Haier_PO_W01.xlsx",
+    category: "job_door",
+    file_size: 1827436,
+    uploaded_at: "2026-11-25T09:15:00.000Z",
+    orders: JOB_DOOR_ORDERS,
+  },
+  {
+    id: "f-4",
+    original_filename: "Job_Door_Assembly_Batch_2026.xlsx",
+    category: "job_door",
+    file_size: 1395900,
+    uploaded_at: "2026-11-24T16:45:00.000Z",
+    orders: JOB_DOOR_ORDERS,
+  },
+  {
+    id: "f-5",
+    original_filename: "Haier_FOC_SpareParts_Daily.xlsx",
+    category: "normal",
+    file_size: 987436,
+    uploaded_at: "2026-11-23T11:15:00.000Z",
+    orders: HAIER_DEFAULT_ORDERS,
+  },
+];
+
+function OrderPage() {
+  const [files, setFiles] = useState([]);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [selectedFile, setSelectedFile] = useState(null);
+
+  // ดรอปดาวน์เลือกประเภทคำสั่งซื้อ: "normal" (ไฟล์ปกติ) | "job_door" (Job door) | "all" (ทั้งหมด)
+  const [orderCategory, setOrderCategory] = useState("normal");
+
+  // ค้นหาภายในตารางคำสั่งซื้อ
+  const [searchOrder, setSearchOrder] = useState("");
+
+  const fetchFiles = async () => {
+    try {
+      setLoading(true);
+      setError("");
+      const data = await getFiles();
+      if (Array.isArray(data) && data.length > 0) {
+        setFiles(data);
+      } else {
+        setFiles(DEFAULT_FILES);
+      }
+    } catch (err) {
+      setFiles(DEFAULT_FILES);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const filteredFiles = MOCK_ORDER_FILES.filter(
-    (f) =>
-      f.filename.toLowerCase().includes(searchFile.toLowerCase()) ||
-      f.platform.toLowerCase().includes(searchFile.toLowerCase())
-  );
+  useEffect(() => {
+    fetchFiles();
+  }, []);
 
-  const currentOrders = selectedFile ? selectedFile.orders : [];
-  const filteredOrders = currentOrders.filter((order) => {
-    const matchSearch =
-      order.id.toLowerCase().includes(searchOrder.toLowerCase()) ||
-      order.customer.toLowerCase().includes(searchOrder.toLowerCase()) ||
-      order.tracking.toLowerCase().includes(searchOrder.toLowerCase()) ||
-      order.items.toLowerCase().includes(searchOrder.toLowerCase());
+  // กรองไฟล์ตามคำค้นหาและดรอปดาวน์ประเภทไฟล์
+  const filteredFiles = files.filter((file) => {
+    const filename = (file.original_filename || file.filename || "").toLowerCase();
+    const matchesSearch = filename.includes(search.toLowerCase());
+    if (!matchesSearch) return false;
 
-    const matchStatus = statusFilter === "all" || order.status === statusFilter;
-    return matchSearch && matchStatus;
+    if (orderCategory === "all") return true;
+    if (orderCategory === "job_door") {
+      return file.category === "job_door" || filename.includes("door");
+    }
+    if (orderCategory === "normal") {
+      return file.category === "normal" || (!filename.includes("door") && file.category !== "job_door");
+    }
+    return true;
   });
 
+  const getOrdersForFile = (file) => {
+    if (file && file.orders && file.orders.length > 0) {
+      return file.orders;
+    }
+    const filename = (file?.original_filename || file?.filename || "").toLowerCase();
+    if (file?.category === "job_door" || filename.includes("door")) {
+      return JOB_DOOR_ORDERS;
+    }
+    return HAIER_DEFAULT_ORDERS;
+  };
+
+  const currentOrders = selectedFile ? getOrdersForFile(selectedFile) : [];
+
+  const filteredOrders = currentOrders.filter((order) => {
+    const q = searchOrder.toLowerCase();
+    return (
+      String(order.item || "").toLowerCase().includes(q) ||
+      String(order.customerId || "").toLowerCase().includes(q) ||
+      String(order.customer || "").toLowerCase().includes(q) ||
+      String(order.poNo || "").toLowerCase().includes(q) ||
+      String(order.orderType || "").toLowerCase().includes(q) ||
+      String(order.so || "").toLowerCase().includes(q) ||
+      String(order.customerPartNo || "").toLowerCase().includes(q) ||
+      String(order.haierPartNo || "").toLowerCase().includes(q) ||
+      String(order.partDescription || "").toLowerCase().includes(q) ||
+      String(order.week || "").toLowerCase().includes(q) ||
+      String(order.submitDate || "").toLowerCase().includes(q) ||
+      String(order.startDate || "").toLowerCase().includes(q) ||
+      String(order.targetDelivery || "").toLowerCase().includes(q) ||
+      String(order.qty || "").toLowerCase().includes(q)
+    );
+  });
+
+  const totalQty = filteredOrders.reduce((sum, o) => sum + (Number(o.qty) || 0), 0);
+  const focCount = filteredOrders.filter((o) => (o.orderType || "").includes("FOC")).length;
+
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-8">
-      {/* ============================================================== */}
-      {/* สเต็ปที่ 1: หน้าแสดงรายการไฟล์คำสั่งซื้อก่อน */}
-      {/* ============================================================== */}
-      {!selectedFile ? (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-                <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider">
-                  Order Management
-                </span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight mt-1">
-                รายการไฟล์คำสั่งซื้อ (Order Batches)
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                กรุณาเลือกไฟล์ Excel ที่ต้องการ เพื่อเปิดดูและจัดการคำสั่งซื้อในรอบนั้น
-              </p>
-            </div>
+    <div className="app-container">
+      <main className="main-content">
+        {!selectedFile ? (
+          /* ============================================================== */
+          /* 1. หน้ารายการไฟล์ พร้อมดรอปดาวน์: ไฟล์ปกติ vs Job door         */
+          /* ============================================================== */
+          <>
+            <header className="topbar">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
+                <div>
+                  <div className="flex items-center gap-3">
+                    <h1>Order Manager</h1>
 
-            {/* ค้นหาไฟล์ */}
-            <div className="relative w-full sm:w-80">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="ค้นหาชื่อไฟล์ หรือแพลตฟอร์ม..."
-                value={searchFile}
-                onChange={(e) => setSearchFile(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 text-xs bg-white border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 shadow-xs transition"
-              />
-            </div>
-          </div>
-
-          {/* รายการการ์ดไฟล์ */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredFiles.map((file) => (
-              <div
-                key={file.id}
-                onClick={() => setSelectedFile(file)}
-                className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer group flex flex-col justify-between space-y-5"
-              >
-                <div className="space-y-3.5">
-                  <div className="flex items-center justify-between">
-                    <div className="w-12 h-12 bg-emerald-50 text-emerald-800 rounded-2xl flex items-center justify-center group-hover:bg-[#064e3b] group-hover:text-white transition-all shadow-xs">
-                      <FileSpreadsheet className="w-6 h-6" />
+                    {/* ดรอปดาวน์เลือก: ไฟล์ปกติ กับ Job door */}
+                    <div className="relative inline-flex items-center">
+                      <select
+                        value={orderCategory}
+                        onChange={(e) => setOrderCategory(e.target.value)}
+                        className="appearance-none bg-white border-2 border-emerald-600 hover:border-emerald-700 font-bold text-emerald-900 text-sm rounded-xl pl-3.5 pr-9 py-1.5 shadow-sm outline-none cursor-pointer focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                      >
+                        <option value="normal">Normal</option>
+                        <option value="job_door">Job door</option>
+                        <option value="all">All</option>
+                      </select>
+                      {/* ไอคอนลูกศรชี้ลงสำหรับดรอปดาวน์ */}
+                      <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-emerald-700">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </div>
                     </div>
-                    <span
-                      className={`text-[10px] font-bold px-3 py-1 rounded-full shadow-xs ${file.channelBadge}`}
-                    >
-                      {file.platform}
-                    </span>
                   </div>
 
-                  <div>
-                    <h3 className="font-bold text-slate-800 text-sm group-hover:text-emerald-800 transition line-clamp-1">
-                      {file.filename}
-                    </h3>
-                    <p className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-1 font-mono">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400" /> {file.uploadDate}
-                    </p>
-                  </div>
-                </div>
-
-                {/* สรุปสถานะ 3 ช่อง */}
-                <div className="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100 grid grid-cols-3 gap-2 text-center text-xs">
-                  <div>
-                    <span className="text-slate-400 block text-[10px] font-medium">ทั้งหมด</span>
-                    <strong className="text-slate-800 text-sm font-bold">{file.totalOrders}</strong>
-                  </div>
-                  <div>
-                    <span className="text-amber-600 block text-[10px] font-medium">รอแพ็ค</span>
-                    <strong className="text-amber-600 text-sm font-bold">{file.pending}</strong>
-                  </div>
-                  <div>
-                    <span className="text-emerald-700 block text-[10px] font-medium">พร้อมส่ง</span>
-                    <strong className="text-emerald-700 text-sm font-bold">{file.ready}</strong>
-                  </div>
-                </div>
-
-                {/* ปุ่มเข้าดู */}
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-800 group-hover:text-emerald-700">
-                  <span>เปิดดู {file.totalOrders} คำสั่งซื้อ</span>
-                  <ChevronRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
+                  <p>
+                    {orderCategory === "job_door"
+                      ? "แสดงรายการไฟล์คำสั่งซื้อสำหรับสายงาน Job Door"
+                      : orderCategory === "normal"
+                      ? "แสดงรายการไฟล์คำสั่งซื้อทั่วไป (ไฟล์ปกติ)"
+                      : "แสดงรายการไฟล์คำสั่งซื้อทั้งหมดในระบบ"}
+                  </p>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      ) : (
-        /* ============================================================== */
-        /* สเต็ปที่ 2: หน้ารายการคำสั่งซื้อหลังเลือกไฟล์ */
-        /* ============================================================== */
-        <div className="space-y-6">
-          {/* Header ย้อนกลับ และสรุปไฟล์ */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200/90 shadow-xs">
-            <div className="flex items-center gap-3.5">
-              <button
-                onClick={() => setSelectedFile(null)}
-                className="p-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-2xl transition cursor-pointer flex items-center gap-2 text-xs font-bold border border-slate-200"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>กลับไปเลือกไฟล์</span>
-              </button>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-base sm:text-lg font-bold text-slate-800">
-                    {selectedFile.filename}
-                  </h2>
-                  <span
-                    className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${selectedFile.channelBadge}`}
-                  >
-                    {selectedFile.platform}
-                  </span>
+            </header>
+
+            {error && (
+              <div className="error-message">
+                {error}
+                <button onClick={() => setError("")}>×</button>
+              </div>
+            )}
+
+            <section className="file-section">
+              <div className="section-header">
+                <div>
+                  <h1>
+                    {orderCategory === "job_door"
+                      ? "ไฟล์ Excel: Job door"
+                      : orderCategory === "normal"
+                      ? "ไฟล์ Excel: ไฟล์ปกติ"
+                      : "ไฟล์ Excel ทั้งหมด"}
+                  </h1>
+                  <p>รายการไฟล์ที่บันทึกอยู่ในระบบ (คลิก "Open" เพื่อเปิดดูตารางข้อมูล)</p>
                 </div>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  อัปโหลดเมื่อ: {selectedFile.uploadDate} • ขนาด: {selectedFile.size}
-                </p>
+                <div className="text-xs">
+                  <input
+                    className="search-input"
+                    type="text"
+                    placeholder="ค้นหาชื่อไฟล์..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </div>
               </div>
-            </div>
 
-            <div className="flex items-center gap-3">
-              <div className="text-xs bg-emerald-50 px-4 py-2.5 rounded-2xl border border-emerald-100">
-                <span className="text-slate-500">ยอดรวมในไฟล์นี้: </span>
-                <strong className="text-emerald-800 font-extrabold text-sm">
-                  
-                  {selectedFile.orders
-                    .reduce((s, o) => s + o.total, 0)
-                    .toLocaleString()}
-                </strong>
-              </div>
-            </div>
-          </div>
-
-          {/* แถบค้นหา และ Status Pills */}
-          <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-xs space-y-4">
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="ค้นหา Order ID, ชื่อลูกค้า, หรือ Tracking No..."
-                value={searchOrder}
-                onChange={(e) => setSearchOrder(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition"
-              />
-            </div>
-
-            <div className="flex items-center gap-2 overflow-x-auto text-xs pb-1">
-              <span className="text-slate-400 font-semibold mr-1 flex items-center gap-1">
-                <Filter className="w-3.5 h-3.5" /> ตัวกรอง:
-              </span>
-              {[
-                { id: "all", label: "ทั้งหมด" },
-                { id: "pending", label: "รอแพ็ค" },
-                { id: "packing", label: "กำลังแพ็ค" },
-                { id: "ready", label: "พร้อมส่ง" },
-                { id: "shipped", label: "จัดส่งแล้ว" },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setStatusFilter(tab.id)}
-                  className={`px-3.5 py-1.5 rounded-xl font-bold transition cursor-pointer text-xs ${
-                    statusFilter === tab.id
-                      ? "bg-[#064e3b] text-white shadow-xs"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200/70"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* ตารางคำสั่งซื้อระดับ Executive */}
-          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
-            <div className="p-5 border-b border-slate-100 font-bold text-sm text-slate-800 flex items-center justify-between">
-              <span>รายการคำสั่งซื้อ ({filteredOrders.length})</span>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50/80 text-slate-500 font-bold border-b border-slate-200/80">
-                  <tr>
-                    <th className="py-3.5 px-5">Order ID</th>
-                    <th className="py-3.5 px-5">ลูกค้า</th>
-                    <th className="py-3.5 px-5">รายการสินค้า</th>
-                    <th className="py-3.5 px-5">Tracking No.</th>
-                    <th className="py-3.5 px-5">ยอดเงิน</th>
-                    <th className="py-3.5 px-5">สถานะ</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredOrders.length === 0 ? (
+              <div className="table-wrapper">
+                <table>
+                  <thead>
                     <tr>
-                      <td colSpan="6" className="py-12 text-center text-slate-400 font-medium">
-                        ไม่พบข้อมูลคำสั่งซื้อตามเงื่อนไขที่ค้นหา
-                      </td>
+                      <th>ชื่อไฟล์</th>
+                      <th style={{ textAlign: "center", width: "120px" }}>ประเภท</th>
+                      <th>ขนาด</th>
+                      <th>วันที่อัปโหลด</th>
+                      <th>การจัดการ</th>
                     </tr>
-                  ) : (
-                    filteredOrders.map((order) => (
-                      <tr key={order.id} className="hover:bg-slate-50/90 transition-colors">
-                        <td className="py-4 px-5 font-bold text-slate-800">
-                          {order.id}
-                        </td>
-                        <td className="py-4 px-5">
-                          <p className="font-bold text-slate-800">{order.customer}</p>
-                          <p className="text-slate-400 font-mono text-[11px] mt-0.5">
-                            {order.phone}
-                          </p>
-                        </td>
-                        <td className="py-4 px-5 text-slate-600 max-w-xs truncate">
-                          {order.items}
-                        </td>
-                        <td className="py-4 px-5">
-                          <button
-                            onClick={() => copyTracking(order.tracking)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-mono text-[11px] transition cursor-pointer"
-                            title="กดเพื่อคัดลอก Tracking"
-                          >
-                            <span>{order.tracking}</span>
-                            {copiedId === order.tracking ? (
-                              <Check className="w-3 h-3 text-emerald-600" />
-                            ) : (
-                              <Copy className="w-3 h-3 text-slate-400" />
-                            )}
-                          </button>
-                        </td>
-                        <td className="py-4 px-5 font-extrabold text-slate-800">
-                          ฿{order.total.toLocaleString()}
-                        </td>
-                        <td className="py-4 px-5">
-                          {order.status === "pending" && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80">
-                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                              รอแพ็ค
-                            </span>
-                          )}
-                          {order.status === "packing" && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200/80">
-                              <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                              กำลังแพ็ค
-                            </span>
-                          )}
-                          {order.status === "ready" && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                              พร้อมส่ง
-                            </span>
-                          )}
-                          {order.status === "shipped" && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200/80">
-                              <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
-                              ส่งมอบแล้ว
-                            </span>
-                          )}
+                  </thead>
+
+                  <tbody>
+                    {loading ? (
+                      <tr>
+                        <td colSpan="5" className="empty-state">
+                          กำลังโหลดข้อมูล...
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
+                    ) : filteredFiles.length === 0 ? (
+                      <tr>
+                        <td colSpan="5" className="empty-state">
+                          {orderCategory === "job_door"
+                            ? "ยังไม่มีไฟล์ Excel ในหมวด Job door"
+                            : "ยังไม่มีไฟล์ Excel ในหมวดนี้"}
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredFiles.map((file) => {
+                        const isJobDoor = file.category === "job_door" || (file.original_filename || file.filename || "").toLowerCase().includes("door");
+                        return (
+                          <tr key={file.id}>
+                            <td>
+                              <div className="file-name">
+                                <div className={`excel-icon ${isJobDoor ? "!bg-amber-100 !text-amber-800" : ""}`}>
+                                  {isJobDoor ? "DOOR" : "XLS"}
+                                </div>
+                                <span className="font-semibold text-slate-800">{file.original_filename || file.filename}</span>
+                              </div>
+                            </td>
+
+                            <td style={{ textAlign: "center" }}>
+                              <span
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${
+                                  isJobDoor
+                                    ? "bg-amber-50 text-amber-800 border border-amber-200"
+                                    : "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                }`}
+                              >
+                                {isJobDoor ? " Job door" : " Normal"}
+                              </span>
+                            </td>
+
+                            <td>{formatFileSize(file.file_size || file.size)}</td>
+                            <td>{formatDate(file.uploaded_at || file.uploadDate)}</td>
+
+                            <td>
+                              <div className="action-buttons">
+                                <button
+                                  className="action-button preview !bg-emerald-100 hover:!bg-emerald-200 !text-emerald-700 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                                  onClick={() => setSelectedFile(file)}
+                                >
+                                  Open
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="table-footer">
+                แสดง {filteredFiles.length} จาก {files.length} ไฟล์
+                <button onClick={fetchFiles} className="refresh-button">
+                  ↻ Refresh
+                </button>
+              </div>
+            </section>
+          </>
+        ) : (
+          /* ============================================================== */
+          /* 2. หน้าตารางข้อมูลคำสั่งซื้อแบบมาตรฐาน (Clean Web Table)       */
+          /* ============================================================== */
+          <>
+            <header className="topbar">
+              <div>
+                <h1 style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                  <span
+                    style={{
+                      background: selectedFile.category === "job_door" || (selectedFile.original_filename || "").toLowerCase().includes("door") ? "#b45309" : "#064e3b",
+                      color: "white",
+                      fontSize: "12px",
+                      fontWeight: "bold",
+                      padding: "4px 8px",
+                      borderRadius: "6px",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    {selectedFile.category === "job_door" || (selectedFile.original_filename || "").toLowerCase().includes("door") ? "DOOR" : "XLSX"}
+                  </span>
+                  <span>{selectedFile.original_filename || selectedFile.filename}</span>
+                  <span
+                    className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
+                      selectedFile.category === "job_door" || (selectedFile.original_filename || "").toLowerCase().includes("door")
+                        ? "bg-amber-100 text-amber-800 border-amber-300"
+                        : "bg-emerald-100 text-emerald-800 border-emerald-300"
+                    }`}
+                  >
+                    {selectedFile.category === "job_door" || (selectedFile.original_filename || "").toLowerCase().includes("door") ? " Job door" : " Normal"}
+                  </span>
+                </h1>
+                <p>
+                  รายการคำสั่งซื้อ {selectedFile.category === "job_door" || (selectedFile.original_filename || "").toLowerCase().includes("door") ? "Haier Job Door" : "Haier Parts"} • อัปโหลดเมื่อ: {formatDate(selectedFile.uploaded_at || selectedFile.uploadDate)}
+                </p>
+              </div>
+
+              <button
+                className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg transition-colors cursor-pointer text-sm font-semibold flex items-center gap-1.5 shadow-sm"
+                onClick={() => setSelectedFile(null)}
+              >
+                ← Back
+              </button>
+            </header>
+
+
+            <section className="file-section">
+              <div className="section-header">
+                <div>
+                  <h1>ตารางรายการคำสั่งซื้อ</h1>
+                  <p>รายละเอียดรหัสพาร์ท วันที่ส่งมอบ และจำนวนสินค้าทั้งหมด</p>
+                </div>
+                <div className="text-xs">
+                  <input
+                    className="search-input"
+                    type="text"
+                    placeholder="ค้นหา (Part No, SO, Description)..."
+                    value={searchOrder}
+                    onChange={(e) => setSearchOrder(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="table-wrapper text-xs">
+                <table style={{ width: "max-content", minWidth: "100%", borderCollapse: "collapse" }}>
+                  <thead>
+                    <tr>
+                      <th style={{ textAlign: "center", minWidth: "65px", padding: "12px 16px" }}>Item</th>
+                      <th style={{ textAlign: "center", minWidth: "110px", padding: "12px 16px" }}>Customer ID</th>
+                      <th style={{ minWidth: "260px", padding: "12px 16px" }}>Customer</th>
+                      <th style={{ minWidth: "260px", padding: "12px 16px" }}>PO. NO</th>
+                      <th style={{ textAlign: "center", minWidth: "140px", padding: "12px 16px" }}>Order Type</th>
+                      <th style={{ textAlign: "center", minWidth: "130px", padding: "12px 16px" }}>SO</th>
+                      <th style={{ minWidth: "180px", padding: "12px 16px" }}>Customer Part No.</th>
+                      <th style={{ minWidth: "180px", padding: "12px 16px" }}>Haier Part No.</th>
+                      <th style={{ minWidth: "350px", padding: "12px 16px" }}>Part Description</th>
+                      <th style={{ textAlign: "center", minWidth: "90px", padding: "12px 16px" }}>Week</th>
+                      <th style={{ textAlign: "center", minWidth: "120px", padding: "12px 16px" }}>Submit Date</th>
+                      <th style={{ textAlign: "center", minWidth: "120px", padding: "12px 16px" }}>Start Date</th>
+                      <th style={{ textAlign: "center", minWidth: "130px", padding: "12px 16px" }}>Target Delivery</th>
+                      <th style={{ textAlign: "center", minWidth: "80px", padding: "12px 16px" }}>Aging</th>
+                      <th style={{ textAlign: "right", minWidth: "90px", padding: "12px 16px" }}>Q'TY</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {filteredOrders.length === 0 ? (
+                      <tr>
+                        <td colSpan="15" className="empty-state">
+                          ไม่พบข้อมูลคำสั่งซื้อตามเงื่อนไขที่ค้นหา
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredOrders.map((order) => (
+                        <tr key={order.item} className="hover:bg-slate-50/80 transition-colors">
+                          <td style={{ textAlign: "center", fontWeight: "600", color: "#64748b", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {order.item}
+                          </td>
+                          <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            <span style={{ background: "#f1f5f9", padding: "3px 8px", borderRadius: "4px", fontSize: "12px", fontFamily: "monospace", display: "inline-block" }}>
+                              {order.customerId}
+                            </span>
+                          </td>
+                          <td style={{ fontWeight: "500", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {order.customer}
+                          </td>
+                          <td style={{ color: "#334155", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {order.poNo}
+                          </td>
+                          <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            <span
+                              style={{
+                                background: order.orderType.includes("FOC") ? "#ecfdf5" : order.orderType.includes("Urgent") ? "#fef2f2" : "#eff6ff",
+                                color: order.orderType.includes("FOC") ? "#047857" : order.orderType.includes("Urgent") ? "#b91c1c" : "#1d4ed8",
+                                border: `1px solid ${order.orderType.includes("FOC") ? "#a7f3d0" : order.orderType.includes("Urgent") ? "#fecaca" : "#bfdbfe"}`,
+                                padding: "3px 8px",
+                                borderRadius: "6px",
+                                fontSize: "11px",
+                                fontWeight: "600",
+                                display: "inline-block",
+                              }}
+                            >
+                              {order.orderType}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: "center", color: "#7030a0", fontWeight: "700", fontFamily: "monospace", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {order.so}
+                          </td>
+                          <td style={{ fontFamily: "monospace", fontSize: "12px", color: "#1e293b", fontWeight: "600", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {order.customerPartNo}
+                          </td>
+                          <td style={{ fontFamily: "monospace", fontSize: "12px", color: "#475569", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {order.haierPartNo}
+                          </td>
+                          <td style={{ fontWeight: "500", color: "#0f172a", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {order.partDescription}
+                          </td>
+                          <td style={{ textAlign: "center", fontWeight: "600", color: "#047857", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {order.week}
+                          </td>
+                          <td style={{ textAlign: "center", color: "#64748b", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {order.submitDate}
+                          </td>
+                          <td style={{ textAlign: "center", color: "#dc2626", fontWeight: "600", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {order.startDate}
+                          </td>
+                          <td style={{ textAlign: "center", color: "#dc2626", fontWeight: "600", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {order.targetDelivery}
+                          </td>
+                          <td style={{ textAlign: "center", color: "#94a3b8", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {order.aging}
+                          </td>
+                          <td style={{ textAlign: "right", color: "#1d4ed8", fontWeight: "700", fontSize: "13px", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {order.qty?.toLocaleString()}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="table-footer">
+                <span>
+                  แสดง {filteredOrders.length} รายการ • รวมทั้งหมด <strong>{totalQty.toLocaleString()}</strong> ชิ้น
+                </span>
+                <button
+                  onClick={() => setSelectedFile(null)}
+                  className="refresh-button"
+                  style={{ cursor: "pointer" }}
+                >
+                  ← กลับหน้ารายการไฟล์
+                </button>
+              </div>
+            </section>
+          </>
+        )}
+      </main>
     </div>
   );
 }
+
+export default OrderPage;

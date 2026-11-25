@@ -17,7 +17,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-export default function Navbar({ currentMenu = "overview", onSelectMenu }) {
+export default function Navbar({ currentMenu = "overview", onSelectMenu, currentUser, onLogout }) {
   const [isOpen, setIsOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
 
@@ -33,7 +33,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu }) {
   return (
     <>
       {/* 1. เมนูแถบข้างสีเขียวทางการ ระดับ Enterprise พร้อม Gradient ลึกสง่างาม */}
-      <aside className="fixed top-0 left-0 h-screen w-[250px] bg-gradient-to-b from-[#064e3b] via-[#043e2e] to-[#022c22] text-white px-5 py-7 flex flex-col justify-between z-40 border-r border-emerald-900/50 shadow-2xl">
+      <aside className="fixed top-0 left-0 h-screen w-[200px] bg-gradient-to-b from-[#064e3b] via-[#043e2e] to-[#022c22] text-white px-5 py-7 flex flex-col justify-between z-40 border-r border-emerald-900/50 shadow-2xl">
         <div>
           {/* ส่วนหัวแบรนด์: โลโก้และชื่อระบบ */}
           <div className="flex items-center gap-3.5 px-2 mb-8">
@@ -45,7 +45,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu }) {
                 <h2 className="text-base font-extrabold text-white tracking-tight">Excel Manager</h2>
 
               </div>
-              <p className="text-[11px] text-emerald-200/70 font-medium">Sale & Packing Hub</p>
+              <p className="text-[11px] text-emerald-200/70 font-medium">Sale & Packing</p>
             </div>
           </div>
 
@@ -103,13 +103,21 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu }) {
           <div className="bg-emerald-950/40 p-3 rounded-xl border border-emerald-800/40 flex items-center gap-3">
             <div className="relative">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center font-bold text-xs shadow-md">
-                Am
+                {(currentUser?.name || "Admin").substring(0, 2).toUpperCase()}
               </div>
               <span className="w-2.5 h-2.5 bg-emerald-400 border-2 border-[#022c22] rounded-full absolute -bottom-0.5 -right-0.5"></span>
             </div>
             <div className="text-left flex-1 min-w-0">
-              <p className="text-xs font-bold text-white truncate leading-tight">Admin System</p>
-             
+              <p className="text-xs font-bold text-white truncate leading-tight">
+                {currentUser?.name || "Admin System"}
+              </p>
+              <p className="text-[10px] text-emerald-300/70 font-mono">
+                {currentUser?.role === "packing"
+                  ? "Packing Officer"
+                  : currentUser?.role === "warehouse"
+                  ? "Warehouse Staff"
+                  : "Administrator"}
+              </p>
             </div>
           </div>
           <p className="text-[10px] text-center text-emerald-400/60 font-mono">
@@ -119,7 +127,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu }) {
       </aside>
 
       {/* 2. แถบสีขาวด้านบน (Glassmorphism Top Bar) */}
-      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200/80 ml-[270px] h-16 flex items-center justify-between px-8 shadow-xs">
+      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200/80 ml-[200px] h-16 flex items-center justify-between px-8 shadow-xs">
         {/* ฝั่งซ้าย: Breadcrumbs & วันที่ปัจจุบัน */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
@@ -150,10 +158,12 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu }) {
               className="flex items-center gap-2.5 focus:outline-none cursor-pointer p-1 rounded-xl hover:bg-slate-50 transition border border-transparent hover:border-slate-200"
             >
               <div className="w-8 h-8 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-xs ring-2 ring-emerald-200 shadow-xs">
-                Am
+                {(currentUser?.name || "Admin").substring(0, 2).toUpperCase()}
               </div>
               <div className="hidden sm:block text-left text-xs">
-                <p className="font-semibold text-slate-800 leading-tight">Admin</p>
+                <p className="font-semibold text-slate-800 leading-tight">
+                  {currentUser?.name || "Admin"}
+                </p>
               </div>
               <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
             </button>
@@ -164,18 +174,25 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu }) {
                 <div className="fixed inset-0 z-10" onClick={() => setIsOpen(false)} />
                 <div className="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-20 text-xs animate-in fade-in zoom-in-95">
                   <div className="px-3.5 py-2.5 border-b border-slate-100 mb-1">
-                    <p className="font-bold text-slate-800">Admin Staff</p>
+                    <p className="font-bold text-slate-800">{currentUser?.name || "Admin Staff"}</p>
+                    <p className="text-[10px] text-slate-400 font-mono">@{currentUser?.username || "admin"}</p>
                   </div>
                   <button
-                    onClick={() => setIsOpen(false)}
-                    className="w-full text-left px-3.5 py-2 text-slate-700 hover:bg-slate-50 transition flex items-center gap-2"
+                    onClick={() => {
+                      setIsOpen(false);
+                      if (onLogout) onLogout();
+                    }}
+                    className="w-full text-left px-3.5 py-2 text-slate-700 hover:bg-slate-50 transition flex items-center gap-2 cursor-pointer"
                   >
                     <Settings className="w-3.5 h-3.5 text-slate-400" /> สลับบัญชีผู้ใช้  
                   </button>
                   <hr className="my-1 border-slate-100" />
                   <button
-                    onClick={() => setIsOpen(false)}
-                    className="w-full text-left px-3.5 py-2 text-rose-600 hover:bg-rose-50 transition font-semibold flex items-center gap-2"
+                    onClick={() => {
+                      setIsOpen(false);
+                      if (onLogout) onLogout();
+                    }}
+                    className="w-full text-left px-3.5 py-2 text-rose-600 hover:bg-rose-50 transition font-semibold flex items-center gap-2 cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5 text-rose-500" /> ออกจากระบบ
                   </button>
