@@ -35,3 +35,9 @@ class UploadedFile(Base):
         server_default=func.now(),
         nullable=False
     )
+
+    week_no = Column(
+        Integer,
+        nullable=False,
+        server_default="0"
+    )

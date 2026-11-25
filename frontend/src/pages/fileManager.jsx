@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getFiles, uploadFile, getFilePreview, deleteFile } from "../services/api";
+import { getFiles, uploadFile, getFilePreview, deleteFile, updateRowStatus, addStatusColumn } from "../services/api";
 
 
 function formatFileSize(bytes) 
@@ -15,6 +15,11 @@ function formatFileSize(bytes)
 function formatDate(value) 
 {
     return new Date(value).toLocaleString("th-TH");
+}
+
+function formatWeek(week) 
+{
+    return week ? `W${String(week).padStart(2, "0")}` : "-";
 }
 
 function columnLetter(index) 
@@ -108,19 +113,68 @@ function FileManager()
         }
     };
 
-    const handleSheetChange = async (sheetName) => {
-        if (!selectedFile || sheetName === preview?.active_sheet) 
-            return;
-
+    const loadPreview = async (sheetName, offset, errorMessage) => {
         try {
             setSheetLoading(true);
             setError("");
-            const data = await getFilePreview(selectedFile.id, sheetName);
-            setPreview(data);
-        } 
+            setPreview(await getFilePreview(selectedFile.id, sheetName, offset));
+        }
         catch (err) {
-            setError(err.response?.data?.detail || "ไม่สามารถเปิด Sheet นี้ได้");
-        } 
+            setError(err.response?.data?.detail || errorMessage);
+        }
+        finally {
+            setSheetLoading(false);
+        }
+    };
+
+    const handleSheetChange = (sheetName) => {
+        if (sheetName !== preview.active_sheet)
+            loadPreview(sheetName, 0, "ไม่สามารถเปิด Sheet นี้ได้");
+    };
+
+    const handlePageChange = (offset) => {
+        loadPreview(preview.active_sheet, offset, "ไม่สามารถโหลดหน้านี้ได้");
+    };
+
+    const handleStatusChange = async (rowIndex, status) => {
+        try {
+            setSheetLoading(true);
+            setError("");
+            await updateRowStatus(
+                selectedFile.id,
+                preview.active_sheet,
+                preview.offset + rowIndex + 1,
+                status,
+            );
+
+            // อัปเดตค่าในตารางทันที ไม่ต้องโหลดใหม่
+            setPreview((prev) => prev && ({
+                ...prev,
+                rows: prev.rows.map((row, i) =>
+                    i === rowIndex
+                        ? row.map((cell, c) => (c === prev.status_col - 1 ? status : cell))
+                        : row,
+                ),
+            }));
+        }
+        catch (err) {
+            setError(err.response?.data?.detail || "อัปเดตสถานะไม่สำเร็จ");
+        }
+        finally {
+            setSheetLoading(false);
+        }
+    };
+
+    const handleAddStatusColumn = async () => {
+        try {
+            setSheetLoading(true);
+            setError("");
+            await addStatusColumn(selectedFile.id, preview.active_sheet);
+            setPreview(await getFilePreview(selectedFile.id, preview.active_sheet, preview.offset));
+        }
+        catch (err) {
+            setError(err.response?.data?.detail || "เพิ่มคอลัมน์ Status ไม่สำเร็จ");
+        }
         finally {
             setSheetLoading(false);
         }
@@ -256,6 +310,7 @@ function FileManager()
                         <thead>
                             <tr>
                             <th>ชื่อไฟล์</th>
+                            <th>Week</th>
                             <th>ขนาด</th>
                             <th>วันที่อัปโหลด</th>
                             <th>การจัดการ</th>
@@ -265,13 +320,13 @@ function FileManager()
                         <tbody>
                             {loading ? (
                             <tr>
-                                <td colSpan="4" className="empty-state">
+                                <td colSpan="5" className="empty-state">
                                 กำลังโหลดข้อมูล...
                                 </td>
                             </tr>
                             ) : filteredFiles.length === 0 ? (
                             <tr>
-                                <td colSpan="4" className="empty-state">
+                                <td colSpan="5" className="empty-state">
                                 ยังไม่มีไฟล์ Excel
                                 </td>
                             </tr>
@@ -285,6 +340,7 @@ function FileManager()
                                     </div>
                                 </td>
 
+                                <td>{formatWeek(file.week_no)}</td>
                                 <td>{formatFileSize(file.file_size)}</td>
                                 <td>{formatDate(file.uploaded_at)}</td>
 
@@ -339,11 +395,21 @@ function FileManager()
                             <button className="close-button" onClick={closePreview}>×</button>
                         </div>
 
+                        {error && (
+                            <div className="error-message">
+                                {error}
+                                <button onClick={() => setError("")}>×</button>
+                            </div>
+                        )}
+
                         {!preview ? (
                             <div className="empty-state">กำลังโหลดตัวอย่างข้อมูล...</div>
                         ) : (
                             <>
-                            <div className="preview-table-wrapper sheet-grid">
+                            <div
+                                className="preview-table-wrapper sheet-grid"
+                                key={`${preview.active_sheet}-${preview.offset}`}
+                            >
                                 <table>
                                     <thead>
                                         <tr>
@@ -357,12 +423,40 @@ function FileManager()
                                     <tbody>
                                         {preview.rows?.map((row, rowIndex) => (
                                         <tr key={rowIndex}>
-                                            <td className="row-num">{rowIndex + 1}</td>
-                                            {row.map((cell, colIndex) => (
-                                            <td key={colIndex}>
-                                                {cell == null ? "" : String(cell)}
-                                            </td>
-                                            ))}
+                                            <td className="row-num">{preview.offset + rowIndex + 1}</td>
+                                            {row.map((cell, colIndex) => {
+                                            const current = cell == null ? "" : String(cell);
+                                            const rowNumber = preview.offset + rowIndex + 1;
+                                            const isStatusCell =
+                                                colIndex + 1 === preview.status_col &&
+                                                rowNumber > preview.header_row &&
+                                                !preview.status_locked_rows.includes(rowNumber);
+
+                                            if (!isStatusCell) {
+                                                return <td key={colIndex}>{current}</td>;
+                                            }
+
+                                            const options =
+                                                current && !preview.status_options.includes(current)
+                                                    ? [...preview.status_options, current]
+                                                    : preview.status_options;
+
+                                            return (
+                                                <td key={colIndex}>
+                                                <select
+                                                    className="status-select"
+                                                    value={current}
+                                                    disabled={sheetLoading}
+                                                    onChange={(e) => handleStatusChange(rowIndex, e.target.value)}
+                                                >
+                                                    <option value="">-</option>
+                                                    {options.map((opt) => (
+                                                    <option key={opt} value={opt}>{opt}</option>
+                                                    ))}
+                                                </select>
+                                                </td>
+                                            );
+                                            })}
                                         </tr>
                                         ))}
                                     </tbody>
@@ -380,9 +474,32 @@ function FileManager()
                                     {name}
                                 </button>
                                 ))}
+                                {preview.status_col == null && preview.total_rows > 0 && (
+                                <button
+                                    className="sheet-tab add-status"
+                                    onClick={handleAddStatusColumn}
+                                    disabled={sheetLoading}
+                                >
+                                    + เพิ่มคอลัมน์ Status
+                                </button>
+                                )}
+
                                 <span className="sheet-info">
-                                    {preview.rows?.length || 0} rows
-                                    {preview.truncated ? " (แสดงบางส่วน)" : ""}
+                                    <button
+                                        className="sheet-tab"
+                                        onClick={() => handlePageChange(Math.max(preview.offset - preview.limit, 0))}
+                                        disabled={sheetLoading || preview.offset === 0}
+                                    >
+                                        ‹ ก่อนหน้า
+                                    </button>
+                                    แถว {preview.rows.length ? preview.offset + 1 : 0}–{preview.offset + preview.rows.length} จาก {preview.total_rows}
+                                    <button
+                                        className="sheet-tab"
+                                        onClick={() => handlePageChange(preview.offset + preview.limit)}
+                                        disabled={sheetLoading || preview.offset + preview.rows.length >= preview.total_rows}
+                                    >
+                                        ถัดไป ›
+                                    </button>
                                 </span>
                             </div>
                             </>

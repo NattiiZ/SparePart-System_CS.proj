@@ -1,15 +1,15 @@
 
-from datetime import date, datetime, time
-from pathlib import Path
+import logging
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, Query
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-from openpyxl import load_workbook
 
 from app.database.connection import get_db
 from app.models.uploaded_file import UploadedFile
 from app.schemas.uploaded_file import UploadedFileResponse
+from app.services.excel_service import (ExcelError, add_status_column, read_sheet, set_row_status)
 from app.services.file_service import (save_excel_file, get_stored_file, remove_stored_file)
 
 
@@ -19,11 +19,7 @@ router = APIRouter(
 )
 
 
-def json_safe(value):
-    if isinstance(value, (datetime, date, time)):
-        return value.isoformat()
-
-    return value
+logger = logging.getLogger(__name__)
 
 
 # 1. UPLOAD FILE
@@ -32,6 +28,8 @@ async def upload_file(
     file: UploadFile,
     db: Session = Depends(get_db)
 ):
+    file_data = None
+
     try:
         file_data = await save_excel_file(file)
 
@@ -49,6 +47,12 @@ async def upload_file(
 
     except Exception:
         db.rollback()
+
+        # บันทึก DB ไม่สำเร็จ ลบไฟล์ที่เพิ่งเก็บเพื่อไม่ให้ค้าง
+        if file_data:
+            remove_stored_file(file_data["stored_filename"])
+
+        logger.exception("Unable to upload file")
         raise HTTPException(500, "Unable to upload file")
 
 
@@ -111,9 +115,39 @@ def download_file(
 def preview_file(
     file_id: int,
     sheet: str | None = None,
-    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=200, ge=1, le=500),
     db: Session = Depends(get_db)
 ):
+    file, path = get_file_and_path(db, file_id)
+
+    try:
+        data = read_sheet(path, sheet, offset, limit)
+
+    except ExcelError as error:
+        raise HTTPException(error.status_code, str(error))
+
+    except Exception:
+        logger.exception("Unable to read file %s", file_id)
+        raise HTTPException(400, "Unable to read Excel file")
+
+    return {
+        "file_id": file.id,
+        "filename": file.original_filename,
+        **data
+    }
+
+
+class SheetRef(BaseModel):
+    sheet: str
+
+
+class StatusUpdate(SheetRef):
+    row: int = Field(ge=1)  # เลขแถวแบบ Excel (เริ่มที่ 1)
+    status: str = Field(max_length=100)
+
+
+def get_file_and_path(db, file_id):
     file = db.query(UploadedFile).filter(
         UploadedFile.id == file_id
     ).first()
@@ -122,80 +156,58 @@ def preview_file(
         raise HTTPException(404, "File not found")
 
     try:
-        path = get_stored_file(file.stored_filename)
-
-        workbook = load_workbook(
-            path,
-            read_only=True,
-            data_only=True
-        )
-
-        try:
-            sheet_names = workbook.sheetnames
-
-            if not sheet_names:
-                raise HTTPException(400, "Excel has no worksheets")
-
-            sheet_name = sheet or sheet_names[0]
-
-            if sheet_name not in sheet_names:
-                raise HTTPException(404, "Worksheet not found")
-
-            worksheet = workbook[sheet_name]
-
-            # อ่านแบบ grid ดิบตามตำแหน่งจริงเหมือน Excel (ไม่ตีความแถวแรกเป็นหัวตาราง)
-            grid = []
-            max_cols = 0
-            truncated = False
-
-            for row in worksheet.iter_rows(values_only=True):
-                if len(grid) >= limit:
-                    truncated = True
-                    break
-
-                values = [json_safe(value) for value in row]
-                grid.append(values)
-
-                # หาจำนวนคอลัมน์ที่มีข้อมูลจริง
-                for index in range(len(values) - 1, -1, -1):
-                    if values[index] is not None:
-                        max_cols = max(max_cols, index + 1)
-                        break
-
-            # ตัดแถวว่างท้ายตาราง
-            while grid and not any(value is not None for value in grid[-1]):
-                grid.pop()
-
-            rows = [
-                [row[i] if i < len(row) else None for i in range(max_cols)]
-                for row in grid
-            ]
-
-            return {
-                "file_id": file.id,
-                "filename": file.original_filename,
-                "sheets": sheet_names,
-                "active_sheet": sheet_name,
-                "column_count": max_cols,
-                "rows": rows,
-                "truncated": truncated,
-                "preview_limit": limit
-            }
-
-        finally:
-            workbook.close()
-
+        return file, get_stored_file(file.stored_filename)
     except FileNotFoundError:
         raise HTTPException(404, "Stored file not found")
 
-    except HTTPException:
-        raise
+
+def edit_file(db, file_id, action):
+    file, path = get_file_and_path(db, file_id)
+
+    try:
+        action(path)
+
+        file.file_size = path.stat().st_size
+        db.commit()
+
+    except ExcelError as error:
+        raise HTTPException(error.status_code, str(error))
 
     except Exception:
-        raise HTTPException(400, "Unable to read Excel file")
+        db.rollback()
+        logger.exception("Unable to update file %s", file_id)
+        raise HTTPException(500, "Unable to update file")
 
 
-# 6. DELETE FILE
+# 6. ADD STATUS COLUMN (ถ้า sheet ยังไม่มี)
+@router.post("/{file_id}/status-column")
+def create_status_column(
+    file_id: int,
+    body: SheetRef,
+    db: Session = Depends(get_db)
+):
+    edit_file(db, file_id, lambda path: add_status_column(path, body.sheet))
+
+    return {"message": "Status column added"}
+
+
+# 7. UPDATE ROW STATUS
+@router.patch("/{file_id}/status")
+def update_row_status(
+    file_id: int,
+    body: StatusUpdate,
+    db: Session = Depends(get_db)
+):
+    edit_file(
+        db,
+        file_id,
+        lambda path: set_row_status(path, body.sheet, body.row, body.status)
+    )
+
+    return {"row": body.row, "status": body.status}
+
+
+# 8. DELETE FILE
 @router.delete("/{file_id}")
 def delete_file(
     file_id: int,

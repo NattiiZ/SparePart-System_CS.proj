@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 from pathlib import Path
 
 from fastapi import UploadFile
@@ -55,7 +56,8 @@ async def save_excel_file(file: UploadFile):
             "original_filename": original_name,
             "stored_filename": stored_name,
             "file_size": file_size,
-            "content_type": file.content_type
+            "content_type": file.content_type,
+            "week_no": date.today().isocalendar().week  # เลขสัปดาห์แบบ ISO
         }
 
     except Exception:
