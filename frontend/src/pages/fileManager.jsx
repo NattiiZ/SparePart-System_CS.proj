@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getFiles, uploadFile, getFilePreview, deleteFile, updateRowStatus, addStatusColumn } from "../services/api";
+import { getFiles, uploadFile, getFilePreview, deleteFile, updateRowStatus, addStatusColumn, downloadFile, getErrorMessage } from "../services/api";
 
 
 function formatFileSize(bytes) 
@@ -180,6 +180,16 @@ function FileManager()
         }
     };
 
+    const handleDownload = async (file) => {
+        try {
+            setError("");
+            await downloadFile(file.id, file.original_filename);
+        }
+        catch (err) {
+            setError(getErrorMessage(err, "ดาวน์โหลดไฟล์ไม่สำเร็จ"));
+        }
+    };
+
     const handleDelete = async (file) => {
         const confirmed = window.confirm(`ต้องการลบไฟล์ "${file.original_filename}" ใช่หรือไม่?`);
 
@@ -331,14 +341,12 @@ function FileManager()
                                         Open
                                     </button>
 
-                                    <a
+                                    <button
                                         className="action-button download"
-                                        href={`http://127.0.0.1:8080/files/${file.id}/download`}
-                                        target="_blank"
-                                        rel="noreferrer"
+                                        onClick={() => handleDownload(file)}
                                     >
                                         Download
-                                    </a>
+                                    </button>
 
                                     <button
                                         className="action-button delete"

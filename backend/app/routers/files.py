@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.core.auth import get_current_user
 from app.database.connection import get_db
 from app.models.uploaded_file import UploadedFile
 from app.schemas.uploaded_file import UploadedFileResponse
@@ -15,7 +16,8 @@ from app.services.file_service import (save_excel_file, get_stored_file, remove_
 
 router = APIRouter(
     prefix="/files",
-    tags=["Files"]
+    tags=["Files"],
+    dependencies=[Depends(get_current_user)]  # ทุก endpoint ในไฟล์นี้ต้อง login
 )
 
 

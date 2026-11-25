@@ -9,15 +9,15 @@ import {
   AlertCircle,
   CheckCircle2,
 } from "lucide-react";
+import { getErrorMessage, login, register } from "../services/api";
 
-export default function LoginPage({ onLogin }) {
+export default function LoginPage({ onLogin, notice }) {
   // สลับระหว่าง 'login' (เข้าสู่ระบบ) กับ 'register' (สมัครบัญชี)
   const [isRegister, setIsRegister] = useState(false);
 
   // ข้อมูลสำหรับเข้าสู่ระบบ (ตามที่ผู้ใช้แก้ไว้ 100% ไม่มีอิโมจิ)
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [station, setStation] = useState("admin"); // 'admin' | 'warehouse' | 'packing'
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
@@ -30,12 +30,13 @@ export default function LoginPage({ onLogin }) {
   const [showRegPassword, setShowRegPassword] = useState(false);
 
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(notice || "");
   const [success, setSuccess] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setSuccess("");
 
     if (!username.trim()) {
       setError("กรุณากรอกชื่อผู้ใช้งาน หรือรหัสพนักงาน");
@@ -49,18 +50,15 @@ export default function LoginPage({ onLogin }) {
 
     setLoading(true);
 
-    // จำลองการตรวจสอบการเข้าสู่ระบบ
-    setTimeout(() => {
+    try {
+      onLogin(await login(username.trim(), password, rememberMe));
+    } catch (err) {
+      setError(getErrorMessage(err, "เข้าสู่ระบบไม่สำเร็จ"));
       setLoading(false);
-      onLogin({
-        username: username.trim(),
-        name: username.trim() === "admin" ? "Admin Staff" : username.trim(),
-        role: station,
-      });
-    }, 600);
+    }
   };
 
-  const handleRegister = (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
     setError("");
     setSuccess("");
@@ -87,17 +85,26 @@ export default function LoginPage({ onLogin }) {
 
     setLoading(true);
 
-    setTimeout(() => {
+    try {
+      const user = await register({
+        username: regUsername.trim(),
+        fullName: regFullName.trim(),
+        password: regPassword,
+        role: regStation,
+      });
+
+      // สมัครเสร็จ กลับไปหน้าเข้าสู่ระบบพร้อมกรอกชื่อให้
+      setUsername(user.username);
+      setPassword("");
+      setRegPassword("");
+      setRegConfirmPassword("");
+      setIsRegister(false);
+      setSuccess("สมัครบัญชีเรียบร้อยแล้ว กรุณาเข้าสู่ระบบ");
+    } catch (err) {
+      setError(getErrorMessage(err, "สมัครบัญชีไม่สำเร็จ"));
+    } finally {
       setLoading(false);
-      setSuccess("สมัครบัญชีเรียบร้อยแล้ว กำลังเข้าสู่ระบบ...");
-      setTimeout(() => {
-        onLogin({
-          username: regUsername.trim(),
-          name: regFullName.trim(),
-          role: regStation,
-        });
-      }, 700);
-    }, 500);
+    }
   };
 
   return (

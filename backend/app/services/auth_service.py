@@ -26,19 +26,39 @@ class UsernameTaken(Exception):
     pass
 
 
-def _scrypt(password: str, salt: bytes) -> bytes:
-    return hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2**14, r=8, p=1)
+# รูปแบบเดียวกับ Spare-Part-Tracking-System ซึ่งใช้ตาราง users ร่วมกัน
+SCRYPT_N = 2**14
+SCRYPT_R = 8
+SCRYPT_P = 1
+SCRYPT_MEMORY = 64 * 1024 * 1024
 
 
+def _scrypt(password: str, salt: bytes, n: int, r: int, p: int) -> bytes:
+    return hashlib.scrypt(
+        password.encode("utf-8"), salt=salt, n=n, r=r, p=p, maxmem=SCRYPT_MEMORY
+    )
+
+
+# เก็บเป็น scrypt$n$r$p$salt$hash
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)
-    return f"{salt.hex()}${_scrypt(password, salt).hex()}"
+    digest = _scrypt(password, salt, SCRYPT_N, SCRYPT_R, SCRYPT_P)
+    return f"scrypt${SCRYPT_N}${SCRYPT_R}${SCRYPT_P}${salt.hex()}${digest.hex()}"
 
 
 def verify_password(password: str, stored: str) -> bool:
-    salt, expected = stored.split("$")
-    actual = _scrypt(password, bytes.fromhex(salt))
-    return hmac.compare_digest(actual, bytes.fromhex(expected))
+    try:
+        scheme, n, r, p, salt, expected = stored.split("$")
+
+        if scheme != "scrypt":
+            return False
+
+        actual = _scrypt(password, bytes.fromhex(salt), int(n), int(r), int(p))
+        return hmac.compare_digest(actual, bytes.fromhex(expected))
+
+    except ValueError:
+        # hash รูปแบบที่ไม่รู้จัก ถือว่ารหัสผิด
+        return False
 
 
 # ใช้ตอนไม่พบ user เพื่อให้เวลาตอบใกล้เคียงกัน เดาไม่ได้ว่ามี username ไหน
@@ -100,9 +120,11 @@ def authenticate(db: Session, username: str, password: str) -> User | None:
         return None
 
     user = db.query(User).filter(User.username == _normalize(username)).first()
-    valid = verify_password(password, user.password_hash if user else _DUMMY_HASH)
+    # บัญชีที่ยังไม่ได้ตั้งรหัสผ่าน (password_hash เป็น null) login ไม่ได้
+    stored = user.password_hash if user else None
+    valid = verify_password(password, stored or _DUMMY_HASH)
 
-    return user if user and valid and user.is_active else None
+    return user if user and stored and valid and user.is_active else None
 
 
 def create_session(db: Session, user: User, remember: bool) -> str:
