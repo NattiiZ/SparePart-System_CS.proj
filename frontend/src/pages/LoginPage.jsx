@@ -9,19 +9,19 @@ import {
   AlertCircle,
   CheckCircle2,
 } from "lucide-react";
-import { getErrorMessage, login, register } from "../services/api";
 
-export default function LoginPage({ onLogin, notice }) {
+export default function LoginPage({ onLogin }) {
   // สลับระหว่าง 'login' (เข้าสู่ระบบ) กับ 'register' (สมัครบัญชี)
   const [isRegister, setIsRegister] = useState(false);
 
-  // ข้อมูลสำหรับเข้าสู่ระบบ (ตามที่ผู้ใช้แก้ไว้ 100% ไม่มีอิโมจิ)
+  // ข้อมูลสำหรับเข้าสู่ระบบ
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [station, setStation] = useState("admin"); // 'admin' | 'warehouse' | 'packing'
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
-  // ข้อมูลสำหรับสมัครบัญชี (ไม่มีอิโมจิ คลีน เรียบหรู)
+  // ข้อมูลสำหรับสมัครบัญชี
   const [regFullName, setRegFullName] = useState("");
   const [regUsername, setRegUsername] = useState("");
   const [regStation, setRegStation] = useState("packing");
@@ -30,13 +30,12 @@ export default function LoginPage({ onLogin, notice }) {
   const [showRegPassword, setShowRegPassword] = useState(false);
 
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(notice || "");
+  const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     setError("");
-    setSuccess("");
 
     if (!username.trim()) {
       setError("กรุณากรอกชื่อผู้ใช้งาน หรือรหัสพนักงาน");
@@ -50,15 +49,18 @@ export default function LoginPage({ onLogin, notice }) {
 
     setLoading(true);
 
-    try {
-      onLogin(await login(username.trim(), password, rememberMe));
-    } catch (err) {
-      setError(getErrorMessage(err, "เข้าสู่ระบบไม่สำเร็จ"));
+    // จำลองการตรวจสอบการเข้าสู่ระบบ
+    setTimeout(() => {
       setLoading(false);
-    }
+      onLogin({
+        username: username.trim(),
+        name: username.trim() === "admin" ? "Admin Staff" : username.trim(),
+        role: station,
+      });
+    }, 600);
   };
 
-  const handleRegister = async (e) => {
+  const handleRegister = (e) => {
     e.preventDefault();
     setError("");
     setSuccess("");
@@ -85,56 +87,47 @@ export default function LoginPage({ onLogin, notice }) {
 
     setLoading(true);
 
-    try {
-      const user = await register({
-        username: regUsername.trim(),
-        fullName: regFullName.trim(),
-        password: regPassword,
-        role: regStation,
-      });
-
-      // สมัครเสร็จ กลับไปหน้าเข้าสู่ระบบพร้อมกรอกชื่อให้
-      setUsername(user.username);
-      setPassword("");
-      setRegPassword("");
-      setRegConfirmPassword("");
-      setIsRegister(false);
-      setSuccess("สมัครบัญชีเรียบร้อยแล้ว กรุณาเข้าสู่ระบบ");
-    } catch (err) {
-      setError(getErrorMessage(err, "สมัครบัญชีไม่สำเร็จ"));
-    } finally {
+    setTimeout(() => {
       setLoading(false);
-    }
+      setSuccess("สมัครบัญชีเรียบร้อยแล้ว กำลังเข้าสู่ระบบ...");
+      setTimeout(() => {
+        onLogin({
+          username: regUsername.trim(),
+          name: regFullName.trim(),
+          role: regStation,
+        });
+      }, 700);
+    }, 500);
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#022c22] via-[#064e3b] to-[#043e2e] relative flex items-center justify-center p-4 sm:p-6 overflow-hidden">
-      {/* 1. วงแสงออร่ามรกตพื้นหลัง (Ambient Glowing Background) */}
-      <div className="absolute -top-32 -right-32 w-96 h-96 bg-emerald-400/15 rounded-full blur-3xl pointer-events-none"></div>
-      <div className="absolute -bottom-32 -left-32 w-96 h-96 bg-teal-400/15 rounded-full blur-3xl pointer-events-none"></div>
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-emerald-600/10 rounded-full blur-[120px] pointer-events-none"></div>
+    <div className="min-h-screen bg-gradient-to-br from-[#041d38] via-[#083b6f] to-[#062d55] relative flex items-center justify-center p-4 sm:p-6 overflow-hidden">
+      {/* 1. วงแสงออร่าฟ้า Haier Brand Blue (#0C5CA8) เรืองแสงพื้นหลัง */}
+      <div className="absolute -top-32 -right-32 w-96 h-96 bg-[#0C5CA8]/20 rounded-full blur-3xl pointer-events-none"></div>
+      <div className="absolute -bottom-32 -left-32 w-96 h-96 bg-sky-400/15 rounded-full blur-3xl pointer-events-none"></div>
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#0C5CA8]/10 rounded-full blur-[120px] pointer-events-none"></div>
 
-      {/* 2. การ์ดหน้าต่างล็อกอิน (Main Login Card) */}
-      <div className="w-full max-w-md bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl shadow-emerald-950/70 border border-emerald-500/30 p-7 sm:p-9 relative z-10 animate-in fade-in zoom-in-95 duration-300">
-        {/* โลโก้และชื่อระบบ */}
+      {/* 2. การ์ดหน้าต่างล็อกอิน */}
+      <div className="w-full max-w-md bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl shadow-blue-950/70 border border-blue-400/30 p-7 sm:p-9 relative z-10 animate-in fade-in zoom-in-95 duration-300">
+        {/* โลโก้และชื่อระบบ Spare Part Tracking */}
         <div className="text-center mb-6">
-          <div className="w-14 h-14 bg-gradient-to-tr from-emerald-500 to-teal-400 text-white rounded-2xl flex items-center justify-center text-2xl font-black shadow-lg shadow-emerald-900/40 border border-emerald-300/30 mx-auto mb-3.5">
-            X
+          <div className="w-14 h-14 bg-gradient-to-tr from-[#0C5CA8] to-sky-400 text-white rounded-2xl flex items-center justify-center text-2xl font-black shadow-lg shadow-blue-900/40 border border-sky-300/30 mx-auto mb-3.5">
+            H
           </div>
           <h1 className="text-2xl font-black text-slate-800 tracking-tight">
             {isRegister ? "สมัครบัญชีใหม่" : "เข้าสู่ระบบ"}
           </h1>
-          <p className="text-xs text-emerald-800 font-semibold mt-0.5">
-            Excel Hub • Sale & Packing Warehouse
+          <p className="text-xs text-[#0C5CA8] font-bold mt-0.5">
+            Spare Part Tracking
           </p>
           <p className="text-[11px] text-slate-400 mt-1">
             {isRegister
-              ? "สร้างบัญชีผู้ใช้งานใหม่สำหรับเจ้าหน้าที่ในระบบ"
-              : "ระบบจัดการไฟล์ Excel คำสั่งซื้อ และสถานีแพ็คสินค้า"}
+              ? "สร้างบัญชีผู้ใช้งานใหม่สำหรับเจ้าหน้าที่ในระบบ Haier"
+              : "ระบบติดตามและจัดการคำสั่งซื้ออะไหล่ Haier"}
           </p>
         </div>
 
-        {/* แถบสลับแท็บ เข้าสู่ระบบ / สมัครบัญชี */}
+        {/* แถบสลับแท็บ เข้าสู่ระบบ / สมัครบัญชี (ไม่มีอิโมจิ) */}
         <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-2xl mb-5 border border-slate-200/80">
           <button
             type="button"
@@ -145,7 +138,7 @@ export default function LoginPage({ onLogin, notice }) {
             }}
             className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
               !isRegister
-                ? "bg-white text-emerald-900 shadow-sm border border-slate-200/60"
+                ? "bg-white text-[#0C5CA8] shadow-sm border border-slate-200/60"
                 : "text-slate-500 hover:text-slate-800"
             }`}
           >
@@ -160,7 +153,7 @@ export default function LoginPage({ onLogin, notice }) {
             }}
             className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
               isRegister
-                ? "bg-white text-emerald-900 shadow-sm border border-slate-200/60"
+                ? "bg-white text-[#0C5CA8] shadow-sm border border-slate-200/60"
                 : "text-slate-500 hover:text-slate-800"
             }`}
           >
@@ -178,18 +171,18 @@ export default function LoginPage({ onLogin, notice }) {
 
         {/* กล่องแจ้งเตือนความสำเร็จ */}
         {success && (
-          <div className="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div className="mb-4 bg-blue-50 border border-blue-200 text-[#0C5CA8] text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#0C5CA8] shrink-0" />
             <span>{success}</span>
           </div>
         )}
 
         {!isRegister ? (
           /* ============================================================== */
-          /* 1. ฟอร์มเข้าสู่ระบบ (ตามที่ผู้ใช้แก้ไว้ 100% ไม่มีอิโมจิ)            */
+          /* 1. ฟอร์มเข้าสู่ระบบ (ธีม Haier Blue)                            */
           /* ============================================================== */
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* ช่องกรอกชื่อผู้ใช้ / รหัสพนักงาน */}
+            {/* ช่องกรอกชื่อผู้ใช้ */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 ชื่อผู้ใช้งาน
@@ -203,7 +196,7 @@ export default function LoginPage({ onLogin, notice }) {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="เช่น admin หรือ รหัสพนักงาน"
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-emerald-600 focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20"
                 />
               </div>
             </div>
@@ -222,7 +215,7 @@ export default function LoginPage({ onLogin, notice }) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 focus:border-emerald-600 focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-emerald-500/20 font-mono"
+                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20 font-mono"
                 />
                 <button
                   type="button"
@@ -234,7 +227,22 @@ export default function LoginPage({ onLogin, notice }) {
               </div>
             </div>
 
-            
+            {/* แผนก / จุดประจำการ */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                แผนก / จุดประจำการ
+              </label>
+              <select
+                value={station}
+                onChange={(e) => setStation(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs text-slate-700 outline-none cursor-pointer font-medium"
+              >
+                <option value="admin">ผู้ดูแลระบบ (Admin System)</option>
+                <option value="packing">เจ้าหน้าที่แพ็คสินค้า </option>
+                <option value="warehouse">เจ้าหน้าที่ฝั่งขาย </option>
+              </select>
+            </div>
+
             {/* จดจำการเข้าสู่ระบบ & ลืมรหัสผ่าน */}
             <div className="flex items-center justify-between text-xs pt-0.5">
               <label className="flex items-center gap-2 cursor-pointer select-none text-slate-600">
@@ -242,7 +250,7 @@ export default function LoginPage({ onLogin, notice }) {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-3.5 h-3.5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300"
+                  className="w-3.5 h-3.5 rounded text-[#0C5CA8] focus:ring-[#0C5CA8] border-slate-300"
                 />
                 <span>จดจำการใช้งาน</span>
               </label>
@@ -250,17 +258,17 @@ export default function LoginPage({ onLogin, notice }) {
               <button
                 type="button"
                 onClick={() => alert("กรุณาติดต่อผู้ดูแลระบบ (IT Support) เพื่อรีเซ็ตรหัสผ่าน")}
-                className="text-emerald-700 hover:text-emerald-800 font-semibold hover:underline"
+                className="text-[#0C5CA8] hover:text-[#083b6f] font-semibold hover:underline"
               >
                 ลืมรหัสผ่าน?
               </button>
             </div>
 
-            {/* ปุ่มส่งข้อมูลเข้าสู่ระบบ */}
+            {/* ปุ่มส่งข้อมูลเข้าสู่ระบบ สี Haier Blue #0C5CA8 */}
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 py-3 bg-gradient-to-r from-emerald-600 via-emerald-700 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-bold rounded-xl shadow-lg shadow-emerald-900/30 flex items-center justify-center gap-2 text-sm transition-all duration-200 cursor-pointer disabled:opacity-75 active:scale-[0.99]"
+              className="w-full mt-2 py-3 bg-gradient-to-r from-[#0C5CA8] via-[#0a4d8c] to-[#083b6f] hover:from-[#1472cb] hover:to-[#0C5CA8] text-white font-bold rounded-xl shadow-lg shadow-blue-900/30 flex items-center justify-center gap-2 text-sm transition-all duration-200 cursor-pointer disabled:opacity-75 active:scale-[0.99]"
             >
               {loading ? (
                 <span className="flex items-center gap-2">
@@ -280,7 +288,7 @@ export default function LoginPage({ onLogin, notice }) {
           </form>
         ) : (
           /* ============================================================== */
-          /* 2. ฟอร์มสมัครบัญชีใหม่ (ไม่มีอิโมจิ คลีนตามที่ผู้ใช้ต้องการ)    */
+          /* 2. ฟอร์มสมัครบัญชีใหม่                                          */
           /* ============================================================== */
           <form onSubmit={handleRegister} className="space-y-3.5">
             <div>
@@ -292,7 +300,7 @@ export default function LoginPage({ onLogin, notice }) {
                 value={regFullName}
                 onChange={(e) => setRegFullName(e.target.value)}
                 placeholder="เช่น สมชาย วิจิตรศิลป์"
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 focus:border-emerald-600 focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-emerald-500/20"
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20"
               />
             </div>
 
@@ -305,7 +313,7 @@ export default function LoginPage({ onLogin, notice }) {
                 value={regUsername}
                 onChange={(e) => setRegUsername(e.target.value)}
                 placeholder="เช่น 6560 หรือ somchai"
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 focus:border-emerald-600 focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-emerald-500/20 font-mono"
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20 font-mono"
               />
             </div>
 
@@ -316,11 +324,11 @@ export default function LoginPage({ onLogin, notice }) {
               <select
                 value={regStation}
                 onChange={(e) => setRegStation(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 focus:border-emerald-600 focus:bg-white rounded-xl text-xs text-slate-700 outline-none cursor-pointer font-medium"
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs text-slate-700 outline-none cursor-pointer font-medium"
               >
                 <option value="packing">เจ้าหน้าที่แพ็คสินค้า</option>
                 <option value="warehouse">เจ้าหน้าที่ฝั่งขาย</option>
-                
+                <option value="admin">ผู้ดูแลระบบ (Admin System)</option>
               </select>
             </div>
 
@@ -334,7 +342,7 @@ export default function LoginPage({ onLogin, notice }) {
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 focus:border-emerald-600 focus:bg-white rounded-xl text-xs text-slate-800 outline-none transition focus:ring-2 focus:ring-emerald-500/20 font-mono"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20 font-mono"
                 />
               </div>
 
@@ -347,7 +355,7 @@ export default function LoginPage({ onLogin, notice }) {
                   value={regConfirmPassword}
                   onChange={(e) => setRegConfirmPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 focus:border-emerald-600 focus:bg-white rounded-xl text-xs text-slate-800 outline-none transition focus:ring-2 focus:ring-emerald-500/20 font-mono"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20 font-mono"
                 />
               </div>
             </div>
@@ -358,7 +366,7 @@ export default function LoginPage({ onLogin, notice }) {
                   type="checkbox"
                   checked={showRegPassword}
                   onChange={(e) => setShowRegPassword(e.target.checked)}
-                  className="w-3.5 h-3.5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300"
+                  className="w-3.5 h-3.5 rounded text-[#0C5CA8] focus:ring-[#0C5CA8] border-slate-300"
                 />
                 <span>แสดงรหัสผ่าน</span>
               </label>
@@ -367,7 +375,7 @@ export default function LoginPage({ onLogin, notice }) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 py-3 bg-gradient-to-r from-emerald-600 via-emerald-700 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-bold rounded-xl shadow-lg shadow-emerald-900/30 flex items-center justify-center gap-2 text-sm transition-all duration-200 cursor-pointer disabled:opacity-75 active:scale-[0.99]"
+              className="w-full mt-2 py-3 bg-gradient-to-r from-[#0C5CA8] via-[#0a4d8c] to-[#083b6f] hover:from-[#1472cb] hover:to-[#0C5CA8] text-white font-bold rounded-xl shadow-lg shadow-blue-900/30 flex items-center justify-center gap-2 text-sm transition-all duration-200 cursor-pointer disabled:opacity-75 active:scale-[0.99]"
             >
               {loading ? (
                 <span className="flex items-center gap-2">
@@ -399,7 +407,7 @@ export default function LoginPage({ onLogin, notice }) {
                   setError("");
                   setSuccess("");
                 }}
-                className="font-bold text-emerald-700 hover:text-emerald-800 underline cursor-pointer"
+                className="font-bold text-[#0C5CA8] hover:text-[#083b6f] underline cursor-pointer"
               >
                 สมัครบัญชีใหม่ที่นี่
               </button>
@@ -414,7 +422,7 @@ export default function LoginPage({ onLogin, notice }) {
                   setError("");
                   setSuccess("");
                 }}
-                className="font-bold text-emerald-700 hover:text-emerald-800 underline cursor-pointer"
+                className="font-bold text-[#0C5CA8] hover:text-[#083b6f] underline cursor-pointer"
               >
                 กลับไปเข้าสู่ระบบ
               </button>
@@ -424,8 +432,8 @@ export default function LoginPage({ onLogin, notice }) {
 
         {/* ส่วนล่างสุด: ป้ายความปลอดภัย */}
         <div className="mt-6 flex items-center justify-center gap-1.5 text-[10px] text-slate-400">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-          <span>256-Bit SSL Encrypted • Enterprise Warehouse Edition</span>
+          <ShieldCheck className="w-3.5 h-3.5 text-[#0C5CA8]" />
+          <span>256-Bit SSL Encrypted • Haier Spare Part Tracking</span>
         </div>
       </div>
     </div>

@@ -47,7 +47,7 @@ export default function DashboardPage() {
       value: "2.1 นาที",
       sub: "เร็วกว่าเป้าหมาย 15%",
       icon: Clock,
-      color: "text-emerald-700 bg-emerald-50",
+      color: "text-[#0C5CA8] bg-blue-50",
     },
     {
       label: "ความถูกต้องของการสแกนบาร์โค้ด",

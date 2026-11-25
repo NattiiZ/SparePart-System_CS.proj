@@ -408,14 +408,14 @@ function OrderPage() {
                       <select
                         value={orderCategory}
                         onChange={(e) => setOrderCategory(e.target.value)}
-                        className="appearance-none bg-white border-2 border-emerald-600 hover:border-emerald-700 font-bold text-emerald-900 text-sm rounded-xl pl-3.5 pr-9 py-1.5 shadow-sm outline-none cursor-pointer focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                        className="appearance-none bg-white border-2 border-[#0C5CA8] hover:border-[#0a4d8c] font-bold text-[#083b6f] text-sm rounded-xl pl-3.5 pr-9 py-1.5 shadow-sm outline-none cursor-pointer focus:ring-2 focus:ring-[#0C5CA8]/20 transition-all"
                       >
                         <option value="normal">Normal</option>
                         <option value="job_door">Job door</option>
                         <option value="all">All</option>
                       </select>
                       {/* ไอคอนลูกศรชี้ลงสำหรับดรอปดาวน์ */}
-                      <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-emerald-700">
+                      <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#0C5CA8]">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
                         </svg>
@@ -510,7 +510,7 @@ function OrderPage() {
                                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${
                                   isJobDoor
                                     ? "bg-amber-50 text-amber-800 border border-amber-200"
-                                    : "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                    : "bg-blue-50 text-[#0C5CA8] border border-blue-200"
                                 }`}
                               >
                                 {isJobDoor ? " Job door" : " Normal"}
@@ -523,7 +523,7 @@ function OrderPage() {
                             <td>
                               <div className="action-buttons">
                                 <button
-                                  className="action-button preview !bg-emerald-100 hover:!bg-emerald-200 !text-emerald-700 font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                                  className="action-button preview !bg-blue-50 hover:!bg-blue-100 !text-[#0C5CA8] font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                                   onClick={() => setSelectedFile(file)}
                                 >
                                   Open
@@ -556,7 +556,7 @@ function OrderPage() {
                 <h1 style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                   <span
                     style={{
-                      background: selectedFile.category === "job_door" || (selectedFile.original_filename || "").toLowerCase().includes("door") ? "#b45309" : "#064e3b",
+                      background: selectedFile.category === "job_door" || (selectedFile.original_filename || "").toLowerCase().includes("door") ? "#b45309" : "#0C5CA8",
                       color: "white",
                       fontSize: "12px",
                       fontWeight: "bold",
@@ -572,7 +572,7 @@ function OrderPage() {
                     className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
                       selectedFile.category === "job_door" || (selectedFile.original_filename || "").toLowerCase().includes("door")
                         ? "bg-amber-100 text-amber-800 border-amber-300"
-                        : "bg-emerald-100 text-emerald-800 border-emerald-300"
+                        : "bg-blue-100 text-[#0C5CA8] border-blue-300"
                     }`}
                   >
                     {selectedFile.category === "job_door" || (selectedFile.original_filename || "").toLowerCase().includes("door") ? " Job door" : " Normal"}
@@ -584,7 +584,7 @@ function OrderPage() {
               </div>
 
               <button
-                className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg transition-colors cursor-pointer text-sm font-semibold flex items-center gap-1.5 shadow-sm"
+                className="bg-[#0C5CA8] hover:bg-[#0a4d8c] text-white px-4 py-2 rounded-lg transition-colors cursor-pointer text-sm font-semibold flex items-center gap-1.5 shadow-sm"
                 onClick={() => setSelectedFile(null)}
               >
                 ← Back
@@ -683,7 +683,7 @@ function OrderPage() {
                           <td style={{ fontWeight: "500", color: "#0f172a", padding: "12px 16px", whiteSpace: "nowrap" }}>
                             {order.partDescription}
                           </td>
-                          <td style={{ textAlign: "center", fontWeight: "600", color: "#047857", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                          <td style={{ textAlign: "center", fontWeight: "600", color: "#0C5CA8", padding: "12px 16px", whiteSpace: "nowrap" }}>
                             {order.week}
                           </td>
                           <td style={{ textAlign: "center", color: "#64748b", padding: "12px 16px", whiteSpace: "nowrap" }}>

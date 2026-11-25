@@ -24,7 +24,7 @@
 .brand-icon {
   width: 42px;
   height: 42px;
-  background: #16a34a;
+  background: #0C5CA8;
   border-radius: 10px;
   display: grid;
   place-items: center;
@@ -100,14 +100,15 @@
 .upload-button {
   border: none;
   border-radius: 8px;
-  background: #2563eb;
+  background: #0C5CA8;
   color: white;
   padding: 12px 20px;
   font-weight: 600;
+  cursor: pointer;
 }
 
 .upload-button:hover {
-  background: #1d4ed8;
+  background: #0a4d8c;
 }
 
 /* Statistics */
@@ -172,7 +173,7 @@
 }
 
 .search-input:focus {
-  border-color: #2563eb;
+  border-color: #0C5CA8;
 }
 
 .table-wrapper,
@@ -210,8 +211,8 @@ td {
 }
 
 .excel-icon {
-  background: #dcfce7;
-  color: #15803d;
+  background: #e0f0ff;
+  color: #0C5CA8;
   border-radius: 6px;
   padding: 8px;
   font-size: 10px;
@@ -235,7 +236,7 @@ td {
 
 .preview {
   background: #eff6ff;
-  color: #2563eb;
+  color: #0C5CA8;
 }
 
 .download {
@@ -418,8 +419,8 @@ td {
 }
 
 .sheet-tab.active {
-  background: #16a34a;
-  border-color: #16a34a;
+  background: #0C5CA8;
+  border-color: #0C5CA8;
   color: #fff;
 }
 

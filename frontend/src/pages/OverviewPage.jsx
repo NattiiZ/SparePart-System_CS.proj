@@ -26,7 +26,7 @@ export default function OverviewPage({ onNavigate }) {
       isPositive: true,
       sub: "ขนาดรวม 14.8 MB",
       icon: FileSpreadsheet,
-      iconBg: "bg-emerald-50 text-emerald-700",
+      iconBg: "bg-blue-50 text-[#0C5CA8]",
       menu: "file",
     },
     {
@@ -71,7 +71,7 @@ export default function OverviewPage({ onNavigate }) {
       desc: "อัปโหลด ลบ หรือดูตัวอย่างข้อมูลไฟล์ Excel ประจำสัปดาห์",
       menu: "file",
       icon: FileSpreadsheet,
-      accent: "from-emerald-500 to-teal-600",
+      accent: "from-[#0C5CA8] to-blue-600",
       tag: "8 ไฟล์พร้อมตรวจ",
     },
     {
@@ -97,22 +97,22 @@ export default function OverviewPage({ onNavigate }) {
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-8">
       {/* 1. Executive Welcome Banner */}
-      <div className="bg-gradient-to-r from-[#064e3b] via-[#053d2e] to-[#042c22] rounded-3xl p-8 text-white shadow-xl relative overflow-hidden border border-emerald-700/40">
+      <div className="bg-gradient-to-r from-[#083b6f] via-[#062d55] to-[#031b34] rounded-3xl p-8 text-white shadow-xl relative overflow-hidden border border-blue-700/40">
         {/* แสงประกายพื้นหลังตกแต่ง */}
-        <div className="absolute -right-10 -bottom-10 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute right-40 top-0 w-60 h-60 bg-teal-400/10 rounded-full blur-2xl pointer-events-none"></div>
+        <div className="absolute -right-10 -bottom-10 w-80 h-80 bg-[#0C5CA8]/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="absolute right-40 top-0 w-60 h-60 bg-sky-400/10 rounded-full blur-2xl pointer-events-none"></div>
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold border border-emerald-400/30">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 text-blue-200 text-xs font-semibold border border-blue-400/30">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>ระบบจัดการคลังสินค้าอัตโนมัติ (Automated Warehouse Hub)</span>
+              <span>ระบบ Spare Part Tracking (Haier Thailand)</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              ยินดีต้อนรับ, Admin Staff 👋
+              ยินดีต้อนรับสู่ Spare Part Tracking 👋
             </h1>
-            <p className="text-xs sm:text-sm text-emerald-100/80 leading-relaxed">
-              ภาพรวมการทำงานวันนี้มีไฟล์ Excel พร้อมประมวลผล 8 รายการ ออเดอร์ทั้งหมด 142 คำสั่งซื้อ
+            <p className="text-xs sm:text-sm text-blue-100/80 leading-relaxed">
+              ภาพรวมการทำงานระบบติดตามอะไหล่ Haier มีไฟล์พร้อมประมวลผล 8 รายการ ออเดอร์ทั้งหมด 142 คำสั่งซื้อ
               และมีพัสดุพร้อมส่งมอบขนส่งแล้วกว่า 98 กล่อง
             </p>
           </div>
@@ -120,16 +120,16 @@ export default function OverviewPage({ onNavigate }) {
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={() => onNavigate("file")}
-              className="px-5 py-3 bg-white text-emerald-950 font-bold text-xs rounded-xl shadow-lg hover:bg-emerald-50 transition cursor-pointer flex items-center gap-2"
+              className="px-5 py-3 bg-white text-[#083b6f] font-bold text-xs rounded-xl shadow-lg hover:bg-blue-50 transition cursor-pointer flex items-center gap-2"
             >
-              <Upload className="w-4 h-4 text-emerald-700" />
+              <Upload className="w-4 h-4 text-[#0C5CA8]" />
               <span>อัปโหลด Excel ใหม่</span>
             </button>
             <button
               onClick={() => onNavigate("packing")}
-              className="px-5 py-3 bg-emerald-500/20 text-emerald-100 font-semibold text-xs rounded-xl border border-emerald-400/40 hover:bg-emerald-500/30 transition cursor-pointer flex items-center gap-2"
+              className="px-5 py-3 bg-blue-500/20 text-blue-100 font-semibold text-xs rounded-xl border border-blue-400/40 hover:bg-blue-500/30 transition cursor-pointer flex items-center gap-2"
             >
-              <Boxes className="w-4 h-4 text-emerald-300" />
+              <Boxes className="w-4 h-4 text-blue-300" />
               <span>เริ่มตรวจแพ็คสินค้า</span>
             </button>
           </div>
@@ -168,13 +168,13 @@ export default function OverviewPage({ onNavigate }) {
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
                 <span
                   className={`font-semibold flex items-center gap-1 ${
-                    s.isPositive ? "text-emerald-700" : "text-amber-600"
+                    s.isPositive ? "text-[#0C5CA8]" : "text-amber-600"
                   }`}
                 >
                   <TrendingUp className="w-3.5 h-3.5" />
                   {s.trend}
                 </span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-emerald-700 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-[#0C5CA8] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
               </div>
             </div>
           );
@@ -214,10 +214,10 @@ export default function OverviewPage({ onNavigate }) {
                   </div>
 
                   <div>
-                    <span className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block">
+                    <span className="text-[11px] font-bold text-[#0C5CA8] uppercase tracking-wider block">
                       {qa.subTitle}
                     </span>
-                    <h3 className="text-base font-bold text-slate-800 group-hover:text-emerald-800 transition">
+                    <h3 className="text-base font-bold text-slate-800 group-hover:text-[#0C5CA8] transition">
                       {qa.title}
                     </h3>
                     <p className="text-xs text-slate-500 mt-1 leading-relaxed">
@@ -226,7 +226,7 @@ export default function OverviewPage({ onNavigate }) {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-700 group-hover:text-emerald-800">
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0C5CA8] group-hover:text-[#083b6f]">
                   <span>เปิดใช้งานส่วนนี้</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
                 </div>
@@ -250,7 +250,7 @@ export default function OverviewPage({ onNavigate }) {
           <div className="divide-y divide-slate-100 text-xs">
             <div className="py-3.5 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-50"></span>
+                <span className="w-2.5 h-2.5 rounded-full bg-[#0C5CA8] ring-4 ring-blue-50"></span>
                 <div>
                   <p className="text-slate-800 font-semibold">
                     อัปโหลดไฟล์ Shopee_PayDay_Order_W4.xlsx สำเร็จ
@@ -300,14 +300,14 @@ export default function OverviewPage({ onNavigate }) {
           <div>
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-bold text-slate-800 text-sm">รอบรถขนส่งวันนี้</h3>
-              <Truck className="w-4 h-4 text-emerald-700" />
+              <Truck className="w-4 h-4 text-[#0C5CA8]" />
             </div>
 
             <div className="space-y-3 text-xs">
               <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/60">
                 <div className="flex items-center justify-between font-bold text-slate-800">
                   <span>Flash Express</span>
-                  <span className="text-emerald-700 font-semibold">เข้ารับแล้ว</span>
+                  <span className="text-[#0C5CA8] font-semibold">เข้ารับแล้ว</span>
                 </div>
                 <p className="text-[11px] text-slate-400 mt-0.5">รอบ 14:00 น. • 42 กล่อง</p>
               </div>

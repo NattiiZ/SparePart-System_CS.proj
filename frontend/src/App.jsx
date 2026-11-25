@@ -87,7 +87,7 @@ function App() {
             <button
               type="button"
               onClick={handleRetry}
-              className="px-4 py-2 bg-emerald-700 hover:bg-emerald-600 text-white font-bold rounded-xl cursor-pointer"
+              className="px-4 py-2 bg-[#0C5CA8] hover:bg-[#0a4d8c] text-white font-bold rounded-xl cursor-pointer"
             >
               ลองใหม่
             </button>
@@ -97,7 +97,7 @@ function App() {
     );
   }
 
-  // หากยังไม่ได้เข้าสู่ระบบ ให้แสดงหน้าต่างล็อกอินธีม Emerald
+  // หากยังไม่ได้เข้าสู่ระบบ ให้แสดงหน้าต่างล็อกอินธีม Haier Blue
   if (!currentUser) {
     return <LoginPage onLogin={handleLogin} notice={notice} />;
   }

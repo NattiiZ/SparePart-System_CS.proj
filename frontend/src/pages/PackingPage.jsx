@@ -184,7 +184,7 @@ export default function PackingPage() {
     <div className="p-8 max-w-7xl mx-auto space-y-8">
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border border-slate-700 animate-bounce text-xs font-semibold">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+          <CheckCircle2 className="w-5 h-5 text-sky-400" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -197,8 +197,8 @@ export default function PackingPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-                <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#0C5CA8]"></span>
+                <span className="text-xs font-bold text-[#0C5CA8] uppercase tracking-wider">
                   Packing Workstation
                 </span>
               </div>
@@ -227,7 +227,7 @@ export default function PackingPage() {
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <div className="w-13 h-13 bg-emerald-50 text-emerald-800 rounded-2xl flex items-center justify-center group-hover:bg-[#064e3b] group-hover:text-white transition-all shadow-xs">
+                      <div className="w-13 h-13 bg-blue-50 text-[#0C5CA8] rounded-2xl flex items-center justify-center group-hover:bg-[#0C5CA8] group-hover:text-white transition-all shadow-xs">
                         <Boxes className="w-7 h-7" />
                       </div>
                       <span
@@ -238,7 +238,7 @@ export default function PackingPage() {
                     </div>
 
                     <div>
-                      <h3 className="font-extrabold text-slate-800 text-base sm:text-lg group-hover:text-emerald-800 transition">
+                      <h3 className="font-extrabold text-slate-800 text-base sm:text-lg group-hover:text-[#0C5CA8] transition">
                         {batch.filename}
                       </h3>
                       <p className="text-xs text-slate-400 mt-1 flex items-center gap-1.5 font-medium">
@@ -253,19 +253,19 @@ export default function PackingPage() {
                       <span className="text-slate-500 font-semibold">
                         ความคืบหน้าการแพ็ค:
                       </span>
-                      <span className="font-extrabold text-emerald-800">
+                      <span className="font-extrabold text-[#0C5CA8]">
                         {readyCount}/{total} กล่อง ({percent}%)
                       </span>
                     </div>
                     <div className="w-full bg-slate-200/70 rounded-full h-2.5 overflow-hidden">
                       <div
-                        className="bg-gradient-to-r from-emerald-600 to-teal-500 h-2.5 rounded-full transition-all duration-500 shadow-xs"
+                        className="bg-gradient-to-r from-[#0C5CA8] to-blue-500 h-2.5 rounded-full transition-all duration-500 shadow-xs"
                         style={{ width: `${percent}%` }}
                       ></div>
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-800 group-hover:text-emerald-700">
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0C5CA8] group-hover:text-[#083b6f]">
                     <span>เปิดโต๊ะตรวจแพ็คสินค้ารอบนี้</span>
                     <ChevronRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
                   </div>
@@ -327,7 +327,7 @@ export default function PackingPage() {
                         {pkg.orderId}
                       </span>
                       {pkg.status === "ready" ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-[#0C5CA8] border border-blue-200/80">
                           <CheckCircle2 className="w-3.5 h-3.5" /> แพ็คสำเร็จ
                         </span>
                       ) : (
@@ -376,7 +376,7 @@ export default function PackingPage() {
 
                   <button
                     onClick={() => setActiveModalPack(pkg)}
-                    className="w-full py-2.5 bg-[#064e3b] hover:bg-[#043d2e] text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-emerald-950/20"
+                    className="w-full py-2.5 bg-[#0C5CA8] hover:bg-[#0a4d8c] text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-blue-950/20"
                   >
                     <Barcode className="w-4 h-4" />
                     <span>เปิดโต๊ะตรวจแพ็ค / สแกนบาร์โค้ด</span>
@@ -392,16 +392,16 @@ export default function PackingPage() {
       {activeModalPack && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95">
-            <div className="p-5 bg-gradient-to-r from-[#064e3b] to-[#043d2e] text-white flex items-center justify-between">
+            <div className="p-5 bg-gradient-to-r from-[#083b6f] to-[#062d55] text-white flex items-center justify-between">
               <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center text-emerald-300 border border-white/20">
+                <div className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center text-sky-300 border border-white/20">
                   <Barcode className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="text-base font-extrabold text-white">
                     โต๊ะตรวจแพ็คสินค้า: {activeModalPack.orderId}
                   </h3>
-                  <p className="text-xs text-emerald-200/90 font-medium">
+                  <p className="text-xs text-sky-200/90 font-medium">
                     ลูกค้า: {activeModalPack.customer} ({activeModalPack.phone})
                   </p>
                 </div>
@@ -416,9 +416,9 @@ export default function PackingPage() {
 
             <div className="p-6 space-y-5 max-h-[72vh] overflow-y-auto text-xs">
               {/* ช่องสแกน SKU */}
-              <div className="bg-emerald-50/80 p-4 rounded-2xl border border-emerald-200/80 space-y-2.5 shadow-xs">
-                <label className="font-bold text-emerald-950 flex items-center gap-2 text-xs">
-                  <Barcode className="w-4 h-4 text-emerald-700" />
+              <div className="bg-blue-50/80 p-4 rounded-2xl border border-blue-200/80 space-y-2.5 shadow-xs">
+                <label className="font-bold text-[#083b6f] flex items-center gap-2 text-xs">
+                  <Barcode className="w-4 h-4 text-[#0C5CA8]" />
                   สแกนบาร์โค้ดสินค้า (หรือพิมพ์ SKU แล้วกด Enter)
                 </label>
                 <form onSubmit={handleBarcodeSubmit} className="flex gap-2">
@@ -427,16 +427,16 @@ export default function PackingPage() {
                     placeholder="เช่น TSH-BLK-L หรือ BAG-CNV-BEI..."
                     value={scannedBarcode}
                     onChange={(e) => setScannedBarcode(e.target.value)}
-                    className="flex-1 bg-white border border-emerald-300 rounded-xl px-3.5 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-xs"
+                    className="flex-1 bg-white border border-blue-300 rounded-xl px-3.5 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#0C5CA8] shadow-xs"
                   />
                   <button
                     type="submit"
-                    className="px-5 py-2 font-bold bg-[#064e3b] text-white rounded-xl hover:bg-emerald-900 transition cursor-pointer shadow-xs"
+                    className="px-5 py-2 font-bold bg-[#0C5CA8] text-white rounded-xl hover:bg-[#0a4d8c] transition cursor-pointer shadow-xs"
                   >
                     สแกน
                   </button>
                 </form>
-                <p className="text-[11px] text-emerald-700">
+                <p className="text-[11px] text-[#0C5CA8]">
                   *เคล็ดลับ: สามารถคลิกที่กล่องสินค้าด้านล่างเพื่อเช็คถูกได้โดยตรง
                 </p>
               </div>
@@ -452,7 +452,7 @@ export default function PackingPage() {
                     onClick={() => toggleItemCheck(activeModalPack.id, idx)}
                     className={`cursor-pointer p-3.5 rounded-2xl border flex items-center justify-between transition-all ${
                       item.checked
-                        ? "bg-emerald-50/70 border-emerald-300 ring-2 ring-emerald-200 shadow-xs"
+                        ? "bg-blue-50/70 border-blue-300 ring-2 ring-blue-200 shadow-xs"
                         : "bg-white border-slate-200 hover:border-slate-300"
                     }`}
                   >
@@ -460,7 +460,7 @@ export default function PackingPage() {
                       <div
                         className={`w-6 h-6 rounded-lg flex items-center justify-center transition-all ${
                           item.checked
-                            ? "bg-emerald-600 text-white shadow-xs"
+                            ? "bg-[#0C5CA8] text-white shadow-xs"
                             : "border border-slate-300 bg-slate-50"
                         }`}
                       >
@@ -524,7 +524,7 @@ export default function PackingPage() {
                   onClick={() => handleConfirmPack(activeModalPack.id)}
                   className={`px-5 py-2 text-xs font-bold rounded-xl transition cursor-pointer shadow-md ${
                     activeModalPack.items.every((i) => i.checked)
-                      ? "bg-emerald-600 text-white hover:bg-emerald-700 shadow-emerald-950/20"
+                      ? "bg-[#0C5CA8] text-white hover:bg-[#0a4d8c] shadow-blue-950/20"
                       : "bg-slate-200 text-slate-400 cursor-not-allowed"
                   }`}
                 >

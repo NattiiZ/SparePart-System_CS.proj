@@ -335,7 +335,7 @@ function FileManager()
                                 <td>
                                     <div className="action-buttons">
                                     <button
-                                        className="  bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg transition-colors "
+                                        className="bg-[#0C5CA8] hover:bg-[#0a4d8c] text-white px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                                         onClick={() => handlePreview(file)}
                                     >
                                         Open
