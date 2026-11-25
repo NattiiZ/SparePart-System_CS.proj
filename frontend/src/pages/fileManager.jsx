@@ -160,29 +160,7 @@ function FileManager()
 
     return (
         <div className="app-container">
-            <aside className="sidebar">
-                <div className="brand">
-                <div className="brand-icon">X</div>
-                <div>
-                    <h2>Excel Manager</h2>
-                    <span>File Management System</span>
-                </div>
-                </div>
-
-                <div className="sidebar-menu">
-                <p className="menu-label">MENU</p>
-                <div className="menu-item active">
-                    <span>▦</span>
-                    File Manager
-                </div>
-                </div>
-
-                <div className="sidebar-footer">
-                    Excel Management System
-                    <br />
-                    Version 1.0
-                </div>
-            </aside>
+ 
 
             <main className="main-content">
                 <header className="topbar">
