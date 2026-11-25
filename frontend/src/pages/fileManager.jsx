@@ -214,30 +214,6 @@ function FileManager()
 
     return (
         <div className="app-container">
-            <aside className="sidebar">
-                <div className="brand">
-                <div className="brand-icon">X</div>
-                <div>
-                    <h2>Excel Manager</h2>
-                    <span>File Management System</span>
-                </div>
-                </div>
-
-                <div className="sidebar-menu">
-                <p className="menu-label">MENU</p>
-                <div className="menu-item active">
-                    <span>▦</span>
-                    File Manager
-                </div>
-                </div>
-
-                <div className="sidebar-footer">
-                    Excel Management System
-                    <br />
-                    Version 1.0
-                </div>
-            </aside>
-
             <main className="main-content">
                 <header className="topbar">
                     <div>
@@ -292,17 +268,19 @@ function FileManager()
                 <section className="file-section">
                     <div className="section-header">
                         <div>
-                        <h2>ไฟล์ Excel ทั้งหมด</h2>
+                        <h1>ไฟล์ Excel ทั้งหมด</h1>
                         <p>รายการไฟล์ที่บันทึกอยู่ในระบบ</p>
                         </div>
-
-                        <input
-                        className="search-input"
-                        type="text"
-                        placeholder="ค้นหาชื่อไฟล์..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        />
+                        <div className="text-xs">
+                            <input
+                                className="search-input"
+                                type="text"
+                                placeholder="ค้นหาชื่อไฟล์..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                            />
+                        </div>
+                        
                     </div>
 
                     <div className="table-wrapper">
@@ -347,10 +325,10 @@ function FileManager()
                                 <td>
                                     <div className="action-buttons">
                                     <button
-                                        className="action-button preview"
+                                        className="  bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg transition-colors "
                                         onClick={() => handlePreview(file)}
                                     >
-                                        Preview
+                                        Open
                                     </button>
 
                                     <a

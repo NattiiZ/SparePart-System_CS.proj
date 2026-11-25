@@ -75,7 +75,7 @@
 .main-content {
   flex: 1;
   min-width: 0;
-  padding: 35px;
+  padding: 24px 28px;
 }
 
 .topbar {
