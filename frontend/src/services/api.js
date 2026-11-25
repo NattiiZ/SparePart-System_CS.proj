@@ -21,11 +21,25 @@ export const uploadFile = async (file) => {
   return response.data;
 };
 
-export const getFilePreview = async (fileId, sheet) => {
+export const getFilePreview = async (fileId, sheet, offset = 0) => {
   const response = await api.get(`/files/${fileId}/preview`, {
-    params: sheet ? { sheet } : {},
+    params: sheet ? { sheet, offset } : { offset },
   });
 
+  return response.data;
+};
+
+export const updateRowStatus = async (fileId, sheet, row, status) => {
+  const response = await api.patch(`/files/${fileId}/status`, {
+    sheet,
+    row,
+    status,
+  });
+  return response.data;
+};
+
+export const addStatusColumn = async (fileId, sheet) => {
+  const response = await api.post(`/files/${fileId}/status-column`, { sheet });
   return response.data;
 };
 

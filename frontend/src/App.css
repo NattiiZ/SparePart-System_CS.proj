@@ -295,6 +295,7 @@ td {
   inset: 0;
   background: rgb(15 23 42 / 55%);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 25px;
   z-index: 10;
@@ -351,6 +352,7 @@ td {
 
 .sheet-grid {
   max-height: 60vh;
+  min-height: 0;
   border: 1px solid #d1d5db;
 }
 
@@ -396,6 +398,7 @@ td {
 
 .sheet-tabs {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 4px;
   margin-top: 8px;
@@ -470,4 +473,28 @@ td {
   .file-section {
     padding: 15px;
   }
+}
+
+.status-select {
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  padding: 2px 4px;
+  font-size: 13px;
+  background: #fff;
+}
+
+.sheet-tab.add-status {
+  margin-left: 12px;
+  border-style: dashed;
+}
+
+.sheet-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sheet-tab:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

@@ -9,5 +9,6 @@ class UploadedFileResponse(BaseModel):
     file_size: int
     content_type: str | None
     uploaded_at: datetime
+    week_no: int
 
     model_config = ConfigDict(from_attributes=True)
