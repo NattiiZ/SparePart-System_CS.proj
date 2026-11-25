@@ -12,7 +12,8 @@ import {
 import { getErrorMessage, login, register } from "../services/api";
 
 export default function LoginPage({ onLogin, notice }) {
-  // สลับระหว่าง 'login' (เข้าสู่ระบบ) กับ 'register' (สมัครบัญชี)
+  
+  // Login / Register (Status)
   const [isRegister, setIsRegister] = useState(false);
 
   // ข้อมูลสำหรับเข้าสู่ระบบ (ตามที่ผู้ใช้แก้ไว้ 100% ไม่มีอิโมจิ)
@@ -186,13 +187,12 @@ export default function LoginPage({ onLogin, notice }) {
 
         {!isRegister ? (
           /* ============================================================== */
-          /* 1. ฟอร์มเข้าสู่ระบบ (ตามที่ผู้ใช้แก้ไว้ 100% ไม่มีอิโมจิ)            */
+          /*                          Login Form                            */
           /* ============================================================== */
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* ช่องกรอกชื่อผู้ใช้ / รหัสพนักงาน */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                ชื่อผู้ใช้งาน
+                Username
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -202,16 +202,14 @@ export default function LoginPage({ onLogin, notice }) {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="เช่น admin หรือ รหัสพนักงาน"
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-emerald-600 focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-emerald-500/20"
                 />
               </div>
             </div>
 
-            {/* ช่องกรอกรหัสผ่าน */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                รหัสผ่าน (Password)
+                Password
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -221,7 +219,6 @@ export default function LoginPage({ onLogin, notice }) {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
                   className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 focus:border-emerald-600 focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-emerald-500/20 font-mono"
                 />
                 <button
@@ -233,9 +230,7 @@ export default function LoginPage({ onLogin, notice }) {
                 </button>
               </div>
             </div>
-
             
-            {/* จดจำการเข้าสู่ระบบ & ลืมรหัสผ่าน */}
             <div className="flex items-center justify-between text-xs pt-0.5">
               <label className="flex items-center gap-2 cursor-pointer select-none text-slate-600">
                 <input
@@ -244,7 +239,7 @@ export default function LoginPage({ onLogin, notice }) {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="w-3.5 h-3.5 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300"
                 />
-                <span>จดจำการใช้งาน</span>
+                <span>Remember me</span>
               </label>
 
               <button
@@ -252,11 +247,10 @@ export default function LoginPage({ onLogin, notice }) {
                 onClick={() => alert("กรุณาติดต่อผู้ดูแลระบบ (IT Support) เพื่อรีเซ็ตรหัสผ่าน")}
                 className="text-emerald-700 hover:text-emerald-800 font-semibold hover:underline"
               >
-                ลืมรหัสผ่าน?
+                Forgot Password?
               </button>
             </div>
 
-            {/* ปุ่มส่งข้อมูลเข้าสู่ระบบ */}
             <button
               type="submit"
               disabled={loading}
@@ -268,24 +262,25 @@ export default function LoginPage({ onLogin, notice }) {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
-                  กำลังเข้าสู่ระบบ...
+                  Logging in...
                 </span>
               ) : (
                 <>
-                  <span>เข้าสู่ระบบ</span>
+                  <span>Login</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
             </button>
           </form>
         ) : (
+          
           /* ============================================================== */
           /* 2. ฟอร์มสมัครบัญชีใหม่ (ไม่มีอิโมจิ คลีนตามที่ผู้ใช้ต้องการ)    */
           /* ============================================================== */
           <form onSubmit={handleRegister} className="space-y-3.5">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                ชื่อ - นามสกุลจริง
+                Full Name
               </label>
               <input
                 type="text"
