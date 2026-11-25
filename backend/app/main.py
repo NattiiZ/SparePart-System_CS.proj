@@ -4,7 +4,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.database.connection import Base, engine
 
 from app.models.uploaded_file import UploadedFile
+from app.models.user import User, UserSession
 
+from app.routers.auth import router as auth_router
 from app.routers.files import router as files_router
 
 
@@ -12,8 +14,8 @@ Base.metadata.create_all(bind=engine)
 
 
 app = FastAPI(
-    title="Excel File Management System",
-    description="API for uploading and managing Excel files",
+    title="Spare Part Tracking System",
+    description="Backend API for Spare Part Tracking System",
     version="1.0.0"
 )
 
@@ -29,19 +31,20 @@ app.add_middleware(
 )
 
 
+app.include_router(auth_router)
 app.include_router(files_router)
 
 
 @app.get("/")
 def root():
     return {
-        "message": "Excel File Management API",
+        "message": "Spare Part Tracking System - API",
         "status": "running"
     }
 
 
-@app.get("/health")
+@app.get("/status")
 def health_check():
     return {
-        "status": "healthy"
+        "status": "Ready"
     }
