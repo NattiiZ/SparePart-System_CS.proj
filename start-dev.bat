@@ -54,5 +54,5 @@ start "Excel Manager - Frontend" /d "%ROOT%frontend" cmd /k "npm run dev -- --po
 exit /b 0
 
 :backend_ready
-curl.exe -s -f -o nul -m 2 http://127.0.0.1:8080/health
+curl.exe -s -f -o nul -m 2 http://127.0.0.1:8080/status
 exit /b %errorlevel%
