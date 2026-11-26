@@ -1,3 +1,4 @@
+/* ===== ใช้ร่วมกันทุกหน้า (layout, ตาราง, ปุ่ม) ===== */
 
 .app-container {
   display: flex;
@@ -95,52 +96,6 @@
 .section-header p {
   color: #64748b;
   font-size: 14px;
-}
-
-.upload-button {
-  border: none;
-  border-radius: 8px;
-  background: #0C5CA8;
-  color: white;
-  padding: 12px 20px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.upload-button:hover {
-  background: #0a4d8c;
-}
-
-/* Statistics */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(180px, 230px));
-  gap: 18px;
-  margin-bottom: 30px;
-}
-
-.stat-card {
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 22px;
-}
-
-.stat-label,
-.stat-description {
-  display: block;
-  color: #64748b;
-  font-size: 13px;
-}
-
-.stat-card strong {
-  display: block;
-  font-size: 30px;
-  margin: 10px 0;
-}
-
-.stat-description {
-  font-size: 12px;
 }
 
 /* File table */
@@ -290,147 +245,6 @@ td {
   font-size: 20px;
 }
 
-/* Preview modal */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgb(15 23 42 / 55%);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  place-items: center;
-  padding: 25px;
-  z-index: 10;
-}
-
-.preview-modal {
-  background: white;
-  border-radius: 12px;
-  width: min(1100px, 100%);
-  max-height: 85vh;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.modal-header h2 {
-  font-size: 20px;
-}
-
-.modal-header p {
-  color: #64748b;
-  font-size: 13px;
-  margin-top: 5px;
-}
-
-.close-button {
-  border: none;
-  background: transparent;
-  font-size: 28px;
-  color: #64748b;
-}
-
-.preview-info {
-  font-size: 12px;
-  color: #64748b;
-  margin-bottom: 12px;
-}
-
-.preview-table-wrapper {
-  overflow: auto;
-}
-
-.preview-table-wrapper th {
-  position: sticky;
-  top: 0;
-}
-
-.sheet-grid {
-  max-height: 60vh;
-  min-height: 0;
-  border: 1px solid #d1d5db;
-}
-
-.sheet-grid table {
-  width: max-content;
-  min-width: 100%;
-  border-collapse: collapse;
-}
-
-.sheet-grid th,
-.sheet-grid td {
-  border: 1px solid #e2e8f0;
-  padding: 4px 10px;
-  font-size: 13px;
-  white-space: nowrap;
-  min-width: 70px;
-  max-width: 280px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sheet-grid th {
-  background: #f1f5f9;
-  color: #475569;
-  text-align: center;
-  font-weight: 600;
-  z-index: 1;
-}
-
-.sheet-grid .row-num {
-  position: sticky;
-  left: 0;
-  min-width: 40px;
-  background: #f1f5f9;
-  color: #64748b;
-  text-align: center;
-  font-weight: 600;
-}
-
-.sheet-grid th.row-num {
-  z-index: 2;
-}
-
-.sheet-tabs {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 4px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid #e2e8f0;
-  overflow-x: auto;
-}
-
-.sheet-tab {
-  border: 1px solid #d1d5db;
-  background: #f8fafc;
-  padding: 6px 14px;
-  border-radius: 6px;
-  font-size: 13px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.sheet-tab.active {
-  background: #0C5CA8;
-  border-color: #0C5CA8;
-  color: #fff;
-}
-
-.sheet-info {
-  margin-left: auto;
-  font-size: 12px;
-  color: #64748b;
-  white-space: nowrap;
-}
-
 @media (max-width: 800px) {
   .sidebar {
     width: 75px;
@@ -467,35 +281,8 @@ td {
     flex-direction: column;
   }
 
-  .stats-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .file-section {
     padding: 15px;
   }
 }
 
-.status-select {
-  border: 1px solid #d1d5db;
-  border-radius: 4px;
-  padding: 2px 4px;
-  font-size: 13px;
-  background: #fff;
-}
-
-.sheet-tab.add-status {
-  margin-left: 12px;
-  border-style: dashed;
-}
-
-.sheet-info {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sheet-tab:disabled {
-  opacity: 0.5;
-  cursor: default;
-}

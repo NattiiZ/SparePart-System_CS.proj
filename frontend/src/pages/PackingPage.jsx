@@ -1,3 +1,4 @@
+import "../styles/PackingPage.css";
 import { useEffect, useState } from "react";
 import { getFiles } from "../services/api";
 import { Boxes } from "lucide-react";
@@ -109,25 +110,25 @@ export default function PackingPage() {
           /* ============================================================== */
           <>
             <header className="topbar">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
+              <div className="packing-topbar-left">
                 <div>
-                  <div className="flex items-center gap-3">
+                  <div className="packing-title-row">
                     <h1>Packing Station</h1>
 
                     {/* ดรอปดาวน์เลือก: Normal กับ Job door */}
-                    <div className="relative inline-flex items-center">
+                    <div className="packing-category-wrap">
                       <select
                         value={orderCategory}
                         onChange={(e) => setOrderCategory(e.target.value)}
-                        className="appearance-none bg-white border-2 border-[#0C5CA8] hover:border-[#0a4d8c] font-bold text-[#083b6f] text-sm rounded-xl pl-3.5 pr-9 py-1.5 shadow-sm outline-none cursor-pointer focus:ring-2 focus:ring-[#0C5CA8]/20 transition-all"
+                        className="packing-category-select"
                       >
                         <option value="normal">Normal</option>
                         <option value="job_door">Job door</option>
                         <option value="all">All</option>
                       </select>
                       {/* ไอคอนลูกศรชี้ลงสำหรับดรอปดาวน์ */}
-                      <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#0C5CA8]">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <div className="packing-category-arrow">
+                        <svg className="packing-category-arrow-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
                         </svg>
                       </div>
@@ -164,7 +165,7 @@ export default function PackingPage() {
                   </h1>
                   <p>รายการไฟล์ที่บันทึกอยู่ในระบบ คลิก "Open" เพื่อเปิดดูตารางข้อมูล</p>
                 </div>
-                <div className="text-xs">
+                <div className="packing-file-search">
                   <input
                     className="search-input"
                     type="text"
@@ -214,7 +215,7 @@ export default function PackingPage() {
                                 <div className={`excel-icon ${isJobDoor ? "!bg-amber-100 !text-amber-800" : ""}`}>
                                   {isJobDoor ? "DOOR" : "XLS"}
                                 </div>
-                                <span className="font-semibold text-slate-800">
+                                <span className="packing-file-name">
                                   {file.original_filename || file.filename}
                                 </span>
                               </div>
@@ -238,7 +239,7 @@ export default function PackingPage() {
                             <td>
                               <div className="action-buttons">
                                 <button
-                                  className="action-button preview !bg-blue-50 hover:!bg-blue-100 !text-[#0C5CA8] font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                                  className="packing-open-button action-button preview"
                                   onClick={() => setSelectedFile(file)}
                                 >
                                   Open
@@ -311,7 +312,7 @@ export default function PackingPage() {
               </div>
 
               <button
-                className="bg-[#0C5CA8] hover:bg-[#0a4d8c] text-white px-4 py-2 rounded-lg transition-colors cursor-pointer text-sm font-semibold flex items-center gap-1.5 shadow-sm"
+                className="packing-back-button"
                 onClick={() => setSelectedFile(null)}
               >
                 ← Back
@@ -319,18 +320,18 @@ export default function PackingPage() {
             </header>
 
             <section className="file-section">
-              <div className="p-16 text-center text-slate-500 space-y-3">
-                <Boxes className="w-14 h-14 mx-auto text-[#0C5CA8]/40" />
-                <h3 className="text-base font-bold text-slate-800">
+              <div className="packing-loading-box">
+                <Boxes className="packing-loading-icon" />
+                <h3 className="packing-loading-title">
                   กำลังเตรียมสถานีแพ็คสินค้าสำหรับไฟล์นี้
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="packing-loading-file">
                   ไฟล์: {selectedFile.original_filename || selectedFile.filename}
                 </p>
-                <div className="pt-2">
+                <div className="packing-loading-actions">
                   <button
                     onClick={() => setSelectedFile(null)}
-                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer"
+                    className="packing-back-to-list-button"
                   >
                     ← กลับหน้ารายการไฟล์
                   </button>

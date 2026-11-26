@@ -1,3 +1,4 @@
+import "../styles/Navbar.css";
 import React, { useState } from "react";
 import {
   LayoutDashboard,
@@ -32,26 +33,26 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
   return (
     <>
       {/* 1. เมนูแถบข้างสีน้ำเงิน Haier Brand Blue (#0C5CA8) ระดับ Enterprise พร้อม Gradient สง่างาม */}
-      <aside className="fixed top-0 left-0 h-screen w-[200px] bg-gradient-to-b from-[#083b6f] via-[#062d55] to-[#031b34] text-white px-5 py-7 flex flex-col justify-between z-40 border-r border-blue-900/60 shadow-2xl">
+      <aside className="sidebar-root">
         <div>
           {/* ส่วนหัวแบรนด์: โลโก้และชื่อระบบ Spare Part Tracking */}
-          <div className="flex items-center gap-3.5 px-2 mb-8">
-            <div className="w-11 h-11 bg-gradient-to-tr from-[#0C5CA8] to-sky-400 text-white rounded-2xl flex items-center justify-center text-xl font-black shadow-lg shadow-blue-950/50 border border-sky-300/30 shrink-0">
+          <div className="sidebar-brand">
+            <div className="sidebar-logo">
               H
             </div>
             <div>
-              <div className="flex items-center gap-1.5">
-                <h2 className="text-sm font-extrabold text-white tracking-tight leading-snug">
+              <div className="sidebar-brand-text">
+                <h2 className="sidebar-brand-title">
                   Spare Part Tracking
                 </h2>
               </div>
-              <p className="text-[10px] text-blue-200/80 font-medium">Haier Thailand</p>
+              <p className="sidebar-brand-subtitle">Haier Thailand</p>
             </div>
           </div>
 
           {/* รายการเมนูทั้ง 5 รายการ */}
-          <div className="space-y-1">
-            <p className="px-3 text-[10px] font-bold text-blue-300/60 tracking-wider uppercase mb-2">
+          <div className="sidebar-nav">
+            <p className="sidebar-nav-label">
               MAIN NAVIGATION
             </p>
             {menuList.map((item) => {
@@ -68,7 +69,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                       : "text-blue-100/70 hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="navbar-flex-col">
                     <div
                       className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
                         isActive
@@ -76,7 +77,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                           : "text-blue-300/80 group-hover:text-white"
                       }`}
                     >
-                      <Icon className="w-4 h-4" />
+                      <Icon className="sidebar-nav-icon" />
                     </div>
                     <span>{item.label}</span>
                   </div>
@@ -99,19 +100,19 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
         </div>
 
         {/* ส่วนท้ายเมนู: แสดงสถานะระบบและผู้ใช้ */}
-        <div className="space-y-3 pt-4 border-t border-blue-800/50">
-          <div className="bg-blue-950/60 p-3 rounded-xl border border-blue-800/40 flex items-center gap-3">
-            <div className="relative">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0C5CA8] to-sky-500 text-white flex items-center justify-center font-bold text-xs shadow-md">
+        <div className="sidebar-bottom">
+          <div className="sidebar-user-card">
+            <div className="navbar-relative">
+              <div className="sidebar-user-avatar">
                 {(currentUser?.name || "Admin").substring(0, 2).toUpperCase()}
               </div>
-              <span className="w-2.5 h-2.5 bg-sky-400 border-2 border-[#031b34] rounded-full absolute -bottom-0.5 -right-0.5"></span>
+              <span className="sidebar-online-dot"></span>
             </div>
-            <div className="text-left flex-1 min-w-0">
-              <p className="text-xs font-bold text-white truncate leading-tight">
+            <div className="sidebar-user-info">
+              <p className="sidebar-user-name">
                 {currentUser?.name || "Admin System"}
               </p>
-              <p className="text-[10px] text-blue-300/80 font-mono">
+              <p className="sidebar-user-role">
                 {currentUser?.role === "packing"
                   ? "Packing Officer"
                   : currentUser?.role === "warehouse"
@@ -120,79 +121,79 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
               </p>
             </div>
           </div>
-          <p className="text-[10px] text-center text-blue-300/60 font-mono">
+          <p className="sidebar-version">
             Spare Part Tracking v2.4 • Haier
           </p>
         </div>
       </aside>
 
       {/* 2. แถบสีขาวด้านบน (Glassmorphism Top Bar) */}
-      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200/80 ml-[200px] h-16 flex items-center justify-between px-8 shadow-xs">
+      <header className="topbar-root">
         {/* ฝั่งซ้าย: Breadcrumbs & วันที่ปัจจุบัน */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <span className="hover:text-slate-700 transition">หน้าหลัก</span>
-            <span className="text-slate-300">/</span>
-            <span className="text-[#0C5CA8] font-bold capitalize bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-100">
+        <div className="navbar-flex-col">
+          <div className="topbar-breadcrumb">
+            <span className="topbar-breadcrumb-home">หน้าหลัก</span>
+            <span className="topbar-breadcrumb-sep">/</span>
+            <span className="topbar-breadcrumb-current">
               {menuList.find((m) => m.id === currentMenu)?.label || "Overview"}
             </span>
           </div>
 
-          <div className="hidden lg:flex items-center gap-1.5 text-[11px] text-slate-400 bg-slate-50 border border-slate-200/60 px-2.5 py-1 rounded-lg">
-            <Calendar className="w-3 h-3 text-slate-400" />
+          <div className="topbar-date">
+            <Calendar className="topbar-date-icon" />
             <span>24 พฤศจิกายน 2026</span>
           </div>
         </div>
 
         {/* ฝั่งขวา: Profile */}
-        <div className="flex items-center gap-3.5">
-          <div className="h-6 w-px bg-slate-200"></div>
+        <div className="topbar-right">
+          <div className="topbar-divider"></div>
 
           {/* ปุ่มโปรไฟล์ Admin พร้อม Dropdown */}
-          <div className="relative">
+          <div className="navbar-relative">
             <button
               type="button"
               onClick={() => setIsOpen(!isOpen)}
-              className="flex items-center gap-2.5 focus:outline-none cursor-pointer p-1 rounded-xl hover:bg-slate-50 transition border border-transparent hover:border-slate-200"
+              className="profile-button"
             >
-              <div className="w-8 h-8 rounded-full bg-[#0C5CA8] text-white flex items-center justify-center font-bold text-xs ring-2 ring-blue-200 shadow-xs">
+              <div className="profile-avatar">
                 {(currentUser?.name || "Admin").substring(0, 2).toUpperCase()}
               </div>
-              <div className="hidden sm:block text-left text-xs">
-                <p className="font-semibold text-slate-800 leading-tight">
+              <div className="profile-info">
+                <p className="profile-name">
                   {currentUser?.name || "Admin"}
                 </p>
               </div>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              <ChevronDown className="profile-menu-icon" />
             </button>
 
             {/* เมนู Dropdown */}
             {isOpen && (
               <>
-                <div className="fixed inset-0 z-10" onClick={() => setIsOpen(false)} />
-                <div className="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-20 text-xs animate-in fade-in zoom-in-95">
-                  <div className="px-3.5 py-2.5 border-b border-slate-100 mb-1">
-                    <p className="font-bold text-slate-800">{currentUser?.name || "Admin Staff"}</p>
-                    <p className="text-[10px] text-slate-400 font-mono">@{currentUser?.username || "admin"}</p>
+                <div className="profile-backdrop" onClick={() => setIsOpen(false)} />
+                <div className="profile-dropdown animate-in fade-in">
+                  <div className="profile-dropdown-header">
+                    <p className="profile-dropdown-name">{currentUser?.name || "Admin Staff"}</p>
+                    <p className="profile-dropdown-username">@{currentUser?.username || "admin"}</p>
                   </div>
                   <button
                     onClick={() => {
                       setIsOpen(false);
                       if (onLogout) onLogout();
                     }}
-                    className="w-full text-left px-3.5 py-2 text-slate-700 hover:bg-slate-50 transition flex items-center gap-2 cursor-pointer"
+                    className="profile-dropdown-item"
                   >
-                    <Settings className="w-3.5 h-3.5 text-slate-400" /> สลับบัญชีผู้ใช้  
+                    <Settings className="profile-menu-icon" /> สลับบัญชีผู้ใช้  
                   </button>
-                  <hr className="my-1 border-slate-100" />
+                  <hr className="profile-dropdown-divider" />
                   <button
                     onClick={() => {
                       setIsOpen(false);
                       if (onLogout) onLogout();
                     }}
-                    className="w-full text-left px-3.5 py-2 text-rose-600 hover:bg-rose-50 transition font-semibold flex items-center gap-2 cursor-pointer"
+                    className="profile-logout-button"
                   >
-                    <LogOut className="w-3.5 h-3.5 text-rose-500" /> ออกจากระบบ
+                    <LogOut className="profile-logout-icon" /> ออกจากระบบ
                   </button>
                 </div>
               </>

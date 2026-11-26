@@ -1,3 +1,4 @@
+import "../styles/OverviewPage.css";
 import React from "react";
 import {
   FileSpreadsheet,
@@ -95,46 +96,46 @@ export default function OverviewPage({ onNavigate }) {
   ];
 
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-8">
+    <div className="overview-page">
 
 
       {/* 2. สถิติ 4 ช่อง (Executive KPI Cards) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="overview-stats-grid">
         {stats.map((s, idx) => {
           const Icon = s.icon;
           return (
             <div
               key={idx}
               onClick={() => onNavigate(s.menu)}
-              className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer group flex flex-col justify-between space-y-4"
+              className="overview-stat-card group"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-500">{s.title}</span>
+              <div className="overview-row-between">
+                <span className="overview-stat-title">{s.title}</span>
                 <div
                   className={`w-10 h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110 shadow-xs ${s.iconBg}`}
                 >
-                  <Icon className="w-5 h-5" />
+                  <Icon className="overview-stat-icon" />
                 </div>
               </div>
 
               <div>
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-3xl font-extrabold text-slate-800 tracking-tight">
+                <div className="overview-stat-value-row">
+                  <span className="overview-stat-value">
                     {s.value}
                   </span>
-                  <span className="text-xs text-slate-400 font-medium">{s.unit}</span>
+                  <span className="overview-stat-unit">{s.unit}</span>
                 </div>
-                <p className="text-xs text-slate-400 font-medium mt-1">{s.sub}</p>
+                <p className="overview-stat-sub">{s.sub}</p>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
+              <div className="overview-stat-trend">
                 <span
                   className={`font-semibold flex items-center gap-1 ${
                     s.isPositive ? "text-[#0C5CA8]" : "text-amber-600"
                   }`}
                 >
                 </span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-[#0C5CA8] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                <ArrowUpRight className="overview-trend-icon" />
               </div>
             </div>
           );
@@ -142,53 +143,53 @@ export default function OverviewPage({ onNavigate }) {
       </div>
 
       {/* 3. ทางลัดไปยังเมนูหลัก (Quick Actions) */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
+      <div className="overview-section">
+        <div className="overview-row-between">
           <div>
-            <h2 className="text-base font-bold text-slate-800">
+            <h2 className="overview-section-title">
               การทำงานหลัก (Quick Workflows)
             </h2>
-            <p className="text-xs text-slate-400">เข้าถึงเครื่องมือจัดการไฟล์ ออเดอร์ และการแพ็ค</p>
+            <p className="overview-section-subtitle">เข้าถึงเครื่องมือจัดการไฟล์ ออเดอร์ และการแพ็ค</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="overview-actions-grid">
           {quickActions.map((qa, idx) => {
             const Icon = qa.icon;
             return (
               <div
                 key={idx}
                 onClick={() => onNavigate(qa.menu)}
-                className="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 cursor-pointer group flex flex-col justify-between space-y-5"
+                className="overview-action-card group"
               >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
+                <div className="overview-action-body">
+                  <div className="overview-row-between">
                     <div
                       className={`w-12 h-12 bg-gradient-to-tr ${qa.accent} text-white rounded-2xl flex items-center justify-center shadow-md group-hover:scale-105 transition-transform`}
                     >
-                      <Icon className="w-6 h-6" />
+                      <Icon className="overview-action-icon" />
                     </div>
-                    <span className="text-[10px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200/60">
+                    <span className="overview-action-tag">
                       {qa.tag}
                     </span>
                   </div>
 
                   <div>
-                    <span className="text-[11px] font-bold text-[#0C5CA8] uppercase tracking-wider block">
+                    <span className="overview-action-subtitle">
                       {qa.subTitle}
                     </span>
-                    <h3 className="text-base font-bold text-slate-800 group-hover:text-[#0C5CA8] transition">
+                    <h3 className="overview-action-title">
                       {qa.title}
                     </h3>
-                    <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                    <p className="overview-action-desc">
                       {qa.desc}
                     </p>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0C5CA8] group-hover:text-[#083b6f]">
+                <div className="overview-action-link">
                   <span>เปิดใช้งานส่วนนี้</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
+                  <ArrowRight className="overview-action-arrow" />
                 </div>
               </div>
             );
@@ -197,60 +198,60 @@ export default function OverviewPage({ onNavigate }) {
       </div>
 
       {/* 4. กิจกรรมล่าสุด & ข้อมูลรถขนส่ง */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="overview-bottom-grid">
         {/* ฝั่งซ้าย: ประวัติกิจกรรม */}
-        <div className="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-200/90 shadow-xs space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-bold text-slate-800 text-sm">
+        <div className="overview-activity-card">
+          <div className="overview-row-between">
+            <h3 className="overview-activity-title">
               บันทึกกิจกรรมล่าสุดในระบบ (Activity Log)
             </h3>
-            <span className="text-[11px] text-slate-400 font-mono">Real-time</span>
+            <span className="overview-muted-text">Real-time</span>
           </div>
 
-          <div className="divide-y divide-slate-100 text-xs">
-            <div className="py-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#0C5CA8] ring-4 ring-blue-50"></span>
+          <div className="overview-activity-list">
+            <div className="overview-activity-item">
+              <div className="overview-activity-main">
+                <span className="overview-dot-upload"></span>
                 <div>
-                  <p className="text-slate-800 font-semibold">
+                  <p className="overview-activity-text">
                     อัปโหลดไฟล์ Shopee_PayDay_Order_W4.xlsx สำเร็จ
                   </p>
-                  <p className="text-[11px] text-slate-400 font-mono">
+                  <p className="overview-muted-text">
                     ขนาด 2.4 MB • 4 ออเดอร์
                   </p>
                 </div>
               </div>
-              <span className="text-slate-400 font-mono text-[11px]">11:15 น.</span>
+              <span className="overview-activity-time">11:15 น.</span>
             </div>
 
-            <div className="py-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <span className="w-2.5 h-2.5 rounded-full bg-blue-500 ring-4 ring-blue-50"></span>
+            <div className="overview-activity-item">
+              <div className="overview-activity-main">
+                <span className="overview-dot-packed"></span>
                 <div>
-                  <p className="text-slate-800 font-semibold">
+                  <p className="overview-activity-text">
                     ยืนยันแพ็คสินค้าเสร็จสิ้น รอบบ่าย TikTok
                   </p>
-                  <p className="text-[11px] text-slate-400 font-mono">
+                  <p className="overview-muted-text">
                     พร้อมส่ง 18 กล่อง • โต๊ะแพ็ค Station 1
                   </p>
                 </div>
               </div>
-              <span className="text-slate-400 font-mono text-[11px]">14:20 น.</span>
+              <span className="overview-activity-time">14:20 น.</span>
             </div>
 
-            <div className="py-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <span className="w-2.5 h-2.5 rounded-full bg-purple-500 ring-4 ring-purple-50"></span>
+            <div className="overview-activity-item">
+              <div className="overview-activity-main">
+                <span className="overview-dot-shipped"></span>
                 <div>
-                  <p className="text-slate-800 font-semibold">
+                  <p className="overview-activity-text">
                     ส่งมอบพัสดุให้ Flash Express (FLASH887219)
                   </p>
-                  <p className="text-[11px] text-slate-400 font-mono">
+                  <p className="overview-muted-text">
                     ผู้รับ: คุณณัฐพล รัตนเดช
                   </p>
                 </div>
               </div>
-              <span className="text-slate-400 font-mono text-[11px]">15:00 น.</span>
+              <span className="overview-activity-time">15:00 น.</span>
             </div>
           </div>
         </div>
