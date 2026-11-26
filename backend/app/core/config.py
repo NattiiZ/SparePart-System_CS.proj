@@ -15,3 +15,5 @@ UPLOAD_DIR = BASE_DIR / "uploads"
 MAX_FILE_SIZE = 20 * 1024 * 1024
 
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+# ปิด/เปิดระบบ login (ตั้ง AUTH_ENABLED=true ใน .env เพื่อเปิด)
+AUTH_ENABLED = os.getenv("AUTH_ENABLED", "false").lower() == "true"
