@@ -86,6 +86,11 @@ if errorlevel 1 (
 )
 
 :done
+rem ===== 4. Auto-update: pull main from GitHub when it changes =====
+tasklist /v /fi "WINDOWTITLE eq SP Tracking - Auto Update*" | find "powershell" >nul
+if errorlevel 1 start "SP Tracking - Auto Update" /min powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%auto-update.ps1"
+echo [OK] Auto-update is watching origin/main.
+
 echo.
 echo   Local : http://localhost:5173
 echo   Public: %PUBLIC_URL%
