@@ -1,0 +1,4 @@
+# Auto-start scripts (local only)
+install-autostart.ps1
+start-server.ps1
+switch-to-dev.ps1
