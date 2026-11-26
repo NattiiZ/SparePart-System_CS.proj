@@ -141,6 +141,7 @@ const HAIER_DEFAULT_ORDERS = [
 const JOB_DOOR_ORDERS = [
   {
     item: 1,
+    status: "Preparing",
     customerId: "6560",
     customer: "Haier Electrical Appliances (Thailand)",
     poNo: "0.8% HATPO1215202525SREF-HTC",
@@ -371,6 +372,7 @@ function OrderPage() {
     const q = searchOrder.toLowerCase();
     return (
       String(order.item || "").toLowerCase().includes(q) ||
+      String(order.status || "").toLowerCase().includes(q) ||
       String(order.customerId || "").toLowerCase().includes(q) ||
       String(order.customer || "").toLowerCase().includes(q) ||
       String(order.poNo || "").toLowerCase().includes(q) ||
@@ -615,6 +617,7 @@ function OrderPage() {
                   <thead>
                     <tr>
                       <th style={{ textAlign: "center", minWidth: "65px", padding: "12px 16px" }}>Item</th>
+                      <th style={{ textAlign: "center", minWidth: "110px", padding: "12px 16px" }}>Status Packed</th>
                       <th style={{ textAlign: "center", minWidth: "110px", padding: "12px 16px" }}>Customer ID</th>
                       <th style={{ minWidth: "260px", padding: "12px 16px" }}>Customer</th>
                       <th style={{ minWidth: "260px", padding: "12px 16px" }}>PO. NO</th>
@@ -644,6 +647,11 @@ function OrderPage() {
                         <tr key={order.item} className="order-row">
                           <td style={{ textAlign: "center", fontWeight: "600", color: "#64748b", padding: "12px 16px", whiteSpace: "nowrap" }}>
                             {order.item}
+                          </td>
+                          <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            <span style={{ background: "#f1f5f9", padding: "3px 8px", borderRadius: "4px", fontSize: "12px", fontFamily: "monospace", display: "inline-block" }}>
+                              {order.status}
+                            </span>
                           </td>
                           <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
                             <span style={{ background: "#f1f5f9", padding: "3px 8px", borderRadius: "4px", fontSize: "12px", fontFamily: "monospace", display: "inline-block" }}>
