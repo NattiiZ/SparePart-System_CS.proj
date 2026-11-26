@@ -451,7 +451,7 @@ function OrderPage() {
                       ? "ไฟล์ Excel: ไฟล์ปกติ"
                       : "ไฟล์ Excel ทั้งหมด"}
                   </h1>
-                  <p>รายการไฟล์ที่บันทึกอยู่ในระบบ (คลิก "Open" เพื่อเปิดดูตารางข้อมูล)</p>
+                  <p>รายการไฟล์ที่บันทึกอยู่ในระบบ คลิก "Open" เพื่อเปิดดูตารางข้อมูล</p>
                 </div>
                 <div className="text-xs">
                   <input
@@ -556,7 +556,7 @@ function OrderPage() {
                 <h1 style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                   <span
                     style={{
-                      background: selectedFile.category === "job_door" || (selectedFile.original_filename || "").toLowerCase().includes("door") ? "#b45309" : "#0C5CA8",
+                      background: selectedFile.category === "job_door" || (selectedFile.original_filename || "").toLowerCase().includes("door") ? "#b45309" : "#16a34a",
                       color: "white",
                       fontSize: "12px",
                       fontWeight: "bold",

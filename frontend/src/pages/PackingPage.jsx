@@ -1,540 +1,345 @@
-import React, { useState } from "react";
-import {
-  Boxes,
-  FileSpreadsheet,
-  ArrowLeft,
-  Search,
-  Barcode,
-  Package,
-  CheckCircle2,
-  Clock,
-  Printer,
-  ChevronRight,
-  Check,
-  X,
-  AlertCircle,
-  Truck,
-  Sparkles,
-  QrCode,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { getFiles } from "../services/api";
+import { Boxes } from "lucide-react";
 
-// ข้อมูลจำลองรอบไฟล์แพ็คสินค้า
-const MOCK_PACKING_BATCHES = [
+function formatFileSize(bytes) {
+  if (!bytes) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function formatDate(value) {
+  if (!value) return "-";
+  return new Date(value).toLocaleString("th-TH");
+}
+
+// ข้อมูลจำลองไฟล์คำสั่งซื้อ สำหรับหน้า Packing (เหมือนหน้า Orders)
+const DEFAULT_FILES = [
   {
-    id: "batch-1",
-    filename: "รอบแพ็คบ่าย_TikTok_2411.xlsx",
-    platform: "TikTok Shop",
-    channelBadge: "bg-black text-white",
-    timeSlot: "รอบบ่าย 14:00 - 16:30 น.",
-    packages: [
-      {
-        id: "PK-TT-01",
-        orderId: "SO-TT-8901",
-        customer: "คุณสมชาย วิจิตรศิลป์",
-        phone: "081-456-7890",
-        tracking: "TH109283746",
-        boxSize: "Size B",
-        status: "pending",
-        items: [
-          { name: "เสื้อยืด Cotton (สีดำ L)", sku: "TSH-BLK-L", qty: 2, checked: false },
-          { name: "หมวกแก๊ป Khacha Signature", sku: "CAP-KHA-01", qty: 1, checked: false },
-        ],
-      },
-      {
-        id: "PK-TT-02",
-        orderId: "SO-TT-8903",
-        customer: "คุณนภัสสร แก้วมณี",
-        phone: "082-999-1122",
-        tracking: "TH882341992",
-        boxSize: "Size A",
-        status: "ready",
-        items: [
-          { name: "กระเป๋าผ้า Canvas Eco-bag", sku: "BAG-CNV-BEI", qty: 2, checked: true },
-        ],
-      },
-      {
-        id: "PK-TT-03",
-        orderId: "SO-TT-8905",
-        customer: "คุณศศิธร เจริญสุข",
-        phone: "087-333-5566",
-        tracking: "TH551122334",
-        boxSize: "Size 00",
-        status: "pending",
-        items: [
-          { name: "พวงกุญแจอะคริลิค Limited", sku: "KEY-ACR-02", qty: 3, checked: false },
-        ],
-      },
-    ],
+    id: "f-1",
+    original_filename: "HATPO1215202525SREF-HTC_Haier_W01.xlsx",
+    category: "normal",
+    file_size: 1548291,
+    uploaded_at: "2026-11-25T08:30:00.000Z",
   },
   {
-    id: "batch-2",
-    filename: "รอบแพ็คด่วน_Shopee_W4.xlsx",
-    platform: "Shopee",
-    channelBadge: "bg-orange-500 text-white",
-    timeSlot: "รอบเช้า 10:00 - 12:00 น.",
-    packages: [
-      {
-        id: "PK-SP-01",
-        orderId: "SPX-2026-9011",
-        customer: "คุณวิภาวรรณ สดใส",
-        phone: "089-123-4567",
-        tracking: "SPXTH998231",
-        boxSize: "Size A",
-        status: "packing",
-        items: [
-          { name: "กระเป๋าผ้า Canvas Eco-bag", sku: "BAG-CNV-BEI", qty: 1, checked: true },
-          { name: "พวงกุญแจอะคริลิค Limited", sku: "KEY-ACR-02", qty: 2, checked: false },
-        ],
-      },
-      {
-        id: "PK-SP-02",
-        orderId: "SPX-2026-9012",
-        customer: "คุณกิตติศักดิ์ พรหมมา",
-        phone: "095-444-8899",
-        tracking: "SPXTH771122",
-        boxSize: "Size C",
-        status: "ready",
-        items: [
-          { name: "แจ็คเก็ตกันลม Pro (XL)", sku: "JCK-WTR-XL", qty: 1, checked: true },
-        ],
-      },
-      {
-        id: "PK-SP-03",
-        orderId: "SPX-2026-9013",
-        customer: "คุณพรทิพย์ สุวรรณ",
-        phone: "083-666-7788",
-        tracking: "SPXTH552211",
-        boxSize: "Size B",
-        status: "pending",
-        items: [
-          { name: "เสื้อยืด Cotton (M)", sku: "TSH-BLK-M", qty: 1, checked: false },
-        ],
-      },
-    ],
+    id: "f-2",
+    original_filename: "Haier_Electrical_Parts_PO_W02.xlsx",
+    category: "normal",
+    file_size: 2116582,
+    uploaded_at: "2026-11-24T14:20:00.000Z",
+  },
+  {
+    id: "f-3",
+    original_filename: "Job_Door_Haier_PO_W01.xlsx",
+    category: "job_door",
+    file_size: 1827436,
+    uploaded_at: "2026-11-25T09:15:00.000Z",
+  },
+  {
+    id: "f-4",
+    original_filename: "Job_Door_Assembly_Batch_2026.xlsx",
+    category: "job_door",
+    file_size: 1395900,
+    uploaded_at: "2026-11-24T16:45:00.000Z",
+  },
+  {
+    id: "f-5",
+    original_filename: "Haier_FOC_SpareParts_Daily.xlsx",
+    category: "normal",
+    file_size: 987436,
+    uploaded_at: "2026-11-23T11:15:00.000Z",
   },
 ];
 
 export default function PackingPage() {
-  const [selectedBatch, setSelectedBatch] = useState(null);
-  const [activeModalPack, setActiveModalPack] = useState(null);
-  const [scannedBarcode, setScannedBarcode] = useState("");
-  const [toastMessage, setToastMessage] = useState(null);
+  const [files, setFiles] = useState([]);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [selectedFile, setSelectedFile] = useState(null);
 
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
+  // ดรอปดาวน์เลือกประเภท: "normal" (Normal) | "job_door" (Job door) | "all" (All)
+  const [orderCategory, setOrderCategory] = useState("normal");
 
-  const toggleItemCheck = (packId, itemIndex) => {
-    if (!selectedBatch) return;
-
-    const updatedPackages = selectedBatch.packages.map((pkg) => {
-      if (pkg.id === packId) {
-        const newItems = [...pkg.items];
-        newItems[itemIndex] = {
-          ...newItems[itemIndex],
-          checked: !newItems[itemIndex].checked,
-        };
-        return { ...pkg, items: newItems };
+  const fetchFiles = async () => {
+    try {
+      setLoading(true);
+      setError("");
+      const data = await getFiles();
+      if (Array.isArray(data) && data.length > 0) {
+        setFiles(data);
+      } else {
+        setFiles(DEFAULT_FILES);
       }
-      return pkg;
-    });
-
-    setSelectedBatch({ ...selectedBatch, packages: updatedPackages });
-
-    if (activeModalPack && activeModalPack.id === packId) {
-      setActiveModalPack({
-        ...activeModalPack,
-        items: activeModalPack.items.map((item, idx) =>
-          idx === itemIndex ? { ...item, checked: !item.checked } : item
-        ),
-      });
+    } catch (err) {
+      setFiles(DEFAULT_FILES);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleBarcodeSubmit = (e) => {
-    e.preventDefault();
-    if (!scannedBarcode.trim() || !activeModalPack) return;
+  useEffect(() => {
+    fetchFiles();
+  }, []);
 
-    const matchedIndex = activeModalPack.items.findIndex(
-      (i) => i.sku.toLowerCase() === scannedBarcode.trim().toLowerCase()
-    );
+  // กรองไฟล์ตามคำค้นหาและดรอปดาวน์ประเภทไฟล์
+  const filteredFiles = files.filter((file) => {
+    const filename = (file.original_filename || file.filename || "").toLowerCase();
+    const matchesSearch = filename.includes(search.toLowerCase());
+    if (!matchesSearch) return false;
 
-    if (matchedIndex !== -1) {
-      toggleItemCheck(activeModalPack.id, matchedIndex);
-      showToast(`สแกนถูกต้อง: ${activeModalPack.items[matchedIndex].name}`);
-    } else {
-      showToast(`ไม่พบรหัสสินค้า SKU: ${scannedBarcode}`);
+    if (orderCategory === "all") return true;
+    if (orderCategory === "job_door") {
+      return file.category === "job_door" || filename.includes("door");
     }
-    setScannedBarcode("");
-  };
-
-  const handleConfirmPack = (packId) => {
-    if (!selectedBatch) return;
-
-    const updated = selectedBatch.packages.map((p) =>
-      p.id === packId ? { ...p, status: "ready" } : p
-    );
-    setSelectedBatch({ ...selectedBatch, packages: updated });
-    setActiveModalPack(null);
-    showToast("ยืนยันการแพ็คเสร็จสิ้นเรียบร้อย (พร้อมส่ง)");
-  };
+    if (orderCategory === "normal") {
+      return file.category === "normal" || (!filename.includes("door") && file.category !== "job_door");
+    }
+    return true;
+  });
 
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-8">
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border border-slate-700 animate-bounce text-xs font-semibold">
-          <CheckCircle2 className="w-5 h-5 text-sky-400" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
-      {/* ============================================================== */}
-      {/* สเต็ปที่ 1: หน้าแสดงรอบไฟล์แพ็คสินค้าก่อน */}
-      {/* ============================================================== */}
-      {!selectedBatch ? (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#0C5CA8]"></span>
-                <span className="text-xs font-bold text-[#0C5CA8] uppercase tracking-wider">
-                  Packing Workstation
-                </span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight mt-1">
-                เลือกรอบไฟล์สำหรับแพ็คสินค้า
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                กรุณาเลือกรอบไฟล์ Excel เพื่อเปิดสถานีตรวจสแกนและตรวจสอบสินค้าลงกล่อง
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {MOCK_PACKING_BATCHES.map((batch) => {
-              const total = batch.packages.length;
-              const readyCount = batch.packages.filter(
-                (p) => p.status === "ready"
-              ).length;
-              const percent = Math.round((readyCount / total) * 100);
-
-              return (
-                <div
-                  key={batch.id}
-                  onClick={() => setSelectedBatch(batch)}
-                  className="bg-white rounded-3xl p-7 border border-slate-200/90 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer group flex flex-col justify-between space-y-6"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="w-13 h-13 bg-blue-50 text-[#0C5CA8] rounded-2xl flex items-center justify-center group-hover:bg-[#0C5CA8] group-hover:text-white transition-all shadow-xs">
-                        <Boxes className="w-7 h-7" />
-                      </div>
-                      <span
-                        className={`text-[10px] font-bold px-3 py-1 rounded-full shadow-xs ${batch.channelBadge}`}
-                      >
-                        {batch.platform}
-                      </span>
-                    </div>
-
-                    <div>
-                      <h3 className="font-extrabold text-slate-800 text-base sm:text-lg group-hover:text-[#0C5CA8] transition">
-                        {batch.filename}
-                      </h3>
-                      <p className="text-xs text-slate-400 mt-1 flex items-center gap-1.5 font-medium">
-                        <Clock className="w-3.5 h-3.5 text-slate-400" /> {batch.timeSlot}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Progress Bar ดีไซน์หรู */}
-                  <div className="space-y-2 bg-slate-50/80 p-4 rounded-2xl border border-slate-100">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500 font-semibold">
-                        ความคืบหน้าการแพ็ค:
-                      </span>
-                      <span className="font-extrabold text-[#0C5CA8]">
-                        {readyCount}/{total} กล่อง ({percent}%)
-                      </span>
-                    </div>
-                    <div className="w-full bg-slate-200/70 rounded-full h-2.5 overflow-hidden">
-                      <div
-                        className="bg-gradient-to-r from-[#0C5CA8] to-blue-500 h-2.5 rounded-full transition-all duration-500 shadow-xs"
-                        style={{ width: `${percent}%` }}
-                      ></div>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0C5CA8] group-hover:text-[#083b6f]">
-                    <span>เปิดโต๊ะตรวจแพ็คสินค้ารอบนี้</span>
-                    <ChevronRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ) : (
-        /* ============================================================== */
-        /* สเต็ปที่ 2: โต๊ะตรวจแพ็คสินค้า */
-        /* ============================================================== */
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200/90 shadow-xs">
-            <div className="flex items-center gap-3.5">
-              <button
-                onClick={() => setSelectedBatch(null)}
-                className="p-2.5 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-2xl transition cursor-pointer flex items-center gap-2 text-xs font-bold border border-slate-200"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>กลับไปเลือกรอบไฟล์</span>
-              </button>
-              <div>
-                <h2 className="text-base sm:text-lg font-bold text-slate-800">
-                  {selectedBatch.filename}
-                </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  {selectedBatch.timeSlot} • ช่องทาง: {selectedBatch.platform}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => showToast("สั่งพิมพ์ Pick List ประจำรอบเรียบร้อย")}
-                className="px-4 py-2.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition shadow-xs flex items-center gap-2 cursor-pointer"
-              >
-                <Printer className="w-4 h-4 text-slate-500" />
-                <span>พิมพ์ Pick List ทั้งรอบ</span>
-              </button>
-            </div>
-          </div>
-
-          {/* รายการกล่องในรอบนี้ */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {selectedBatch.packages.map((pkg) => {
-              const totalItems = pkg.items.reduce((s, i) => s + i.qty, 0);
-              const checkedCount = pkg.items.filter((i) => i.checked).length;
-              const isDone = pkg.items.every((i) => i.checked);
-
-              return (
-                <div
-                  key={pkg.id}
-                  className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-xs space-y-4 flex flex-col justify-between hover:shadow-lg transition-all"
-                >
-                  <div className="space-y-3.5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-extrabold text-slate-800 text-sm">
-                        {pkg.orderId}
-                      </span>
-                      {pkg.status === "ready" ? (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-[#0C5CA8] border border-blue-200/80">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> แพ็คสำเร็จ
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80">
-                          <Clock className="w-3.5 h-3.5" /> รอตรวจแพ็ค
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="text-xs text-slate-600 space-y-0.5">
-                      <p className="font-bold text-slate-800 text-sm">{pkg.customer}</p>
-                      <p className="text-slate-400 font-mono text-[11px]">
-                        กล่อง {pkg.boxSize} • Tracking: {pkg.tracking}
-                      </p>
-                    </div>
-
-                    {/* รายการสินค้า */}
-                    <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100 space-y-2 text-xs">
-                      <div className="flex items-center justify-between text-[11px] text-slate-400 font-semibold">
-                        <span>รายการของ ({totalItems} ชิ้น)</span>
-                        <span>
-                          เช็คแล้ว {checkedCount}/{pkg.items.length}
-                        </span>
-                      </div>
-                      {pkg.items.map((item, idx) => (
-                        <div
-                          key={idx}
-                          className="flex items-center justify-between text-[11px]"
-                        >
-                          <span
-                            className={`truncate max-w-[170px] ${
-                              item.checked
-                                ? "line-through text-slate-400"
-                                : "text-slate-700 font-medium"
-                            }`}
-                          >
-                            {item.name}
-                          </span>
-                          <span className="font-mono text-slate-500 font-semibold">
-                            x{item.qty}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => setActiveModalPack(pkg)}
-                    className="w-full py-2.5 bg-[#0C5CA8] hover:bg-[#0a4d8c] text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-blue-950/20"
-                  >
-                    <Barcode className="w-4 h-4" />
-                    <span>เปิดโต๊ะตรวจแพ็ค / สแกนบาร์โค้ด</span>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Modal หน้าต่างโต๊ะสแกนตรวจแพ็คของแบบจัดเต็ม */}
-      {activeModalPack && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95">
-            <div className="p-5 bg-gradient-to-r from-[#083b6f] to-[#062d55] text-white flex items-center justify-between">
-              <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-2xl bg-white/10 flex items-center justify-center text-sky-300 border border-white/20">
-                  <Barcode className="w-5 h-5" />
-                </div>
+    <div className="app-container">
+      <main className="main-content">
+        {!selectedFile ? (
+          /* ============================================================== */
+          /* 1. หน้ารายการไฟล์ พร้อมดรอปดาวน์: Normal vs Job door (เหมือน Orders) */
+          /* ============================================================== */
+          <>
+            <header className="topbar">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
                 <div>
-                  <h3 className="text-base font-extrabold text-white">
-                    โต๊ะตรวจแพ็คสินค้า: {activeModalPack.orderId}
-                  </h3>
-                  <p className="text-xs text-sky-200/90 font-medium">
-                    ลูกค้า: {activeModalPack.customer} ({activeModalPack.phone})
+                  <div className="flex items-center gap-3">
+                    <h1>Packing Station</h1>
+
+                    {/* ดรอปดาวน์เลือก: Normal กับ Job door */}
+                    <div className="relative inline-flex items-center">
+                      <select
+                        value={orderCategory}
+                        onChange={(e) => setOrderCategory(e.target.value)}
+                        className="appearance-none bg-white border-2 border-[#0C5CA8] hover:border-[#0a4d8c] font-bold text-[#083b6f] text-sm rounded-xl pl-3.5 pr-9 py-1.5 shadow-sm outline-none cursor-pointer focus:ring-2 focus:ring-[#0C5CA8]/20 transition-all"
+                      >
+                        <option value="normal">Normal</option>
+                        <option value="job_door">Job door</option>
+                        <option value="all">All</option>
+                      </select>
+                      {/* ไอคอนลูกศรชี้ลงสำหรับดรอปดาวน์ */}
+                      <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#0C5CA8]">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p>
+                    {orderCategory === "job_door"
+                      ? "แสดงรายการไฟล์สำหรับสายงาน Job Door"
+                      : orderCategory === "normal"
+                      ? "แสดงรายการไฟล์ทั่วไป (ไฟล์ปกติ)"
+                      : "แสดงรายการไฟล์ทั้งหมดในระบบ"}
                   </p>
                 </div>
               </div>
-              <button
-                onClick={() => setActiveModalPack(null)}
-                className="text-white/70 hover:text-white p-1.5 rounded-xl hover:bg-white/10 transition"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            </header>
 
-            <div className="p-6 space-y-5 max-h-[72vh] overflow-y-auto text-xs">
-              {/* ช่องสแกน SKU */}
-              <div className="bg-blue-50/80 p-4 rounded-2xl border border-blue-200/80 space-y-2.5 shadow-xs">
-                <label className="font-bold text-[#083b6f] flex items-center gap-2 text-xs">
-                  <Barcode className="w-4 h-4 text-[#0C5CA8]" />
-                  สแกนบาร์โค้ดสินค้า (หรือพิมพ์ SKU แล้วกด Enter)
-                </label>
-                <form onSubmit={handleBarcodeSubmit} className="flex gap-2">
+            {error && (
+              <div className="error-message">
+                {error}
+                <button onClick={() => setError("")}>×</button>
+              </div>
+            )}
+
+            <section className="file-section">
+              <div className="section-header">
+                <div>
+                  <h1>
+                    {orderCategory === "job_door"
+                      ? "ไฟล์ Excel: Job door"
+                      : orderCategory === "normal"
+                      ? "ไฟล์ Excel: ไฟล์ปกติ"
+                      : "ไฟล์ Excel ทั้งหมด"}
+                  </h1>
+                  <p>รายการไฟล์ที่บันทึกอยู่ในระบบ คลิก "Open" เพื่อเปิดดูตารางข้อมูล</p>
+                </div>
+                <div className="text-xs">
                   <input
+                    className="search-input"
                     type="text"
-                    placeholder="เช่น TSH-BLK-L หรือ BAG-CNV-BEI..."
-                    value={scannedBarcode}
-                    onChange={(e) => setScannedBarcode(e.target.value)}
-                    className="flex-1 bg-white border border-blue-300 rounded-xl px-3.5 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#0C5CA8] shadow-xs"
+                    placeholder="ค้นหาชื่อไฟล์..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
                   />
-                  <button
-                    type="submit"
-                    className="px-5 py-2 font-bold bg-[#0C5CA8] text-white rounded-xl hover:bg-[#0a4d8c] transition cursor-pointer shadow-xs"
+                </div>
+              </div>
+
+              <div className="table-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ชื่อไฟล์</th>
+                      <th style={{ textAlign: "center", width: "120px" }}>ประเภท</th>
+                      <th>ขนาด</th>
+                      <th>วันที่อัปโหลด</th>
+                      <th>การจัดการ</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {loading ? (
+                      <tr>
+                        <td colSpan="5" className="empty-state">
+                          กำลังโหลดข้อมูล...
+                        </td>
+                      </tr>
+                    ) : filteredFiles.length === 0 ? (
+                      <tr>
+                        <td colSpan="5" className="empty-state">
+                          {orderCategory === "job_door"
+                            ? "ยังไม่มีไฟล์ Excel ในหมวด Job door"
+                            : "ยังไม่มีไฟล์ Excel ในหมวดนี้"}
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredFiles.map((file) => {
+                        const isJobDoor =
+                          file.category === "job_door" ||
+                          (file.original_filename || file.filename || "").toLowerCase().includes("door");
+                        return (
+                          <tr key={file.id}>
+                            <td>
+                              <div className="file-name">
+                                <div className={`excel-icon ${isJobDoor ? "!bg-amber-100 !text-amber-800" : ""}`}>
+                                  {isJobDoor ? "DOOR" : "XLS"}
+                                </div>
+                                <span className="font-semibold text-slate-800">
+                                  {file.original_filename || file.filename}
+                                </span>
+                              </div>
+                            </td>
+
+                            <td style={{ textAlign: "center" }}>
+                              <span
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${
+                                  isJobDoor
+                                    ? "bg-amber-50 text-amber-800 border border-amber-200"
+                                    : "bg-blue-50 text-[#0C5CA8] border border-blue-200"
+                                }`}
+                              >
+                                {isJobDoor ? " Job door" : " Normal"}
+                              </span>
+                            </td>
+
+                            <td>{formatFileSize(file.file_size || file.size)}</td>
+                            <td>{formatDate(file.uploaded_at || file.uploadDate)}</td>
+
+                            <td>
+                              <div className="action-buttons">
+                                <button
+                                  className="action-button preview !bg-blue-50 hover:!bg-blue-100 !text-[#0C5CA8] font-bold px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                                  onClick={() => setSelectedFile(file)}
+                                >
+                                  Open
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="table-footer">
+                แสดง {filteredFiles.length} จาก {files.length} ไฟล์
+                <button onClick={fetchFiles} className="refresh-button">
+                  ↻ Refresh
+                </button>
+              </div>
+            </section>
+          </>
+        ) : (
+          /* ============================================================== */
+          /* 2. เมื่อคลิก Open (ด้านในยังไม่ต้องทำ ตามที่ผู้ใช้สั่ง)         */
+          /* ============================================================== */
+          <>
+            <header className="topbar">
+              <div>
+                <h1 style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                  <span
+                    style={{
+                      background:
+                        selectedFile.category === "job_door" ||
+                        (selectedFile.original_filename || "").toLowerCase().includes("door")
+                          ? "#b45309"
+                          : "#16a34a",
+                      color: "white",
+                      fontSize: "12px",
+                      fontWeight: "bold",
+                      padding: "4px 8px",
+                      borderRadius: "6px",
+                      letterSpacing: "0.5px",
+                    }}
                   >
-                    สแกน
-                  </button>
-                </form>
-                <p className="text-[11px] text-[#0C5CA8]">
-                  *เคล็ดลับ: สามารถคลิกที่กล่องสินค้าด้านล่างเพื่อเช็คถูกได้โดยตรง
+                    {selectedFile.category === "job_door" ||
+                    (selectedFile.original_filename || "").toLowerCase().includes("door")
+                      ? "DOOR"
+                      : "XLSX"}
+                  </span>
+                  <span>{selectedFile.original_filename || selectedFile.filename}</span>
+                  <span
+                    className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
+                      selectedFile.category === "job_door" ||
+                      (selectedFile.original_filename || "").toLowerCase().includes("door")
+                        ? "bg-amber-100 text-amber-800 border-amber-300"
+                        : "bg-blue-100 text-[#0C5CA8] border-blue-300"
+                    }`}
+                  >
+                    {selectedFile.category === "job_door" ||
+                    (selectedFile.original_filename || "").toLowerCase().includes("door")
+                      ? " Job door"
+                      : " Normal"}
+                  </span>
+                </h1>
+                <p>
+                  สถานีแพ็คสินค้า • อัปโหลดเมื่อ:{" "}
+                  {formatDate(selectedFile.uploaded_at || selectedFile.uploadDate)}
                 </p>
               </div>
 
-              {/* เช็คลิสต์สินค้า */}
-              <div className="space-y-2.5">
-                <span className="font-bold text-slate-700 block text-xs">
-                  รายการสินค้าในกล่อง (คลิกเพื่อเช็คถูก):
-                </span>
-                {activeModalPack.items.map((item, idx) => (
-                  <div
-                    key={idx}
-                    onClick={() => toggleItemCheck(activeModalPack.id, idx)}
-                    className={`cursor-pointer p-3.5 rounded-2xl border flex items-center justify-between transition-all ${
-                      item.checked
-                        ? "bg-blue-50/70 border-blue-300 ring-2 ring-blue-200 shadow-xs"
-                        : "bg-white border-slate-200 hover:border-slate-300"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <div
-                        className={`w-6 h-6 rounded-lg flex items-center justify-center transition-all ${
-                          item.checked
-                            ? "bg-[#0C5CA8] text-white shadow-xs"
-                            : "border border-slate-300 bg-slate-50"
-                        }`}
-                      >
-                        {item.checked && <Check className="w-4 h-4" />}
-                      </div>
-                      <div>
-                        <p
-                          className={`font-bold text-xs ${
-                            item.checked
-                              ? "line-through text-slate-400"
-                              : "text-slate-800"
-                          }`}
-                        >
-                          {item.name}
-                        </p>
-                        <p className="text-[10px] font-mono text-slate-400">
-                          SKU: {item.sku}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="font-bold text-slate-800 text-sm">x{item.qty}</span>
-                  </div>
-                ))}
-              </div>
-
-              {/* จำลองใบปะหน้าพัสดุ */}
-              <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 flex items-center justify-between">
-                <div>
-                  <span className="text-slate-400 text-[10px] block">ขนาดกล่องพัสดุ</span>
-                  <strong className="text-slate-800">{activeModalPack.boxSize}</strong>
-                </div>
-                <div className="text-right">
-                  <span className="text-slate-400 text-[10px] block">เลข Tracking</span>
-                  <strong className="text-slate-800 font-mono">{activeModalPack.tracking}</strong>
-                </div>
-              </div>
-            </div>
-
-            <div className="p-5 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
               <button
-                onClick={() =>
-                  showToast(
-                    `สั่งพิมพ์ใบปะหน้าสำหรับ ${activeModalPack.tracking} เรียบร้อย`
-                  )
-                }
-                className="px-4 py-2 text-xs font-bold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-100 transition flex items-center gap-2 cursor-pointer shadow-xs"
+                className="bg-[#0C5CA8] hover:bg-[#0a4d8c] text-white px-4 py-2 rounded-lg transition-colors cursor-pointer text-sm font-semibold flex items-center gap-1.5 shadow-sm"
+                onClick={() => setSelectedFile(null)}
               >
-                <Printer className="w-4 h-4 text-slate-500" />
-                พิมพ์ใบปะหน้า
+                ← Back
               </button>
+            </header>
 
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setActiveModalPack(null)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 transition cursor-pointer"
-                >
-                  ปิด
-                </button>
-                <button
-                  disabled={!activeModalPack.items.every((i) => i.checked)}
-                  onClick={() => handleConfirmPack(activeModalPack.id)}
-                  className={`px-5 py-2 text-xs font-bold rounded-xl transition cursor-pointer shadow-md ${
-                    activeModalPack.items.every((i) => i.checked)
-                      ? "bg-[#0C5CA8] text-white hover:bg-[#0a4d8c] shadow-blue-950/20"
-                      : "bg-slate-200 text-slate-400 cursor-not-allowed"
-                  }`}
-                >
-                  ยืนยันแพ็คเสร็จสิ้น (พร้อมส่ง)
-                </button>
+            <section className="file-section">
+              <div className="p-16 text-center text-slate-500 space-y-3">
+                <Boxes className="w-14 h-14 mx-auto text-[#0C5CA8]/40" />
+                <h3 className="text-base font-bold text-slate-800">
+                  กำลังเตรียมสถานีแพ็คสินค้าสำหรับไฟล์นี้
+                </h3>
+                <p className="text-xs text-slate-400">
+                  ไฟล์: {selectedFile.original_filename || selectedFile.filename}
+                </p>
+                <div className="pt-2">
+                  <button
+                    onClick={() => setSelectedFile(null)}
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer"
+                  >
+                    ← กลับหน้ารายการไฟล์
+                  </button>
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            </section>
+          </>
+        )}
+      </main>
     </div>
   );
 }
