@@ -26,11 +26,10 @@ while ($true) {
         $current = (Invoke-Git rev-parse --abbrev-ref HEAD).Trim()
 
         if ($LASTEXITCODE -eq 0 -and $local -ne $remote -and $current -eq $Branch) {
-            if (Invoke-Git status --porcelain --untracked-files=no) {
-                Write-Log "New commits on origin/$Branch but there are local changes - skipped pull"
-            } else {
+            # ถ้ามีไฟล์แก้ค้างในเครื่อง จะเก็บไว้ก่อน (autostash) แล้วใส่คืนหลัง pull
+            if ($true) {
                 $changed = Invoke-Git diff --name-only $local $remote
-                Invoke-Git pull --ff-only --quiet origin $Branch
+                Invoke-Git pull --ff-only --autostash --quiet origin $Branch
                 if ($LASTEXITCODE -ne 0) {
                     Write-Log "git pull failed (branch diverged?) - fix manually"
                 } else {
