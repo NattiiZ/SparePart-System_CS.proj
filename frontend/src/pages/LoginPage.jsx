@@ -112,7 +112,7 @@ export default function LoginPage({ onLogin }) {
         {/* โลโก้และชื่อระบบ Spare Part Tracking */}
         <div className="text-center mb-6">
           <div className="w-14 h-14 bg-gradient-to-tr from-[#0C5CA8] to-sky-400 text-white rounded-2xl flex items-center justify-center text-2xl font-black shadow-lg shadow-blue-900/40 border border-sky-300/30 mx-auto mb-3.5">
-            H
+            X
           </div>
           <h1 className="text-2xl font-black text-slate-800 tracking-tight">
             {isRegister ? "สมัครบัญชีใหม่" : "เข้าสู่ระบบ"}
