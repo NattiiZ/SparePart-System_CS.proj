@@ -1,3 +1,4 @@
+import "../styles/FileManagerPage.css";
 import { useEffect, useRef, useState } from "react";
 import { getFiles, uploadFile, getFilePreview, deleteFile, updateRowStatus, addStatusColumn, downloadFile, getErrorMessage } from "../services/api";
 
@@ -281,7 +282,7 @@ function FileManager()
                         <h1>ไฟล์ Excel ทั้งหมด</h1>
                         <p>รายการไฟล์ที่บันทึกอยู่ในระบบ</p>
                         </div>
-                        <div className="text-xs">
+                        <div className="filemanager-search-wrap">
                             <input
                                 className="search-input"
                                 type="text"
@@ -335,7 +336,7 @@ function FileManager()
                                 <td>
                                     <div className="action-buttons">
                                     <button
-                                        className="bg-[#0C5CA8] hover:bg-[#0a4d8c] text-white px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                                        className="filemanager-preview-button"
                                         onClick={() => handlePreview(file)}
                                     >
                                         Open

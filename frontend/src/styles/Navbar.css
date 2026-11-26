@@ -1,0 +1,215 @@
+@reference "../index.css";
+
+/* ===== หน้า Navbar ===== */
+
+/* ===== Tailwind (ย้ายมาจาก className) ===== */
+
+/* Navbar.jsx:35 */
+.sidebar-root {
+  @apply fixed top-0 left-0 h-screen w-[200px] bg-gradient-to-b from-[#083b6f] via-[#062d55] to-[#031b34] text-white px-5 py-7 flex flex-col justify-between z-40 border-r border-blue-900/60 shadow-2xl;
+}
+
+/* Navbar.jsx:38 */
+.sidebar-brand {
+  @apply flex items-center gap-3.5 px-2 mb-8;
+}
+
+/* Navbar.jsx:39 — H */
+.sidebar-logo {
+  @apply w-11 h-11 bg-gradient-to-tr from-[#0C5CA8] to-sky-400 text-white rounded-2xl flex items-center justify-center text-xl font-black shadow-lg shadow-blue-950/50 border border-sky-300/30 shrink-0;
+}
+
+/* Navbar.jsx:43 */
+.sidebar-brand-text {
+  @apply flex items-center gap-1.5;
+}
+
+/* Navbar.jsx:44 — Spare Part Tracking */
+.sidebar-brand-title {
+  @apply text-sm font-extrabold text-white tracking-tight leading-snug;
+}
+
+/* Navbar.jsx:48 — Haier Thailand */
+.sidebar-brand-subtitle {
+  @apply text-[10px] text-blue-200/80 font-medium;
+}
+
+/* Navbar.jsx:53 */
+.sidebar-nav {
+  @apply space-y-1;
+}
+
+/* Navbar.jsx:54 — MAIN NAVIGATION */
+.sidebar-nav-label {
+  @apply px-3 text-[10px] font-bold text-blue-300/60 tracking-wider uppercase mb-2;
+}
+
+/* Navbar.jsx:71 */
+.navbar-flex-col {
+  @apply flex items-center gap-3;
+}
+
+/* Navbar.jsx:79 */
+.sidebar-nav-icon {
+  @apply w-4 h-4;
+}
+
+/* Navbar.jsx:102 */
+.sidebar-bottom {
+  @apply space-y-3 pt-4 border-t border-blue-800/50;
+}
+
+/* Navbar.jsx:103 */
+.sidebar-user-card {
+  @apply bg-blue-950/60 p-3 rounded-xl border border-blue-800/40 flex items-center gap-3;
+}
+
+/* Navbar.jsx:104 */
+.navbar-relative {
+  @apply relative;
+}
+
+/* Navbar.jsx:105 */
+.sidebar-user-avatar {
+  @apply w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0C5CA8] to-sky-500 text-white flex items-center justify-center font-bold text-xs shadow-md;
+}
+
+/* Navbar.jsx:108 */
+.sidebar-online-dot {
+  @apply w-2.5 h-2.5 bg-sky-400 border-2 border-[#031b34] rounded-full absolute -bottom-0.5 -right-0.5;
+}
+
+/* Navbar.jsx:110 */
+.sidebar-user-info {
+  @apply text-left flex-1 min-w-0;
+}
+
+/* Navbar.jsx:111 */
+.sidebar-user-name {
+  @apply text-xs font-bold text-white truncate leading-tight;
+}
+
+/* Navbar.jsx:114 */
+.sidebar-user-role {
+  @apply text-[10px] text-blue-300/80 font-mono;
+}
+
+/* Navbar.jsx:123 — Spare Part Tracking v2.4 • Haie */
+.sidebar-version {
+  @apply text-[10px] text-center text-blue-300/60 font-mono;
+}
+
+/* Navbar.jsx:130 */
+.topbar-root {
+  @apply sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200/80 ml-[200px] h-16 flex items-center justify-between px-8 shadow-xs;
+}
+
+/* Navbar.jsx:133 */
+.topbar-breadcrumb {
+  @apply flex items-center gap-2 text-xs font-medium text-slate-500;
+}
+
+/* Navbar.jsx:134 — หน้าหลัก */
+.topbar-breadcrumb-home {
+  @apply hover:text-slate-700 transition;
+}
+
+/* Navbar.jsx:135 — / */
+.topbar-breadcrumb-sep {
+  @apply text-slate-300;
+}
+
+/* Navbar.jsx:136 */
+.topbar-breadcrumb-current {
+  @apply text-[#0C5CA8] font-bold capitalize bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-100;
+}
+
+/* Navbar.jsx:141 */
+.topbar-date {
+  @apply hidden lg:flex items-center gap-1.5 text-[11px] text-slate-400 bg-slate-50 border border-slate-200/60 px-2.5 py-1 rounded-lg;
+}
+
+/* Navbar.jsx:142 */
+.topbar-date-icon {
+  @apply w-3 h-3 text-slate-400;
+}
+
+/* Navbar.jsx:148 */
+.topbar-right {
+  @apply flex items-center gap-3.5;
+}
+
+/* Navbar.jsx:149 */
+.topbar-divider {
+  @apply h-6 w-px bg-slate-200;
+}
+
+/* Navbar.jsx:156 */
+.profile-button {
+  @apply flex items-center gap-2.5 focus:outline-none cursor-pointer p-1 rounded-xl hover:bg-slate-50 transition border border-transparent hover:border-slate-200;
+}
+
+/* Navbar.jsx:158 */
+.profile-avatar {
+  @apply w-8 h-8 rounded-full bg-[#0C5CA8] text-white flex items-center justify-center font-bold text-xs ring-2 ring-blue-200 shadow-xs;
+}
+
+/* Navbar.jsx:161 */
+.profile-info {
+  @apply hidden sm:block text-left text-xs;
+}
+
+/* Navbar.jsx:162 */
+.profile-name {
+  @apply font-semibold text-slate-800 leading-tight;
+}
+
+/* Navbar.jsx:166 */
+.profile-menu-icon {
+  @apply w-3.5 h-3.5 text-slate-400;
+}
+
+/* Navbar.jsx:172 — setIsOpen(false)} /> */
+.profile-backdrop {
+  @apply fixed inset-0 z-10;
+}
+
+/* Navbar.jsx:173 */
+.profile-dropdown {
+  @apply absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-20 text-xs;
+}
+
+/* Navbar.jsx:174 */
+.profile-dropdown-header {
+  @apply px-3.5 py-2.5 border-b border-slate-100 mb-1;
+}
+
+/* Navbar.jsx:175 */
+.profile-dropdown-name {
+  @apply font-bold text-slate-800;
+}
+
+/* Navbar.jsx:176 — @ */
+.profile-dropdown-username {
+  @apply text-[10px] text-slate-400 font-mono;
+}
+
+/* Navbar.jsx:183 */
+.profile-dropdown-item {
+  @apply w-full text-left px-3.5 py-2 text-slate-700 hover:bg-slate-50 transition flex items-center gap-2 cursor-pointer;
+}
+
+/* Navbar.jsx:187 */
+.profile-dropdown-divider {
+  @apply my-1 border-slate-100;
+}
+
+/* Navbar.jsx:193 */
+.profile-logout-button {
+  @apply w-full text-left px-3.5 py-2 text-rose-600 hover:bg-rose-50 transition font-semibold flex items-center gap-2 cursor-pointer;
+}
+
+/* Navbar.jsx:195 — ออกจากระบบ */
+.profile-logout-icon {
+  @apply w-3.5 h-3.5 text-rose-500;
+}

@@ -1,3 +1,4 @@
+import "../styles/LoginPage.css";
 import React, { useState } from "react";
 import {
   Lock,
@@ -101,26 +102,26 @@ export default function LoginPage({ onLogin }) {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#041d38] via-[#083b6f] to-[#062d55] relative flex items-center justify-center p-4 sm:p-6 overflow-hidden">
+    <div className="login-page">
       {/* 1. วงแสงออร่าฟ้า Haier Brand Blue (#0C5CA8) เรืองแสงพื้นหลัง */}
-      <div className="absolute -top-32 -right-32 w-96 h-96 bg-[#0C5CA8]/20 rounded-full blur-3xl pointer-events-none"></div>
-      <div className="absolute -bottom-32 -left-32 w-96 h-96 bg-sky-400/15 rounded-full blur-3xl pointer-events-none"></div>
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#0C5CA8]/10 rounded-full blur-[120px] pointer-events-none"></div>
+      <div className="login-glow-1"></div>
+      <div className="login-glow-2"></div>
+      <div className="login-glow-3"></div>
 
       {/* 2. การ์ดหน้าต่างล็อกอิน */}
-      <div className="w-full max-w-md bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl shadow-blue-950/70 border border-blue-400/30 p-7 sm:p-9 relative z-10 animate-in fade-in zoom-in-95 duration-300">
+      <div className="login-card animate-in fade-in">
         {/* โลโก้และชื่อระบบ Spare Part Tracking */}
-        <div className="text-center mb-6">
-          <div className="w-14 h-14 bg-gradient-to-tr from-[#0C5CA8] to-sky-400 text-white rounded-2xl flex items-center justify-center text-2xl font-black shadow-lg shadow-blue-900/40 border border-sky-300/30 mx-auto mb-3.5">
-            H
+        <div className="login-header">
+          <div className="login-logo">
+            SP
           </div>
-          <h1 className="text-2xl font-black text-slate-800 tracking-tight">
+          <h1 className="login-title">
             {isRegister ? "สมัครบัญชีใหม่" : "เข้าสู่ระบบ"}
           </h1>
-          <p className="text-xs text-[#0C5CA8] font-bold mt-0.5">
+          <p className="login-brand-name">
             Spare Part Tracking
           </p>
-          <p className="text-[11px] text-slate-400 mt-1">
+          <p className="login-subtitle">
             {isRegister
               ? "สร้างบัญชีผู้ใช้งานใหม่สำหรับเจ้าหน้าที่ในระบบ Haier"
               : "ระบบติดตามและจัดการคำสั่งซื้ออะไหล่ Haier"}
@@ -128,7 +129,7 @@ export default function LoginPage({ onLogin }) {
         </div>
 
         {/* แถบสลับแท็บ เข้าสู่ระบบ / สมัครบัญชี (ไม่มีอิโมจิ) */}
-        <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-2xl mb-5 border border-slate-200/80">
+        <div className="login-tabs">
           <button
             type="button"
             onClick={() => {
@@ -163,16 +164,16 @@ export default function LoginPage({ onLogin }) {
 
         {/* กล่องข้อความแจ้งเตือนข้อผิดพลาด */}
         {error && (
-          <div className="mb-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
+          <div className="login-alert-error">
+            <AlertCircle className="login-alert-icon" />
             <span>{error}</span>
           </div>
         )}
 
         {/* กล่องแจ้งเตือนความสำเร็จ */}
         {success && (
-          <div className="mb-4 bg-blue-50 border border-blue-200 text-[#0C5CA8] text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#0C5CA8] shrink-0" />
+          <div className="login-alert-success">
+            <CheckCircle2 className="login-alert-success-icon" />
             <span>{success}</span>
           </div>
         )}
@@ -181,76 +182,60 @@ export default function LoginPage({ onLogin }) {
           /* ============================================================== */
           /* 1. ฟอร์มเข้าสู่ระบบ (ธีม Haier Blue)                            */
           /* ============================================================== */
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="login-form">
             {/* ช่องกรอกชื่อผู้ใช้ */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="login-field-label">
                 ชื่อผู้ใช้งาน
               </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                  <User className="w-4 h-4" />
+              <div className="login-input-wrap">
+                <div className="login-input-icon-wrap">
+                  <User className="login-icon" />
                 </div>
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="เช่น admin หรือ รหัสพนักงาน"
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20"
+                  className="login-input-username"
                 />
               </div>
             </div>
 
             {/* ช่องกรอกรหัสผ่าน */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="login-field-label">
                 รหัสผ่าน (Password)
               </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                  <Lock className="w-4 h-4" />
+              <div className="login-input-wrap">
+                <div className="login-input-icon-wrap">
+                  <Lock className="login-icon" />
                 </div>
                 <input
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20 font-mono"
+                  className="login-input-password"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                  className="login-toggle-password"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? <EyeOff className="login-icon" /> : <Eye className="login-icon" />}
                 </button>
               </div>
             </div>
 
-            {/* แผนก / จุดประจำการ */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                แผนก / จุดประจำการ
-              </label>
-              <select
-                value={station}
-                onChange={(e) => setStation(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs text-slate-700 outline-none cursor-pointer font-medium"
-              >
-                <option value="admin">ผู้ดูแลระบบ (Admin System)</option>
-                <option value="packing">เจ้าหน้าที่แพ็คสินค้า </option>
-                <option value="warehouse">เจ้าหน้าที่ฝั่งขาย </option>
-              </select>
-            </div>
-
             {/* จดจำการเข้าสู่ระบบ & ลืมรหัสผ่าน */}
-            <div className="flex items-center justify-between text-xs pt-0.5">
-              <label className="flex items-center gap-2 cursor-pointer select-none text-slate-600">
+            <div className="login-options-row">
+              <label className="login-remember-label">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-3.5 h-3.5 rounded text-[#0C5CA8] focus:ring-[#0C5CA8] border-slate-300"
+                  className="login-checkbox"
                 />
                 <span>จดจำการใช้งาน</span>
               </label>
@@ -258,7 +243,7 @@ export default function LoginPage({ onLogin }) {
               <button
                 type="button"
                 onClick={() => alert("กรุณาติดต่อผู้ดูแลระบบ (IT Support) เพื่อรีเซ็ตรหัสผ่าน")}
-                className="text-[#0C5CA8] hover:text-[#083b6f] font-semibold hover:underline"
+                className="login-forgot-button"
               >
                 ลืมรหัสผ่าน?
               </button>
@@ -268,20 +253,20 @@ export default function LoginPage({ onLogin }) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 py-3 bg-gradient-to-r from-[#0C5CA8] via-[#0a4d8c] to-[#083b6f] hover:from-[#1472cb] hover:to-[#0C5CA8] text-white font-bold rounded-xl shadow-lg shadow-blue-900/30 flex items-center justify-center gap-2 text-sm transition-all duration-200 cursor-pointer disabled:opacity-75 active:scale-[0.99]"
+              className="login-submit-button"
             >
               {loading ? (
-                <span className="flex items-center gap-2">
-                  <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                <span className="login-spinner-wrap">
+                  <svg className="login-spinner" viewBox="0 0 24 24" fill="none">
+                    <circle className="login-spinner-track" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="login-spinner-head" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
                   กำลังเข้าสู่ระบบ...
                 </span>
               ) : (
                 <>
                   <span>เข้าสู่ระบบ</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="login-icon" />
                 </>
               )}
             </button>
@@ -290,9 +275,9 @@ export default function LoginPage({ onLogin }) {
           /* ============================================================== */
           /* 2. ฟอร์มสมัครบัญชีใหม่                                          */
           /* ============================================================== */
-          <form onSubmit={handleRegister} className="space-y-3.5">
+          <form onSubmit={handleRegister} className="register-form">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="register-field-label">
                 ชื่อ - นามสกุลจริง
               </label>
               <input
@@ -300,12 +285,12 @@ export default function LoginPage({ onLogin }) {
                 value={regFullName}
                 onChange={(e) => setRegFullName(e.target.value)}
                 placeholder="เช่น สมชาย วิจิตรศิลป์"
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20"
+                className="register-input-fullname"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="register-field-label">
                 ชื่อผู้ใช้งาน หรือ รหัสพนักงาน
               </label>
               <input
@@ -313,18 +298,18 @@ export default function LoginPage({ onLogin }) {
                 value={regUsername}
                 onChange={(e) => setRegUsername(e.target.value)}
                 placeholder="เช่น 6560 หรือ somchai"
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20 font-mono"
+                className="register-input-username"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="register-field-label">
                 แผนก / จุดประจำการ
               </label>
               <select
                 value={regStation}
                 onChange={(e) => setRegStation(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs text-slate-700 outline-none cursor-pointer font-medium"
+                className="login-select"
               >
                 <option value="packing">เจ้าหน้าที่แพ็คสินค้า</option>
                 <option value="warehouse">เจ้าหน้าที่ฝั่งขาย</option>
@@ -332,9 +317,9 @@ export default function LoginPage({ onLogin }) {
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="register-password-grid">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="register-field-label">
                   รหัสผ่าน
                 </label>
                 <input
@@ -342,12 +327,12 @@ export default function LoginPage({ onLogin }) {
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20 font-mono"
+                  className="register-input-password"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="register-field-label">
                   ยืนยันรหัสผ่าน
                 </label>
                 <input
@@ -355,18 +340,18 @@ export default function LoginPage({ onLogin }) {
                   value={regConfirmPassword}
                   onChange={(e) => setRegConfirmPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20 font-mono"
+                  className="register-input-password"
                 />
               </div>
             </div>
 
-            <div className="flex items-center text-xs pt-1">
-              <label className="flex items-center gap-1.5 text-slate-600 cursor-pointer select-none">
+            <div className="register-options-row">
+              <label className="register-show-password-label">
                 <input
                   type="checkbox"
                   checked={showRegPassword}
                   onChange={(e) => setShowRegPassword(e.target.checked)}
-                  className="w-3.5 h-3.5 rounded text-[#0C5CA8] focus:ring-[#0C5CA8] border-slate-300"
+                  className="login-checkbox"
                 />
                 <span>แสดงรหัสผ่าน</span>
               </label>
@@ -375,20 +360,20 @@ export default function LoginPage({ onLogin }) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 py-3 bg-gradient-to-r from-[#0C5CA8] via-[#0a4d8c] to-[#083b6f] hover:from-[#1472cb] hover:to-[#0C5CA8] text-white font-bold rounded-xl shadow-lg shadow-blue-900/30 flex items-center justify-center gap-2 text-sm transition-all duration-200 cursor-pointer disabled:opacity-75 active:scale-[0.99]"
+              className="login-submit-button"
             >
               {loading ? (
-                <span className="flex items-center gap-2">
-                  <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                <span className="login-spinner-wrap">
+                  <svg className="login-spinner" viewBox="0 0 24 24" fill="none">
+                    <circle className="login-spinner-track" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="login-spinner-head" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
                   กำลังลงทะเบียน...
                 </span>
               ) : (
                 <>
                   <span>สมัครบัญชีผู้ใช้งาน</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="login-icon" />
                 </>
               )}
             </button>
@@ -396,9 +381,9 @@ export default function LoginPage({ onLogin }) {
         )}
 
         {/* สลับไป-มาระหว่างเข้าสู่ระบบกับสมัครบัญชี */}
-        <div className="mt-5 text-center">
+        <div className="login-switch-mode">
           {!isRegister ? (
-            <p className="text-xs text-slate-500">
+            <p className="login-switch-text">
               ยังไม่มีบัญชีผู้ใช้งาน?{" "}
               <button
                 type="button"
@@ -407,13 +392,13 @@ export default function LoginPage({ onLogin }) {
                   setError("");
                   setSuccess("");
                 }}
-                className="font-bold text-[#0C5CA8] hover:text-[#083b6f] underline cursor-pointer"
+                className="login-switch-button"
               >
                 สมัครบัญชีใหม่ที่นี่
               </button>
             </p>
           ) : (
-            <p className="text-xs text-slate-500">
+            <p className="login-switch-text">
               มีบัญชีผู้ใช้งานอยู่แล้ว?{" "}
               <button
                 type="button"
@@ -422,7 +407,7 @@ export default function LoginPage({ onLogin }) {
                   setError("");
                   setSuccess("");
                 }}
-                className="font-bold text-[#0C5CA8] hover:text-[#083b6f] underline cursor-pointer"
+                className="login-switch-button"
               >
                 กลับไปเข้าสู่ระบบ
               </button>
@@ -430,11 +415,6 @@ export default function LoginPage({ onLogin }) {
           )}
         </div>
 
-        {/* ส่วนล่างสุด: ป้ายความปลอดภัย */}
-        <div className="mt-6 flex items-center justify-center gap-1.5 text-[10px] text-slate-400">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#0C5CA8]" />
-          <span>256-Bit SSL Encrypted • Haier Spare Part Tracking</span>
-        </div>
       </div>
     </div>
   );
