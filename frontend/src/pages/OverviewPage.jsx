@@ -96,45 +96,7 @@ export default function OverviewPage({ onNavigate }) {
 
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-8">
-      {/* 1. Executive Welcome Banner */}
-      <div className="bg-gradient-to-r from-[#083b6f] via-[#062d55] to-[#031b34] rounded-3xl p-8 text-white shadow-xl relative overflow-hidden border border-blue-700/40">
-        {/* แสงประกายพื้นหลังตกแต่ง */}
-        <div className="absolute -right-10 -bottom-10 w-80 h-80 bg-[#0C5CA8]/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute right-40 top-0 w-60 h-60 bg-sky-400/10 rounded-full blur-2xl pointer-events-none"></div>
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 text-blue-200 text-xs font-semibold border border-blue-400/30">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>ระบบ Spare Part Tracking (Haier Thailand)</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              ยินดีต้อนรับสู่ Spare Part Tracking 👋
-            </h1>
-            <p className="text-xs sm:text-sm text-blue-100/80 leading-relaxed">
-              ภาพรวมการทำงานระบบติดตามอะไหล่ Haier มีไฟล์พร้อมประมวลผล 8 รายการ ออเดอร์ทั้งหมด 142 คำสั่งซื้อ
-              และมีพัสดุพร้อมส่งมอบขนส่งแล้วกว่า 98 กล่อง
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => onNavigate("file")}
-              className="px-5 py-3 bg-white text-[#083b6f] font-bold text-xs rounded-xl shadow-lg hover:bg-blue-50 transition cursor-pointer flex items-center gap-2"
-            >
-              <Upload className="w-4 h-4 text-[#0C5CA8]" />
-              <span>อัปโหลด Excel ใหม่</span>
-            </button>
-            <button
-              onClick={() => onNavigate("packing")}
-              className="px-5 py-3 bg-blue-500/20 text-blue-100 font-semibold text-xs rounded-xl border border-blue-400/40 hover:bg-blue-500/30 transition cursor-pointer flex items-center gap-2"
-            >
-              <Boxes className="w-4 h-4 text-blue-300" />
-              <span>เริ่มตรวจแพ็คสินค้า</span>
-            </button>
-          </div>
-        </div>
-      </div>
 
       {/* 2. สถิติ 4 ช่อง (Executive KPI Cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -171,8 +133,6 @@ export default function OverviewPage({ onNavigate }) {
                     s.isPositive ? "text-[#0C5CA8]" : "text-amber-600"
                   }`}
                 >
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  {s.trend}
                 </span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-[#0C5CA8] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
               </div>
@@ -292,46 +252,6 @@ export default function OverviewPage({ onNavigate }) {
               </div>
               <span className="text-slate-400 font-mono text-[11px]">15:00 น.</span>
             </div>
-          </div>
-        </div>
-
-        {/* ฝั่งขวา: สถานะขนส่งวันนี้ */}
-        <div className="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-xs space-y-4 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-bold text-slate-800 text-sm">รอบรถขนส่งวันนี้</h3>
-              <Truck className="w-4 h-4 text-[#0C5CA8]" />
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/60">
-                <div className="flex items-center justify-between font-bold text-slate-800">
-                  <span>Flash Express</span>
-                  <span className="text-[#0C5CA8] font-semibold">เข้ารับแล้ว</span>
-                </div>
-                <p className="text-[11px] text-slate-400 mt-0.5">รอบ 14:00 น. • 42 กล่อง</p>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-amber-50/60 border border-amber-200/60">
-                <div className="flex items-center justify-between font-bold text-slate-800">
-                  <span>Shopee Xpress (SPX)</span>
-                  <span className="text-amber-600 font-semibold">กำลังเดินทางมา</span>
-                </div>
-                <p className="text-[11px] text-amber-700/80 mt-0.5">รอบ 16:30 น. • 36 กล่อง</p>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/60">
-                <div className="flex items-center justify-between font-bold text-slate-800">
-                  <span>Kerry Express (KEX)</span>
-                  <span className="text-slate-400">รอบเย็น 17:30 น.</span>
-                </div>
-                <p className="text-[11px] text-slate-400 mt-0.5">รอส่งมอบ 20 กล่อง</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-400 text-center font-mono">
-            ระบบอัปเดตข้อมูลอัตโนมัติทุก 5 นาที
           </div>
         </div>
       </div>
