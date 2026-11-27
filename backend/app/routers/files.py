@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_current_user
+from app.core.config import AUTH_ENABLED
 from app.database.connection import get_db
 from app.models.uploaded_file import UploadedFile
 from app.schemas.uploaded_file import UploadedFileResponse
@@ -17,7 +18,8 @@ from app.services.file_service import (save_excel_file, get_stored_file, remove_
 router = APIRouter(
     prefix="/files",
     tags=["Files"],
-    dependencies=[Depends(get_current_user)]  # ทุก endpoint ในไฟล์นี้ต้อง login
+    # ทุก endpoint ในไฟล์นี้ต้อง login (เมื่อเปิด AUTH_ENABLED)
+    dependencies=[Depends(get_current_user)] if AUTH_ENABLED else []
 )
 
 
