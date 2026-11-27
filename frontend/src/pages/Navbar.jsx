@@ -141,7 +141,13 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
 
           <div className="topbar-date">
             <Calendar className="topbar-date-icon" />
-            <span>24 พฤศจิกายน 2026</span>
+            <span>
+              {new Date().toLocaleDateString("th-TH-u-ca-gregory", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
+            </span>
           </div>
         </div>
 

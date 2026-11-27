@@ -279,7 +279,6 @@ function FileManager()
                         <thead>
                             <tr>
                             <th>ชื่อไฟล์</th>
-                            <th>Week</th>
                             <th>ขนาด</th>
                             <th>วันที่อัปโหลด</th>
                             <th>การจัดการ</th>
@@ -309,7 +308,6 @@ function FileManager()
                                     </div>
                                 </td>
 
-                                <td>{formatWeek(file.week_no)}</td>
                                 <td>{formatFileSize(file.file_size)}</td>
                                 <td>{formatDate(file.uploaded_at)}</td>
 
