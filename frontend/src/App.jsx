@@ -8,12 +8,18 @@ import OrderPage from "./pages/OrderPage";
 import PackingPage from "./pages/PackingPage";
 import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
+import SetPasswordPage from "./pages/SetPasswordPage";
+import AccountRequestsPage from "./pages/AccountRequestsPage";
 import { getCurrentUser, getToken, logout } from "./services/api";
 
-const AUTH_ENABLED = false;
+// ปิดได้ด้วย VITE_AUTH_ENABLED=false ใน frontend/.env
+const AUTH_ENABLED = import.meta.env.VITE_AUTH_ENABLED !== "false";
 const GUEST_USER = { name: "Admin", username: "admin", role: "admin" };
 
 function App() {
+  // หน้าตั้งรหัสผ่านจากลิงก์ เปิดได้โดยไม่ต้อง login
+  const [isSetPassword, setIsSetPassword] = useState(() => window.location.pathname === "/set-password");
+
   // null = ยังไม่ได้เข้าสู่ระบบ
   const [currentUser, setCurrentUser] = useState(AUTH_ENABLED ? null : GUEST_USER);
 
@@ -80,6 +86,17 @@ function App() {
     setChecking(true);
   };
 
+  if (isSetPassword) {
+    return (
+      <SetPasswordPage
+        onDone={() => {
+          window.history.replaceState(null, "", "/");
+          setIsSetPassword(false);
+        }}
+      />
+    );
+  }
+
   if (checking || connectionError) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4 text-sm text-slate-600">
@@ -125,6 +142,7 @@ function App() {
         {currentMenu === "order" && <OrderPage />}
         {currentMenu === "packing" && <PackingPage />}
         {currentMenu === "dashboard" && <DashboardPage />}
+        {currentMenu === "accounts" && currentUser.role === "admin" && <AccountRequestsPage />}
       </main>
     </div>
   );

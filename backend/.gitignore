@@ -18,3 +18,5 @@ uploads/*
 # IDE
 .vscode/
 .idea/
+# รหัสผ่านเริ่มต้น (ห้าม commit)
+initial_users.txt

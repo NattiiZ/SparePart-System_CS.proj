@@ -7,10 +7,10 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models.user import User, UserSession
+from app.models.user import Role, User, UserSession
 
 
-REGISTER_ROLES = ("warehouse", "packing")  # สมัครเป็น admin เองไม่ได้
+REGISTER_ROLES = ("saler", "packer")  # สมัครเป็น admin เองไม่ได้
 ROLES = ("admin", *REGISTER_ROLES)
 
 SESSION_AGE = timedelta(hours=12)
@@ -19,7 +19,6 @@ REMEMBER_AGE = timedelta(days=30)
 MIN_PASSWORD = 8
 MAX_PASSWORD = 128
 
-USERNAME_PATTERN = re.compile(r"[a-z0-9._-]{3,50}")
 
 
 class UsernameTaken(Exception):
@@ -61,7 +60,7 @@ def verify_password(password: str, stored: str) -> bool:
         return False
 
 
-# ใช้ตอนไม่พบ user เพื่อให้เวลาตอบใกล้เคียงกัน เดาไม่ได้ว่ามี username ไหน
+# ใช้ตอนไม่พบ user เพื่อให้เวลาตอบใกล้เคียงกัน เดาไม่ได้ว่ามีรหัสพนักงานไหน
 _DUMMY_HASH = hash_password(secrets.token_hex(16))
 
 
@@ -69,57 +68,66 @@ def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def _normalize(username: str) -> str:
-    return username.strip().lower()
-
-
 def create_user(
     db: Session,
-    username: str,
-    full_name: str,
-    password: str,
+    user_id: str,
+    first_name: str,
+    last_name: str,
+    email: str,
+    password: str | None,
     role: str,
-    allowed_roles=REGISTER_ROLES
+    allowed_roles=REGISTER_ROLES,
+    commit: bool = True
 ) -> User:
-    username = _normalize(username)
-    full_name = full_name.strip()
+    """commit=False ใช้ flush แทน ให้ผู้เรียก commit ทีเดียว
+    password=None สร้างบัญชีที่ยังไม่มีรหัสผ่าน (รอตั้งผ่านลิงก์)"""
+    user_id = user_id.strip()
+    first_name, last_name, email = first_name.strip(), last_name.strip(), email.strip().lower()
 
-    if not USERNAME_PATTERN.fullmatch(username):
-        raise ValueError("ชื่อผู้ใช้ต้องมี 3-50 ตัว ใช้ได้เฉพาะ a-z 0-9 . _ -")
+    if not 1 <= len(user_id) <= 50:
+        raise ValueError("รหัสพนักงานต้องมี 1-50 ตัวอักษร")
 
-    if not 1 <= len(full_name) <= 100:
-        raise ValueError("ชื่อ - นามสกุลต้องมี 1-100 ตัวอักษร")
+    if not (1 <= len(first_name) <= 150 and 1 <= len(last_name) <= 150):
+        raise ValueError("ชื่อและนามสกุลต้องมี 1-150 ตัวอักษร")
 
-    if not MIN_PASSWORD <= len(password) <= MAX_PASSWORD:
+    if "@" not in email:
+        raise ValueError("อีเมลไม่ถูกต้อง")
+
+    if password is not None and not MIN_PASSWORD <= len(password) <= MAX_PASSWORD:
         raise ValueError(f"รหัสผ่านต้องมี {MIN_PASSWORD}-{MAX_PASSWORD} ตัวอักษร")
 
-    if role not in allowed_roles:
+    role_row = db.query(Role).filter(Role.code == role, Role.is_active).first()
+    if role not in allowed_roles or not role_row:
         raise ValueError("แผนกไม่ถูกต้อง")
 
     user = User(
-        username=username,
-        full_name=full_name,
-        role=role,
-        password_hash=hash_password(password)
+        user_id=user_id,
+        first_name=first_name,
+        last_name=last_name,
+        email=email,
+        role_id=role_row.id,
+        password_hash=hash_password(password) if password is not None else None
     )
 
     db.add(user)
 
     try:
-        db.commit()
+        db.commit() if commit else db.flush()
     except IntegrityError:
         db.rollback()
-        raise UsernameTaken("ชื่อผู้ใช้นี้ถูกใช้แล้ว")
+        raise UsernameTaken("รหัสพนักงานหรืออีเมลนี้ถูกใช้แล้ว")
 
-    db.refresh(user)
+    if commit:
+        db.refresh(user)
     return user
 
 
-def authenticate(db: Session, username: str, password: str) -> User | None:
-    if len(password) > MAX_PASSWORD:
+# เข้าระบบด้วยรหัสพนักงาน (user_id)
+def authenticate(db: Session, user_id: str, password: str) -> User | None:
+    if len(password) > MAX_PASSWORD or not user_id.strip():
         return None
 
-    user = db.query(User).filter(User.username == _normalize(username)).first()
+    user = db.get(User, user_id.strip())
     # บัญชีที่ยังไม่ได้ตั้งรหัสผ่าน (password_hash เป็น null) login ไม่ได้
     stored = user.password_hash if user else None
     valid = verify_password(password, stored or _DUMMY_HASH)
@@ -133,13 +141,13 @@ def create_session(db: Session, user: User, remember: bool) -> str:
 
     # ล้าง session ที่หมดอายุแล้วของ user คนนี้
     db.query(UserSession).filter(
-        UserSession.user_id == user.id,
+        UserSession.user_id == user.user_id,
         UserSession.expires_at <= now
     ).delete()
 
     db.add(UserSession(
         token_hash=_hash_token(token),
-        user_id=user.id,
+        user_id=user.user_id,
         expires_at=now + (REMEMBER_AGE if remember else SESSION_AGE)
     ))
     db.commit()

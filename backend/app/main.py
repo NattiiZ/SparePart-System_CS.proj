@@ -4,8 +4,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.database.connection import Base, engine
 
 from app.models.uploaded_file import UploadedFile
-from app.models.user import User, UserSession
+from app.models.user import PasswordResetRequest, PasswordSetupToken, RegisterRequest, Role, User, UserSession
 
+from app.routers.admin import router as admin_router
 from app.routers.auth import router as auth_router
 from app.routers.files import router as files_router
 
@@ -32,6 +33,7 @@ app.add_middleware(
 
 
 app.include_router(auth_router)
+app.include_router(admin_router)
 app.include_router(files_router)
 
 

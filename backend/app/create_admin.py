@@ -8,8 +8,10 @@ from app.services.auth_service import ROLES, UsernameTaken, create_user
 def main():
     Base.metadata.create_all(bind=engine)
 
-    username = input("Username: ")
-    full_name = input("Full name: ")
+    user_id = input("Employee ID: ")
+    first_name = input("First name: ")
+    last_name = input("Last name: ")
+    email = input("Email: ")
     password = getpass("Password: ")
 
     if password != getpass("Confirm password: "):
@@ -17,11 +19,13 @@ def main():
 
     with SessionLocal() as db:
         try:
-            user = create_user(db, username, full_name, password, "admin", ROLES)
+            user = create_user(
+                db, user_id, first_name, last_name, email, password, "admin", ROLES
+            )
         except (ValueError, UsernameTaken) as error:
             raise SystemExit(str(error))
 
-        print(f"Admin created: {user.username}")
+        print(f"Admin created: {user.user_id}")
 
 
 if __name__ == "__main__":
