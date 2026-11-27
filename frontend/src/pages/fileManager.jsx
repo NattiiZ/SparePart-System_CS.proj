@@ -256,26 +256,6 @@ function FileManager()
                     </div>
                 )}
 
-                <section className="stats-grid">
-                    <div className="stat-card">
-                        <span className="stat-label">ไฟล์ทั้งหมด</span>
-                        <strong>{files.length}</strong>
-                        <span className="stat-description">Total files</span>
-                    </div>
-
-                    <div className="stat-card">
-                        <span className="stat-label">ไฟล์ย้อนหลัง</span>
-                        <strong>{filteredFiles.length}</strong>
-                        <span className="stat-description">Week</span>
-                    </div>
-
-                    <div className="stat-card">
-                        <span className="stat-label">ยังค้างงาน</span>
-                        <strong>{filteredFiles.length}</strong>
-                        <span className="stat-description">Pending files</span>
-                    </div>
-                </section>
-
                 <section className="file-section">
                     <div className="section-header">
                         <div>
@@ -299,7 +279,6 @@ function FileManager()
                         <thead>
                             <tr>
                             <th>ชื่อไฟล์</th>
-                            <th>Week</th>
                             <th>ขนาด</th>
                             <th>วันที่อัปโหลด</th>
                             <th>การจัดการ</th>
@@ -329,7 +308,6 @@ function FileManager()
                                     </div>
                                 </td>
 
-                                <td>{formatWeek(file.week_no)}</td>
                                 <td>{formatFileSize(file.file_size)}</td>
                                 <td>{formatDate(file.uploaded_at)}</td>
 

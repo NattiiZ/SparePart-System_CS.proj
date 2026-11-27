@@ -124,11 +124,11 @@ export const uploadFile = async (file) => {
   return response.data;
 };
 
-export const getFilePreview = async (fileId, sheet, offset = 0) => {
-  const response = await api.get(`/files/${fileId}/preview`, {
-    params: sheet ? { sheet, offset } : { offset },
-  });
+export const getFilePreview = async (fileId, sheet, offset = 0, limit = 500) => {
+  const params = { offset, limit };
+  if (sheet) params.sheet = sheet;
 
+  const response = await api.get(`/files/${fileId}/preview`, { params });
   return response.data;
 };
 
