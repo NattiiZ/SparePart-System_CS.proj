@@ -12,17 +12,14 @@ import {
 } from "lucide-react";
 
 export default function LoginPage({ onLogin }) {
-  // สลับระหว่าง 'login' (เข้าสู่ระบบ) กับ 'register' (สมัครบัญชี)
   const [isRegister, setIsRegister] = useState(false);
 
-  // ข้อมูลสำหรับเข้าสู่ระบบ
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [station, setStation] = useState("admin"); // 'admin' | 'warehouse' | 'packing'
+  const [station, setStation] = useState("admin");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
-  // ข้อมูลสำหรับสมัครบัญชี
   const [regFullName, setRegFullName] = useState("");
   const [regUsername, setRegUsername] = useState("");
   const [regStation, setRegStation] = useState("packing");
@@ -34,12 +31,13 @@ export default function LoginPage({ onLogin }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+
   const handleSubmit = (e) => {
     e.preventDefault();
     setError("");
 
     if (!username.trim()) {
-      setError("กรุณากรอกชื่อผู้ใช้งาน หรือรหัสพนักงาน");
+      setError("กรุณากรอกชื่อผู้ใช้งาน");
       return;
     }
 

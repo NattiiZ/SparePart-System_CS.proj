@@ -10,12 +10,16 @@ import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
 import { getCurrentUser, getToken, logout } from "./services/api";
 
+// ปิดระบบ login ชั่วคราว: ตั้งเป็น true เพื่อเปิดใช้งานอีกครั้ง
+const AUTH_ENABLED = false;
+const GUEST_USER = { name: "Admin", username: "admin", role: "admin" };
+
 function App() {
   // null = ยังไม่ได้เข้าสู่ระบบ
-  const [currentUser, setCurrentUser] = useState(null);
+  const [currentUser, setCurrentUser] = useState(AUTH_ENABLED ? null : GUEST_USER);
 
   // มี token เก่าอยู่ ต้องถาม backend ก่อนว่ายังใช้ได้ไหม
-  const [checking, setChecking] = useState(() => Boolean(getToken()));
+  const [checking, setChecking] = useState(() => AUTH_ENABLED && Boolean(getToken()));
   const [connectionError, setConnectionError] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -65,6 +69,7 @@ function App() {
   };
 
   const handleLogout = () => {
+    if (!AUTH_ENABLED) return;
     setNotice("");
     setCurrentUser(null);
     // ออกจากหน้าเว็บทันที แม้ backend จะไม่ตอบ
