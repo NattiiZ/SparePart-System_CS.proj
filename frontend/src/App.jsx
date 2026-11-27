@@ -10,7 +10,6 @@ import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
 import { getCurrentUser, getToken, logout } from "./services/api";
 
-// ปิดระบบ login ชั่วคราว: ตั้งเป็น true เพื่อเปิดใช้งานอีกครั้ง
 const AUTH_ENABLED = false;
 const GUEST_USER = { name: "Admin", username: "admin", role: "admin" };
 
