@@ -366,7 +366,7 @@ function OrderPage() {
     return HAIER_DEFAULT_ORDERS;
   };
 
-  const currentOrders = selectedFile ? getOrdersForFile(selectedFile) : [];
+  const currentOrders = orderCategory === "job_door" ? JOB_DOOR_ORDERS : HAIER_DEFAULT_ORDERS;
 
   const filteredOrders = currentOrders.filter((order) => {
     const q = searchOrder.toLowerCase();
@@ -395,171 +395,13 @@ function OrderPage() {
   return (
     <div className="app-container">
       <main className="main-content">
-        {!selectedFile ? (
-          /* ============================================================== */
-          /* 1. หน้ารายการไฟล์ พร้อมดรอปดาวน์: ไฟล์ปกติ vs Job door         */
-          /* ============================================================== */
           <>
-            <header className="topbar">
-              <div className="order-topbar-left">
-                <div>
-                  <div className="order-title-row">
-                    <h1>Order Manager</h1>
-
-                    {/* ดรอปดาวน์เลือก: ไฟล์ปกติ กับ Job door */}
-                    <div className="order-category-wrap">
-                      <select
-                        value={orderCategory}
-                        onChange={(e) => setOrderCategory(e.target.value)}
-                        className="order-category-select"
-                      >
-                        <option value="normal">Normal</option>
-                        <option value="job_door">Job door</option>
-                        <option value="all">All</option>
-                      </select>
-                      {/* ไอคอนลูกศรชี้ลงสำหรับดรอปดาวน์ */}
-                      <div className="order-category-arrow">
-                        <svg className="order-category-arrow-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </div>
-                    </div>
-                  </div>
-
-                  <p>
-                    {orderCategory === "job_door"
-                      ? "แสดงรายการไฟล์คำสั่งซื้อสำหรับสายงาน Job Door"
-                      : orderCategory === "normal"
-                      ? "แสดงรายการไฟล์คำสั่งซื้อทั่วไป (ไฟล์ปกติ)"
-                      : "แสดงรายการไฟล์คำสั่งซื้อทั้งหมดในระบบ"}
-                  </p>
-                </div>
-              </div>
-            </header>
-
-            {error && (
-              <div className="error-message">
-                {error}
-                <button onClick={() => setError("")}>×</button>
-              </div>
-            )}
-
-            <section className="file-section">
-              <div className="section-header">
-                <div>
-                  <h1>
-                    {orderCategory === "job_door"
-                      ? "ไฟล์ Excel: Job door"
-                      : orderCategory === "normal"
-                      ? "ไฟล์ Excel: ไฟล์ปกติ"
-                      : "ไฟล์ Excel ทั้งหมด"}
-                  </h1>
-                  <p>รายการไฟล์ที่บันทึกอยู่ในระบบ คลิก "Open" เพื่อเปิดดูตารางข้อมูล</p>
-                </div>
-                <div className="order-flex-row">
-                  <input
-                    className="search-input"
-                    type="text"
-                    placeholder="ค้นหาชื่อไฟล์..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="table-wrapper">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>ชื่อไฟล์</th>
-                      <th style={{ textAlign: "center", width: "120px" }}>ประเภท</th>
-                      <th>ขนาด</th>
-                      <th>วันที่อัปโหลด</th>
-                      <th>การจัดการ</th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {loading ? (
-                      <tr>
-                        <td colSpan="5" className="empty-state">
-                          กำลังโหลดข้อมูล...
-                        </td>
-                      </tr>
-                    ) : filteredFiles.length === 0 ? (
-                      <tr>
-                        <td colSpan="5" className="empty-state">
-                          {orderCategory === "job_door"
-                            ? "ยังไม่มีไฟล์ Excel ในหมวด Job door"
-                            : "ยังไม่มีไฟล์ Excel ในหมวดนี้"}
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredFiles.map((file) => {
-                        const isJobDoor = file.category === "job_door" || (file.original_filename || file.filename || "").toLowerCase().includes("door");
-                        return (
-                          <tr key={file.id}>
-                            <td>
-                              <div className="file-name">
-                                <div className={`excel-icon ${isJobDoor ? "!bg-amber-100 !text-amber-800" : ""}`}>
-                                  {isJobDoor ? "DOOR" : "XLS"}
-                                </div>
-                                <span className="order-file-name">{file.original_filename || file.filename}</span>
-                              </div>
-                            </td>
-
-                            <td style={{ textAlign: "center" }}>
-                              <span
-                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${
-                                  isJobDoor
-                                    ? "bg-amber-50 text-amber-800 border border-amber-200"
-                                    : "bg-blue-50 text-[#0C5CA8] border border-blue-200"
-                                }`}
-                              >
-                                {isJobDoor ? " Job door" : " Normal"}
-                              </span>
-                            </td>
-
-                            <td>{formatFileSize(file.file_size || file.size)}</td>
-                            <td>{formatDate(file.uploaded_at || file.uploadDate)}</td>
-
-                            <td>
-                              <div className="action-buttons">
-                                <button
-                                  className="order-open-button action-button preview"
-                                  onClick={() => setSelectedFile(file)}
-                                >
-                                  Open
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="table-footer">
-                แสดง {filteredFiles.length} จาก {files.length} ไฟล์
-                <button onClick={fetchFiles} className="refresh-button">
-                  ↻ Refresh
-                </button>
-              </div>
-            </section>
-          </>
-        ) : (
-          /* ============================================================== */
-          /* 2. หน้าตารางข้อมูลคำสั่งซื้อแบบมาตรฐาน (Clean Web Table)       */
-          /* ============================================================== */
-          <>
-            <header className="topbar">
+<header className="topbar">
               <div>
                 <h1 style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                   <span
                     style={{
-                      background: selectedFile.category === "job_door" || (selectedFile.original_filename || "").toLowerCase().includes("door") ? "#b45309" : "#16a34a",
+                      background: orderCategory === "job_door" ? "#b45309" : "#16a34a",
                       color: "white",
                       fontSize: "12px",
                       fontWeight: "bold",
@@ -568,30 +410,62 @@ function OrderPage() {
                       letterSpacing: "0.5px",
                     }}
                   >
-                    {selectedFile.category === "job_door" || (selectedFile.original_filename || "").toLowerCase().includes("door") ? "DOOR" : "XLSX"}
+                    {orderCategory === "job_door" ? "DOOR" : "XLSX"}
                   </span>
-                  <span>{selectedFile.original_filename || selectedFile.filename}</span>
+                  <span>รายการคำสั่งซื้อ Haier</span>
                   <span
                     className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
-                      selectedFile.category === "job_door" || (selectedFile.original_filename || "").toLowerCase().includes("door")
+                      orderCategory === "job_door"
                         ? "bg-amber-100 text-amber-800 border-amber-300"
                         : "bg-blue-100 text-[#0C5CA8] border-blue-300"
                     }`}
                   >
-                    {selectedFile.category === "job_door" || (selectedFile.original_filename || "").toLowerCase().includes("door") ? " Job door" : " Normal"}
+                    {orderCategory === "job_door" ? " Job door" : " Normal"}
                   </span>
                 </h1>
                 <p>
-                  รายการคำสั่งซื้อ {selectedFile.category === "job_door" || (selectedFile.original_filename || "").toLowerCase().includes("door") ? "Haier Job Door" : "Haier Parts"} • อัปโหลดเมื่อ: {formatDate(selectedFile.uploaded_at || selectedFile.uploadDate)}
+                  รายการคำสั่งซื้อ {orderCategory === "job_door" ? "Haier Job Door" : "Haier Parts"}
                 </p>
               </div>
-
-              <button
-                className="order-back-button"
-                onClick={() => setSelectedFile(null)}
-              >
-                ← Back
-              </button>
+              {/* ปุ่มกดสลับฝั่ง Normal (ทั่วไป) vs Job Door (ประตู) */}
+              <div style={{ display: "flex", background: "#f1f5f9", padding: "4px", borderRadius: "10px", gap: "4px" }}>
+                <button
+                  type="button"
+                  onClick={() => setOrderCategory("normal")}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "8px",
+                    fontSize: "13px",
+                    fontWeight: "600",
+                    border: "none",
+                    cursor: "pointer",
+                    transition: "all 0.2s",
+                    background: orderCategory === "normal" ? "#0C5CA8" : "transparent",
+                    color: orderCategory === "normal" ? "white" : "#64748b",
+                    boxShadow: orderCategory === "normal" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+                  }}
+                >
+                  Normal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOrderCategory("job_door")}
+                  style={{
+                    padding: "6px 14px",
+                    borderRadius: "8px",
+                    fontSize: "13px",
+                    fontWeight: "600",
+                    border: "none",
+                    cursor: "pointer",
+                    transition: "all 0.2s",
+                    background: orderCategory === "job_door" ? "#b45309" : "transparent",
+                    color: orderCategory === "job_door" ? "white" : "#64748b",
+                    boxShadow: orderCategory === "job_door" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+                  }}
+                >
+                  Job Door
+                </button>
+              </div>
             </header>
 
 
@@ -721,17 +595,9 @@ function OrderPage() {
                 <span>
                   แสดง {filteredOrders.length} รายการ • รวมทั้งหมด <strong>{totalQty.toLocaleString()}</strong> ชิ้น
                 </span>
-                <button
-                  onClick={() => setSelectedFile(null)}
-                  className="refresh-button"
-                  style={{ cursor: "pointer" }}
-                >
-                  ← กลับหน้ารายการไฟล์
-                </button>
               </div>
             </section>
           </>
-        )}
       </main>
     </div>
   );
