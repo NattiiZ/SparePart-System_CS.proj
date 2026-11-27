@@ -168,6 +168,16 @@ export const reissueSetupLink = async (userId) => {
   return response.data;
 };
 
+export const getUsers = async () => {
+  const response = await api.get("/admin/users");
+  return response.data;
+};
+
+export const updateUser = async (userId, data) => {
+  const response = await api.patch(`/admin/users/${encodeURIComponent(userId)}`, data);
+  return response.data;
+};
+
 export const getCurrentUser = async () => {
   const response = await api.get("/auth/me");
   return toUser(response.data);

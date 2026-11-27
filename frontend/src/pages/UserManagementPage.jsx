@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Link2, RefreshCw, X } from "lucide-react";
 import {
   approveRegisterRequest,
@@ -9,6 +9,7 @@ import {
   rejectRegisterRequest,
 } from "../services/api";
 import ResetRequestsPanel from "./ResetRequestsPanel";
+import UsersPanel from "./UsersPanel";
 
 const TABS = [
   { id: "pending", label: "รออนุมัติ" },
@@ -20,9 +21,16 @@ const TABS = [
 const formatDate = (value) =>
   value ? new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-";
 
-export default function AccountRequestsPage() {
-  // register = คำขอสร้างบัญชี, reset = คำขอรีเซ็ตรหัสผ่าน
-  const [section, setSection] = useState("register");
+const SECTIONS = [
+  { id: "users", label: "รายชื่อผู้ใช้", title: "จัดการผู้ใช้", desc: "ดูรายชื่อผู้ใช้ทั้งหมด เปิด/ปิดใช้งานบัญชี และเปลี่ยนแผนก" },
+  { id: "register", label: "คำขอสร้างบัญชี", title: "คำขอสร้างบัญชี", desc: "อนุมัติแล้วจะได้ลิงก์ตั้งรหัสผ่าน (ไม่มีวันหมดอายุ ใช้ได้ครั้งเดียว)" },
+  { id: "reset", label: "คำขอรีเซ็ตรหัสผ่าน", title: "คำขอรีเซ็ตรหัสผ่าน", desc: "เทียบข้อมูลที่กรอกกับบัญชีจริง อนุมัติแล้วจะได้ลิงก์ตั้งรหัสผ่านใหม่" },
+];
+
+export default function UserManagementPage() {
+  // users = รายชื่อผู้ใช้, register = คำขอสร้างบัญชี, reset = คำขอรีเซ็ตรหัสผ่าน
+  const [section, setSection] = useState("users");
+  const current = SECTIONS.find((s) => s.id === section);
   // ชื่อ role ดึงจาก user_roles (name_th)
   const [roles, setRoles] = useState([]);
 
@@ -38,6 +46,7 @@ export default function AccountRequestsPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
+  const setErrorStable = useCallback((msg) => setError(msg), []);
   // ลิงก์ล่าสุดที่สร้าง ให้แอดมินคัดลอกไปส่งให้ผู้ใช้
   const [link, setLink] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -123,29 +132,20 @@ export default function AccountRequestsPage() {
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-bold text-slate-800">
-            {section === "reset" ? "คำขอรีเซ็ตรหัสผ่าน" : "คำขอสร้างบัญชี"}
-          </h1>
-          <p className="text-xs text-slate-500">
-            {section === "reset"
-              ? "เทียบข้อมูลที่กรอกกับบัญชีจริง อนุมัติแล้วจะได้ลิงก์ตั้งรหัสผ่านใหม่"
-              : "อนุมัติแล้วจะได้ลิงก์ตั้งรหัสผ่าน (ไม่มีวันหมดอายุ ใช้ได้ครั้งเดียว)"}
-          </p>
+          <h1 className="text-lg font-bold text-slate-800">{current.title}</h1>
+          <p className="text-xs text-slate-500">{current.desc}</p>
         </div>
         <button
           type="button"
-          onClick={() => (section === "reset" ? setPanelKey((k) => k + 1) : load())}
+          onClick={() => (section === "register" ? load() : setPanelKey((k) => k + 1))}
           className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 cursor-pointer"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> รีเฟรช
+          <RefreshCw className={`w-3.5 h-3.5 ${section === "register" && loading ? "animate-spin" : ""}`} /> รีเฟรช
         </button>
       </div>
 
       <div className="flex gap-2">
-        {[
-          { id: "register", label: "คำขอสร้างบัญชี" },
-          { id: "reset", label: "คำขอรีเซ็ตรหัสผ่าน" },
-        ].map((s) => (
+        {SECTIONS.map((s) => (
           <button
             key={s.id}
             type="button"
@@ -184,7 +184,8 @@ export default function AccountRequestsPage() {
       {error && <div className="px-4 py-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl">{error}</div>}
 
       {link && (
-        <div className="p-4 space-y-2 bg-sky-50 border border-sky-200 rounded-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={() => setLink(null)}>
+        <div className="w-full max-w-xl p-5 space-y-3 bg-white shadow-xl rounded-2xl" onClick={(e) => e.stopPropagation()}>
           <p className="text-xs font-bold text-slate-700">
             <Link2 className="inline w-4 h-4 mr-1" />
             ลิงก์ตั้งรหัสผ่านของ {link.name} (รหัสพนักงาน: {link.userId}) ส่งให้ผู้ใช้ทางช่องทางที่ปลอดภัย
@@ -202,10 +203,17 @@ export default function AccountRequestsPage() {
             </button>
           </div>
           <p className="text-[11px] text-slate-500">ลิงก์นี้แสดงครั้งเดียว ถ้าทำหายให้กด "สร้างลิงก์ใหม่"</p>
+          <div className="flex justify-end">
+            <button type="button" onClick={() => setLink(null)}
+              className="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 cursor-pointer">ปิด</button>
+          </div>
+        </div>
         </div>
       )}
 
-      {section === "reset" ? (
+      {section === "users" ? (
+        <UsersPanel key={panelKey} roles={roles} onError={setErrorStable} />
+      ) : section === "reset" ? (
         <ResetRequestsPanel key={panelKey} onLink={showLink} />
       ) : (
       <div className="overflow-x-auto bg-white border border-slate-200 rounded-xl">

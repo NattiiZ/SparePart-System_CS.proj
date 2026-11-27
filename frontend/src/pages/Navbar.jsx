@@ -16,7 +16,7 @@ import {
   Calendar,
   Layers,
   ShieldCheck,
-  UserPlus,
+  Users,
 } from "lucide-react";
 
 export default function Navbar({ currentMenu = "overview", onSelectMenu, currentUser, onLogout }) {
@@ -31,7 +31,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
     { id: "dashboard", label: "Dashboard", icon: BarChart3 },
     // เฉพาะ admin
     ...(currentUser?.role === "admin"
-      ? [{ id: "accounts", label: "Account Requests", icon: UserPlus }]
+      ? [{ id: "accounts", label: "User Management", icon: Users }]
       : []),
   ];
 

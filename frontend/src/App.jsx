@@ -9,7 +9,7 @@ import PackingPage from "./pages/PackingPage";
 import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
 import SetPasswordPage from "./pages/SetPasswordPage";
-import AccountRequestsPage from "./pages/AccountRequestsPage";
+import UserManagementPage from "./pages/UserManagementPage";
 import { getCurrentUser, getToken, logout } from "./services/api";
 
 // ปิดได้ด้วย VITE_AUTH_ENABLED=false ใน frontend/.env
@@ -142,7 +142,7 @@ function App() {
         {currentMenu === "order" && <OrderPage />}
         {currentMenu === "packing" && <PackingPage />}
         {currentMenu === "dashboard" && <DashboardPage />}
-        {currentMenu === "accounts" && currentUser.role === "admin" && <AccountRequestsPage />}
+        {currentMenu === "accounts" && currentUser.role === "admin" && <UserManagementPage />}
       </main>
     </div>
   );

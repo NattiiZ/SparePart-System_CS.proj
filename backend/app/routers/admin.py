@@ -7,7 +7,9 @@ from sqlalchemy.orm import Session
 from app.core.auth import require_roles
 from app.core.config import FRONTEND_URL
 from app.database.connection import get_db
-from app.models.user import RegisterRequest, Role, User
+from pydantic import BaseModel
+
+from app.models.user import PasswordSetupToken, RegisterRequest, Role, User, UserSession
 from app.schemas.user import (
     ApproveRequest, RegisterRequestResponse, RejectRequest, SetupLinkResponse
 )
@@ -142,3 +144,64 @@ def get_roles(db: Session = Depends(get_db), _: User = Depends(admin_only)):
         {"id": r.id, "name": r.code, "name_th": r.name_th, "name_en": r.name_en}
         for r in db.query(Role).filter(Role.is_active).order_by(Role.id)
     ]
+
+
+# ---------- จัดการผู้ใช้ ----------
+def _user_out(db: Session, u: User) -> dict:
+    pending_link = db.query(PasswordSetupToken.id).filter(
+        PasswordSetupToken.user_id == u.user_id,
+        PasswordSetupToken.used_at.is_(None),
+        PasswordSetupToken.revoked_at.is_(None),
+    ).first() is not None
+    return {
+        "id": u.user_id,
+        "first_name": u.first_name,
+        "last_name": u.last_name,
+        "full_name": u.full_name,
+        "email": u.email,
+        "role": u.role,
+        "is_active": u.is_active,
+        "has_password": u.password_hash is not None,
+        "pending_link": pending_link,
+        "created_at": u.created_at,
+    }
+
+
+class UserUpdate(BaseModel):
+    is_active: bool | None = None
+    role: str | None = None
+
+
+@router.get("/users")
+def get_users(db: Session = Depends(get_db), _: User = Depends(admin_only)):
+    return [_user_out(db, u) for u in db.query(User).order_by(User.created_at.desc())]
+
+
+@router.patch("/users/{user_id}")
+def update_user(
+    user_id: str,
+    body: UserUpdate,
+    db: Session = Depends(get_db),
+    admin: User = Depends(admin_only)
+):
+    user = db.get(User, user_id)
+    if not user:
+        raise HTTPException(404, "ไม่พบผู้ใช้")
+    if user.user_id == admin.user_id and (body.is_active is False or (body.role and body.role != "admin")):
+        raise HTTPException(400, "ไม่สามารถปิดใช้งานหรือเปลี่ยนแผนกบัญชีของตัวเองได้")
+
+    if body.role is not None:
+        role = db.query(Role).filter(Role.code == body.role, Role.is_active).first()
+        if not role:
+            raise HTTPException(400, "ไม่พบแผนกนี้")
+        user.role_id = role.id
+
+    if body.is_active is not None:
+        user.is_active = body.is_active
+        if not body.is_active:
+            # ปิดใช้งาน = ออกจากระบบทุกเครื่อง
+            db.query(UserSession).filter(UserSession.user_id == user.user_id).delete()
+
+    db.commit()
+    db.refresh(user)
+    return _user_out(db, user)
