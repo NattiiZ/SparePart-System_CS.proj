@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Check, Copy, Link2, RefreshCw, X } from "lucide-react";
+import { Check, Copy, Link2, RefreshCw, Trash2, X } from "lucide-react";
 import {
   approveRegisterRequest,
+  deleteUser,
   getAllRoles,
   getErrorMessage,
   getRegisterRequests,
+  getUsers,
   reissueSetupLink,
   rejectRegisterRequest,
 } from "../services/api";
@@ -13,21 +15,20 @@ import UsersPanel from "./UsersPanel";
 
 const TABS = [
   { id: "pending", label: "รออนุมัติ" },
-  { id: "approved", label: "รอตั้งรหัสผ่าน" },
-  { id: "completed", label: "ใช้งานแล้ว" },
-  { id: "rejected", label: "ปฏิเสธ" },
+  { id: "approved", label: "อนุมัติแล้ว" },
 ];
 
 const formatDate = (value) =>
   value ? new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-";
 
 const SECTIONS = [
-  { id: "users", label: "รายชื่อผู้ใช้", title: "จัดการผู้ใช้", desc: "ดูรายชื่อผู้ใช้ทั้งหมด เปิด/ปิดใช้งานบัญชี และเปลี่ยนแผนก" },
-  { id: "register", label: "คำขอสร้างบัญชี", title: "คำขอสร้างบัญชี", desc: "อนุมัติแล้วจะได้ลิงก์ตั้งรหัสผ่าน (ไม่มีวันหมดอายุ ใช้ได้ครั้งเดียว)" },
-  { id: "reset", label: "คำขอรีเซ็ตรหัสผ่าน", title: "คำขอรีเซ็ตรหัสผ่าน", desc: "เทียบข้อมูลที่กรอกกับบัญชีจริง อนุมัติแล้วจะได้ลิงก์ตั้งรหัสผ่านใหม่" },
+  { id: "users", label: "รายชื่อผู้ใช้", title: "จัดการผู้ใช้", desc: "ดูรายชื่อผู้ใช้ทั้งหมด ระงับบัญชี และเปลี่ยนแผนก" },
+  { id: "register", label: "คำขอสร้างบัญชี", title: "คำขอสร้างบัญชี", desc: "อนุมัติแล้วจะได้ลิงก์ให้ผู้ใช้ตั้งรหัสผ่านเพื่อยืนยันบัญชี (ใช้ได้ครั้งเดียว)" },
+  { id: "reset", label: "คำขอรีเซ็ตรหัสผ่าน", title: "คำขอรีเซ็ตรหัสผ่าน", desc: "ตรวจสอบข้อมูลกับบัญชีจริง อนุมัติแล้วจะได้ลิงก์ให้ผู้ใช้ตั้งรหัสผ่านใหม่" },
 ];
 
-export default function UserManagementPage() {
+export default function UserManagementPage({ currentUser }) {
+  const isMainAdmin = !!currentUser?.is_main_admin;
   // users = รายชื่อผู้ใช้, register = คำขอสร้างบัญชี, reset = คำขอรีเซ็ตรหัสผ่าน
   const [section, setSection] = useState("users");
   const current = SECTIONS.find((s) => s.id === section);
@@ -56,7 +57,17 @@ export default function UserManagementPage() {
   useEffect(() => {
     let cancelled = false;
 
-    getRegisterRequests(tab)
+    const fetchRows =
+      tab === "approved"
+        ? // ทุกบัญชีที่ยังไม่ได้ตั้งรหัสผ่าน (ทั้งจากคำขอและที่แอดมินสร้างเอง)
+          getUsers().then((users) =>
+            users
+              .filter((u) => u.is_active && !u.has_password)
+              .map((u) => ({ ...u, employee_id: u.id }))
+          )
+        : getRegisterRequests(tab);
+
+    fetchRows
       .then((data) => !cancelled && setRows(data))
       .catch((err) => !cancelled && setError(getErrorMessage(err, "โหลดรายการไม่สำเร็จ")))
       .finally(() => !cancelled && setLoading(false));
@@ -106,14 +117,19 @@ export default function UserManagementPage() {
     });
 
   const reject = (row) => {
-    const reason = window.prompt(`เหตุผลที่ปฏิเสธคำขอของ ${row.first_name} ${row.last_name} (ไม่บังคับ)`);
-    if (reason === null) return;
-    run(row.id, () => rejectRegisterRequest(row.id, reason));
+    if (!window.confirm(`ปฏิเสธคำขอของ ${row.first_name} ${row.last_name}? คำขอจะถูกลบทิ้ง`)) return;
+    run(row.id, () => rejectRegisterRequest(row.id));
   };
 
   const reissue = (row) => {
     if (!window.confirm("สร้างลิงก์ใหม่? ลิงก์เดิมจะใช้ไม่ได้")) return;
     run(row.id, async () => showLink(await reissueSetupLink(row.employee_id)));
+  };
+
+  // ลบบัญชีที่ยังไม่ได้ตั้งรหัสผ่าน (เช่น สร้างผิด) ลบแล้วกู้คืนไม่ได้
+  const remove = (row) => {
+    if (!window.confirm(`ยกเลิกบัญชีที่ยังไม่ยืนยันของ ${row.first_name} ${row.last_name} (${row.employee_id})?\nบัญชีจะถูกลบถาวร และลิงก์ตั้งรหัสผ่านจะใช้ไม่ได้`)) return;
+    run(row.id, () => deleteUser(row.employee_id));
   };
 
   const copyLink = async () => {
@@ -181,6 +197,10 @@ export default function UserManagementPage() {
       </div>
       )}
 
+      {section === "register" && tab === "approved" && (
+        <p className="px-3 py-2 text-xs text-sky-800 bg-sky-50 border-l-4 border-sky-400 rounded-r-lg">อนุมัติแล้ว รอผู้ใช้ตั้งรหัสผ่านผ่านลิงก์เพื่อเปิดใช้งานบัญชี</p>
+      )}
+
       {error && <div className="px-4 py-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl">{error}</div>}
 
       {link && (
@@ -212,7 +232,7 @@ export default function UserManagementPage() {
       )}
 
       {section === "users" ? (
-        <UsersPanel key={panelKey} roles={roles} onError={setErrorStable} />
+        <UsersPanel key={panelKey} roles={roles} currentUser={currentUser} onLink={showLink} onError={setErrorStable} />
       ) : section === "reset" ? (
         <ResetRequestsPanel key={panelKey} onLink={showLink} />
       ) : (
@@ -224,8 +244,7 @@ export default function UserManagementPage() {
               <th className="px-4 py-3">ชื่อ - นามสกุล</th>
               <th className="px-4 py-3">อีเมล</th>
               <th className="px-4 py-3">แผนก</th>
-              <th className="px-4 py-3">วันที่ขอ</th>
-              {tab === "rejected" && <th className="px-4 py-3">เหตุผล</th>}
+              <th className="px-4 py-3">{tab === "approved" ? "สร้างบัญชีเมื่อ" : "วันที่ขอ"}</th>
               <th className="px-4 py-3 text-right"></th>
             </tr>
           </thead>
@@ -248,14 +267,13 @@ export default function UserManagementPage() {
                         onChange={(e) => setEdit(row.id, "role", e.target.value)}
                         className="px-2 py-1 border border-slate-200 rounded-lg"
                       >
-                        {roles.map((r) => <option key={r.id} value={r.name}>{r.name_th}</option>)}
+                        {roles.filter((r) => isMainAdmin || r.name !== "admin" || r.name === row.role).map((r) => <option key={r.id} value={r.name}>{r.name_th}</option>)}
                       </select>
                     ) : (
                       roleLabel(row.role)
                     )}
                   </td>
                   <td className="px-4 py-3 text-slate-500">{formatDate(row.created_at)}</td>
-                  {tab === "rejected" && <td className="px-4 py-3 text-slate-500">{row.reject_reason || "-"}</td>}
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-2">
                       {tab === "pending" && (
@@ -270,10 +288,16 @@ export default function UserManagementPage() {
                           </button>
                         </>
                       )}
-                      {(tab === "approved" || tab === "completed") && (
+                      {tab === "approved" && (
                         <button type="button" disabled={busy} onClick={() => reissue(row)}
                           className="flex items-center gap-1 px-3 py-1.5 font-bold text-[#0C5CA8] bg-sky-50 border border-sky-200 rounded-lg hover:bg-sky-100 disabled:opacity-50 cursor-pointer">
-                          <Link2 className="w-3.5 h-3.5" /> {tab === "completed" ? "ลิงก์รีเซ็ตรหัสผ่าน" : "สร้างลิงก์ใหม่"}
+                          <Link2 className="w-3.5 h-3.5" /> สร้างลิงก์ใหม่
+                        </button>
+                      )}
+                      {tab === "approved" && (
+                        <button type="button" disabled={busy} onClick={() => remove(row)}
+                          className="flex items-center gap-1 px-3 py-1.5 font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 disabled:opacity-50 cursor-pointer">
+                          <Trash2 className="w-3.5 h-3.5" /> ยกเลิกบัญชี
                         </button>
                       )}
                     </div>

@@ -21,6 +21,10 @@ MAX_PASSWORD = 128
 
 
 
+class AccountDisabled(Exception):
+    pass
+
+
 class UsernameTaken(Exception):
     pass
 
@@ -132,7 +136,11 @@ def authenticate(db: Session, user_id: str, password: str) -> User | None:
     stored = user.password_hash if user else None
     valid = verify_password(password, stored or _DUMMY_HASH)
 
-    return user if user and stored and valid and user.is_active else None
+    if not (user and stored and valid):
+        return None
+    if not user.is_active:
+        raise AccountDisabled("บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อผู้ดูแลระบบ")
+    return user
 
 
 def create_session(db: Session, user: User, remember: bool) -> str:

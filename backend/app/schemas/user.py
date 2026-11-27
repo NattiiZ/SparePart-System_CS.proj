@@ -13,6 +13,7 @@ class UserResponse(BaseModel):
     role: str  # code: admin / saler / packer
     role_name_th: str | None = None
     role_name_en: str | None = None
+    is_main_admin: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 

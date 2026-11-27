@@ -13,8 +13,10 @@ from app.models.user import PasswordSetupToken, RegisterRequest, Role, User, Use
 from app.schemas.user import (
     ApproveRequest, RegisterRequestResponse, RejectRequest, SetupLinkResponse
 )
+from app.services.auth_service import ROLES, UsernameTaken, create_user
 from app.services.registration_service import (
-    Conflict, NotFound, approve_request, approve_reset_request, list_requests,
+    EMPLOYEE_ID_PATTERN, _issue_token,
+    Conflict, Forbidden, NotFound, approve_request, check_can_manage, approve_reset_request, list_requests,
     list_reset_requests, reissue_setup_link, reject_request, reject_reset_request,
     reset_request_view, revoke_setup_links
 )
@@ -55,6 +57,8 @@ def approve(
     body = body or ApproveRequest()
     try:
         _, user, token = approve_request(db, request_id, admin, body.role)
+    except Forbidden as error:
+        raise HTTPException(403, str(error))
     except ValueError as error:
         raise HTTPException(400, str(error))
     except NotFound as error:
@@ -65,7 +69,7 @@ def approve(
     return {"user": user, "setup_url": _setup_url(token)}
 
 
-@router.post("/register-requests/{request_id}/reject", response_model=RegisterRequestResponse)
+@router.post("/register-requests/{request_id}/reject")
 def reject(
     request_id: int,
     body: RejectRequest | None = None,
@@ -73,13 +77,13 @@ def reject(
     admin: User = Depends(admin_only)
 ):
     try:
-        req = reject_request(db, request_id, admin, body.reason if body else None)
+        reject_request(db, request_id, admin, body.reason if body else None)
     except NotFound as error:
         raise HTTPException(404, str(error))
     except Conflict as error:
         raise HTTPException(409, str(error))
 
-    return _request_out(req)
+    return {"deleted": True}
 
 
 # ออกลิงก์ใหม่ (ลิงก์หาย / รีเซ็ตรหัสผ่าน) ลิงก์เก่าจะใช้ไม่ได้
@@ -87,6 +91,10 @@ def reject(
 def new_setup_link(user_id: str, db: Session = Depends(get_db), admin: User = Depends(admin_only)):
     try:
         user, token = reissue_setup_link(db, user_id, admin)
+    except Forbidden as error:
+        raise HTTPException(403, str(error))
+    except ValueError as error:
+        raise HTTPException(400, str(error))
     except NotFound as error:
         raise HTTPException(404, str(error))
 
@@ -112,6 +120,8 @@ def get_reset_requests(
 def approve_reset(request_id: int, db: Session = Depends(get_db), admin: User = Depends(admin_only)):
     try:
         _, user, token = approve_reset_request(db, request_id, admin)
+    except Forbidden as error:
+        raise HTTPException(403, str(error))
     except NotFound as error:
         raise HTTPException(404, str(error))
     except Conflict as error:
@@ -128,13 +138,13 @@ def reject_reset(
     admin: User = Depends(admin_only)
 ):
     try:
-        req = reject_reset_request(db, request_id, admin, body.reason if body else None)
+        reject_reset_request(db, request_id, admin, body.reason if body else None)
     except NotFound as error:
         raise HTTPException(404, str(error))
     except Conflict as error:
         raise HTTPException(409, str(error))
 
-    return reset_request_view(req)
+    return {"deleted": True}
 
 
 # ---------- roles (รวม admin) ใช้แสดงชื่อและให้เลือกแผนกตอนอนุมัติ ----------
@@ -161,6 +171,7 @@ def _user_out(db: Session, u: User) -> dict:
         "email": u.email,
         "role": u.role,
         "is_active": u.is_active,
+        "is_main_admin": u.is_main_admin,
         "has_password": u.password_hash is not None,
         "pending_link": pending_link,
         "created_at": u.created_at,
@@ -187,8 +198,16 @@ def update_user(
     user = db.get(User, user_id)
     if not user:
         raise HTTPException(404, "ไม่พบผู้ใช้")
+    try:
+        check_can_manage(admin, user)
+    except Forbidden as error:
+        raise HTTPException(403, str(error))
+    if user.is_main_admin and (body.is_active is False or (body.role and body.role != "admin")):
+        raise HTTPException(400, "ไม่สามารถปิดใช้งานหรือเปลี่ยนแผนกของแอดมินหลักได้")
     if user.user_id == admin.user_id and (body.is_active is False or (body.role and body.role != "admin")):
         raise HTTPException(400, "ไม่สามารถปิดใช้งานหรือเปลี่ยนแผนกบัญชีของตัวเองได้")
+    if body.role == "admin" and user.role != "admin" and not admin.is_main_admin:
+        raise HTTPException(403, "เฉพาะแอดมินหลักเท่านั้นที่ตั้งผู้ใช้เป็นแอดมินได้")
 
     if body.role is not None:
         role = db.query(Role).filter(Role.code == body.role, Role.is_active).first()
@@ -205,3 +224,60 @@ def update_user(
     db.commit()
     db.refresh(user)
     return _user_out(db, user)
+
+
+class UserCreate(BaseModel):
+    employee_id: str
+    first_name: str
+    last_name: str
+    email: str
+    role: str
+
+
+# แอดมินสร้างบัญชีให้เอง (ได้ลิงก์ตั้งรหัสผ่าน) สร้างแอดมินได้เฉพาะแอดมินหลัก
+@router.post("/users", response_model=SetupLinkResponse, status_code=201)
+def create_account(body: UserCreate, db: Session = Depends(get_db), admin: User = Depends(admin_only)):
+    if body.role == "admin" and not admin.is_main_admin:
+        raise HTTPException(403, "เฉพาะแอดมินหลักเท่านั้นที่สร้างบัญชีแอดมินได้")
+    if not EMPLOYEE_ID_PATTERN.fullmatch(body.employee_id.strip()):
+        raise HTTPException(400, "รหัสพนักงานต้องเป็นตัวเลข 8-10 หลัก")
+    try:
+        user = create_user(
+            db, body.employee_id, body.first_name, body.last_name, body.email,
+            None, body.role, ROLES, commit=False
+        )
+    except ValueError as error:
+        raise HTTPException(400, str(error))
+    except UsernameTaken as error:
+        raise HTTPException(409, str(error))
+
+    token = _issue_token(db, user, admin)
+    db.commit()
+    return {"user": user, "setup_url": _setup_url(token)}
+
+
+# ลบบัญชีได้เฉพาะที่ยังไม่เคยตั้งรหัสผ่าน (ยังไม่เคยใช้งาน) บัญชีที่ใช้งานแล้วให้ปิดใช้งานแทน
+@router.delete("/users/{user_id}")
+def delete_user(user_id: str, db: Session = Depends(get_db), admin: User = Depends(admin_only)):
+    user = db.get(User, user_id)
+    if not user:
+        raise HTTPException(404, "ไม่พบผู้ใช้")
+    if user.is_main_admin or user.user_id == admin.user_id:
+        raise HTTPException(400, "ไม่สามารถลบบัญชีนี้ได้")
+    try:
+        check_can_manage(admin, user)
+    except Forbidden as error:
+        raise HTTPException(403, str(error))
+    if user.password_hash is not None:
+        raise HTTPException(400, "บัญชีนี้เคยใช้งานแล้ว ลบไม่ได้ ให้ใช้การปิดใช้งานแทน")
+
+    register_id = user.register_id
+    db.delete(user)  # session / ลิงก์ตั้งรหัสผ่าน / คำขอรีเซ็ต ถูกลบตาม (CASCADE)
+    db.flush()
+    # ลบคำขอสมัครที่มาของบัญชีนี้ด้วย ผู้ใช้จะได้ส่งคำขอใหม่ได้
+    if register_id:
+        req = db.get(RegisterRequest, register_id)
+        if req:
+            db.delete(req)
+    db.commit()
+    return {"deleted": True}

@@ -23,6 +23,16 @@ class NotFound(Exception):
     pass
 
 
+class Forbidden(Exception):
+    pass
+
+
+def check_can_manage(admin: User, target: User):
+    """แอดมินหลักจัดการได้ทุกคน (ยกเว้นปิด/ลดสิทธิ์ตัวเอง) แอดมินทั่วไปจัดการแอดมินคนอื่นไม่ได้"""
+    if target.role == "admin" and not admin.is_main_admin and target.user_id != admin.user_id:
+        raise Forbidden("เฉพาะแอดมินหลักเท่านั้นที่จัดการบัญชีแอดมินได้")
+
+
 class Conflict(Exception):
     pass
 
@@ -124,6 +134,8 @@ def approve_request(
 ) -> tuple[RegisterRequest, User, str]:
     """แอดมินเปลี่ยนแผนกก่อนอนุมัติได้"""
     req = _get_pending(db, request_id)
+    if (role or req.role_ref.code) == "admin" and not admin.is_main_admin:
+        raise Forbidden("เฉพาะแอดมินหลักเท่านั้นที่สร้างบัญชีแอดมินได้")
 
     try:
         user = create_user(
@@ -149,15 +161,10 @@ def approve_request(
     return req, user, token
 
 
-def reject_request(db: Session, request_id: int, admin: User, reason: str | None) -> RegisterRequest:
-    req = _get_pending(db, request_id)
-    req.status = "rejected"
-    req.reviewed_by = admin.user_id
-    req.reviewed_at = _now()
-    req.reject_reason = (reason or "").strip() or None
+def reject_request(db: Session, request_id: int, admin: User, reason: str | None = None) -> None:
+    """ปฏิเสธ = ลบคำขอทิ้ง ไม่เก็บไว้ (ผู้ใช้ส่งคำขอใหม่ได้)"""
+    db.delete(_get_pending(db, request_id))
     db.commit()
-    db.refresh(req)
-    return req
 
 
 def reissue_setup_link(db: Session, user_id: str, admin: User) -> tuple[User, str]:
@@ -165,6 +172,9 @@ def reissue_setup_link(db: Session, user_id: str, admin: User) -> tuple[User, st
     user = db.get(User, user_id)
     if not user:
         raise NotFound("ไม่พบผู้ใช้")
+    if not user.is_active:
+        raise ValueError("บัญชีนี้ถูกปิดใช้งาน ไม่สามารถเปลี่ยนรหัสผ่านได้")
+    check_can_manage(admin, user)
     token = _issue_token(db, user, admin)
     db.commit()
     return user, token
@@ -187,8 +197,10 @@ def _valid_token(db: Session, token: str, lock: bool = False) -> PasswordSetupTo
         PasswordSetupToken.revoked_at.is_(None)
     )
     row = (query.with_for_update() if lock else query).first()
-    if not row or not row.user.is_active:
+    if not row:
         raise NotFound("ลิงก์ไม่ถูกต้อง ถูกใช้ไปแล้ว หรือถูกยกเลิก")
+    if not row.user.is_active:
+        raise NotFound("บัญชีนี้ถูกปิดใช้งาน ไม่สามารถเปลี่ยนรหัสผ่านได้ กรุณาติดต่อผู้ดูแลระบบ")
     return row
 
 
@@ -247,6 +259,8 @@ def submit_reset_request(
         return
 
     user = db.get(User, employee_id)
+    if user and not user.is_active:
+        raise ValueError("บัญชีนี้ถูกปิดใช้งาน ไม่สามารถเปลี่ยนรหัสผ่านได้ กรุณาติดต่อผู้ดูแลระบบ")
     db.add(PasswordResetRequest(
         employee_id=employee_id,
         email=email,
@@ -315,6 +329,7 @@ def approve_reset_request(db: Session, request_id: int, admin: User) -> tuple[Pa
         raise Conflict("ไม่พบบัญชีของรหัสพนักงานนี้ อนุมัติไม่ได้")
     if not req.user.is_active:
         raise Conflict("บัญชีนี้ถูกปิดใช้งาน")
+    check_can_manage(admin, req.user)
 
     req.status = "approved"
     req.reviewed_by = admin.user_id
@@ -324,12 +339,7 @@ def approve_reset_request(db: Session, request_id: int, admin: User) -> tuple[Pa
     return req, req.user, token
 
 
-def reject_reset_request(db: Session, request_id: int, admin: User, reason: str | None) -> PasswordResetRequest:
-    req = _get_pending_reset(db, request_id)
-    req.status = "rejected"
-    req.reviewed_by = admin.user_id
-    req.reviewed_at = _now()
-    req.reject_reason = (reason or "").strip() or None
+def reject_reset_request(db: Session, request_id: int, admin: User, reason: str | None = None) -> None:
+    """ปฏิเสธ = ลบคำขอทิ้ง ไม่เก็บไว้"""
+    db.delete(_get_pending_reset(db, request_id))
     db.commit()
-    db.refresh(req)
-    return req

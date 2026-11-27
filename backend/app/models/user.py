@@ -47,6 +47,8 @@ class User(Base):
     first_name = Column(String(150), nullable=False)
     last_name = Column(String(150), nullable=False)
     is_active = Column(Boolean, nullable=False, default=True)
+    # แอดมินหลัก: ปิดใช้งานไม่ได้ เป็นคนเดียวที่สร้าง/จัดการแอดมินอื่นได้
+    is_main_admin = Column(Boolean, nullable=False, default=False)
     must_change_password = Column(Boolean, nullable=False, default=False)
     register_id = Column(Integer, ForeignKey("user_register.id", ondelete="SET NULL"))
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

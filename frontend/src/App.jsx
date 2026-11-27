@@ -142,7 +142,7 @@ function App() {
         {currentMenu === "order" && <OrderPage />}
         {currentMenu === "packing" && <PackingPage />}
         {currentMenu === "dashboard" && <DashboardPage />}
-        {currentMenu === "accounts" && currentUser.role === "admin" && <UserManagementPage />}
+        {currentMenu === "accounts" && currentUser.role === "admin" && <UserManagementPage currentUser={currentUser} />}
       </main>
     </div>
   );

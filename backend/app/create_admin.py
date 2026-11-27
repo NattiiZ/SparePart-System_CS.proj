@@ -25,6 +25,12 @@ def main():
         except (ValueError, UsernameTaken) as error:
             raise SystemExit(str(error))
 
+        from app.models.user import User
+        if not db.query(User).filter(User.is_main_admin).first():
+            user.is_main_admin = True
+            db.commit()
+            print("Set as main admin")
+
         print(f"Admin created: {user.user_id}")
 
 

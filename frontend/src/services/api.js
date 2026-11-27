@@ -70,6 +70,7 @@ const toUser = (data) => ({
   role: data.role,
   roleNameTh: data.role_name_th,
   roleNameEn: data.role_name_en,
+  is_main_admin: !!data.is_main_admin,
 });
 
 export const login = async (userId, password, remember) => {
@@ -175,6 +176,22 @@ export const getUsers = async () => {
 
 export const updateUser = async (userId, data) => {
   const response = await api.patch(`/admin/users/${encodeURIComponent(userId)}`, data);
+  return response.data;
+};
+
+export const createUser = async ({ employeeId, firstName, lastName, email, role }) => {
+  const response = await api.post("/admin/users", {
+    employee_id: employeeId.trim(),
+    first_name: firstName.trim(),
+    last_name: lastName.trim(),
+    email: email.trim(),
+    role,
+  });
+  return response.data;
+};
+
+export const deleteUser = async (userId) => {
+  const response = await api.delete(`/admin/users/${encodeURIComponent(userId)}`);
   return response.data;
 };
 

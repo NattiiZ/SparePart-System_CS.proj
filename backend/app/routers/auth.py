@@ -11,7 +11,7 @@ from app.schemas.user import (
     LoginRequest, LoginResponse, RegisterRequestCreate, RoleResponse,
     SetPasswordRequest, UserResponse
 )
-from app.services.auth_service import authenticate, create_session, delete_session
+from app.services.auth_service import AccountDisabled, authenticate, create_session, delete_session
 from app.services.registration_service import (
     Conflict, NotFound, check_setup_token, list_register_roles,
     set_password_with_token, submit_request, submit_reset_request
@@ -92,7 +92,10 @@ def create_reset_request(body: ResetRequestBody, db: Session = Depends(get_db)):
 # 2. LOGIN
 @router.post("/login", response_model=LoginResponse)
 def login(body: LoginRequest, db: Session = Depends(get_db)):
-    user = authenticate(db, body.user_id, body.password)
+    try:
+        user = authenticate(db, body.user_id, body.password)
+    except AccountDisabled as error:
+        raise HTTPException(403, str(error))
 
     if not user:
         raise HTTPException(401, "รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง")
