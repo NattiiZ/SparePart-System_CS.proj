@@ -38,7 +38,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
           {/* ส่วนหัวแบรนด์: โลโก้และชื่อระบบ Spare Part Tracking */}
           <div className="sidebar-brand">
             <div className="sidebar-logo">
-              H
+              XXX
             </div>
             <div>
               <div className="sidebar-brand-text">
