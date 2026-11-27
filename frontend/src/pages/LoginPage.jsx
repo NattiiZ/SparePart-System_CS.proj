@@ -1,5 +1,12 @@
 import "../styles/LoginPage.css";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import {
+  getErrorMessage,
+  getRegisterRoles,
+  login,
+  submitPasswordResetRequest,
+  submitRegisterRequest,
+} from "../services/api";
 import {
   Lock,
   User,
@@ -11,33 +18,54 @@ import {
   CheckCircle2,
 } from "lucide-react";
 
-export default function LoginPage({ onLogin }) {
+const ROLE_LABELS = {
+  packer: "เจ้าหน้าที่แพ็คสินค้า",
+  saler: "เจ้าหน้าที่ฝั่งขาย",
+};
+
+export default function LoginPage({ onLogin, notice }) {
   const [isRegister, setIsRegister] = useState(false);
+  // ฟอร์มลืมรหัสผ่าน (อยู่ในแท็บเข้าสู่ระบบ)
+  const [isForgot, setIsForgot] = useState(false);
+  const [fgEmployeeId, setFgEmployeeId] = useState("");
+  const [fgEmail, setFgEmail] = useState("");
+  const [fgFirstName, setFgFirstName] = useState("");
+  const [fgLastName, setFgLastName] = useState("");
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [station, setStation] = useState("admin");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
-  const [regFullName, setRegFullName] = useState("");
-  const [regUsername, setRegUsername] = useState("");
-  const [regStation, setRegStation] = useState("packing");
-  const [regPassword, setRegPassword] = useState("");
-  const [regConfirmPassword, setRegConfirmPassword] = useState("");
-  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [regEmployeeId, setRegEmployeeId] = useState("");
+  const [regFirstName, setRegFirstName] = useState("");
+  const [regLastName, setRegLastName] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regRole, setRegRole] = useState("");
+  const [roles, setRoles] = useState([]);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  // โหลดรายการแผนกเมื่อเปิดฟอร์มสมัคร
+  useEffect(() => {
+    if (!isRegister || roles.length) return;
+    getRegisterRoles()
+      .then((list) => {
+        setRoles(list);
+        setRegRole((current) => current || list[0]?.name || "");
+      })
+      .catch((err) => setError(getErrorMessage(err, "โหลดรายการแผนกไม่สำเร็จ")));
+  }, [isRegister, roles.length]);
 
-  const handleSubmit = (e) => {
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
     if (!username.trim()) {
-      setError("กรุณากรอกชื่อผู้ใช้งาน");
+      setError("กรุณากรอกรหัสพนักงาน");
       return;
     }
 
@@ -48,55 +76,75 @@ export default function LoginPage({ onLogin }) {
 
     setLoading(true);
 
-    // จำลองการตรวจสอบการเข้าสู่ระบบ
-    setTimeout(() => {
+    try {
+      onLogin(await login(username.trim(), password, rememberMe));
+    } catch (err) {
+      setError(getErrorMessage(err, "เข้าสู่ระบบไม่สำเร็จ"));
+    } finally {
       setLoading(false);
-      onLogin({
-        username: username.trim(),
-        name: username.trim() === "admin" ? "Admin Staff" : username.trim(),
-        role: station,
-      });
-    }, 600);
+    }
   };
 
-  const handleRegister = (e) => {
+  const handleForgot = async (e) => {
     e.preventDefault();
     setError("");
     setSuccess("");
 
-    if (!regFullName.trim()) {
-      setError("กรุณากรอกชื่อ - นามสกุล");
-      return;
-    }
-
-    if (!regUsername.trim()) {
-      setError("กรุณากรอกชื่อผู้ใช้งาน");
-      return;
-    }
-
-    if (!regPassword.trim()) {
-      setError("กรุณากรอกรหัสผ่าน");
-      return;
-    }
-
-    if (regPassword !== regConfirmPassword) {
-      setError("รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน");
-      return;
-    }
+    if (!fgEmployeeId.trim()) return setError("กรุณากรอกรหัสพนักงาน");
+    if (!fgFirstName.trim() || !fgLastName.trim()) return setError("กรุณากรอกชื่อและนามสกุล");
+    if (!fgEmail.trim()) return setError("กรุณากรอกอีเมล");
 
     setLoading(true);
 
-    setTimeout(() => {
+    try {
+      const result = await submitPasswordResetRequest({
+        employeeId: fgEmployeeId.trim(),
+        email: fgEmail.trim(),
+        firstName: fgFirstName.trim(),
+        lastName: fgLastName.trim(),
+      });
+      setSuccess(result.message);
+      setFgEmployeeId("");
+      setFgEmail("");
+      setFgFirstName("");
+      setFgLastName("");
+    } catch (err) {
+      setError(getErrorMessage(err, "ส่งคำขอไม่สำเร็จ"));
+    } finally {
       setLoading(false);
-      setSuccess("สมัครบัญชีเรียบร้อยแล้ว กำลังเข้าสู่ระบบ...");
-      setTimeout(() => {
-        onLogin({
-          username: regUsername.trim(),
-          name: regFullName.trim(),
-          role: regStation,
-        });
-      }, 700);
-    }, 500);
+    }
+  };
+
+  const handleRegister = async (e) => {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+
+    if (!/^[0-9]{8,10}$/.test(regEmployeeId.trim())) return setError("รหัสพนักงานต้องเป็นตัวเลข 8-10 หลัก");
+    if (!regFirstName.trim() || !regLastName.trim()) return setError("กรุณากรอกชื่อและนามสกุล");
+    if (!regEmail.trim()) return setError("กรุณากรอกอีเมล");
+    if (!regRole) return setError("กรุณาเลือกแผนก");
+
+    setLoading(true);
+
+    try {
+      await submitRegisterRequest({
+        employeeId: regEmployeeId.trim(),
+        firstName: regFirstName.trim(),
+        lastName: regLastName.trim(),
+        email: regEmail.trim(),
+        role: regRole,
+      });
+      setSuccess("ส่งคำขอแล้ว เมื่อผู้ดูแลระบบอนุมัติ จะได้รับลิงก์สำหรับตั้งรหัสผ่าน");
+      setRegEmployeeId("");
+      setRegFirstName("");
+      setRegLastName("");
+      setRegEmail("");
+    } catch (err) {
+      setError(getErrorMessage(err, "ส่งคำขอไม่สำเร็จ"));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -114,14 +162,16 @@ export default function LoginPage({ onLogin }) {
             SP
           </div>
           <h1 className="login-title">
-            {isRegister ? "สมัครบัญชีใหม่" : "เข้าสู่ระบบ"}
+            {isRegister ? "ขอบัญชีใหม่" : isForgot ? "ลืมรหัสผ่าน" : "เข้าสู่ระบบ"}
           </h1>
           <p className="login-brand-name">
             Spare Part Tracking
           </p>
           <p className="login-subtitle">
             {isRegister
-              ? "สร้างบัญชีผู้ใช้งานใหม่สำหรับเจ้าหน้าที่ในระบบ Haier"
+              ? "ส่งคำขอบัญชีให้ผู้ดูแลระบบอนุมัติ"
+              : isForgot
+              ? "กรอกข้อมูลให้ตรงกับบัญชีเดิม ผู้ดูแลระบบจะตรวจสอบแล้วส่งลิงก์ตั้งรหัสผ่านใหม่ให้"
               : "ระบบติดตามและจัดการคำสั่งซื้ออะไหล่ Haier"}
           </p>
         </div>
@@ -132,6 +182,7 @@ export default function LoginPage({ onLogin }) {
             type="button"
             onClick={() => {
               setIsRegister(false);
+              setIsForgot(false);
               setError("");
               setSuccess("");
             }}
@@ -160,6 +211,13 @@ export default function LoginPage({ onLogin }) {
           </button>
         </div>
 
+        {notice && !error && (
+          <div className="login-alert-error">
+            <AlertCircle className="login-alert-icon" />
+            <span>{notice}</span>
+          </div>
+        )}
+
         {/* กล่องข้อความแจ้งเตือนข้อผิดพลาด */}
         {error && (
           <div className="login-alert-error">
@@ -176,15 +234,82 @@ export default function LoginPage({ onLogin }) {
           </div>
         )}
 
-        {!isRegister ? (
+        {!isRegister && isForgot ? (
+          /* ============================================================== */
+          /* ฟอร์มลืมรหัสผ่าน: กรอกข้อมูลเดิมให้แอดมินตรวจ                     */
+          /* ============================================================== */
+          <form onSubmit={handleForgot} className="register-form">
+            <div>
+              <label className="register-field-label">รหัสพนักงาน</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={10}
+                value={fgEmployeeId}
+                onChange={(e) => setFgEmployeeId(e.target.value.replace(/[^0-9]/g, ""))}
+                placeholder="รหัสพนักงานของบัญชีเดิม"
+                className="register-input-username"
+              />
+            </div>
+
+            <div className="register-password-grid">
+              <div>
+                <label className="register-field-label">ชื่อ</label>
+                <input
+                  type="text"
+                  value={fgFirstName}
+                  onChange={(e) => setFgFirstName(e.target.value)}
+                  className="register-input-fullname"
+                />
+              </div>
+              <div>
+                <label className="register-field-label">นามสกุล</label>
+                <input
+                  type="text"
+                  value={fgLastName}
+                  onChange={(e) => setFgLastName(e.target.value)}
+                  className="register-input-fullname"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="register-field-label">อีเมลที่ใช้สมัคร</label>
+              <input
+                type="email"
+                value={fgEmail}
+                onChange={(e) => setFgEmail(e.target.value)}
+                placeholder="name@company.com"
+                className="register-input-fullname"
+              />
+            </div>
+
+            <button type="submit" disabled={loading} className="login-submit-button">
+              <span>{loading ? "กำลังส่งคำขอ..." : "ส่งคำขอรีเซ็ตรหัสผ่าน"}</span>
+              {!loading && <ArrowRight className="login-icon" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsForgot(false);
+                setError("");
+                setSuccess("");
+              }}
+              className="login-switch-button"
+            >
+              กลับไปเข้าสู่ระบบ
+            </button>
+          </form>
+        ) : !isRegister ? (
           /* ============================================================== */
           /* 1. ฟอร์มเข้าสู่ระบบ (ธีม Haier Blue)                            */
           /* ============================================================== */
           <form onSubmit={handleSubmit} className="login-form">
-            {/* ช่องกรอกชื่อผู้ใช้ */}
+            {/* ช่องกรอกรหัสพนักงาน */}
             <div>
               <label className="login-field-label">
-                ชื่อผู้ใช้งาน
+                รหัสพนักงาน
               </label>
               <div className="login-input-wrap">
                 <div className="login-input-icon-wrap">
@@ -194,7 +319,7 @@ export default function LoginPage({ onLogin }) {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="เช่น admin หรือ รหัสพนักงาน"
+                  placeholder="รหัสพนักงาน"
                   className="login-input-username"
                 />
               </div>
@@ -240,7 +365,11 @@ export default function LoginPage({ onLogin }) {
 
               <button
                 type="button"
-                onClick={() => alert("กรุณาติดต่อผู้ดูแลระบบ (IT Support) เพื่อรีเซ็ตรหัสผ่าน")}
+                onClick={() => {
+                  setIsForgot(true);
+                  setError("");
+                  setSuccess("");
+                }}
                 className="login-forgot-button"
               >
                 ลืมรหัสผ่าน?
@@ -275,84 +404,65 @@ export default function LoginPage({ onLogin }) {
           /* ============================================================== */
           <form onSubmit={handleRegister} className="register-form">
             <div>
-              <label className="register-field-label">
-                ชื่อ - นามสกุลจริง
-              </label>
+              <label className="register-field-label">รหัสพนักงาน (ใช้เข้าสู่ระบบ)</label>
               <input
                 type="text"
-                value={regFullName}
-                onChange={(e) => setRegFullName(e.target.value)}
-                placeholder="เช่น สมชาย วิจิตรศิลป์"
+                inputMode="numeric"
+                maxLength={10}
+                value={regEmployeeId}
+                onChange={(e) => setRegEmployeeId(e.target.value.replace(/[^0-9]/g, ""))}
+                placeholder="ตัวเลข 8-10 หลัก"
+                className="register-input-username"
+              />
+            </div>
+
+            <div className="register-password-grid">
+              <div>
+                <label className="register-field-label">ชื่อ</label>
+                <input
+                  type="text"
+                  value={regFirstName}
+                  onChange={(e) => setRegFirstName(e.target.value)}
+                  placeholder="สมชาย"
+                  className="register-input-fullname"
+                />
+              </div>
+              <div>
+                <label className="register-field-label">นามสกุล</label>
+                <input
+                  type="text"
+                  value={regLastName}
+                  onChange={(e) => setRegLastName(e.target.value)}
+                  placeholder="วิจิตรศิลป์"
+                  className="register-input-fullname"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="register-field-label">อีเมล</label>
+              <input
+                type="email"
+                value={regEmail}
+                onChange={(e) => setRegEmail(e.target.value)}
+                placeholder="name@company.com"
                 className="register-input-fullname"
               />
             </div>
 
             <div>
-              <label className="register-field-label">
-                ชื่อผู้ใช้งาน หรือ รหัสพนักงาน
-              </label>
-              <input
-                type="text"
-                value={regUsername}
-                onChange={(e) => setRegUsername(e.target.value)}
-                placeholder="เช่น 6560 หรือ somchai"
-                className="register-input-username"
-              />
-            </div>
-
-            <div>
-              <label className="register-field-label">
-                แผนก / จุดประจำการ
-              </label>
+              <label className="register-field-label">แผนก / จุดประจำการ</label>
               <select
-                value={regStation}
-                onChange={(e) => setRegStation(e.target.value)}
+                value={regRole}
+                onChange={(e) => setRegRole(e.target.value)}
                 className="login-select"
               >
-                <option value="packing">เจ้าหน้าที่แพ็คสินค้า</option>
-                <option value="warehouse">เจ้าหน้าที่ฝั่งขาย</option>
-                <option value="admin">ผู้ดูแลระบบ (Admin System)</option>
+                {roles.map((r) => (
+                  <option key={r.id} value={r.name}>
+                    {r.name_th || ROLE_LABELS[r.name] || r.name}
+                  </option>
+                ))}
               </select>
-            </div>
-
-            <div className="register-password-grid">
-              <div>
-                <label className="register-field-label">
-                  รหัสผ่าน
-                </label>
-                <input
-                  type={showRegPassword ? "text" : "password"}
-                  value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="register-input-password"
-                />
-              </div>
-
-              <div>
-                <label className="register-field-label">
-                  ยืนยันรหัสผ่าน
-                </label>
-                <input
-                  type={showRegPassword ? "text" : "password"}
-                  value={regConfirmPassword}
-                  onChange={(e) => setRegConfirmPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="register-input-password"
-                />
-              </div>
-            </div>
-
-            <div className="register-options-row">
-              <label className="register-show-password-label">
-                <input
-                  type="checkbox"
-                  checked={showRegPassword}
-                  onChange={(e) => setShowRegPassword(e.target.checked)}
-                  className="login-checkbox"
-                />
-                <span>แสดงรหัสผ่าน</span>
-              </label>
             </div>
 
             <button
@@ -366,11 +476,11 @@ export default function LoginPage({ onLogin }) {
                     <circle className="login-spinner-track" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="login-spinner-head" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
-                  กำลังลงทะเบียน...
+                  กำลังส่งคำขอ...
                 </span>
               ) : (
                 <>
-                  <span>สมัครบัญชีผู้ใช้งาน</span>
+                  <span>ส่งคำขอบัญชี</span>
                   <ArrowRight className="login-icon" />
                 </>
               )}
@@ -402,6 +512,7 @@ export default function LoginPage({ onLogin }) {
                 type="button"
                 onClick={() => {
                   setIsRegister(false);
+                  setIsForgot(false);
                   setError("");
                   setSuccess("");
                 }}

@@ -16,6 +16,7 @@ import {
   Calendar,
   Layers,
   ShieldCheck,
+  UserPlus,
 } from "lucide-react";
 
 export default function Navbar({ currentMenu = "overview", onSelectMenu, currentUser, onLogout }) {
@@ -28,6 +29,10 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
     { id: "order", label: "Orders", icon: ShoppingBag },
     { id: "packing", label: "Packing Station", icon: Boxes },
     { id: "dashboard", label: "Dashboard", icon: BarChart3 },
+    // เฉพาะ admin
+    ...(currentUser?.role === "admin"
+      ? [{ id: "accounts", label: "Account Requests", icon: UserPlus }]
+      : []),
   ];
 
   return (
@@ -113,11 +118,12 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                 {currentUser?.name || "Admin System"}
               </p>
               <p className="sidebar-user-role">
-                {currentUser?.role === "packing"
+                {currentUser?.roleNameTh ||
+                  (currentUser?.role === "packer"
                   ? "Packing Officer"
-                  : currentUser?.role === "warehouse"
-                  ? "Warehouse Staff"
-                  : "Administrator"}
+                  : currentUser?.role === "saler"
+                  ? "Sales Officer"
+                  : "Administrator")}
               </p>
             </div>
           </div>
@@ -174,7 +180,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                 <div className="profile-dropdown animate-in fade-in">
                   <div className="profile-dropdown-header">
                     <p className="profile-dropdown-name">{currentUser?.name || "Admin Staff"}</p>
-                    <p className="profile-dropdown-username">@{currentUser?.username || "admin"}</p>
+                    <p className="profile-dropdown-username">{currentUser?.roleNameEn || ""} · {currentUser?.id || ""}</p>
                   </div>
                   <button
                     onClick={() => {

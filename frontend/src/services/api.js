@@ -65,31 +65,107 @@ export const getErrorMessage = (error, fallback) => {
 
 // ---------- Auth ----------
 const toUser = (data) => ({
-  id: data.id,
-  username: data.username,
+  id: data.id, // รหัสพนักงาน
   name: data.full_name,
   role: data.role,
+  roleNameTh: data.role_name_th,
+  roleNameEn: data.role_name_en,
 });
 
-export const login = async (username, password, remember) => {
+export const login = async (userId, password, remember) => {
   // ไม่แนบ token เก่าไปกับการ login
   clearToken();
 
-  const response = await api.post("/auth/login", { username, password, remember });
+  const response = await api.post("/auth/login", { user_id: userId, password, remember });
   saveToken(response.data.access_token, remember);
 
   return toUser(response.data.user);
 };
 
-export const register = async ({ username, fullName, password, role }) => {
-  const response = await api.post("/auth/register", {
-    username,
-    full_name: fullName,
-    password,
+// ---------- คำขอสร้างบัญชี / ตั้งรหัสผ่าน ----------
+// ทุก role (รวม admin) สำหรับหน้าแอดมิน
+export const getAllRoles = async () => {
+  const response = await api.get("/admin/roles");
+  return response.data;
+};
+
+export const getRegisterRoles = async () => {
+  const response = await api.get("/auth/roles");
+  return response.data;
+};
+
+export const submitRegisterRequest = async ({ employeeId, firstName, lastName, email, role }) => {
+  const response = await api.post("/auth/register-requests", {
+    employee_id: employeeId,
+    first_name: firstName,
+    last_name: lastName,
+    email,
     role,
   });
+  return response.data;
+};
 
+export const submitPasswordResetRequest = async ({ employeeId, email, firstName, lastName }) => {
+  const response = await api.post("/auth/password-reset-requests", {
+    employee_id: employeeId,
+    email,
+    first_name: firstName,
+    last_name: lastName,
+  });
+  return response.data;
+};
+
+export const getPasswordResetRequests = async (status) => {
+  const response = await api.get("/admin/password-reset-requests", {
+    params: status ? { status } : {},
+  });
+  return response.data;
+};
+
+export const approvePasswordResetRequest = async (id) => {
+  const response = await api.post(`/admin/password-reset-requests/${id}/approve`);
+  return response.data;
+};
+
+export const rejectPasswordResetRequest = async (id, reason) => {
+  const response = await api.post(`/admin/password-reset-requests/${id}/reject`, { reason: reason || null });
+  return response.data;
+};
+
+export const checkSetupToken = async (token) => {
+  const response = await api.post("/auth/setup-password/check", { token });
+  return response.data;
+};
+
+export const setupPassword = async (token, password) => {
+  const response = await api.post("/auth/setup-password", { token, password });
   return toUser(response.data);
+};
+
+
+// ---------- Admin ----------
+export const getRegisterRequests = async (status) => {
+  const response = await api.get("/admin/register-requests", {
+    params: status ? { status } : {},
+  });
+  return response.data;
+};
+
+export const approveRegisterRequest = async (id, { role } = {}) => {
+  const response = await api.post(`/admin/register-requests/${id}/approve`, {
+    role: role || null,
+  });
+  return response.data;
+};
+
+export const rejectRegisterRequest = async (id, reason) => {
+  const response = await api.post(`/admin/register-requests/${id}/reject`, { reason: reason || null });
+  return response.data;
+};
+
+export const reissueSetupLink = async (userId) => {
+  const response = await api.post(`/admin/users/${encodeURIComponent(userId)}/setup-link`);
+  return response.data;
 };
 
 export const getCurrentUser = async () => {
