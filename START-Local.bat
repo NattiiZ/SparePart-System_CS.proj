@@ -2,7 +2,7 @@
 setlocal
 title SP Tracking - Local
 rem Local dev launcher: backend + frontend only (no Cloudflare Tunnel, no auto-update).
-rem Use this on any machine that is NOT the server.
+rem Use this on any machine that is NOT the server. Server mode lives in server\ (see server\install-autostart.ps1).
 
 set "ROOT=%~dp0"
 set "PY=%ROOT%backend\venv\Scripts\python.exe"
