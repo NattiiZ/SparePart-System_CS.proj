@@ -1,4 +1,3 @@
-# จัดการคำขอสร้างบัญชี (เฉพาะ admin)
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -106,7 +105,6 @@ def cancel_setup_link(user_id: str, db: Session = Depends(get_db), _: User = Dep
     return {"revoked": revoke_setup_links(db, user_id)}
 
 
-# ---------- คำขอรีเซ็ตรหัสผ่าน ----------
 @router.get("/password-reset-requests")
 def get_reset_requests(
     status: Literal["pending", "approved", "rejected", "completed"] | None = None,
