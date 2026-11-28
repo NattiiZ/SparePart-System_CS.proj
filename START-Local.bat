@@ -28,7 +28,7 @@ if not errorlevel 1 (
 )
 
 echo Starting backend...
-start "SP Tracking - Backend" /d "%ROOT%backend" cmd /k ""%PY%" -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8080"
+start "Backend" /d "%ROOT%backend" cmd /k "title Backend & "%PY%" -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8080"
 
 set /a TRIES=0
 :wait_backend
@@ -53,7 +53,8 @@ if not errorlevel 1 (
 )
 
 echo Starting frontend...
-start "SP Tracking - Frontend" /d "%ROOT%frontend" cmd /k "npm run dev"
+rem run vite directly with node (npm overwrites the window title)
+start "Frontend" /d "%ROOT%frontend" cmd /k "title Frontend & node "%ROOT%frontend\node_modules\vite\bin\vite.js""
 
 set /a TRIES=0
 :wait_frontend
