@@ -6,3 +6,4 @@ auto-update.log
 auto-update.ps1
 
 server/
+*.lnk
