@@ -85,11 +85,9 @@ def create_reset_request(body: ResetRequestBody, db: Session = Depends(get_db)):
     except ValueError as error:
         raise HTTPException(400, str(error))
 
-    # ตอบเหมือนกันเสมอ ไม่บอกว่ามีบัญชีนี้หรือไม่
     return {"message": "ส่งคำขอแล้ว ผู้ดูแลระบบจะตรวจสอบข้อมูลและส่งลิงก์ตั้งรหัสผ่านใหม่ให้"}
 
 
-# 2. LOGIN
 @router.post("/login", response_model=LoginResponse)
 def login(body: LoginRequest, db: Session = Depends(get_db)):
     try:
@@ -110,7 +108,6 @@ def me(user: User = Depends(get_current_user)):
     return user
 
 
-# 4. LOGOUT
 @router.post("/logout")
 def logout(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
