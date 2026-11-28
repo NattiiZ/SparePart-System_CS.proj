@@ -26,7 +26,6 @@ router = APIRouter(
 logger = logging.getLogger(__name__)
 
 
-# 1. UPLOAD FILE
 @router.post("/upload", response_model=UploadedFileResponse)
 async def upload_file(
     file: UploadFile,
