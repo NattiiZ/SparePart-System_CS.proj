@@ -70,7 +70,6 @@ def get_files(db: Session = Depends(get_db)):
     )
 
 
-# 3. GET FILE DETAIL
 @router.get("/{file_id}", response_model=UploadedFileResponse)
 def get_file_detail(
     file_id: int,
