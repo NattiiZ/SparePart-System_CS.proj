@@ -1,0 +1,37 @@
+name: Conflict Check
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  conflict-check:
+    name: No merge conflict
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Try merging main into this branch
+        run: |
+          git config user.name "ci"
+          git config user.email "ci@example.com"
+          git fetch origin ${{ github.base_ref }}
+          if git merge --no-commit --no-ff origin/${{ github.base_ref }}; then
+            echo "## ✅ No conflict with ${{ github.base_ref }}" >> $GITHUB_STEP_SUMMARY
+            echo "✅ No conflict"
+          else
+            echo "## ❌ Conflict with ${{ github.base_ref }}" >> $GITHUB_STEP_SUMMARY
+            echo "Files with conflicts:" >> $GITHUB_STEP_SUMMARY
+            git diff --name-only --diff-filter=U | sed 's/^/- /' >> $GITHUB_STEP_SUMMARY
+            echo "❌ Conflict found in:"
+            git diff --name-only --diff-filter=U
+            exit 1
+          fi
