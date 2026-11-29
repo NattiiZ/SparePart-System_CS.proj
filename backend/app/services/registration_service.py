@@ -67,7 +67,6 @@ def submit_request(
     if role not in REGISTER_ROLES or not role_row:
         raise ValueError("แผนกไม่ถูกต้อง")
 
-    # ห้ามซ้ำกับบัญชีที่มีอยู่ หรือคำขอที่ยังไม่ถูกปฏิเสธ
     if db.query(User).filter(
         (User.user_id == employee_id) | (User.email == email)
     ).first():
