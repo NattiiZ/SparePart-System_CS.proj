@@ -6,7 +6,7 @@ rem Backend/Frontend windows loop forever: if the process dies (e.g. auto-update
 
 set "SRV=%~dp0"
 set "ROOT=%~dp0..\"
-set "PY=%ROOT%backend\venv\Scripts\python.exe"
+set "PY=%ROOT%backend\.venv\Scripts\python.exe"
 set "PUBLIC_URL=https://sp-tracking.natt-server.online"
 
 if not exist "%PY%" (

@@ -1,7 +1,7 @@
 ﻿# ฟังก์ชันที่ใช้ร่วมกันของโหมด server (dot-source:  . "$PSScriptRoot\lib.ps1")
 
 $Root    = Split-Path $PSScriptRoot -Parent
-$Py      = Join-Path $Root 'backend\venv\Scripts\python.exe'
+$Py      = Join-Path $Root 'backend\.venv\Scripts\python.exe'
 $Node    = 'C:\Program Files\nodejs\node.exe'
 $Vite    = Join-Path $Root 'frontend\node_modules\vite\bin\vite.js'
 function Write-Log($msg, $Color = 'Gray') {
