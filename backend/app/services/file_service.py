@@ -57,7 +57,7 @@ async def save_excel_file(file: UploadFile):
             "stored_filename": stored_name,
             "file_size": file_size,
             "content_type": file.content_type,
-            "week_no": date.today().isocalendar().week  # เลขสัปดาห์แบบ ISO
+            "week_no": date.today().isocalendar().week
         }
 
     except Exception:
