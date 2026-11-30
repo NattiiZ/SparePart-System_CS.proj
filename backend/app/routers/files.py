@@ -120,7 +120,7 @@ def preview_file(
     file_id: int,
     sheet: str | None = None,
     offset: int = Query(default=0, ge=0),
-    limit: int = Query(default=200, ge=1, le=500),
+    limit: int = Query(default=200, ge=1, le=20000),
     db: Session = Depends(get_db)
 ):
     file, path = get_file_and_path(db, file_id)

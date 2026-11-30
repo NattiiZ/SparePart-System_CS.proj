@@ -362,7 +362,6 @@ export default function LoginPage({ onLogin, notice }) {
                 />
                 <span>จดจำการใช้งาน</span>
               </label>
-
               <button
                 type="button"
                 onClick={() => {
