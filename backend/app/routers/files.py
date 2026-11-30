@@ -3,6 +3,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, Query
 from fastapi.responses import FileResponse
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -12,7 +13,7 @@ from app.database.connection import get_db
 from app.models.uploaded_file import UploadedFile
 from app.schemas.uploaded_file import UploadedFileResponse
 from app.services.excel_service import (ExcelError, add_status_column, read_sheet, set_row_status)
-from app.services.file_service import (save_excel_file, get_stored_file, remove_stored_file)
+from app.services.file_service import (save_excel_file, get_stored_file, push_stored_file, remove_stored_file)
 
 
 router = APIRouter(
@@ -36,6 +37,7 @@ async def upload_file(
 
     try:
         file_data = await save_excel_file(file)
+        await run_in_threadpool(push_stored_file, file_data["stored_filename"])
 
         new_file = UploadedFile(**file_data)
 
@@ -103,6 +105,9 @@ def download_file(
         path = get_stored_file(file.stored_filename)
     except FileNotFoundError:
         raise HTTPException(404, "Stored file not found")
+    except RuntimeError as error:
+        logger.error("Storage error for %s: %s", file.stored_filename, error)
+        raise HTTPException(502, "ไม่สามารถดึงไฟล์จาก server ได้")
 
     return FileResponse(
         path=path,
@@ -163,6 +168,9 @@ def get_file_and_path(db, file_id):
         return file, get_stored_file(file.stored_filename)
     except FileNotFoundError:
         raise HTTPException(404, "Stored file not found")
+    except RuntimeError as error:
+        logger.error("Storage error for %s: %s", file.stored_filename, error)
+        raise HTTPException(502, "ไม่สามารถดึงไฟล์จาก server ได้")
 
 
 def edit_file(db, file_id, action):
@@ -170,6 +178,7 @@ def edit_file(db, file_id, action):
 
     try:
         action(path)
+        push_stored_file(file.stored_filename)
 
         file.file_size = path.stat().st_size
         db.commit()
