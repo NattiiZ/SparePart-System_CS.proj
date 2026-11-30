@@ -1,67 +1,94 @@
 import "../styles/OverviewPage.css";
-import React from "react";
+import { useEffect, useState } from "react";
+import { getFiles } from "../services/api";
 import {
   FileSpreadsheet,
   ShoppingBag,
   Boxes,
-  TrendingUp,
   Clock,
-  CheckCircle2,
   ArrowRight,
   Upload,
   Calendar,
-  Sparkles,
-  ShieldCheck,
-  Zap,
   ArrowUpRight,
-  Truck,
 } from "lucide-react";
 
+function formatFileSize(bytes) {
+  if (!bytes) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function formatDateTime(value) {
+  if (!value) return "-";
+  return new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" });
+}
+
 export default function OverviewPage({ onNavigate }) {
+  const [files, setFiles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [now] = useState(() => Date.now());
+
+  useEffect(() => {
+    let cancelled = false;
+    getFiles()
+      .then((data) => !cancelled && setFiles(Array.isArray(data) ? data : []))
+      .catch(() => !cancelled && setError("ไม่สามารถโหลดข้อมูลได้"))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const totalSize = files.reduce((sum, f) => sum + (f.file_size || 0), 0);
+  const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
+  const thisWeekCount = files.filter((f) => new Date(f.uploaded_at).getTime() >= weekAgo).length;
+  const sorted = [...files].sort((a, b) => new Date(b.uploaded_at) - new Date(a.uploaded_at));
+  const latest = sorted[0];
+  const latestWeek = files.reduce((max, f) => Math.max(max, f.week_no || 0), 0);
+  const show = (v) => (loading ? "…" : v);
+
   const stats = [
     {
       title: "ไฟล์ Excel ทั้งหมด",
-      value: "8",
+      value: show(files.length),
       unit: "ไฟล์",
-      trend: "+2 ไฟล์สัปดาห์นี้",
       isPositive: true,
-      sub: "ขนาดรวม 14.8 MB",
+      sub: `ขนาดรวม ${formatFileSize(totalSize)}`,
       icon: FileSpreadsheet,
       iconBg: "bg-blue-50 text-[#0C5CA8]",
       menu: "file",
     },
     {
-      title: "ออเดอร์ทั้งหมดวันนี้",
-      value: "142",
-      unit: "รายการ",
-      trend: "+18.4% จากเมื่อวาน",
+      title: "อัปโหลดใน 7 วันล่าสุด",
+      value: show(thisWeekCount),
+      unit: "ไฟล์",
       isPositive: true,
-      sub: "ยอดขายรวม ฿68,450",
-      icon: ShoppingBag,
+      sub: "นับจากวันที่อัปโหลด",
+      icon: Upload,
       iconBg: "bg-blue-50 text-blue-700",
+      menu: "file",
+    },
+    {
+      title: "สัปดาห์ล่าสุดในระบบ",
+      value: show(latestWeek ? `W${latestWeek}` : "-"),
+      unit: "",
+      isPositive: true,
+      sub: "จาก week_no ของไฟล์",
+      icon: Calendar,
+      iconBg: "bg-amber-50 text-amber-700",
       menu: "order",
     },
     {
-      title: "พัสดุรอเริ่มแพ็ค",
-      value: "35",
-      unit: "กล่อง",
-      trend: "รอเบิกสินค้าเข้าโต๊ะ",
-      isPositive: false,
-      sub: "TikTok & Shopee",
-      icon: Clock,
-      iconBg: "bg-amber-50 text-amber-700",
-      menu: "packing",
-    },
-    {
-      title: "แพ็คเสร็จแล้ว (พร้อมส่ง)",
-      value: "98",
-      unit: "กล่อง",
-      trend: "ทันรอบขนส่ง 100%",
+      title: "อัปโหลดล่าสุด",
+      value: show(latest ? formatDateTime(latest.uploaded_at) : "-"),
+      unit: "",
       isPositive: true,
-      sub: "รอรถ Flash / SPX เข้ารับ",
-      icon: CheckCircle2,
+      sub: latest ? latest.original_filename : "ยังไม่มีไฟล์",
+      icon: Clock,
       iconBg: "bg-teal-50 text-teal-700",
-      menu: "packing",
+      menu: "file",
     },
   ];
 
@@ -73,7 +100,7 @@ export default function OverviewPage({ onNavigate }) {
       menu: "file",
       icon: FileSpreadsheet,
       accent: "from-[#0C5CA8] to-blue-600",
-      tag: "8 ไฟล์พร้อมตรวจ",
+      tag: `${files.length} ไฟล์`,
     },
     {
       title: "ตรวจสอบคำสั่งซื้อ (Order)",
@@ -205,54 +232,30 @@ export default function OverviewPage({ onNavigate }) {
             <h3 className="overview-activity-title">
               บันทึกกิจกรรมล่าสุดในระบบ (Activity Log)
             </h3>
-            <span className="overview-muted-text">Real-time</span>
+            <span className="overview-muted-text">ล่าสุด 5 รายการ</span>
           </div>
 
           <div className="overview-activity-list">
-            <div className="overview-activity-item">
-              <div className="overview-activity-main">
-                <span className="overview-dot-upload"></span>
-                <div>
-                  <p className="overview-activity-text">
-                    อัปโหลดไฟล์ Shopee_PayDay_Order_W4.xlsx สำเร็จ
-                  </p>
-                  <p className="overview-muted-text">
-                    ขนาด 2.4 MB • 4 ออเดอร์
-                  </p>
+            {error && <p className="overview-muted-text">{error}</p>}
+            {!error && !loading && sorted.length === 0 && (
+              <p className="overview-muted-text">ยังไม่มีกิจกรรม</p>
+            )}
+            {sorted.slice(0, 5).map((f) => (
+              <div key={f.id} className="overview-activity-item">
+                <div className="overview-activity-main">
+                  <span className="overview-dot-upload"></span>
+                  <div>
+                    <p className="overview-activity-text">
+                      อัปโหลดไฟล์ {f.original_filename}
+                    </p>
+                    <p className="overview-muted-text">
+                      ขนาด {formatFileSize(f.file_size)} • สัปดาห์ W{f.week_no}
+                    </p>
+                  </div>
                 </div>
+                <span className="overview-activity-time">{formatDateTime(f.uploaded_at)}</span>
               </div>
-              <span className="overview-activity-time">11:15 น.</span>
-            </div>
-
-            <div className="overview-activity-item">
-              <div className="overview-activity-main">
-                <span className="overview-dot-packed"></span>
-                <div>
-                  <p className="overview-activity-text">
-                    ยืนยันแพ็คสินค้าเสร็จสิ้น รอบบ่าย TikTok
-                  </p>
-                  <p className="overview-muted-text">
-                    พร้อมส่ง 18 กล่อง • โต๊ะแพ็ค Station 1
-                  </p>
-                </div>
-              </div>
-              <span className="overview-activity-time">14:20 น.</span>
-            </div>
-
-            <div className="overview-activity-item">
-              <div className="overview-activity-main">
-                <span className="overview-dot-shipped"></span>
-                <div>
-                  <p className="overview-activity-text">
-                    ส่งมอบพัสดุให้ Flash Express (FLASH887219)
-                  </p>
-                  <p className="overview-muted-text">
-                    ผู้รับ: คุณณัฐพล รัตนเดช
-                  </p>
-                </div>
-              </div>
-              <span className="overview-activity-time">15:00 น.</span>
-            </div>
+            ))}
           </div>
         </div>
       </div>

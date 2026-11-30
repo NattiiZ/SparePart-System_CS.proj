@@ -15,45 +15,6 @@ function formatDate(value) {
   return new Date(value).toLocaleString("th-TH");
 }
 
-// ข้อมูลจำลองไฟล์คำสั่งซื้อ สำหรับหน้า Packing (เหมือนหน้า Orders)
-const DEFAULT_FILES = [
-  {
-    id: "f-1",
-    original_filename: "HATPO1215202525SREF-HTC_Haier_W01.xlsx",
-    category: "normal",
-    file_size: 1548291,
-    uploaded_at: "2026-11-25T08:30:00.000Z",
-  },
-  {
-    id: "f-2",
-    original_filename: "Haier_Electrical_Parts_PO_W02.xlsx",
-    category: "normal",
-    file_size: 2116582,
-    uploaded_at: "2026-11-24T14:20:00.000Z",
-  },
-  {
-    id: "f-3",
-    original_filename: "Job_Door_Haier_PO_W01.xlsx",
-    category: "job_door",
-    file_size: 1827436,
-    uploaded_at: "2026-11-25T09:15:00.000Z",
-  },
-  {
-    id: "f-4",
-    original_filename: "Job_Door_Assembly_Batch_2026.xlsx",
-    category: "job_door",
-    file_size: 1395900,
-    uploaded_at: "2026-11-24T16:45:00.000Z",
-  },
-  {
-    id: "f-5",
-    original_filename: "Haier_FOC_SpareParts_Daily.xlsx",
-    category: "normal",
-    file_size: 987436,
-    uploaded_at: "2026-11-23T11:15:00.000Z",
-  },
-];
-
 export default function PackingPage() {
   const [files, setFiles] = useState([]);
   const [search, setSearch] = useState("");
@@ -69,13 +30,10 @@ export default function PackingPage() {
       setLoading(true);
       setError("");
       const data = await getFiles();
-      if (Array.isArray(data) && data.length > 0) {
-        setFiles(data);
-      } else {
-        setFiles(DEFAULT_FILES);
-      }
-    } catch (err) {
-      setFiles(DEFAULT_FILES);
+      setFiles(Array.isArray(data) ? data : []);
+    } catch {
+      setFiles([]);
+      setError("ไม่สามารถโหลดไฟล์ได้");
     } finally {
       setLoading(false);
     }

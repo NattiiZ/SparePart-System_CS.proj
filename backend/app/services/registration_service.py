@@ -37,6 +37,15 @@ class Conflict(Exception):
     pass
 
 
+MAIN_ADMIN_PASSWORD_LOCKED = "รหัสผ่านของแอดมินหลักเปลี่ยนผ่านระบบไม่ได้"
+
+
+def check_not_main_admin(target: User):
+    """กันคนแอบอ้างขอรีเซ็ตรหัสแอดมินหลัก: เปลี่ยนได้ทางเซิร์ฟเวอร์เท่านั้น (python -m app.reset_main_admin)"""
+    if target.is_main_admin:
+        raise Forbidden(MAIN_ADMIN_PASSWORD_LOCKED)
+
+
 def _now():
     return datetime.now(timezone.utc)
 
@@ -173,6 +182,7 @@ def reissue_setup_link(db: Session, user_id: str, admin: User) -> tuple[User, st
         raise NotFound("ไม่พบผู้ใช้")
     if not user.is_active:
         raise ValueError("บัญชีนี้ถูกปิดใช้งาน ไม่สามารถเปลี่ยนรหัสผ่านได้")
+    check_not_main_admin(user)
     check_can_manage(admin, user)
     token = _issue_token(db, user, admin)
     db.commit()
@@ -200,6 +210,9 @@ def _valid_token(db: Session, token: str, lock: bool = False) -> PasswordSetupTo
         raise NotFound("ลิงก์ไม่ถูกต้อง ถูกใช้ไปแล้ว หรือถูกยกเลิก")
     if not row.user.is_active:
         raise NotFound("บัญชีนี้ถูกปิดใช้งาน ไม่สามารถเปลี่ยนรหัสผ่านได้ กรุณาติดต่อผู้ดูแลระบบ")
+    # กันลิงก์เก่าที่ออกไว้ก่อนมีกฎนี้
+    if row.user.is_main_admin:
+        raise NotFound(MAIN_ADMIN_PASSWORD_LOCKED)
     return row
 
 
@@ -258,6 +271,9 @@ def submit_reset_request(
         return
 
     user = db.get(User, employee_id)
+    # แอดมินหลัก: ไม่รับคำขอ แต่ตอบเหมือนปกติ ไม่ให้รู้ว่าเป็นบัญชีแอดมินหลัก
+    if user and user.is_main_admin:
+        return
     if user and not user.is_active:
         raise ValueError("บัญชีนี้ถูกปิดใช้งาน ไม่สามารถเปลี่ยนรหัสผ่านได้ กรุณาติดต่อผู้ดูแลระบบ")
     db.add(PasswordResetRequest(
@@ -328,6 +344,7 @@ def approve_reset_request(db: Session, request_id: int, admin: User) -> tuple[Pa
         raise Conflict("ไม่พบบัญชีของรหัสพนักงานนี้ อนุมัติไม่ได้")
     if not req.user.is_active:
         raise Conflict("บัญชีนี้ถูกปิดใช้งาน")
+    check_not_main_admin(req.user)
     check_can_manage(admin, req.user)
 
     req.status = "approved"
