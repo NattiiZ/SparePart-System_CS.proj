@@ -115,6 +115,7 @@ export default function LoginPage({ onLogin, notice }) {
   const [roles, setRoles] = useState([]);
 
   const [loading, setLoading] = useState(false);
+  // ป็อปอัพยืนยัน / สำเร็จ: false หรือ "register" | "forgot"
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [doneOpen, setDoneOpen] = useState(false);
   const [error, setError] = useState("");
@@ -162,25 +163,31 @@ export default function LoginPage({ onLogin, notice }) {
     setError("");
     setSuccess("");
 
-    if (!fgEmployeeId.trim()) return setError("กรุณากรอกรหัสพนักงาน");
+    if (!/^[0-9]{8}$/.test(fgEmployeeId.trim())) return setError("รหัสพนักงานต้องเป็นตัวเลข 8 หลัก");
     if (!fgFirstName.trim() || !fgLastName.trim()) return setError("กรุณากรอกชื่อและนามสกุล");
     if (!fgEmail.trim()) return setError("กรุณากรอกอีเมล");
 
+    setConfirmOpen("forgot");
+  };
+
+  const confirmForgot = async () => {
     setLoading(true);
 
     try {
-      const result = await submitPasswordResetRequest({
+      await submitPasswordResetRequest({
         employeeId: fgEmployeeId.trim(),
         email: fgEmail.trim(),
         firstName: fgFirstName.trim(),
         lastName: fgLastName.trim(),
       });
-      setSuccess(result.message);
+      setConfirmOpen(false);
+      setDoneOpen("forgot");
       setFgEmployeeId("");
       setFgEmail("");
       setFgFirstName("");
       setFgLastName("");
     } catch (err) {
+      setConfirmOpen(false);
       setError(getErrorMessage(err, "ส่งคำขอไม่สำเร็จ"));
     } finally {
       setLoading(false);
@@ -198,7 +205,7 @@ export default function LoginPage({ onLogin, notice }) {
     if (!regRole) return setError("กรุณาเลือกตำแหน่ง");
 
     // ส่งแล้วส่งซ้ำไม่ได้ ให้ตรวจข้อมูลก่อน
-    setConfirmOpen(true);
+    setConfirmOpen("register");
   };
 
   const confirmRegister = async () => {
@@ -213,7 +220,7 @@ export default function LoginPage({ onLogin, notice }) {
         role: regRole,
       });
       setConfirmOpen(false);
-      setDoneOpen(true);
+      setDoneOpen("register");
       setRegEmployeeId("");
       setRegFirstName("");
       setRegLastName("");
@@ -267,7 +274,7 @@ export default function LoginPage({ onLogin, notice }) {
             {isRegister
               ? "กรอกข้อมูลเพื่อส่งคำขอให้ผู้ดูแลระบบอนุมัติ"
               : isForgot
-              ? "กรอกข้อมูลบัญชีเพื่อขอรีเซ็ตรหัสผ่าน"
+              ? "กรอกข้อมูลบัญชีเพื่อส่งคำขอให้ผู้ดูแลระบบอนุมัติ"
               : "ระบบติดตามคำสั่งซื้ออะไหล่"}
           </p>
         </div>
@@ -343,7 +350,7 @@ export default function LoginPage({ onLogin, notice }) {
                 maxLength={8}
                 value={fgEmployeeId}
                 onChange={(e) => setFgEmployeeId(e.target.value.replace(/[^0-9]/g, ""))}
-                placeholder="รหัสพนักงาน"
+                placeholder="ตัวเลข 8 หลัก"
                 className="register-input-username"
               />
             </div>
@@ -355,6 +362,7 @@ export default function LoginPage({ onLogin, notice }) {
                   type="text"
                   value={fgFirstName}
                   onChange={(e) => setFgFirstName(e.target.value)}
+                  placeholder="ชื่อจริง"
                   className="register-input-fullname"
                 />
               </div>
@@ -364,6 +372,7 @@ export default function LoginPage({ onLogin, notice }) {
                   type="text"
                   value={fgLastName}
                   onChange={(e) => setFgLastName(e.target.value)}
+                  placeholder="นามสกุล"
                   className="register-input-fullname"
                 />
               </div>
@@ -381,20 +390,8 @@ export default function LoginPage({ onLogin, notice }) {
             </div>
 
             <button type="submit" disabled={loading} className="login-submit-button">
-              <span>{loading ? "กำลังส่งคำขอ..." : "รีเซ็ตรหัสผ่าน"}</span>
-              {!loading && <ArrowRight className="login-icon" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setIsForgot(false);
-                setError("");
-                setSuccess("");
-              }}
-              className="login-switch-button"
-            >
-              กลับไปหน้าเข้าสู่ระบบ
+              <span>ส่งคำขอ</span>
+              <ArrowRight className="login-icon" />
             </button>
           </form>
         ) : !isRegister ? (
@@ -575,7 +572,21 @@ export default function LoginPage({ onLogin, notice }) {
 
         {/* สลับไป-มาระหว่างเข้าสู่ระบบกับสมัครบัญชี */}
         <div className="login-switch-mode">
-          {!isRegister ? (
+          {isForgot && !isRegister ? (
+            <p className="login-switch-text">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsForgot(false);
+                  setError("");
+                  setSuccess("");
+                }}
+                className="login-switch-button"
+              >
+                ← กลับไปหน้าเข้าสู่ระบบ
+              </button>
+            </p>
+          ) : !isRegister ? (
             <p className="login-switch-text">
               ยังไม่มีบัญชี?{" "}
               <button
@@ -619,18 +630,31 @@ export default function LoginPage({ onLogin, notice }) {
             </div>
             <h2 className="login-modal-title">ยืนยันการส่งคำขอ</h2>
             <p className="login-modal-text">
-              ส่งแล้วไม่สามารถแก้ไขได้ กรุณาตรวจสอบข้อมูลก่อนยืนยัน
+              {confirmOpen === "forgot"
+                ? "กรุณาตรวจสอบข้อมูลให้ถูกต้องก่อนยืนยัน"
+                : "ส่งแล้วไม่สามารถแก้ไขได้ กรุณาตรวจสอบข้อมูลก่อนยืนยัน"}
             </p>
-            <dl className="login-modal-summary">
-              <dt>รหัสพนักงาน</dt>
-              <dd className="font-mono">{regEmployeeId}</dd>
-              <dt>ชื่อ-นามสกุล</dt>
-              <dd>{regFirstName.trim()} {regLastName.trim()}</dd>
-              <dt>อีเมล</dt>
-              <dd>{regEmail.trim()}</dd>
-              <dt>ตำแหน่ง</dt>
-              <dd>{selectedRole ? roleLabel(selectedRole) : regRole}</dd>
-            </dl>
+            {confirmOpen === "forgot" ? (
+              <dl className="login-modal-summary">
+                <dt>รหัสพนักงาน</dt>
+                <dd className="font-mono">{fgEmployeeId}</dd>
+                <dt>ชื่อ-นามสกุล</dt>
+                <dd>{fgFirstName.trim()} {fgLastName.trim()}</dd>
+                <dt>อีเมล</dt>
+                <dd>{fgEmail.trim()}</dd>
+              </dl>
+            ) : (
+              <dl className="login-modal-summary">
+                <dt>รหัสพนักงาน</dt>
+                <dd className="font-mono">{regEmployeeId}</dd>
+                <dt>ชื่อ-นามสกุล</dt>
+                <dd>{regFirstName.trim()} {regLastName.trim()}</dd>
+                <dt>อีเมล</dt>
+                <dd>{regEmail.trim()}</dd>
+                <dt>ตำแหน่ง</dt>
+                <dd>{selectedRole ? roleLabel(selectedRole) : regRole}</dd>
+              </dl>
+            )}
             <div className="login-modal-actions">
               <button
                 type="button"
@@ -642,7 +666,7 @@ export default function LoginPage({ onLogin, notice }) {
               </button>
               <button
                 type="button"
-                onClick={confirmRegister}
+                onClick={confirmOpen === "forgot" ? confirmForgot : confirmRegister}
                 disabled={loading}
                 className="login-modal-confirm"
               >
@@ -661,7 +685,9 @@ export default function LoginPage({ onLogin, notice }) {
             </div>
             <h2 className="login-modal-title">ส่งคำขอเรียบร้อย</h2>
             <p className="login-modal-text">
-              รอผู้ดูแลระบบอนุมัติ เพื่อรับลิงก์ตั้งรหัสผ่าน
+              {doneOpen === "forgot"
+                ? "รอผู้ดูแลระบบอนุมัติ เพื่อรับลิงก์ตั้งรหัสผ่านใหม่"
+                : "รอผู้ดูแลระบบอนุมัติ เพื่อรับลิงก์ตั้งรหัสผ่าน"}
             </p>
             <button type="button" onClick={backToLogin} className="login-modal-confirm w-full">
               กลับไปหน้าเข้าสู่ระบบ
