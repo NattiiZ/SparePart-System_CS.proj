@@ -1,7 +1,6 @@
 import "../styles/OrderPage.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getFiles, getFilePreview } from "../services/api";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 
 function cleanHeader(v) {
   return String(v || "").replace(/\r?\n/g, " ").trim().toLowerCase();
@@ -120,13 +119,6 @@ function getMaxWeekFromOrders(ordersList) {
 function OrderPage() {
   const tableContainerRef = useRef(null);
 
-  const scrollTable = (direction) => {
-    if (tableContainerRef.current) {
-      const scrollAmount = direction === "left" ? -450 : 450;
-      tableContainerRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
-    }
-  };
-
   // สลับหมวดหมู่: "normal" (ทั่วไป - Planning) | "job_door" (ประตู - Door Foam)
   const [orderCategory, setOrderCategory] = useState("normal");
   const [searchOrder, setSearchOrder] = useState("");
@@ -137,7 +129,6 @@ function OrderPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [activeSheetName, setActiveSheetName] = useState("");
-  const [totalRows, setTotalRows] = useState(0);
 
   const fetchRealOrders = async (category) => {
     try {
@@ -168,7 +159,6 @@ function OrderPage() {
 
       // 4. ดึงข้อมูลจริงทั้งหมดจากไฟล์ล่าสุด (สูงสุด 10,000 แถว เพื่อให้ครอบคลุมทุก Week)
       const sheetData = await getFilePreview(latestFile.id, targetSheet, 0, 10000);
-      setTotalRows(sheetData.total_rows || 0);
 
       // 5. แปลงข้อมูลแถวลงตาราง
       const parsed = parseOrdersFromPreview(sheetData);
@@ -243,10 +233,6 @@ function OrderPage() {
       );
     });
   }, [orders, selectedWeek, searchOrder]);
-
-  const totalQty = useMemo(() => {
-    return filteredOrders.reduce((sum, o) => sum + (Number(o.qty) || 0), 0);
-  }, [filteredOrders]);
 
   return (
     <div className="app-container">
@@ -369,7 +355,9 @@ function OrderPage() {
                   value={selectedWeek}
                   onChange={(e) => setSelectedWeek(e.target.value)}
                   style={{
-                    padding: "6px 12px",
+                    padding: "6px 10px",
+                    width: "auto",
+                    minWidth: "150px",
                     borderRadius: "8px",
                     border: "1.5px solid #0C5CA8",
                     backgroundColor: "#ffffff",
@@ -381,10 +369,12 @@ function OrderPage() {
                     boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
                   }}
                 >
-                  <option value="all">ทั้งหมด (ทุก Week)</option>
+                  <option value="all">ทุกสัปดาห์</option>
                   {availableWeeks.map((item, idx) => (
                     <option key={item.week} value={item.week}>
-                      {item.week} {idx === 0 ? "★ ล่าสุด" : ""} ({item.count.toLocaleString()} รายการ)
+                      {/* ● หน้าแถว = สัปดาห์ล่าสุด; แถวอื่นใช้ em space ( ) กว้างเท่า "● "
+                          เพราะช่องว่างธรรมดาด้านหน้าถูกเบราว์เซอร์ตัดทิ้ง */}
+                      {`${idx === 0 ? "● " : " "}${item.week} · ${item.count.toLocaleString()} รายการ`}
                     </option>
                   ))}
                 </select>
@@ -397,7 +387,7 @@ function OrderPage() {
                 <input
                   className="search-input"
                   type="text"
-                  placeholder="ค้นหา (Part No, SO, Description)..."
+                  placeholder="ค้นหา (Part No, SO, etc.)"
                   value={searchOrder}
                   onChange={(e) => setSearchOrder(e.target.value)}
                 />

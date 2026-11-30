@@ -18,11 +18,6 @@ function formatDate(value)
     return new Date(value).toLocaleString("th-TH");
 }
 
-function formatWeek(week) 
-{
-    return week ? `W${String(week).padStart(2, "0")}` : "-";
-}
-
 function columnLetter(index) 
 {
     let n = index + 1;

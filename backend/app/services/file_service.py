@@ -1,11 +1,51 @@
+import tempfile
+import urllib.error
+import urllib.request
 import uuid
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 
 from fastapi import UploadFile
 from openpyxl import load_workbook
 
-from app.core.config import UPLOAD_DIR, MAX_FILE_SIZE
+from app.core.config import (
+    FILE_STORAGE,
+    MAX_FILE_SIZE,
+    REMOTE_STORAGE_URL,
+    STORAGE_API_KEY,
+    UPLOAD_DIR,
+)
+
+
+IS_REMOTE = FILE_STORAGE == "remote"
+
+
+# ---------- remote storage (ส่งไฟล์ไปเก็บที่ backend ของ server) ----------
+
+def _remote_request(method: str, stored_filename: str, data: bytes | None = None):
+    request = urllib.request.Request(
+        f"{REMOTE_STORAGE_URL}/storage/{stored_filename}",
+        data=data,
+        method=method,
+        headers={
+            "X-Storage-Key": STORAGE_API_KEY,
+            "User-Agent": "sp-tracking-backend",
+            "Content-Type": "application/octet-stream",
+        },
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return response.read()
+    except urllib.error.HTTPError as error:
+        if error.code == 404 and method == "GET":
+            raise FileNotFoundError("Stored file not found") from error
+        raise RuntimeError(f"Remote storage {method} failed: HTTP {error.code}") from error
+
+
+def _upload_remote(stored_filename: str, path: Path):
+    _remote_request("PUT", stored_filename, path.read_bytes())
 
 
 async def save_excel_file(file: UploadFile):
@@ -18,7 +58,9 @@ async def save_excel_file(file: UploadFile):
         raise ValueError("Only .xlsx files are supported")
 
     stored_name = f"{uuid.uuid4().hex}.xlsx"
-    file_path = UPLOAD_DIR / stored_name
+    # remote: พักไฟล์ไว้ในโฟลเดอร์ชั่วคราวก่อนส่งไป server
+    staging_dir = Path(tempfile.gettempdir()) if IS_REMOTE else UPLOAD_DIR
+    file_path = staging_dir / stored_name
 
     file_size = 0
 
@@ -52,6 +94,10 @@ async def save_excel_file(file: UploadFile):
         except Exception:
             raise ValueError("Invalid or corrupted Excel file")
 
+        if IS_REMOTE:
+            _upload_remote(stored_name, file_path)
+            file_path.unlink(missing_ok=True)
+
         return {
             "original_filename": original_name,
             "stored_filename": stored_name,
@@ -68,16 +114,38 @@ async def save_excel_file(file: UploadFile):
         await file.close()
 
 
-def get_stored_file(stored_filename: str) -> Path:
+@contextmanager
+def open_stored_file(stored_filename: str, write: bool = False):
+    """คืน path ของไฟล์ให้อ่าน/แก้ไขได้
+    local : path ใน uploads ตรงๆ
+    remote: ดาวน์โหลดมาไว้ไฟล์ชั่วคราว ถ้า write=True จะอัปโหลดกลับเมื่อแก้เสร็จ
+    """
     # ใช้เฉพาะชื่อไฟล์ UUID ที่อยู่ในฐานข้อมูล
-    file_path = UPLOAD_DIR / stored_filename
+    if not IS_REMOTE:
+        file_path = UPLOAD_DIR / stored_filename
 
-    if not file_path.is_file():
-        raise FileNotFoundError("Stored file not found")
+        if not file_path.is_file():
+            raise FileNotFoundError("Stored file not found")
 
-    return file_path
+        yield file_path
+        return
+
+    data = _remote_request("GET", stored_filename)
+
+    with tempfile.TemporaryDirectory() as temp_dir:
+        file_path = Path(temp_dir) / stored_filename
+        file_path.write_bytes(data)
+
+        yield file_path
+
+        if write:
+            _upload_remote(stored_filename, file_path)
 
 
 def remove_stored_file(stored_filename: str):
+    if IS_REMOTE:
+        _remote_request("DELETE", stored_filename)
+        return
+
     file_path = UPLOAD_DIR / stored_filename
     file_path.unlink(missing_ok=True)

@@ -1,8 +1,9 @@
 
 import logging
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -12,7 +13,7 @@ from app.database.connection import get_db
 from app.models.uploaded_file import UploadedFile
 from app.schemas.uploaded_file import UploadedFileResponse
 from app.services.excel_service import (ExcelError, add_status_column, read_sheet, set_row_status)
-from app.services.file_service import (save_excel_file, get_stored_file, remove_stored_file)
+from app.services.file_service import (save_excel_file, open_stored_file, remove_stored_file)
 
 
 router = APIRouter(
@@ -100,17 +101,22 @@ def download_file(
         raise HTTPException(404, "File not found")
 
     try:
-        path = get_stored_file(file.stored_filename)
+        with open_stored_file(file.stored_filename) as path:
+            content = path.read_bytes()
     except FileNotFoundError:
         raise HTTPException(404, "Stored file not found")
 
-    return FileResponse(
-        path=path,
-        filename=file.original_filename,
+    return Response(
+        content=content,
         media_type=(
             "application/vnd.openxmlformats-officedocument."
             "spreadsheetml.sheet"
-        )
+        ),
+        headers={
+            "Content-Disposition": (
+                f"attachment; filename*=UTF-8''{quote(file.original_filename)}"
+            )
+        }
     )
 
 
@@ -123,10 +129,14 @@ def preview_file(
     limit: int = Query(default=200, ge=1, le=20000),
     db: Session = Depends(get_db)
 ):
-    file, path = get_file_and_path(db, file_id)
+    file = get_file_or_404(db, file_id)
 
     try:
-        data = read_sheet(path, sheet, offset, limit)
+        with open_stored_file(file.stored_filename) as path:
+            data = read_sheet(path, sheet, offset, limit)
+
+    except FileNotFoundError:
+        raise HTTPException(404, "Stored file not found")
 
     except ExcelError as error:
         raise HTTPException(error.status_code, str(error))
@@ -151,7 +161,7 @@ class StatusUpdate(SheetRef):
     status: str = Field(max_length=100)
 
 
-def get_file_and_path(db, file_id):
+def get_file_or_404(db, file_id):
     file = db.query(UploadedFile).filter(
         UploadedFile.id == file_id
     ).first()
@@ -159,20 +169,21 @@ def get_file_and_path(db, file_id):
     if not file:
         raise HTTPException(404, "File not found")
 
-    try:
-        return file, get_stored_file(file.stored_filename)
-    except FileNotFoundError:
-        raise HTTPException(404, "Stored file not found")
+    return file
 
 
 def edit_file(db, file_id, action):
-    file, path = get_file_and_path(db, file_id)
+    file = get_file_or_404(db, file_id)
 
     try:
-        action(path)
+        with open_stored_file(file.stored_filename, write=True) as path:
+            action(path)
+            file.file_size = path.stat().st_size
 
-        file.file_size = path.stat().st_size
         db.commit()
+
+    except FileNotFoundError:
+        raise HTTPException(404, "Stored file not found")
 
     except ExcelError as error:
         raise HTTPException(error.status_code, str(error))
