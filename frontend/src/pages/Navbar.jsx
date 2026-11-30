@@ -1,21 +1,15 @@
 import "../styles/Navbar.css";
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   LayoutDashboard,
   FileSpreadsheet,
   ShoppingBag,
   Boxes,
   BarChart3,
-  Bell,
-  Search,
   ChevronDown,
-  User,
   Settings,
   LogOut,
-  Sparkles,
   Calendar,
-  Layers,
-  ShieldCheck,
   Users,
 } from "lucide-react";
 

@@ -1,6 +1,5 @@
 import hashlib
 import hmac
-import re
 import secrets
 from datetime import datetime, timedelta, timezone
 

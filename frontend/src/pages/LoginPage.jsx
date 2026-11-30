@@ -1,5 +1,5 @@
 import "../styles/LoginPage.css";
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   getErrorMessage,
   getRegisterRoles,
@@ -12,7 +12,6 @@ import {
   User,
   Eye,
   EyeOff,
-  ShieldCheck,
   ArrowRight,
   AlertCircle,
   CheckCircle2,
