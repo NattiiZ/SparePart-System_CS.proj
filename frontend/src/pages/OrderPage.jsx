@@ -144,12 +144,7 @@ function OrderPage() {
       setOrders(parsed);
     } catch (err) {
       console.error("Error fetching real orders:", err);
-      const detail = err?.response?.data?.detail;
-      setError(
-        detail
-          ? `ไม่สามารถดึงข้อมูลจริงจากตารางได้: ${detail}`
-          : "ไม่สามารถดึงข้อมูลจริงจากตารางได้ กรุณาตรวจสอบว่า Backend รันอยู่"
-      );
+      setError("ไม่สามารถดึงข้อมูลจริงจากตารางได้ กรุณาตรวจสอบว่า Backend รันอยู่");
       setOrders([]);
     } finally {
       setLoading(false);

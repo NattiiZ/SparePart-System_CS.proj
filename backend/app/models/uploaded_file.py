@@ -1,5 +1,4 @@
-from sqlalchemy import Column, DateTime, Integer, LargeBinary, String
-from sqlalchemy.orm import deferred
+from sqlalchemy import Column, Integer, String, DateTime
 from sqlalchemy.sql import func
 
 from app.database.connection import Base
@@ -41,12 +40,4 @@ class UploadedFile(Base):
         Integer,
         nullable=False,
         server_default="0"
-    )
-
-    # ตัวไฟล์ (โหลดเมื่อใช้เท่านั้น) ทำให้ทุกเครื่องที่ต่อ DB เดียวกันเปิดไฟล์ได้
-    file_data = deferred(Column(LargeBinary, nullable=True))
-
-    file_sha256 = Column(
-        String(64),
-        nullable=True
     )
