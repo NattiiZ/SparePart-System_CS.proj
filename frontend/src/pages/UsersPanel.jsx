@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Crown, Power, Search, ShieldPlus, UserPlus, X } from "lucide-react";
+import { ArrowRight, Check, Crown, Search, ShieldPlus, UserPlus, X } from "lucide-react";
+import Dropdown from "./Dropdown";
+import ConfirmDialog from "./ConfirmDialog";
 import { createUser, getErrorMessage, getUsers, updateUser } from "../services/api";
 
 const formatDate = (value) =>
@@ -7,16 +9,16 @@ const formatDate = (value) =>
 
 const EMPTY_FORM = { employeeId: "", firstName: "", lastName: "", email: "", role: "" };
 
-// สถานะบัญชี: ระงับ > รอยืนยัน (ยังไม่ได้ตั้งรหัสผ่าน) > ใช้งาน
+// สถานะบัญชี: ปิดใช้งาน > รอยืนยัน (ยังไม่ได้ตั้งรหัสผ่าน) > ใช้งาน
 const STATUS = {
   active: { label: "ใช้งาน", cls: "text-emerald-700 bg-emerald-50" },
   pending: { label: "รอยืนยัน", cls: "text-amber-700 bg-amber-50" },
-  suspended: { label: "ระงับ", cls: "text-red-700 bg-red-50" },
+  suspended: { label: "ปิดใช้งาน", cls: "text-red-700 bg-red-50" },
 };
 const statusOf = (u) => (!u.is_active ? "suspended" : u.has_password ? "active" : "pending");
 
-// รายการผู้ใช้ทั้งหมด: ระงับ/ปลดระงับ เปลี่ยนแผนก สร้างบัญชี
-// แอดมินหลัก: ปิด/เปลี่ยนแผนกไม่ได้ และเป็นคนเดียวที่สร้าง/จัดการแอดมินคนอื่นได้
+// รายการผู้ใช้ทั้งหมด: เปิด/ปิดใช้งาน เปลี่ยนตำแหน่ง สร้างบัญชี
+// แอดมินหลัก: ปิด/เปลี่ยนตำแหน่งไม่ได้ และเป็นคนเดียวที่สร้าง/จัดการแอดมินคนอื่นได้
 export default function UsersPanel({ roles, currentUser, onLink, onError }) {
   const isMainAdmin = !!currentUser?.is_main_admin;
   // null = ปิดฟอร์ม, "user" = สร้างผู้ใช้ทั่วไป, "admin" = สร้างแอดมิน (เฉพาะแอดมินหลัก)
@@ -29,6 +31,10 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [roleFilter, setRoleFilter] = useState("all");
+  // ตำแหน่งที่เลือกไว้แต่ยังไม่กดยืนยัน { [userId]: role }
+  const [pendingRoles, setPendingRoles] = useState({});
+  // ป็อปอัพยืนยัน { type: "toggle" | "role", user }
+  const [dialog, setDialog] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,7 +82,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
 
   // ห้ามแตะ: แอดมินหลัก, บัญชีตัวเอง, แอดมินคนอื่น (ถ้าไม่ใช่แอดมินหลัก)
   const lockReason = (u) => {
-    if (u.is_main_admin) return "แอดมินหลักระงับหรือเปลี่ยนแผนกไม่ได้";
+    if (u.is_main_admin) return "แอดมินหลักปิดใช้งานหรือเปลี่ยนตำแหน่งไม่ได้";
     if (u.id === currentUser?.id) return "จัดการบัญชีของตัวเองไม่ได้";
     if (u.role === "admin" && !isMainAdmin) return "เฉพาะแอดมินหลักเท่านั้นที่จัดการแอดมินได้";
     return "";
@@ -85,11 +91,11 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
   const submitCreate = async (e) => {
     e.preventDefault();
     onError("");
-    if (!/^[0-9]{8,10}$/.test(form.employeeId.trim())) return onError("รหัสพนักงานต้องเป็นตัวเลข 8-10 หลัก");
+    if (!/^[0-9]{8}$/.test(form.employeeId.trim())) return onError("รหัสพนักงานต้องเป็นตัวเลข 8 หลัก");
     if (!form.firstName.trim() || !form.lastName.trim()) return onError("กรุณากรอกชื่อและนามสกุล");
     if (!form.email.trim()) return onError("กรุณากรอกอีเมล");
     const role = formMode === "admin" ? "admin" : form.role;
-    if (!role) return onError("กรุณาเลือกแผนก");
+    if (!role) return onError("กรุณาเลือกตำแหน่ง");
     setSaving(true);
     try {
       const data = await createUser({ ...form, role });
@@ -113,19 +119,37 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
 
   const replace = (updated) => setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
 
-  const toggleActive = (u) => {
-    const msg = u.is_active
-      ? `ระงับบัญชี ${u.full_name}? ผู้ใช้จะถูกออกจากระบบทันทีและเข้าสู่ระบบไม่ได้`
-      : `ปลดระงับบัญชี ${u.full_name}? ผู้ใช้จะกลับมาเข้าสู่ระบบได้`;
-    if (!window.confirm(msg)) return;
-    run(u.id, async () => replace(await updateUser(u.id, { is_active: !u.is_active })));
+  const toggleActive = (u) => setDialog({ type: "toggle", user: u });
+
+  // เลือกตำแหน่งใหม่ก่อน แล้วกดยืนยันถึงจะบันทึก
+  const pickRole = (u, role) =>
+    setPendingRoles((p) => {
+      const next = { ...p };
+      if (role === u.role) delete next[u.id];
+      else next[u.id] = role;
+      return next;
+    });
+
+  const cancelRole = (u) => pickRole(u, u.role);
+
+  const confirmRole = (u) => pendingRoles[u.id] && setDialog({ type: "role", user: u });
+
+  // กดยืนยันในป็อปอัพ
+  const submitDialog = async () => {
+    const u = dialog.user;
+    if (dialog.type === "toggle") {
+      await run(u.id, async () => replace(await updateUser(u.id, { is_active: !u.is_active })));
+    } else {
+      const role = pendingRoles[u.id];
+      await run(u.id, async () => {
+        replace(await updateUser(u.id, { role }));
+        cancelRole(u);
+      });
+    }
+    setDialog(null);
   };
 
-  const changeRole = (u, role) => {
-    if (role === u.role) return;
-    if (!window.confirm(`เปลี่ยนแผนกของ ${u.full_name} เป็น ${roleLabel(role)}?`)) return;
-    run(u.id, async () => replace(await updateUser(u.id, { role })));
-  };
+  const roleOptions = (list) => list.map((r) => ({ value: r.name, label: r.name_th || r.name }));
 
   return (
     <div className="space-y-3">
@@ -139,16 +163,18 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
             className="py-2 pr-3 text-xs bg-white border border-slate-200 rounded-xl pl-8 w-64"
           />
         </div>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl">
-          <option value="all">ทุกสถานะ</option>
-          {Object.entries(STATUS).map(([id, s]) => <option key={id} value={id}>{s.label}</option>)}
-        </select>
-        <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}
-          className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl">
-          <option value="all">ทุกแผนก</option>
-          {roles.map((r) => <option key={r.id} value={r.name}>{r.name_th}</option>)}
-        </select>
+        <Dropdown
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[{ value: "all", label: "ทุกสถานะ" }, ...Object.entries(STATUS).map(([id, s]) => ({ value: id, label: s.label }))]}
+          className="w-32"
+        />
+        <Dropdown
+          value={roleFilter}
+          onChange={setRoleFilter}
+          options={[{ value: "all", label: "ทุกตำแหน่ง" }, ...roleOptions(roles)]}
+          className="w-40"
+        />
         <span className="ml-auto text-xs text-slate-500">
           ใช้งาน {counts.active} / ทั้งหมด {counts.all} บัญชี
         </span>
@@ -184,10 +210,13 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
             <input type="email" value={form.email} onChange={setField("email")} placeholder="อีเมล"
               className="px-3 py-2 text-xs border border-slate-200 rounded-lg" />
             {formMode === "user" && (
-              <select value={form.role} onChange={setField("role")} className="px-3 py-2 text-xs border border-slate-200 rounded-lg">
-                <option value="">เลือกแผนก</option>
-                {roles.filter((r) => r.name !== "admin").map((r) => <option key={r.id} value={r.name}>{r.name_th}</option>)}
-              </select>
+              <Dropdown
+                value={form.role}
+                onChange={(role) => setForm((f) => ({ ...f, role }))}
+                options={roleOptions(roles.filter((r) => r.name !== "admin"))}
+                placeholder="เลือกตำแหน่ง"
+                className="w-full"
+              />
             )}
           </div>
           <div className="flex justify-end">
@@ -206,7 +235,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
               <th className="px-4 py-3">รหัสพนักงาน</th>
               <th className="px-4 py-3">ชื่อ - นามสกุล</th>
               <th className="px-4 py-3">อีเมล</th>
-              <th className="px-4 py-3">แผนก</th>
+              <th className="px-4 py-3">ตำแหน่ง</th>
               <th className="px-4 py-3">สถานะ</th>
               <th className="px-4 py-3">สร้างเมื่อ</th>
               <th className="px-4 py-3 text-right"></th>
@@ -222,6 +251,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
             {filtered.map((u) => {
               const busy = busyId === u.id;
               const locked = lockReason(u);
+              const pending = pendingRoles[u.id];
               return (
                 <tr key={u.id} className={`border-t border-slate-100 ${u.is_active ? "" : "bg-slate-50 text-slate-400"}`}>
                   <td className="px-4 py-3 font-mono">{u.id}</td>
@@ -235,10 +265,31 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
                   </td>
                   <td className="px-4 py-3">{u.email}</td>
                   <td className="px-4 py-3">
-                    <select value={u.role} disabled={busy || !!locked} title={locked} onChange={(e) => changeRole(u, e.target.value)}
-                      className="px-2 py-1 bg-white border border-slate-200 rounded-lg">
-                      {selectableRoles(u.role).map((r) => <option key={r.id} value={r.name}>{r.name_th}</option>)}
-                    </select>
+                    <div className="flex items-center gap-1.5">
+                      <Dropdown
+                        value={pending ?? u.role}
+                        onChange={(role) => pickRole(u, role)}
+                        options={roleOptions(selectableRoles(u.role))}
+                        disabled={busy || !!locked}
+                        title={locked}
+                        highlight={!!pending}
+                        className="w-36 py-1.5"
+                      />
+                      {pending && (
+                        <>
+                          <button type="button" onClick={() => confirmRole(u)} disabled={busy}
+                            title="ยืนยันเปลี่ยนตำแหน่ง"
+                            className="flex items-center gap-1 px-2.5 py-1.5 font-bold text-white bg-[#0C5CA8] rounded-lg hover:bg-[#0a4d8c] disabled:opacity-50 cursor-pointer">
+                            <Check className="w-3.5 h-3.5" /> {busy ? "กำลังบันทึก" : "ยืนยัน"}
+                          </button>
+                          <button type="button" onClick={() => cancelRole(u)} disabled={busy}
+                            title="ยกเลิก" aria-label="ยกเลิก"
+                            className="p-1.5 text-slate-500 border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50 cursor-pointer">
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </td>
                   <td className="px-4 py-3">
                     <span className={`px-2 py-0.5 font-bold rounded-full ${STATUS[statusOf(u)].cls}`}>
@@ -247,14 +298,26 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
                   </td>
                   <td className="px-4 py-3 text-slate-500">{formatDate(u.created_at)}</td>
                   <td className="px-4 py-3">
-                    <div className="flex justify-end gap-2">
-                      <button type="button" disabled={busy || !!locked} title={locked} onClick={() => toggleActive(u)}
-                        className={`flex items-center justify-center w-24 gap-1 px-3 py-1.5 font-bold rounded-lg border disabled:opacity-50 cursor-pointer ${
-                          u.is_active
-                            ? "text-red-600 bg-red-50 border-red-200 hover:bg-red-100"
-                            : "text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100"
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={u.is_active}
+                        disabled={busy || !!locked}
+                        title={locked || (u.is_active ? "กดเพื่อปิดใช้งาน" : "กดเพื่อเปิดใช้งาน")}
+                        onClick={() => toggleActive(u)}
+                        className="flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 group"
+                      >
+                        <span className={`relative inline-flex w-10 h-[22px] rounded-full transition-colors duration-200 ${
+                          u.is_active ? "bg-emerald-500 group-hover:bg-emerald-600" : "bg-red-500 group-hover:bg-red-600"
                         }`}>
-                        <Power className="w-3.5 h-3.5" /> {u.is_active ? "ระงับ" : "ปลดระงับ"}
+                          <span className={`absolute top-[3px] left-[3px] w-4 h-4 bg-white rounded-full shadow transition-transform duration-200 ${
+                            u.is_active ? "translate-x-[18px]" : ""
+                          }`} />
+                        </span>
+                        <span className={`w-16 text-left font-semibold ${u.is_active ? "text-emerald-700" : "text-red-600"}`}>
+                          {u.is_active ? "เปิดใช้งาน" : "ปิดใช้งาน"}
+                        </span>
                       </button>
                     </div>
                   </td>
@@ -264,6 +327,54 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
           </tbody>
         </table>
       </div>
+
+      {dialog?.type === "toggle" && (
+        <ConfirmDialog
+          open
+          tone={dialog.user.is_active ? "danger" : "primary"}
+          title={dialog.user.is_active ? "ปิดการใช้งานบัญชี" : "เปิดการใช้งานบัญชี"}
+          message={dialog.user.is_active
+            ? "ผู้ใช้จะไม่สามารถเข้าใช้งานระบบได้"
+            : "ผู้ใช้จะสามารถเข้าใช้งานระบบได้อีกครั้ง"}
+          confirmLabel={dialog.user.is_active ? "ปิดใช้งาน" : "เปิดใช้งาน"}
+          busy={busyId === dialog.user.id}
+          onConfirm={submitDialog}
+          onCancel={() => setDialog(null)}
+        >
+          <div className="flex items-center justify-between px-4 py-3 text-sm border rounded-xl bg-slate-50 border-slate-200">
+            <span className="font-semibold text-slate-800">{dialog.user.full_name}</span>
+            <span className="font-mono text-xs text-slate-500">{dialog.user.id}</span>
+          </div>
+        </ConfirmDialog>
+      )}
+
+      {dialog?.type === "role" && (
+        <ConfirmDialog
+          open
+          title="ยืนยันการเปลี่ยนตำแหน่ง"
+          message="สิทธิ์การใช้งานจะเปลี่ยนตามตำแหน่งใหม่"
+          confirmLabel="เปลี่ยนตำแหน่ง"
+          busy={busyId === dialog.user.id}
+          onConfirm={submitDialog}
+          onCancel={() => setDialog(null)}
+        >
+          <div className="p-4 space-y-3 text-sm border rounded-xl bg-slate-50 border-slate-200">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-slate-800">{dialog.user.full_name}</span>
+              <span className="font-mono text-xs text-slate-500">{dialog.user.id}</span>
+            </div>
+            <div className="flex items-center justify-center gap-3">
+              <span className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white border border-slate-200 text-slate-500 line-through">
+                {roleLabel(dialog.user.role)}
+              </span>
+              <ArrowRight className="w-4 h-4 text-slate-400" />
+              <span className="px-3 py-1.5 text-xs font-bold rounded-lg bg-[#0C5CA8] text-white">
+                {roleLabel(pendingRoles[dialog.user.id])}
+              </span>
+            </div>
+          </div>
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

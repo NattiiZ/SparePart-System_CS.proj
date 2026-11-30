@@ -238,7 +238,7 @@ def create_account(body: UserCreate, db: Session = Depends(get_db), admin: User 
     if body.role == "admin" and not admin.is_main_admin:
         raise HTTPException(403, "เฉพาะแอดมินหลักเท่านั้นที่สร้างบัญชีแอดมินได้")
     if not EMPLOYEE_ID_PATTERN.fullmatch(body.employee_id.strip()):
-        raise HTTPException(400, "รหัสพนักงานต้องเป็นตัวเลข 8-10 หลัก")
+        raise HTTPException(400, "รหัสพนักงานต้องเป็นตัวเลข 8 หลัก")
     try:
         user = create_user(
             db, body.employee_id, body.first_name, body.last_name, body.email,

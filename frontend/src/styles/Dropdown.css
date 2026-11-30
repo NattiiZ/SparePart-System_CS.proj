@@ -1,0 +1,47 @@
+@reference "../index.css";
+
+/* ===== Dropdown (pages/Dropdown.jsx) ===== */
+.dropdown-trigger {
+  @apply inline-flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-left outline-none transition cursor-pointer hover:border-slate-300 focus-visible:border-[#0C5CA8] focus-visible:ring-2 focus-visible:ring-[#0C5CA8]/20 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-slate-200;
+}
+
+.dropdown-trigger-open {
+  @apply border-[#0C5CA8] ring-2 ring-[#0C5CA8]/20;
+}
+
+/* ค่าที่เปลี่ยนแล้วแต่ยังไม่ยืนยัน */
+.dropdown-trigger-highlight {
+  @apply border-amber-300 bg-amber-50;
+}
+
+.dropdown-icon {
+  @apply w-3.5 h-3.5 text-slate-400 shrink-0;
+}
+
+.dropdown-value {
+  @apply flex-1 text-slate-700 font-medium truncate;
+}
+
+.dropdown-placeholder {
+  @apply flex-1 text-slate-400 truncate;
+}
+
+.dropdown-chevron {
+  @apply w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200;
+}
+
+.dropdown-menu {
+  @apply fixed z-50 p-1.5 bg-white border border-slate-200 rounded-xl shadow-lg shadow-slate-900/10 max-h-60 overflow-auto;
+}
+
+.dropdown-option {
+  @apply w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-xs text-left text-slate-700 cursor-pointer transition hover:bg-slate-50 whitespace-nowrap;
+}
+
+.dropdown-option-active {
+  @apply bg-[#0C5CA8]/10 text-[#0C5CA8] font-semibold hover:bg-[#0C5CA8]/10;
+}
+
+.dropdown-check {
+  @apply w-3.5 h-3.5 shrink-0;
+}

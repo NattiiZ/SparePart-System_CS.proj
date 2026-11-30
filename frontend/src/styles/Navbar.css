@@ -6,17 +6,17 @@
 
 /* Navbar.jsx:35 */
 .sidebar-root {
-  @apply fixed top-0 left-0 h-screen w-[200px] bg-gradient-to-b from-[#083b6f] via-[#062d55] to-[#031b34] text-white px-5 py-7 flex flex-col justify-between z-40 border-r border-blue-900/60 shadow-2xl;
+  @apply fixed top-0 left-0 h-screen w-[200px] bg-gradient-to-b from-[#0C5CA8] to-[#073f78] text-white px-4 py-6 flex flex-col justify-between z-40;
 }
 
 /* Navbar.jsx:38 */
 .sidebar-brand {
-  @apply flex items-center gap-3.5 px-2 mb-8;
+  @apply flex items-center gap-3 px-2 mb-7;
 }
 
 /* Navbar.jsx:39 — H */
 .sidebar-logo {
-  @apply w-11 h-11 bg-gradient-to-tr from-[#0C5CA8] to-sky-400 text-white rounded-2xl flex items-center justify-center text-xl font-black shadow-lg shadow-blue-950/50 border border-sky-300/30 shrink-0;
+  @apply w-10 h-10 bg-white text-[#0C5CA8] rounded-xl flex items-center justify-center text-base font-black shadow-sm shrink-0;
 }
 
 /* Navbar.jsx:43 */
@@ -39,6 +39,26 @@
   @apply space-y-1;
 }
 
+.sidebar-section-label {
+  @apply px-3 mb-2 text-xs font-medium text-blue-100/60;
+}
+
+.sidebar-nav-item {
+  @apply w-full px-2.5 py-2 rounded-xl flex items-center justify-between text-[13px] font-medium text-blue-50/80 text-left cursor-pointer transition-colors duration-200 hover:bg-white/10 hover:text-white;
+}
+
+.sidebar-nav-item-active {
+  @apply bg-white text-[#0C5CA8] font-semibold shadow-sm hover:bg-white hover:text-[#0C5CA8];
+}
+
+.sidebar-nav-icon-wrap {
+  @apply w-7 h-7 rounded-lg flex items-center justify-center text-blue-100/70 transition-colors group-hover:text-white;
+}
+
+.sidebar-nav-icon-wrap-active {
+  @apply bg-[#0C5CA8]/10 text-[#0C5CA8] group-hover:text-[#0C5CA8];
+}
+
 /* Navbar.jsx:71 */
 .navbar-flex-col {
   @apply flex items-center gap-3;
@@ -51,12 +71,12 @@
 
 /* Navbar.jsx:102 */
 .sidebar-bottom {
-  @apply space-y-3 pt-4 border-t border-blue-800/50;
+  @apply pt-4 border-t border-white/10;
 }
 
 /* Navbar.jsx:103 */
 .sidebar-user-card {
-  @apply bg-blue-950/60 p-3 rounded-xl border border-blue-800/40 flex items-center gap-3;
+  @apply bg-white/10 p-2.5 rounded-xl flex items-center gap-2.5;
 }
 
 /* Navbar.jsx:104 */
@@ -66,12 +86,12 @@
 
 /* Navbar.jsx:105 */
 .sidebar-user-avatar {
-  @apply w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0C5CA8] to-sky-500 text-white flex items-center justify-center font-bold text-xs shadow-md;
+  @apply w-9 h-9 rounded-full bg-white text-[#0C5CA8] flex items-center justify-center font-bold text-xs;
 }
 
 /* Navbar.jsx:108 */
 .sidebar-online-dot {
-  @apply w-2.5 h-2.5 bg-sky-400 border-2 border-[#031b34] rounded-full absolute -bottom-0.5 -right-0.5;
+  @apply w-2.5 h-2.5 bg-emerald-400 border-2 border-[#0a4d8c] rounded-full absolute -bottom-0.5 -right-0.5;
 }
 
 /* Navbar.jsx:110 */
@@ -86,7 +106,7 @@
 
 /* Navbar.jsx:114 */
 .sidebar-user-role {
-  @apply text-[10px] text-blue-300/80 font-mono;
+  @apply text-[11px] text-blue-100/70;
 }
 
 /* Navbar.jsx:123 — Spare Part Tracking v2.4 • Haie */
@@ -96,7 +116,7 @@
 
 /* Navbar.jsx:130 */
 .topbar-root {
-  @apply sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200/80 ml-[200px] h-16 flex items-center justify-between px-8 shadow-xs;
+  @apply sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-100 ml-[200px] h-16 flex items-center justify-between px-8;
 }
 
 /* Navbar.jsx:133 */
@@ -146,7 +166,7 @@
 
 /* Navbar.jsx:158 */
 .profile-avatar {
-  @apply w-8 h-8 rounded-full bg-[#0C5CA8] text-white flex items-center justify-center font-bold text-xs ring-2 ring-blue-200 shadow-xs;
+  @apply w-8 h-8 rounded-full bg-[#0C5CA8]/10 text-[#0C5CA8] flex items-center justify-center font-bold text-xs;
 }
 
 /* Navbar.jsx:161 */

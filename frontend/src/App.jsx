@@ -28,6 +28,17 @@ function App() {
   const [connectionError, setConnectionError] = useState(false);
   const [notice, setNotice] = useState("");
 
+  // เล่นแอนิเมชันเปิดหน้าครั้งแรกหลังล็อกอิน
+  const [entering, setEntering] = useState(true);
+  useEffect(() => {
+    if (!currentUser) {
+      setEntering(true);
+      return;
+    }
+    const t = setTimeout(() => setEntering(false), 1200);
+    return () => clearTimeout(t);
+  }, [currentUser]);
+
   // เมนูปัจจุบันที่เลือกอยู่: overview, file, order, packing, dashboard
   const [currentMenu, setCurrentMenu] = useState("overview");
 
@@ -124,7 +135,7 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/70 font-sans text-slate-800">
+    <div className={`min-h-screen bg-[#f4f6fa] font-sans text-slate-800 ${entering ? "app-enter" : ""}`}>
       {/* แถบเมนูด้านข้าง (5 เมนู) และ Top Bar */}
       <Navbar
         currentMenu={currentMenu}
@@ -134,7 +145,7 @@ function App() {
       />
 
       {/* เนื้อหาหน้าเว็บ ขยับหลบเมนูซ้าย ml-[200px] ตามขนาดเมนูใหม่ */}
-      <main className="ml-[200px] min-h-[calc(100vh-64px)]">
+      <main key={currentMenu} className="app-page ml-[200px] min-h-[calc(100vh-64px)]">
         {currentMenu === "overview" && (
           <OverviewPage onNavigate={setCurrentMenu} />
         )}

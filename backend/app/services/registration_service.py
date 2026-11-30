@@ -15,8 +15,8 @@ from app.services.auth_service import (
 )
 
 
-# รหัสพนักงาน: ตัวเลข 8-10 หลัก
-EMPLOYEE_ID_PATTERN = re.compile(r"[0-9]{8,10}")
+# รหัสพนักงาน: ตัวเลข 8 หลัก
+EMPLOYEE_ID_PATTERN = re.compile(r"[0-9]{8}")
 
 
 class NotFound(Exception):
@@ -57,7 +57,7 @@ def submit_request(
     first_name, last_name, email = first_name.strip(), last_name.strip(), email.strip().lower()
 
     if not EMPLOYEE_ID_PATTERN.fullmatch(employee_id):
-        raise ValueError("รหัสพนักงานต้องเป็นตัวเลข 8-10 หลัก")
+        raise ValueError("รหัสพนักงานต้องเป็นตัวเลข 8 หลัก")
     if not (1 <= len(first_name) <= 150 and 1 <= len(last_name) <= 150):
         raise ValueError("ชื่อและนามสกุลต้องมี 1-150 ตัวอักษร")
     if "@" not in email or len(email) > 255:

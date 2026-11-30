@@ -286,3 +286,72 @@ td {
   }
 }
 
+
+/* ===== แอนิเมชันตอนเข้าหน้าหลังล็อกอิน ===== */
+@keyframes app-sidebar-in {
+  from { opacity: 0; transform: translateX(-24px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes app-topbar-in {
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes app-content-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.app-enter .sidebar-root {
+  animation: app-sidebar-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.app-enter .sidebar-nav > * {
+  animation: app-sidebar-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.app-enter .sidebar-nav > *:nth-child(1) { animation-delay: 0.15s; }
+.app-enter .sidebar-nav > *:nth-child(2) { animation-delay: 0.2s; }
+.app-enter .sidebar-nav > *:nth-child(3) { animation-delay: 0.25s; }
+.app-enter .sidebar-nav > *:nth-child(4) { animation-delay: 0.3s; }
+.app-enter .sidebar-nav > *:nth-child(5) { animation-delay: 0.35s; }
+.app-enter .sidebar-nav > *:nth-child(6) { animation-delay: 0.4s; }
+
+.app-enter .topbar-root {
+  animation: app-topbar-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+/* เนื้อหาหน้า: ส่วนย่อยค่อยๆ ขึ้นมาทีละส่วน (เล่นซ้ำทุกครั้งที่สลับเมนู) */
+.app-page > * > * {
+  animation: app-content-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.app-page > * > *:nth-child(1) { animation-delay: 0.05s; }
+.app-page > * > *:nth-child(2) { animation-delay: 0.12s; }
+.app-page > * > *:nth-child(3) { animation-delay: 0.19s; }
+.app-page > * > *:nth-child(4) { animation-delay: 0.26s; }
+.app-page > * > *:nth-child(n + 5) { animation-delay: 0.33s; }
+
+/* ครั้งแรกหลังล็อกอิน รอแถบเมนูก่อนนิดนึง */
+.app-enter .app-page > * > * {
+  animation-delay: calc(var(--app-delay, 0s) + 0.25s);
+}
+.app-enter .app-page > * > *:nth-child(1) { --app-delay: 0.05s; }
+.app-enter .app-page > * > *:nth-child(2) { --app-delay: 0.12s; }
+.app-enter .app-page > * > *:nth-child(3) { --app-delay: 0.19s; }
+.app-enter .app-page > * > *:nth-child(4) { --app-delay: 0.26s; }
+.app-enter .app-page > * > *:nth-child(n + 5) { --app-delay: 0.33s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-enter .sidebar-root,
+  .app-enter .sidebar-nav > *,
+  .app-enter .topbar-root,
+  .app-page > * > * {
+    animation-name: app-fade-in !important;
+  }
+}
+
+/* ผู้ใช้ที่ตั้งค่าลดการเคลื่อนไหว: เหลือแค่ค่อยๆ ปรากฏ ไม่เลื่อน */
+@keyframes app-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
