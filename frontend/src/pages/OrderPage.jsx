@@ -12,6 +12,9 @@ function findCol(headers, pattern) {
 }
 
 // ฟังก์ชันค้นหาชีตตามหมวดหมู่แบบรองรับการเปลี่ยนปีอัตโนมัติ
+// รายชื่อชีตต่อ file id (ไฟล์ที่อัปโหลดแล้วไม่เพิ่ม/ลบชีต)
+const sheetCache = new Map();
+
 function findSheetForCategory(sheets, category) {
   if (!Array.isArray(sheets) || sheets.length === 0) return null;
 
@@ -153,8 +156,14 @@ function OrderPage() {
       const latestFile = fileList[0];
 
       // 3. ขอรายชื่อชีตทั้งหมดของไฟล์ล่าสุด
-      const info = await getFilePreview(latestFile.id, null, 0, 1);
-      const targetSheet = findSheetForCategory(info.sheets, category);
+      // จำรายชื่อชีตของไฟล์ไว้ สลับหมวดครั้งถัดไปไม่ต้องถาม Backend ซ้ำ
+      let sheets = sheetCache.get(latestFile.id);
+      if (!sheets) {
+        const info = await getFilePreview(latestFile.id, null, 0, 1);
+        sheets = info.sheets;
+        sheetCache.set(latestFile.id, sheets);
+      }
+      const targetSheet = findSheetForCategory(sheets, category);
       setActiveSheetName(targetSheet || "");
 
       // 4. ดึงข้อมูลจริงทั้งหมดจากไฟล์ล่าสุด (สูงสุด 10,000 แถว เพื่อให้ครอบคลุมทุก Week)
