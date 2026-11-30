@@ -39,11 +39,6 @@
   @apply space-y-1;
 }
 
-/* Navbar.jsx:54 — MAIN NAVIGATION */
-.sidebar-nav-label {
-  @apply px-3 text-[10px] font-bold text-blue-300/60 tracking-wider uppercase mb-2;
-}
-
 /* Navbar.jsx:71 */
 .navbar-flex-col {
   @apply flex items-center gap-3;

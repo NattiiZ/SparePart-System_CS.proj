@@ -43,7 +43,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
           {/* ส่วนหัวแบรนด์: โลโก้และชื่อระบบ Spare Part Tracking */}
           <div className="sidebar-brand">
             <div className="sidebar-logo">
-              H
+              SP
             </div>
             <div>
               <div className="sidebar-brand-text">
@@ -51,15 +51,13 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                   Spare Part Tracking
                 </h2>
               </div>
-              <p className="sidebar-brand-subtitle">Haier Thailand</p>
+              {/* <p className="sidebar-brand-subtitle">Haier Thailand</p> */}
             </div>
           </div>
 
           {/* รายการเมนูทั้ง 5 รายการ */}
           <div className="sidebar-nav">
-            <p className="sidebar-nav-label">
-              MAIN NAVIGATION
-            </p>
+            {/*  */}
             {menuList.map((item) => {
               const Icon = item.icon;
               const isActive = currentMenu === item.id;
@@ -127,9 +125,6 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
               </p>
             </div>
           </div>
-          <p className="sidebar-version">
-            Spare Part Tracking v2.4 • Haier
-          </p>
         </div>
       </aside>
 
