@@ -227,7 +227,7 @@ export const uploadFile = async (file) => {
   return response.data;
 };
 
-export const getFilePreview = async (fileId, sheet, offset = 0, limit = 500) => {
+export const getFilePreview = async (fileId, sheet, offset = 0, limit = 10000) => {
   const params = { offset, limit };
   if (sheet) params.sheet = sheet;
 

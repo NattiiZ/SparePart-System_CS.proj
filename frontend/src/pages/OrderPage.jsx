@@ -1,6 +1,7 @@
 import "../styles/OrderPage.css";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getFiles, getFilePreview } from "../services/api";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 function cleanHeader(v) {
   return String(v || "").replace(/\r?\n/g, " ").trim().toLowerCase();
@@ -102,10 +103,31 @@ function extractWeekNumber(weekStr) {
   return match ? parseInt(match[0], 10) : 0;
 }
 
+// หาว่าในชุดข้อมูลมี Week สูงสุดคือ Week ที่เท่าไหร่
+function getMaxWeekFromOrders(ordersList) {
+  let maxWeek = 0;
+  if (!Array.isArray(ordersList)) return 0;
+  ordersList.forEach((row) => {
+    const w = extractWeekNumber(row.week);
+    if (w > maxWeek) maxWeek = w;
+  });
+  return maxWeek;
+}
+
 function OrderPage() {
+  const tableContainerRef = useRef(null);
+
+  const scrollTable = (direction) => {
+    if (tableContainerRef.current) {
+      const scrollAmount = direction === "left" ? -450 : 450;
+      tableContainerRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
+    }
+  };
+
   // สลับหมวดหมู่: "normal" (ทั่วไป - Planning) | "job_door" (ประตู - Door Foam)
   const [orderCategory, setOrderCategory] = useState("normal");
   const [searchOrder, setSearchOrder] = useState("");
+  const [selectedWeek, setSelectedWeek] = useState("");
 
   // ข้อมูลจริงจาก Backend
   const [orders, setOrders] = useState([]);
@@ -127,21 +149,29 @@ function OrderPage() {
         return;
       }
 
-      // 2. ใช้ไฟล์ล่าสุดในระบบ
+      // 2. ระบุไฟล์ล่าสุดในระบบ
       const latestFile = fileList[0];
 
-      // 3. ขอรายชื่อชีตทั้งหมดของไฟล์นี้
+      // 3. ขอรายชื่อชีตทั้งหมดของไฟล์ล่าสุด
       const info = await getFilePreview(latestFile.id, null, 0, 1);
       const targetSheet = findSheetForCategory(info.sheets, category);
       setActiveSheetName(targetSheet || "");
 
-      // 4. ดึงข้อมูลจริงเฉพาะชีตเป้าหมาย (ดึง 500 แถวแรก)
-      const sheetData = await getFilePreview(latestFile.id, targetSheet, 0, 500);
+      // 4. ดึงข้อมูลจริงทั้งหมดจากไฟล์ล่าสุด (สูงสุด 10,000 แถว เพื่อให้ครอบคลุมทุก Week)
+      const sheetData = await getFilePreview(latestFile.id, targetSheet, 0, 10000);
       setTotalRows(sheetData.total_rows || 0);
 
       // 5. แปลงข้อมูลแถวลงตาราง
       const parsed = parseOrdersFromPreview(sheetData);
       setOrders(parsed);
+
+      // 6. ตั้งค่าเริ่มต้นตัวกรองให้เป็นสัปดาห์ล่าสุด (Max Week) โดยอัตโนมัติ
+      const maxWeek = getMaxWeekFromOrders(parsed);
+      if (maxWeek > 0) {
+        setSelectedWeek(`W${String(maxWeek).padStart(2, "0")}`);
+      } else {
+        setSelectedWeek("all");
+      }
     } catch (err) {
       console.error("Error fetching real orders:", err);
       setError("ไม่สามารถดึงข้อมูลจริงจากตารางได้ กรุณาตรวจสอบว่า Backend รันอยู่");
@@ -155,29 +185,59 @@ function OrderPage() {
     fetchRealOrders(orderCategory);
   }, [orderCategory]);
 
-  const filteredOrders = orders.filter((order) => {
-    const q = searchOrder.toLowerCase();
-    return (
-      String(order.item || "").toLowerCase().includes(q) ||
-      String(order.status || "").toLowerCase().includes(q) ||
-      String(order.customerId || "").toLowerCase().includes(q) ||
-      String(order.customer || "").toLowerCase().includes(q) ||
-      String(order.poNo || "").toLowerCase().includes(q) ||
-      String(order.orderType || "").toLowerCase().includes(q) ||
-      String(order.so || "").toLowerCase().includes(q) ||
-      String(order.customerPartNo || "").toLowerCase().includes(q) ||
-      String(order.haierPartNo || "").toLowerCase().includes(q) ||
-      String(order.partDescription || "").toLowerCase().includes(q) ||
-      String(order.week || "").toLowerCase().includes(q) ||
-      String(order.submitDate || "").toLowerCase().includes(q) ||
-      String(order.startDate || "").toLowerCase().includes(q) ||
-      String(order.targetDelivery || "").toLowerCase().includes(q) ||
-      String(order.jobNo || "").toLowerCase().includes(q) ||
-      String(order.qty || "").toLowerCase().includes(q)
-    );
-  });
+  // รายการ Week ทั้งหมดที่มีในไฟล์ เรียงจากสัปดาห์ล่าสุด (มากไปน้อย เช่น W46, W45, ...)
+  const availableWeeks = useMemo(() => {
+    const weekMap = new Map();
+    orders.forEach((row) => {
+      const w = extractWeekNumber(row.week);
+      if (w > 0) {
+        const key = `W${String(w).padStart(2, "0")}`;
+        weekMap.set(key, (weekMap.get(key) || 0) + 1);
+      }
+    });
 
-  const totalQty = filteredOrders.reduce((sum, o) => sum + (Number(o.qty) || 0), 0);
+    return Array.from(weekMap.entries())
+      .sort((a, b) => extractWeekNumber(b[0]) - extractWeekNumber(a[0]))
+      .map(([week, count]) => ({ week, count }));
+  }, [orders]);
+
+  const filteredOrders = useMemo(() => {
+    return orders.filter((order) => {
+      // 1. กรองตาม Week ที่เลือก
+      if (selectedWeek && selectedWeek !== "all") {
+        const orderWeekNum = extractWeekNumber(order.week);
+        const selectedWeekNum = extractWeekNumber(selectedWeek);
+        if (orderWeekNum !== selectedWeekNum) return false;
+      }
+
+      // 2. กรองตามคำค้นหา
+      const q = searchOrder.toLowerCase().trim();
+      if (!q) return true;
+
+      return (
+        String(order.item || "").toLowerCase().includes(q) ||
+        String(order.status || "").toLowerCase().includes(q) ||
+        String(order.customerId || "").toLowerCase().includes(q) ||
+        String(order.customer || "").toLowerCase().includes(q) ||
+        String(order.poNo || "").toLowerCase().includes(q) ||
+        String(order.orderType || "").toLowerCase().includes(q) ||
+        String(order.so || "").toLowerCase().includes(q) ||
+        String(order.customerPartNo || "").toLowerCase().includes(q) ||
+        String(order.haierPartNo || "").toLowerCase().includes(q) ||
+        String(order.partDescription || "").toLowerCase().includes(q) ||
+        String(order.week || "").toLowerCase().includes(q) ||
+        String(order.submitDate || "").toLowerCase().includes(q) ||
+        String(order.startDate || "").toLowerCase().includes(q) ||
+        String(order.targetDelivery || "").toLowerCase().includes(q) ||
+        String(order.jobNo || "").toLowerCase().includes(q) ||
+        String(order.qty || "").toLowerCase().includes(q)
+      );
+    });
+  }, [orders, selectedWeek, searchOrder]);
+
+  const totalQty = useMemo(() => {
+    return filteredOrders.reduce((sum, o) => sum + (Number(o.qty) || 0), 0);
+  }, [filteredOrders]);
 
   return (
     <div className="app-container">
@@ -198,7 +258,7 @@ function OrderPage() {
               >
                 {orderCategory === "job_door" ? "DOOR" : "XLSX"}
               </span>
-              <span>รายการคำสั่งซื้อ Haier (ข้อมูลจริง)</span>
+              <span>รายการคำสั่งซื้อ Haier </span>
               <span
                 className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
                   orderCategory === "job_door"
@@ -233,7 +293,7 @@ function OrderPage() {
                 boxShadow: orderCategory === "normal" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
               }}
             >
-              Normal (ทั่วไป)
+              Normal 
             </button>
             <button
               type="button"
@@ -251,7 +311,7 @@ function OrderPage() {
                 boxShadow: orderCategory === "job_door" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
               }}
             >
-              Job Door (ประตู)
+              Job Door
             </button>
           </div>
         </header>
@@ -262,20 +322,81 @@ function OrderPage() {
               <h1>ตารางรายการคำสั่งซื้อ</h1>
               <p>
                 {activeSheetName ? `ข้อมูลจริงจากชีต ${activeSheetName}` : "รายละเอียดรหัสพาร์ท วันที่ส่งมอบ และจำนวนสินค้า"}
+                {selectedWeek && selectedWeek !== "all" && (
+                  <span
+                    style={{
+                      marginLeft: "8px",
+                      display: "inline-block",
+                      padding: "2px 8px",
+                      backgroundColor: "#e0f2fe",
+                      color: "#0369a1",
+                      borderRadius: "6px",
+                      fontSize: "12px",
+                      fontWeight: "600",
+                    }}
+                  >
+                    สัปดาห์ {selectedWeek}
+                  </span>
+                )}
               </p>
             </div>
-            <div className="order-flex-row">
-              <input
-                className="search-input"
-                type="text"
-                placeholder="ค้นหา (Part No, SO, Description)..."
-                value={searchOrder}
-                onChange={(e) => setSearchOrder(e.target.value)}
-              />
+
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+              {/* Dropdown ตัวกรองเลือก Week */}
+              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <label
+                  htmlFor="week-select"
+                  style={{
+                    fontSize: "13px",
+                    fontWeight: "600",
+                    color: "#334155",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  สัปดาห์:
+                </label>
+                <select
+                  id="week-select"
+                  value={selectedWeek}
+                  onChange={(e) => setSelectedWeek(e.target.value)}
+                  style={{
+                    padding: "6px 12px",
+                    borderRadius: "8px",
+                    border: "1.5px solid #0C5CA8",
+                    backgroundColor: "#ffffff",
+                    color: "#083b6f",
+                    fontWeight: "600",
+                    fontSize: "13px",
+                    cursor: "pointer",
+                    outline: "none",
+                    boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+                  }}
+                >
+                  <option value="all">ทั้งหมด (ทุก Week)</option>
+                  {availableWeeks.map((item, idx) => (
+                    <option key={item.week} value={item.week}>
+                      {item.week} {idx === 0 ? "★ ล่าสุด" : ""} ({item.count.toLocaleString()} รายการ)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              
+
+              {/* ช่องค้นหา */}
+              <div className="order-flex-row">
+                <input
+                  className="search-input"
+                  type="text"
+                  placeholder="ค้นหา (Part No, SO, Description)..."
+                  value={searchOrder}
+                  onChange={(e) => setSearchOrder(e.target.value)}
+                />
+              </div>
             </div>
           </div>
 
-          <div className="order-flex-row table-wrapper">
+          <div ref={tableContainerRef} className="order-table-container">
             <table style={{ width: "max-content", minWidth: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr>
@@ -440,14 +561,6 @@ function OrderPage() {
                 )}
               </tbody>
             </table>
-          </div>
-
-          <div className="table-footer">
-            <span>
-              แสดง {filteredOrders.length} รายการ
-              {totalRows > orders.length && ` (จากทั้งหมด ${totalRows.toLocaleString()} แถวในชีต)`}
-              {" "}• รวมทั้งหมด <strong>{totalQty.toLocaleString()}</strong> ชิ้น
-            </span>
           </div>
         </section>
       </main>

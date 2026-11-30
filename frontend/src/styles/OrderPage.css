@@ -58,3 +58,43 @@
 .order-row {
   @apply hover:bg-slate-50/80 transition-colors;
 }
+
+/* ===== กรอบตารางและ Scrollbar แนวนอน (แบบที่ 1) ===== */
+.order-table-container {
+  width: 100%;
+  max-height: calc(100vh - 290px);
+  min-height: 400px;
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: white;
+  position: relative;
+}
+
+.order-table-container thead th {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #f8fafc;
+  box-shadow: 0 1px 0 #cbd5e1;
+}
+
+/* ปรับแต่งแถบ Scrollbar ให้เห็นชัดเจนและเลื่อนง่าย */
+.order-table-container::-webkit-scrollbar {
+  height: 11px;
+  width: 8px;
+}
+
+.order-table-container::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 6px;
+}
+
+.order-table-container::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 6px;
+}
+
+.order-table-container::-webkit-scrollbar-thumb:hover {
+  background: #0C5CA8;
+}
