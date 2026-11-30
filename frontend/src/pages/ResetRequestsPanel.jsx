@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, CheckCircle2, ChevronDown, KeyRound, Link2, X, XCircle } from "lucide-react";
 import EmptyState from "./EmptyState";
+import ConfirmDialog from "./ConfirmDialog";
 import {
   approvePasswordResetRequest,
   getErrorMessage,
@@ -8,6 +9,14 @@ import {
   reissueSetupLink,
   rejectPasswordResetRequest,
 } from "../services/api";
+
+// ข้อความในป็อปอัพยืนยันแต่ละแบบ
+const CONFIRM_TEXT = {
+  approve: { tone: "primary", title: "อนุมัติคำขอรีเซ็ตรหัสผ่าน", message: "ระบบจะสร้างลิงก์ตั้งรหัสผ่านใหม่", confirmLabel: "อนุมัติ" },
+  approveMismatch: { tone: "danger", title: "อนุมัติทั้งที่ข้อมูลไม่ตรง", confirmLabel: "อนุมัติ" },
+  reject: { tone: "danger", title: "ลบคำขอรีเซ็ตรหัสผ่าน", message: "คำขอนี้จะถูกลบออกจากระบบ", confirmLabel: "ลบคำขอ" },
+  reissue: { tone: "primary", title: "สร้างลิงก์ตั้งรหัสผ่านใหม่", message: "ลิงก์เดิมจะใช้งานไม่ได้", confirmLabel: "สร้างลิงก์ใหม่" },
+};
 
 const TABS = [
   { id: "pending", label: "รออนุมัติ" },
@@ -79,21 +88,28 @@ export default function ResetRequestsPanel({ onLink }) {
     }
   };
 
+  // ป็อปอัพยืนยัน { kind: "approve" | "reject" | "reissue", row, mismatched? }
+  const [confirmDel, setConfirmDel] = useState(null);
+
+  // ข้อมูลตรงทุกช่อง อนุมัติได้เลย ถ้าไม่ตรงต้องยืนยันก่อน
   const approve = (row) => {
     const mismatched = FIELDS.filter((f) => row.matches && !row.matches[f.key]).map((f) => f.label);
-    if (mismatched.length && !window.confirm(`ข้อมูลไม่ตรง: ${mismatched.join(", ")}\nยืนยันอนุมัติ?`)) return;
-    run(row.id, async () => onLink(await approvePasswordResetRequest(row.id)));
+    setConfirmDel({ kind: mismatched.length ? "approveMismatch" : "approve", row, mismatched });
   };
 
-  const reject = (row) => {
-    if (!window.confirm("ปฏิเสธคำขอนี้? คำขอจะถูกลบทิ้ง")) return;
-    run(row.id, () => rejectPasswordResetRequest(row.id));
-  };
+  const reject = (row) => setConfirmDel({ kind: "reject", row });
 
   // ลิงก์หาย: ออกลิงก์ใหม่ ลิงก์เดิมจะใช้ไม่ได้
-  const reissue = (row) => {
-    if (!window.confirm("สร้างลิงก์ใหม่? ลิงก์เดิมจะใช้ไม่ได้")) return;
-    run(row.id, async () => onLink(await reissueSetupLink(row.submitted.employee_id)));
+  const reissue = (row) => setConfirmDel({ kind: "reissue", row });
+
+  const submitDelete = async () => {
+    const { kind, row } = confirmDel;
+    await run(row.id, async () => {
+      if (kind === "reject") await rejectPasswordResetRequest(row.id);
+      else if (kind === "approve" || kind === "approveMismatch") onLink(await approvePasswordResetRequest(row.id));
+      else onLink(await reissueSetupLink(row.submitted.employee_id));
+    });
+    setConfirmDel(null);
   };
 
   return (
@@ -214,6 +230,24 @@ export default function ResetRequestsPanel({ onLink }) {
           </div>
         );
       })}
+
+      {confirmDel && (
+        <ConfirmDialog
+          open
+          {...CONFIRM_TEXT[confirmDel.kind]}
+          message={confirmDel.kind === "approveMismatch"
+            ? `ข้อมูลไม่ตรงกับบัญชี: ${confirmDel.mismatched.join(", ")}`
+            : CONFIRM_TEXT[confirmDel.kind].message}
+          busy={busyId === confirmDel.row.id}
+          onConfirm={submitDelete}
+          onCancel={() => setConfirmDel(null)}
+        >
+          <div className="flex items-center justify-between px-4 py-3 text-sm border rounded-xl bg-slate-50 border-slate-200">
+            <span className="font-semibold text-slate-800">{confirmDel.row.submitted.first_name} {confirmDel.row.submitted.last_name}</span>
+            <span className="font-mono text-xs text-slate-500">{confirmDel.row.submitted.employee_id}</span>
+          </div>
+        </ConfirmDialog>
+      )}
     </div>
   );
 }
