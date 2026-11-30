@@ -1,4 +1,5 @@
 
+import hashlib
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, Query
@@ -7,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_current_user
-from app.core.config import AUTH_ENABLED
+from app.core.config import AUTH_ENABLED, UPLOAD_DIR
 from app.database.connection import get_db
 from app.models.uploaded_file import UploadedFile
 from app.schemas.uploaded_file import UploadedFileResponse
@@ -37,7 +38,12 @@ async def upload_file(
     try:
         file_data = await save_excel_file(file)
 
-        new_file = UploadedFile(**file_data)
+        content = (UPLOAD_DIR / file_data["stored_filename"]).read_bytes()
+        new_file = UploadedFile(
+            **file_data,
+            file_data=content,
+            file_sha256=hashlib.sha256(content).hexdigest()
+        )
 
         db.add(new_file)
         db.commit()
@@ -92,17 +98,7 @@ def download_file(
     file_id: int,
     db: Session = Depends(get_db)
 ):
-    file = db.query(UploadedFile).filter(
-        UploadedFile.id == file_id
-    ).first()
-
-    if not file:
-        raise HTTPException(404, "File not found")
-
-    try:
-        path = get_stored_file(file.stored_filename)
-    except FileNotFoundError:
-        raise HTTPException(404, "Stored file not found")
+    file, path = get_file_and_path(db, file_id)
 
     return FileResponse(
         path=path,
@@ -159,10 +155,51 @@ def get_file_and_path(db, file_id):
     if not file:
         raise HTTPException(404, "File not found")
 
+    return file, sync_local_copy(db, file)
+
+
+def _sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def sync_local_copy(db, file):
+    """ให้ไฟล์ใน uploads/ ของเครื่องนี้ตรงกับที่เก็บใน DB
+
+    - DB มีไฟล์: ถ้าเครื่องนี้ไม่มี หรือไม่ตรง (อีกเครื่องแก้ไป) เขียนทับจาก DB
+    - DB ยังไม่มี (ไฟล์เก่าก่อนมีระบบนี้): ถ้าเครื่องนี้มีไฟล์ ส่งขึ้น DB
+    """
+    path = UPLOAD_DIR / file.stored_filename
+
+    if file.file_sha256:
+        if not path.is_file() or _sha256(path) != file.file_sha256:
+            tmp = path.with_suffix(".part")
+            tmp.write_bytes(file.file_data)
+            tmp.replace(path)
+        return path
+
     try:
-        return file, get_stored_file(file.stored_filename)
+        path = get_stored_file(file.stored_filename)
     except FileNotFoundError:
-        raise HTTPException(404, "Stored file not found")
+        raise HTTPException(
+            404,
+            "ไม่พบไฟล์ Excel: ไฟล์นี้อัปโหลดจากเครื่องอื่นก่อนมีการเก็บไฟล์ใน DB "
+            "ให้เปิดไฟล์นี้จากเครื่องที่อัปโหลดหนึ่งครั้ง หรืออัปโหลดใหม่"
+        )
+
+    save_to_db(db, file, path)
+    return path
+
+
+def save_to_db(db, file, path):
+    content = path.read_bytes()
+    file.file_data = content
+    file.file_sha256 = hashlib.sha256(content).hexdigest()
+    file.file_size = len(content)
+    db.commit()
 
 
 def edit_file(db, file_id, action):
@@ -171,8 +208,7 @@ def edit_file(db, file_id, action):
     try:
         action(path)
 
-        file.file_size = path.stat().st_size
-        db.commit()
+        save_to_db(db, file, path)
 
     except ExcelError as error:
         raise HTTPException(error.status_code, str(error))
