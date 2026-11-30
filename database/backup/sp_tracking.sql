@@ -175,7 +175,9 @@ CREATE TABLE public.uploaded_files (
     file_size integer NOT NULL,
     content_type character varying(100),
     uploaded_at timestamp with time zone DEFAULT now() NOT NULL,
-    week_no integer DEFAULT 0 NOT NULL
+    week_no integer DEFAULT 0 NOT NULL,
+    file_data bytea,
+    file_sha256 character varying(64)
 );
 
 
@@ -388,18 +390,13 @@ ALTER TABLE ONLY public.user_sessions ALTER COLUMN id SET DEFAULT nextval('publi
 -- Data for Name: uploaded_files; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.uploaded_files (id, original_filename, stored_filename, file_size, content_type, uploaded_at, week_no) VALUES (2, 'Spare Part Tacking SP RF 2026.xlsx', '6faafc6d469b441d90c50c3a96cc4731.xlsx', 1140896, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '2026-11-26 13:49:15.699671+07', 48);
-INSERT INTO public.uploaded_files (id, original_filename, stored_filename, file_size, content_type, uploaded_at, week_no) VALUES (3, 'Spare Part Tacking SP RF 2026.xlsx', '1b55dd3573904b2e9cea79bfd74ba970.xlsx', 1140896, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '2026-11-26 13:58:48.389239+07', 48);
-INSERT INTO public.uploaded_files (id, original_filename, stored_filename, file_size, content_type, uploaded_at, week_no) VALUES (4, 'Spare Part Tacking SP RF 2026.xlsx', 'e01cef36e5a242f5b812cffd93376348.xlsx', 1140896, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '2026-11-26 14:17:47.702917+07', 48);
-INSERT INTO public.uploaded_files (id, original_filename, stored_filename, file_size, content_type, uploaded_at, week_no) VALUES (5, 'Spare Part Tacking SP RF 2026.xlsx', 'c327e21adfaf4c2096a5bf8190e278f6.xlsx', 1140896, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '2026-11-26 14:17:53.701953+07', 48);
-INSERT INTO public.uploaded_files (id, original_filename, stored_filename, file_size, content_type, uploaded_at, week_no) VALUES (6, 'Spare Part Tacking SP RF 2026(1).xlsx', 'd4632e9f7d0f428eb1344e557cda5600.xlsx', 899660, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '2026-11-26 15:01:20.970997+07', 48);
+INSERT INTO public.uploaded_files (id, original_filename, stored_filename, file_size, content_type, uploaded_at, week_no, file_data, file_sha256) VALUES (13, 'Spare Part Tacking SP RF 2026.xlsx', '76f5f9e9514a483c8f5abdbf880a8d40.xlsx', 1140896, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '2026-11-30 23:17:20.302746+07', 49, NULL, NULL);
 
 
 --
 -- Data for Name: user_register; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.user_register (id, employee_id, first_name, last_name, email, role_id, status, reviewed_by, reviewed_at, reject_reason, created_at) VALUES (4, '22000699', 'เซล', 'นะจ๊ะ', 'sale00@h.co.th', 2, 'completed', '22000609', '2026-11-27 23:46:06.620043+07', NULL, '2026-11-27 23:45:55.934444+07');
 
 
 --
@@ -415,44 +412,46 @@ INSERT INTO public.user_roles (id, role, name_en, name_th, is_active) VALUES (3,
 -- Data for Name: user_sessions; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.user_sessions (id, token_hash, user_id, created_at, expires_at) VALUES (47, '6995b35b0f4feb1880eb4d77f5c9c0ac0918be1dc37ddbd780af7e9e500ad7e7', '22000609', '2026-11-28 10:10:52.13168+07', '2026-12-28 10:10:52.201627+07');
+INSERT INTO public.user_sessions (id, token_hash, user_id, created_at, expires_at) VALUES (117, '17a47841831ba34813b06f56aa8a1cd822c35bbe43c3c74975cc3427675e0660', '22000619', '2026-11-30 22:23:59.108201+07', '2026-12-30 22:23:59.197928+07');
+INSERT INTO public.user_sessions (id, token_hash, user_id, created_at, expires_at) VALUES (118, '977a730b03c22c321d6d17d710a0ffe4a983583b41df2a3e51c161fac625f436', '22000619', '2026-11-30 22:53:47.278771+07', '2026-12-30 22:53:47.3612+07');
+INSERT INTO public.user_sessions (id, token_hash, user_id, created_at, expires_at) VALUES (119, '73b76f410ac8cf16d7fa35532368113fc784d27479b8e1b933ad1372958440d9', '22000619', '2026-11-30 23:15:45.244772+07', '2026-12-30 23:15:47.086957+07');
 
 
 --
 -- Data for Name: users; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.users (user_id, first_name, last_name, email, role_id, password_hash, is_active, must_change_password, register_id, created_at, is_main_admin) VALUES ('22000629', 'แพ็ค', 'นะจ๊ะ', 'pack01@h.co.th', 3, 'scrypt$16384$8$1$22dcc91625f414d0c95d232c2629dd3b$e80909fb73b604fe9d567bc5a9ebda64f055dd11aab9b7acbe81f282c74f14bfcdc3bda99188cbe5285ca683bfb0b3afd6164b7ab28d398719c15e0b4e5209ef', true, false, NULL, '2026-11-27 12:52:19.479183+07', false);
-INSERT INTO public.users (user_id, first_name, last_name, email, role_id, password_hash, is_active, must_change_password, register_id, created_at, is_main_admin) VALUES ('22000619', 'เซล', 'นะจ๊ะ', 'sale01@h.co.th', 2, 'scrypt$16384$8$1$1dc4852b19aa61bd566a5c17ea3dc763$51c59821904a41780040a26857b24eaa76a422ac75eee9f9b8f7186d97662a33c4fdf54d8d2930138b5e11fe8f4ebc533dfe5fd7bcdfc7fef4a635e0809340c3', true, false, NULL, '2026-11-27 12:52:19.278176+07', false);
-INSERT INTO public.users (user_id, first_name, last_name, email, role_id, password_hash, is_active, must_change_password, register_id, created_at, is_main_admin) VALUES ('22000609', 'แอดมิน', 'นะจ๊ะ', 'admin01@h.co.th', 1, 'scrypt$16384$8$1$efaaef37ea3a7e21acf81878c7901c67$b57ee77fdd8a4ac82fd9086906d49562e5c0c5f6c137f0baa84c20bd487e29adaba716692b47202f99d22cd18839a7d50d32b7f394c238dc127f257523d13ab6', true, false, NULL, '2026-11-27 12:52:19.004128+07', true);
+INSERT INTO public.users (user_id, first_name, last_name, email, role_id, password_hash, is_active, must_change_password, register_id, created_at, is_main_admin) VALUES ('22000609', 'แอดมิน', 'เองจ้า', 'adminx@h.co.th', 1, 'scrypt$16384$8$1$61c8d9068bf655b060ba4d408bbab26d$117dad8152debf04a86c8f94243f1833744f36d69753c6befbba864ed21d205614b8a11976e632a39844e592963876a5bdb3d6b78036cdf6dabe9b9ce3678c23', true, false, NULL, '2026-11-30 20:55:52.628549+07', true);
+INSERT INTO public.users (user_id, first_name, last_name, email, role_id, password_hash, is_active, must_change_password, register_id, created_at, is_main_admin) VALUES ('22000619', 'เซล', 'นะจ๊ะ', 'sale01@h.co.th', 2, 'scrypt$16384$8$1$40ccfd69c8e0062d3f9d5969a32eb8a8$b55b68c152bc9f40406198dcadcd0a012d6a4418cf798917253433987348e1ebbc8924413ea92b0108d31d423f92816cfaa07410881e0199b42c2c7d360c6b27', true, false, NULL, '2026-11-30 20:57:58.134237+07', false);
+INSERT INTO public.users (user_id, first_name, last_name, email, role_id, password_hash, is_active, must_change_password, register_id, created_at, is_main_admin) VALUES ('22000629', 'แพ็ค', 'นะจ๊ะ', 'pack01@h.co.th', 3, 'scrypt$16384$8$1$9305c31ef2e2d583228fb6d257769632$cc602e5e339e3087f47bb8ea5ced60ab46caaeb8f45558a41960e1078b614b89ad1bfa9c9f4f238fb9fe066330159afd3477270f9b8dd546ccf4677563c7d611', true, false, NULL, '2026-11-30 20:58:59.688047+07', false);
 
 
 --
 -- Name: password_reset_requests_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.password_reset_requests_id_seq', 6, true);
+SELECT pg_catalog.setval('public.password_reset_requests_id_seq', 18, true);
 
 
 --
 -- Name: password_setup_tokens_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.password_setup_tokens_id_seq', 15, true);
+SELECT pg_catalog.setval('public.password_setup_tokens_id_seq', 26, true);
 
 
 --
 -- Name: uploaded_files_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.uploaded_files_id_seq', 6, true);
+SELECT pg_catalog.setval('public.uploaded_files_id_seq', 13, true);
 
 
 --
 -- Name: user_register_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.user_register_id_seq', 4, true);
+SELECT pg_catalog.setval('public.user_register_id_seq', 33, true);
 
 
 --
@@ -466,7 +465,7 @@ SELECT pg_catalog.setval('public.user_roles_id_seq', 3, true);
 -- Name: user_sessions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.user_sessions_id_seq', 79, true);
+SELECT pg_catalog.setval('public.user_sessions_id_seq', 119, true);
 
 
 --
