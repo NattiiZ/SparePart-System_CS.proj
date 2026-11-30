@@ -9,7 +9,6 @@ from app.models.user import PasswordResetRequest, PasswordSetupToken, RegisterRe
 from app.routers.admin import router as admin_router
 from app.routers.auth import router as auth_router
 from app.routers.files import router as files_router
-from app.routers.storage import router as storage_router
 
 
 Base.metadata.create_all(bind=engine)
@@ -36,7 +35,6 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(admin_router)
 app.include_router(files_router)
-app.include_router(storage_router)
 
 
 @app.get("/")
