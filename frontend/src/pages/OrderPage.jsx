@@ -258,7 +258,7 @@ function OrderPage() {
               >
                 {orderCategory === "job_door" ? "DOOR" : "XLSX"}
               </span>
-              <span>รายการคำสั่งซื้อ Haier </span>
+              <span>รายการคำสั่งซื้อ </span>
               <span
                 className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
                   orderCategory === "job_door"
@@ -270,7 +270,7 @@ function OrderPage() {
               </span>
             </h1>
             <p>
-              รายการคำสั่งซื้อ {orderCategory === "job_door" ? "Haier Job Door" : "Haier Parts"}
+              รายการคำสั่งซื้อ {orderCategory === "job_door" ? "Door" : "Parts"}
               {activeSheetName ? ` • กำลังแสดงข้อมูลจากชีต: ${activeSheetName}` : ""}
             </p>
           </div>
