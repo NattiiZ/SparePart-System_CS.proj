@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Check, CheckCircle2, ChevronDown, Link2, X, XCircle } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, KeyRound, Link2, X, XCircle } from "lucide-react";
+import EmptyState from "./EmptyState";
 import {
   approvePasswordResetRequest,
   getErrorMessage,
@@ -119,7 +120,13 @@ export default function ResetRequestsPanel({ onLink }) {
       {error && <div className="px-4 py-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl">{error}</div>}
 
       {!loading && rows.length === 0 && (
-        <div className="px-4 py-8 text-xs text-center text-slate-400 bg-white border border-slate-200 rounded-xl">ไม่มีรายการ</div>
+        <div className="bg-white border border-slate-200 rounded-xl">
+          <EmptyState
+            icon={KeyRound}
+            title={tab === "pending" ? "ไม่มีคำขอรีเซ็ตรหัสผ่านที่รออนุมัติ" : "ยังไม่มีคำขอที่อนุมัติแล้ว"}
+            desc={tab === "pending" ? "เมื่อมีผู้ขอรีเซ็ตรหัสผ่าน รายการจะแสดงที่นี่" : "คำขอที่อนุมัติแล้วจะแสดงที่นี่"}
+          />
+        </div>
       )}
 
       {rows.map((row) => {

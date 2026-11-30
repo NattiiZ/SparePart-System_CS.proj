@@ -1,5 +1,5 @@
 import "../styles/LoginPage.css";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   getErrorMessage,
   getRegisterRoles,
@@ -16,12 +16,82 @@ import {
   ArrowRight,
   AlertCircle,
   CheckCircle2,
+  Briefcase,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 
 const ROLE_LABELS = {
-  packer: "เจ้าหน้าที่แพ็คสินค้า",
-  saler: "เจ้าหน้าที่ฝั่งขาย",
+  packer: "ฝ่ายแพ็คสินค้า",
+  saler: "ฝ่ายขาย",
 };
+
+const roleLabel = (r) => r.name_th || ROLE_LABELS[r.name] || r.name;
+
+// dropdown เลือกตำแหน่ง (แทน <select> เดิมที่ตกแต่งรายการไม่ได้)
+function RoleSelect({ roles, value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const selected = roles.find((r) => r.name === value);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => {
+      if (!ref.current?.contains(e.target)) setOpen(false);
+    };
+    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="role-select">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className={`role-select-trigger ${open ? "role-select-trigger-open" : ""}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+      >
+        <Briefcase className="role-select-icon" />
+        <span className={selected ? "role-select-value" : "role-select-placeholder"}>
+          {selected ? roleLabel(selected) : "เลือกตำแหน่ง"}
+        </span>
+        <ChevronDown className={`role-select-chevron ${open ? "rotate-180" : ""}`} />
+      </button>
+
+      {open && (
+        <ul role="listbox" className="role-select-menu">
+          {!roles.length && <li className="role-select-empty">ไม่มีรายการตำแหน่ง</li>}
+          {roles.map((r) => {
+            const active = r.name === value;
+            return (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => {
+                    onChange(r.name);
+                    setOpen(false);
+                  }}
+                  className={`role-select-option ${active ? "role-select-option-active" : ""}`}
+                >
+                  <span>{roleLabel(r)}</span>
+                  {active && <Check className="role-select-check" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export default function LoginPage({ onLogin, notice }) {
   const [isRegister, setIsRegister] = useState(false);
@@ -45,10 +115,12 @@ export default function LoginPage({ onLogin, notice }) {
   const [roles, setRoles] = useState([]);
 
   const [loading, setLoading] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [doneOpen, setDoneOpen] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // โหลดรายการแผนกเมื่อเปิดฟอร์มสมัคร
+  // โหลดรายการตำแหน่งเมื่อเปิดฟอร์มสมัคร
   useEffect(() => {
     if (!isRegister || roles.length) return;
     getRegisterRoles()
@@ -56,7 +128,7 @@ export default function LoginPage({ onLogin, notice }) {
         setRoles(list);
         setRegRole((current) => current || list[0]?.name || "");
       })
-      .catch((err) => setError(getErrorMessage(err, "โหลดรายการแผนกไม่สำเร็จ")));
+      .catch((err) => setError(getErrorMessage(err, "โหลดรายการตำแหน่งไม่สำเร็จ")));
   }, [isRegister, roles.length]);
 
 
@@ -120,11 +192,16 @@ export default function LoginPage({ onLogin, notice }) {
     setError("");
     setSuccess("");
 
-    if (!/^[0-9]{8,10}$/.test(regEmployeeId.trim())) return setError("รหัสพนักงานต้องเป็นตัวเลข 8-10 หลัก");
+    if (!/^[0-9]{8}$/.test(regEmployeeId.trim())) return setError("รหัสพนักงานต้องเป็นตัวเลข 8 หลัก");
     if (!regFirstName.trim() || !regLastName.trim()) return setError("กรุณากรอกชื่อและนามสกุล");
     if (!regEmail.trim()) return setError("กรุณากรอกอีเมล");
-    if (!regRole) return setError("กรุณาเลือกแผนก");
+    if (!regRole) return setError("กรุณาเลือกตำแหน่ง");
 
+    // ส่งแล้วส่งซ้ำไม่ได้ ให้ตรวจข้อมูลก่อน
+    setConfirmOpen(true);
+  };
+
+  const confirmRegister = async () => {
     setLoading(true);
 
     try {
@@ -135,17 +212,36 @@ export default function LoginPage({ onLogin, notice }) {
         email: regEmail.trim(),
         role: regRole,
       });
-      setSuccess("ส่งคำขอแล้ว เมื่อผู้ดูแลระบบอนุมัติ จะได้รับลิงก์สำหรับตั้งรหัสผ่าน");
+      setConfirmOpen(false);
+      setDoneOpen(true);
       setRegEmployeeId("");
       setRegFirstName("");
       setRegLastName("");
       setRegEmail("");
     } catch (err) {
+      setConfirmOpen(false);
       setError(getErrorMessage(err, "ส่งคำขอไม่สำเร็จ"));
     } finally {
       setLoading(false);
     }
   };
+
+  const backToLogin = () => {
+    setDoneOpen(false);
+    setIsRegister(false);
+    setIsForgot(false);
+    setError("");
+    setSuccess("");
+  };
+
+  // ป็อปอัพสำเร็จ: กลับหน้าเข้าสู่ระบบอัตโนมัติ
+  useEffect(() => {
+    if (!doneOpen) return;
+    const t = setTimeout(backToLogin, 5000);
+    return () => clearTimeout(t);
+  }, [doneOpen]);
+
+  const selectedRole = roles.find((r) => r.name === regRole);
 
   return (
     <div className="login-page">
@@ -162,17 +258,17 @@ export default function LoginPage({ onLogin, notice }) {
             SP
           </div>
           <h1 className="login-title">
-            {isRegister ? "ขอบัญชีใหม่" : isForgot ? "ลืมรหัสผ่าน" : "เข้าสู่ระบบ"}
+            {isRegister ? "ขอสิทธิ์ใช้งาน" : isForgot ? "ลืมรหัสผ่าน" : "เข้าสู่ระบบ"}
           </h1>
           <p className="login-brand-name">
             Spare Part Tracking
           </p>
           <p className="login-subtitle">
             {isRegister
-              ? "ส่งคำขอบัญชีให้ผู้ดูแลระบบอนุมัติ"
+              ? "กรอกข้อมูลเพื่อส่งคำขอให้ผู้ดูแลระบบอนุมัติ"
               : isForgot
-              ? "กรอกข้อมูลให้ตรงกับบัญชีเดิม ผู้ดูแลระบบจะตรวจสอบแล้วส่งลิงก์ตั้งรหัสผ่านใหม่ให้"
-              : "ระบบติดตามและจัดการคำสั่งซื้ออะไหล่ Haier"}
+              ? "กรอกข้อมูลบัญชีเพื่อขอรีเซ็ตรหัสผ่าน"
+              : "ระบบติดตามคำสั่งซื้ออะไหล่"}
           </p>
         </div>
 
@@ -186,7 +282,7 @@ export default function LoginPage({ onLogin, notice }) {
               setError("");
               setSuccess("");
             }}
-            className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+            className={`py-2 text-[13px] font-bold rounded-xl transition-all cursor-pointer ${
               !isRegister
                 ? "bg-white text-[#0C5CA8] shadow-sm border border-slate-200/60"
                 : "text-slate-500 hover:text-slate-800"
@@ -201,13 +297,13 @@ export default function LoginPage({ onLogin, notice }) {
               setError("");
               setSuccess("");
             }}
-            className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
+            className={`py-2 text-[13px] font-bold rounded-xl transition-all cursor-pointer ${
               isRegister
                 ? "bg-white text-[#0C5CA8] shadow-sm border border-slate-200/60"
                 : "text-slate-500 hover:text-slate-800"
             }`}
           >
-            สมัครบัญชีใหม่
+            ขอสิทธิ์ใช้งาน
           </button>
         </div>
 
@@ -244,10 +340,10 @@ export default function LoginPage({ onLogin, notice }) {
               <input
                 type="text"
                 inputMode="numeric"
-                maxLength={10}
+                maxLength={8}
                 value={fgEmployeeId}
                 onChange={(e) => setFgEmployeeId(e.target.value.replace(/[^0-9]/g, ""))}
-                placeholder="รหัสพนักงานของบัญชีเดิม"
+                placeholder="รหัสพนักงาน"
                 className="register-input-username"
               />
             </div>
@@ -274,7 +370,7 @@ export default function LoginPage({ onLogin, notice }) {
             </div>
 
             <div>
-              <label className="register-field-label">อีเมลที่ใช้สมัคร</label>
+              <label className="register-field-label">อีเมล</label>
               <input
                 type="email"
                 value={fgEmail}
@@ -285,7 +381,7 @@ export default function LoginPage({ onLogin, notice }) {
             </div>
 
             <button type="submit" disabled={loading} className="login-submit-button">
-              <span>{loading ? "กำลังส่งคำขอ..." : "ส่งคำขอรีเซ็ตรหัสผ่าน"}</span>
+              <span>{loading ? "กำลังส่งคำขอ..." : "รีเซ็ตรหัสผ่าน"}</span>
               {!loading && <ArrowRight className="login-icon" />}
             </button>
 
@@ -298,7 +394,7 @@ export default function LoginPage({ onLogin, notice }) {
               }}
               className="login-switch-button"
             >
-              กลับไปเข้าสู่ระบบ
+              กลับไปหน้าเข้าสู่ระบบ
             </button>
           </form>
         ) : !isRegister ? (
@@ -328,7 +424,7 @@ export default function LoginPage({ onLogin, notice }) {
             {/* ช่องกรอกรหัสผ่าน */}
             <div>
               <label className="login-field-label">
-                รหัสผ่าน (Password)
+                รหัสผ่าน
               </label>
               <div className="login-input-wrap">
                 <div className="login-input-icon-wrap">
@@ -360,7 +456,7 @@ export default function LoginPage({ onLogin, notice }) {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="login-checkbox"
                 />
-                <span>จดจำการใช้งาน</span>
+                <span>จดจำการเข้าสู่ระบบ</span>
               </label>
               <button
                 type="button"
@@ -403,14 +499,14 @@ export default function LoginPage({ onLogin, notice }) {
           /* ============================================================== */
           <form onSubmit={handleRegister} className="register-form">
             <div>
-              <label className="register-field-label">รหัสพนักงาน (ใช้เข้าสู่ระบบ)</label>
+              <label className="register-field-label">รหัสพนักงาน</label>
               <input
                 type="text"
                 inputMode="numeric"
-                maxLength={10}
+                maxLength={8}
                 value={regEmployeeId}
                 onChange={(e) => setRegEmployeeId(e.target.value.replace(/[^0-9]/g, ""))}
-                placeholder="ตัวเลข 8-10 หลัก"
+                placeholder="ตัวเลข 8 หลัก"
                 className="register-input-username"
               />
             </div>
@@ -422,7 +518,7 @@ export default function LoginPage({ onLogin, notice }) {
                   type="text"
                   value={regFirstName}
                   onChange={(e) => setRegFirstName(e.target.value)}
-                  placeholder="สมชาย"
+                  placeholder="ชื่อจริง"
                   className="register-input-fullname"
                 />
               </div>
@@ -432,7 +528,7 @@ export default function LoginPage({ onLogin, notice }) {
                   type="text"
                   value={regLastName}
                   onChange={(e) => setRegLastName(e.target.value)}
-                  placeholder="วิจิตรศิลป์"
+                  placeholder="นามสกุล"
                   className="register-input-fullname"
                 />
               </div>
@@ -450,18 +546,8 @@ export default function LoginPage({ onLogin, notice }) {
             </div>
 
             <div>
-              <label className="register-field-label">แผนก / จุดประจำการ</label>
-              <select
-                value={regRole}
-                onChange={(e) => setRegRole(e.target.value)}
-                className="login-select"
-              >
-                {roles.map((r) => (
-                  <option key={r.id} value={r.name}>
-                    {r.name_th || ROLE_LABELS[r.name] || r.name}
-                  </option>
-                ))}
-              </select>
+              <label className="register-field-label">ตำแหน่ง</label>
+              <RoleSelect roles={roles} value={regRole} onChange={setRegRole} />
             </div>
 
             <button
@@ -479,7 +565,7 @@ export default function LoginPage({ onLogin, notice }) {
                 </span>
               ) : (
                 <>
-                  <span>ส่งคำขอบัญชี</span>
+                  <span>ส่งคำขอ</span>
                   <ArrowRight className="login-icon" />
                 </>
               )}
@@ -491,7 +577,7 @@ export default function LoginPage({ onLogin, notice }) {
         <div className="login-switch-mode">
           {!isRegister ? (
             <p className="login-switch-text">
-              ยังไม่มีบัญชีผู้ใช้งาน?{" "}
+              ยังไม่มีบัญชี?{" "}
               <button
                 type="button"
                 onClick={() => {
@@ -501,12 +587,12 @@ export default function LoginPage({ onLogin, notice }) {
                 }}
                 className="login-switch-button"
               >
-                สมัครบัญชีใหม่ที่นี่
+                ขอสิทธิ์ใช้งาน
               </button>
             </p>
           ) : (
             <p className="login-switch-text">
-              มีบัญชีผู้ใช้งานอยู่แล้ว?{" "}
+              มีบัญชีแล้ว?{" "}
               <button
                 type="button"
                 onClick={() => {
@@ -517,13 +603,72 @@ export default function LoginPage({ onLogin, notice }) {
                 }}
                 className="login-switch-button"
               >
-                กลับไปเข้าสู่ระบบ
+                เข้าสู่ระบบ
               </button>
             </p>
           )}
         </div>
 
       </div>
+
+      {confirmOpen && (
+        <div className="login-modal-backdrop">
+          <div className="login-modal" role="dialog" aria-modal="true">
+            <div className="login-modal-icon login-modal-icon-warn">
+              <AlertCircle className="w-6 h-6" />
+            </div>
+            <h2 className="login-modal-title">ยืนยันการส่งคำขอ</h2>
+            <p className="login-modal-text">
+              ส่งแล้วไม่สามารถแก้ไขได้ กรุณาตรวจสอบข้อมูลก่อนยืนยัน
+            </p>
+            <dl className="login-modal-summary">
+              <dt>รหัสพนักงาน</dt>
+              <dd className="font-mono">{regEmployeeId}</dd>
+              <dt>ชื่อ-นามสกุล</dt>
+              <dd>{regFirstName.trim()} {regLastName.trim()}</dd>
+              <dt>อีเมล</dt>
+              <dd>{regEmail.trim()}</dd>
+              <dt>ตำแหน่ง</dt>
+              <dd>{selectedRole ? roleLabel(selectedRole) : regRole}</dd>
+            </dl>
+            <div className="login-modal-actions">
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(false)}
+                disabled={loading}
+                className="login-modal-cancel"
+              >
+                แก้ไขข้อมูล
+              </button>
+              <button
+                type="button"
+                onClick={confirmRegister}
+                disabled={loading}
+                className="login-modal-confirm"
+              >
+                {loading ? "กำลังส่ง..." : "ยืนยันส่งคำขอ"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {doneOpen && (
+        <div className="login-modal-backdrop">
+          <div className="login-modal text-center" role="dialog" aria-modal="true">
+            <div className="login-modal-icon login-modal-icon-success">
+              <CheckCircle2 className="w-6 h-6" />
+            </div>
+            <h2 className="login-modal-title">ส่งคำขอเรียบร้อย</h2>
+            <p className="login-modal-text">
+              รอผู้ดูแลระบบอนุมัติ เพื่อรับลิงก์ตั้งรหัสผ่าน
+            </p>
+            <button type="button" onClick={backToLogin} className="login-modal-confirm w-full">
+              กลับไปหน้าเข้าสู่ระบบ
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Link2, RefreshCw, Trash2, X } from "lucide-react";
+import Dropdown from "./Dropdown";
+import EmptyState from "./EmptyState";
 import {
   approveRegisterRequest,
   deleteUser,
@@ -22,9 +24,9 @@ const formatDate = (value) =>
   value ? new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-";
 
 const SECTIONS = [
-  { id: "users", label: "รายชื่อผู้ใช้", title: "จัดการผู้ใช้", desc: "ดูรายชื่อผู้ใช้ทั้งหมด ระงับบัญชี และเปลี่ยนแผนก" },
-  { id: "register", label: "คำขอสร้างบัญชี", title: "คำขอสร้างบัญชี", desc: "อนุมัติแล้วจะได้ลิงก์ให้ผู้ใช้ตั้งรหัสผ่านเพื่อยืนยันบัญชี (ใช้ได้ครั้งเดียว)" },
-  { id: "reset", label: "คำขอรีเซ็ตรหัสผ่าน", title: "คำขอรีเซ็ตรหัสผ่าน", desc: "ตรวจสอบข้อมูลกับบัญชีจริง อนุมัติแล้วจะได้ลิงก์ให้ผู้ใช้ตั้งรหัสผ่านใหม่" },
+  { id: "users", label: "รายชื่อผู้ใช้", title: "จัดการผู้ใช้", desc: "จัดการบัญชีและสิทธิ์การเข้าใช้งานของผู้ใช้" },
+  { id: "register", label: "คำขอสร้างบัญชี", title: "คำขอสร้างบัญชี", desc: "ตรวจสอบและอนุมัติคำขอเปิดบัญชีผู้ใช้ใหม่" },
+  { id: "reset", label: "คำขอรีเซ็ตรหัสผ่าน", title: "คำขอรีเซ็ตรหัสผ่าน", desc: "ตรวจสอบและอนุมัติคำขอรีเซ็ตรหัสผ่าน" },
 ];
 
 export default function UserManagementPage({ currentUser }) {
@@ -51,7 +53,7 @@ export default function UserManagementPage({ currentUser }) {
   // ลิงก์ล่าสุดที่สร้าง ให้แอดมินคัดลอกไปส่งให้ผู้ใช้
   const [link, setLink] = useState(null);
   const [copied, setCopied] = useState(false);
-  // แอดมินแก้แผนกก่อนอนุมัติได้
+  // แอดมินแก้ตำแหน่งก่อนอนุมัติได้
   const [edits, setEdits] = useState({});
 
   useEffect(() => {
@@ -243,14 +245,19 @@ export default function UserManagementPage({ currentUser }) {
               <th className="px-4 py-3">รหัสพนักงาน</th>
               <th className="px-4 py-3">ชื่อ - นามสกุล</th>
               <th className="px-4 py-3">อีเมล</th>
-              <th className="px-4 py-3">แผนก</th>
+              <th className="px-4 py-3">ตำแหน่ง</th>
               <th className="px-4 py-3">{tab === "approved" ? "สร้างบัญชีเมื่อ" : "วันที่ขอ"}</th>
               <th className="px-4 py-3 text-right"></th>
             </tr>
           </thead>
           <tbody>
             {!loading && rows.length === 0 && (
-              <tr><td colSpan={8} className="px-4 py-8 text-center text-slate-400">ไม่มีรายการ</td></tr>
+              <tr><td colSpan={8}>
+                <EmptyState
+                  title={tab === "pending" ? "ไม่มีคำขอสร้างบัญชีที่รออนุมัติ" : "ยังไม่มีคำขอที่อนุมัติแล้ว"}
+                  desc={tab === "pending" ? "เมื่อมีผู้ส่งคำขอเข้ามา รายการจะแสดงที่นี่" : "คำขอที่อนุมัติแล้วจะแสดงที่นี่"}
+                />
+              </td></tr>
             )}
             {rows.map((row) => {
               const edit = edits[row.id] || {};
@@ -262,13 +269,14 @@ export default function UserManagementPage({ currentUser }) {
                   <td className="px-4 py-3">{row.email}</td>
                   <td className="px-4 py-3">
                     {tab === "pending" ? (
-                      <select
+                      <Dropdown
                         value={edit.role ?? row.role}
-                        onChange={(e) => setEdit(row.id, "role", e.target.value)}
-                        className="px-2 py-1 border border-slate-200 rounded-lg"
-                      >
-                        {roles.filter((r) => isMainAdmin || r.name !== "admin" || r.name === row.role).map((r) => <option key={r.id} value={r.name}>{r.name_th}</option>)}
-                      </select>
+                        onChange={(role) => setEdit(row.id, "role", role)}
+                        options={roles
+                          .filter((r) => isMainAdmin || r.name !== "admin" || r.name === row.role)
+                          .map((r) => ({ value: r.name, label: r.name_th || r.name }))}
+                        className="w-36 py-1.5"
+                      />
                     ) : (
                       roleLabel(row.role)
                     )}

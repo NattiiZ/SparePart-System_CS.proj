@@ -25,9 +25,9 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
   // รายการเมนูหลักทั้ง 5 เมนู พร้อม Badge แสดงจำนวน
   const menuList = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "file", label: "File Manager", icon: FileSpreadsheet },
     { id: "order", label: "Orders", icon: ShoppingBag },
     { id: "packing", label: "Packing Station", icon: Boxes },
+    { id: "file", label: "File Manager", icon: FileSpreadsheet },
     { id: "dashboard", label: "Dashboard", icon: BarChart3 },
     // เฉพาะ admin
     ...(currentUser?.role === "admin"
@@ -56,6 +56,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
           </div>
 
           {/* รายการเมนูทั้ง 5 รายการ */}
+          <p className="sidebar-section-label">เมนู</p>
           <div className="sidebar-nav">
             {/*  */}
             {menuList.map((item) => {
@@ -66,19 +67,11 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                 <button
                   key={item.id}
                   onClick={() => onSelectMenu(item.id)}
-                  className={`w-full px-3.5 py-3 rounded-xl flex items-center justify-between font-medium text-xs transition-all duration-200 cursor-pointer group text-left ${
-                    isActive
-                      ? "bg-[#0C5CA8] text-white shadow-md border border-sky-300/30 font-bold"
-                      : "text-blue-100/70 hover:bg-white/10 hover:text-white"
-                  }`}
+                  className={`sidebar-nav-item group ${isActive ? "sidebar-nav-item-active" : ""}`}
                 >
                   <div className="navbar-flex-col">
                     <div
-                      className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
-                        isActive
-                          ? "bg-white/20 text-white shadow-xs"
-                          : "text-blue-300/80 group-hover:text-white"
-                      }`}
+                      className={`sidebar-nav-icon-wrap ${isActive ? "sidebar-nav-icon-wrap-active" : ""}`}
                     >
                       <Icon className="sidebar-nav-icon" />
                     </div>
