@@ -116,9 +116,9 @@ export default function PackingPage() {
                 <div>
                   <h1>
                     {orderCategory === "job_door"
-                      ? "ไฟล์ Excel: Job door"
+                      ? "ไฟล์ Excel - Door"
                       : orderCategory === "normal"
-                      ? "ไฟล์ Excel: ไฟล์ปกติ"
+                      ? "ไฟล์ Excel - Parts"
                       : "ไฟล์ Excel ทั้งหมด"}
                   </h1>
                   <p>รายการไฟล์ที่บันทึกอยู่ในระบบ คลิก "Open" เพื่อเปิดดูตารางข้อมูล</p>
