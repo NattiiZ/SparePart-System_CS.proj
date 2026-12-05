@@ -14,6 +14,7 @@
 | Node.js | v26.x (frontend ใช้ Vite + React + Tailwind) |
 | Git | 2.56 (auto-update ใช้ `git pull` จาก `origin/main`) |
 | PostgreSQL | 19 ที่ `C:\Program Files\PostgreSQL\19`, service `postgresql-x64-19` (Automatic) |
+| PostgreSQL remote | `listen_addresses = '*'`, ภายนอกเข้าได้เฉพาะ role `sp_admin` / `sp_dev` ที่ DB `sp_system` — ต่อผ่าน `mikar9987.thddns.net:8980` (router forward 8980 → เครื่องนี้ `:5432`), firewall rule `PostgreSQL 5432` |
 | Backend | uvicorn `127.0.0.1:8080` (ไม่เปิดออกนอกเครื่อง) |
 | Frontend | `vite build` + `vite preview` พอร์ต `5173` (strictPort) proxy `/api` → `127.0.0.1:8080` |
 | พอร์ตใน `vite.config.js` | อ่านจาก env `SP_FRONTEND_PORT` / `SP_BACKEND_PORT` (ไม่ตั้ง = 5173 / 8080) — `server\core\run-frontend.bat` ตั้ง 5173 / 8080 ให้เอง |
@@ -54,14 +55,63 @@ git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\Startup_
 
 ## ขั้นตอนที่ 3 — ฐานข้อมูล
 
-- [ ] สร้าง database + user ให้ตรงกับ `DATABASE_URL` ใน `.env` (หรือแก้ `.env` ให้ตรงกับที่สร้างใหม่)
-- [ ] restore จากไฟล์ dump ล่าสุด (`*.sql` ที่ได้จาก backup-db.ps1 เป็น plain SQL มี `--clean --if-exists`):
-  ```powershell
-  & 'C:\Program Files\PostgreSQL\19\bin\psql.exe' -U postgres -d <database_name> -f <ไฟล์ backup>.sql
-  ```
+- [ ] สร้าง database `sp_system` เปล่าๆ ก่อน (HeidiSQL: คลิกขวา → Create new → Database หรือ `CREATE DATABASE sp_system;`)
+- [ ] restore จากไฟล์ backup ล่าสุด (`sp_system_*.sql` จาก backup-db.ps1) — ไฟล์เดียวสร้างให้ครบ: role `sp_admin` / `sp_dev` (พร้อม password hash), owner/สิทธิ์ของ DB, `DROP TABLE IF EXISTS` แล้ว `CREATE TABLE` ทุกตาราง, ข้อมูล, สิทธิ์
+  - HeidiSQL: เปิด session เป็น `postgres` ที่ DB `sp_system` → เปิดไฟล์ → รันทั้งหมด (F9) — ตารางที่มีอยู่จะถูกลบแล้วสร้างใหม่พร้อมข้อมูลจากไฟล์ (รันซ้ำได้)
+  - หรือ psql: `& 'C:\Program Files\PostgreSQL\19\bin\psql.exe' -U postgres -h localhost -d sp_system -v ON_ERROR_STOP=1 -f <ไฟล์ backup>.sql`
+- [ ] `DATABASE_URL` ใน `.env` ใช้ user `postgres` + DB `sp_system` (backup-db.ps1 ต้องใช้ superuser ถึงจะอ่าน password hash ของ role ได้)
+- [ ] Role: `sp_admin` = เจ้าของ DB, `sp_dev` = อ่าน/เพิ่ม/แก้/ลบข้อมูลได้ แต่สร้าง/แก้/ลบตาราง และ TRUNCATE ไม่ได้
 - [ ] เช็คว่ามีตารางและข้อมูลครบ เช่น `SELECT count(*) FROM users;`
 - [ ] (ถ้าเป็น DB ใหม่เปล่า) รัน `backend\sql\001...008` ตามลำดับ แล้ว `python -m app.create_admin`
-- [ ] PostgreSQL ให้ฟังแค่ `localhost` (ไม่ต้องเปิดพอร์ต 5432 ใน firewall)
+- [ ] ตั้งค่าให้เครื่องนอกต่อ DB ได้ (เฉพาะ `sp_admin` / `sp_dev`) — ดูขั้นตอนที่ 3.1
+
+## ขั้นตอนที่ 3.1 — เปิดให้เครื่องนอกต่อ PostgreSQL ผ่าน thddns
+
+ภายนอกต่อที่ `mikar9987.thddns.net:8980` → router forward ไป `<IP LAN ของ server>:5432` → PostgreSQL บนเครื่องนี้ยังใช้พอร์ต `5432` เหมือนเดิม
+อนุญาตเฉพาะ role `sp_admin` / `sp_dev` เข้า DB `sp_system` — `postgres` (superuser) และ role อื่นเข้าได้จากในเครื่องเท่านั้น
+
+1. **`C:\Program Files\PostgreSQL\19\data\postgresql.conf`**
+   ```
+   listen_addresses = '*'
+   port = 5432
+   ```
+2. **`C:\Program Files\PostgreSQL\19\data\pg_hba.conf`** — เพิ่มท้ายไฟล์ (บรรทัด `127.0.0.1/32` / `::1/128` เดิมคงไว้ ให้ใช้ในเครื่องได้ทุก role)
+   ```
+   # remote access: เฉพาะ sp_admin, sp_dev
+   host    sp_system   sp_admin,sp_dev   0.0.0.0/0   scram-sha-256
+   host    sp_system   sp_admin,sp_dev   ::/0        scram-sha-256
+   ```
+   - ห้ามใส่ `all` ในช่อง USER และห้ามใช้ `trust` / `md5`
+   - ถ้ารู้ IP เครื่องที่จะต่อเข้ามา ให้ใส่ `x.x.x.x/32` แทน `0.0.0.0/0`
+3. **Firewall + restart** (PowerShell แบบ Administrator — เช็คก่อนว่ามี rule แล้วหรือยัง จะได้ไม่สร้างซ้ำ)
+   ```powershell
+   if (-not (Get-NetFirewallRule -DisplayName 'PostgreSQL 5432' -ErrorAction SilentlyContinue)) {
+     New-NetFirewallRule -DisplayName 'PostgreSQL 5432' -Direction Inbound -Protocol TCP -LocalPort 5432 -Action Allow
+   }
+   Restart-Service postgresql-x64-19
+   ```
+4. **Role** (มาจากไฟล์ backup อยู่แล้ว — เช็คด้วย `postgres`)
+   ```sql
+   SELECT rolname, rolcanlogin, rolsuper, left(rolpassword, 13) AS pw_type
+   FROM pg_authid WHERE rolname IN ('sp_admin','sp_dev');
+   ```
+   ต้องได้ `rolcanlogin = t`, `rolsuper = f`, `pw_type = SCRAM-SHA-256` ทั้งสองตัว (ถ้าเป็น `md5` หรือ NULL → `ALTER ROLE sp_dev PASSWORD '...';` ใหม่) และ `sp_dev` มีแค่ SELECT/INSERT/UPDATE/DELETE
+5. **Router**
+   - [ ] Port forward: ภายนอก `8980` (TCP) → `<IP LAN ของเครื่อง server>:5432` — ถ้าย้ายเครื่อง IP LAN จะเปลี่ยน ต้องแก้ปลายทางใน router (แนะนำจอง IP แบบ DHCP reservation ให้เครื่อง server)
+   - [ ] thddns: ชื่อ `mikar9987.thddns.net` ต้องอัปเดตเป็น IP WAN ปัจจุบัน (ตั้งใน router หรือโปรแกรม client ของ thddns) — IP WAN ต้องเป็น public IP ไม่ใช่ `100.64.x.x` (CGNAT)
+6. **เช็คบนเครื่อง server**
+   ```powershell
+   netstat -an | findstr ":5432"          # ต้องเห็น 0.0.0.0:5432 LISTENING (ไม่ใช่แค่ 127.0.0.1)
+   Get-NetFirewallRule -DisplayName 'PostgreSQL 5432' | Select DisplayName, Enabled, Profile, Action
+   ```
+7. **ทดสอบจากเครื่องนอกวง LAN** (เช่น แชร์เน็ตมือถือ — จากในบ้านเรียกชื่อ DDNS อาจไม่ติดถ้า router ไม่รองรับ NAT loopback)
+   ```powershell
+   Test-NetConnection mikar9987.thddns.net -Port 8980   # TcpTestSucceeded : True
+   ```
+   - [ ] ต่อด้วย `sp_dev` ได้, ต่อด้วย `postgres` ต้องโดนปฏิเสธ (`no pg_hba.conf entry`)
+   - [ ] เช็คจาก server ว่าใครต่ออยู่: `SELECT usename, datname, client_addr FROM pg_stat_activity WHERE client_addr IS NOT NULL;`
+
+> ตอนนี้ `ssl = off` → รหัสผ่านใช้ SCRAM (ไม่หลุดเป็น plain text) แต่ข้อมูลที่ query วิ่งผ่านเน็ตแบบไม่เข้ารหัส ถ้าจะเปิดใช้จริงจังควรเปิด SSL หรือใช้ VPN (Tailscale) แทนการเปิดพอร์ต
 
 ## ขั้นตอนที่ 4 — Backend
 
@@ -118,7 +168,7 @@ Get-ScheduledTask -TaskName 'SP Tracking*'
 - [ ] Power: ไม่ให้ Sleep/Hibernate (`powercfg /change standby-timeout-ac 0`, `powercfg /change hibernate-timeout-ac 0`)
 - [ ] Windows Update: ตั้ง Active hours / ไม่ให้รีสตาร์ทกลางเวลาทำงาน
 - [ ] Auto logon (ถ้าต้องการให้หน้าต่าง visible เปิดหลังรีบูต) — ไม่จำเป็นถ้าใช้ task SYSTEM แบบซ่อน
-- [ ] Firewall: ไม่ต้องเปิดพอร์ตขาเข้า (tunnel เป็น outbound) — 8080/5173/5432 ควรฟังแค่ localhost (เช็ค `listen_addresses` ใน `postgresql.conf` ควรเป็น `localhost` ไม่ใช่ `'*'`)
+- [ ] Firewall: เปิดพอร์ตขาเข้าแค่ `5432` (rule `PostgreSQL 5432` จากขั้นตอนที่ 3.1) — เว็บไม่ต้องเปิด (tunnel เป็น outbound) 8080/5173 ฟังแค่ localhost
 - [ ] Antivirus: exclude โฟลเดอร์โปรเจกต์/`node_modules` ถ้า build ช้า
 - [ ] เวลาเครื่อง/Timezone = (UTC+07:00) Bangkok
 
@@ -134,6 +184,7 @@ curl.exe -s -o NUL -w "%{http_code}" https://sp-system.natt-server.online/
 - [ ] push commit ทดสอบเข้า main → ภายใน ~30 วิ auto-update ต้อง pull + restart (ดู `auto-update.log`)
 - [ ] รีบูตเครื่องหนึ่งครั้ง → ทุกอย่างขึ้นเองโดยไม่ต้องกดอะไร
 - [ ] เครื่อง dev ที่ใช้ `FILE_STORAGE=remote` ยังอัปโหลดผ่าน `/storage` ได้
+- [ ] จากเครื่องนอก: `Test-NetConnection mikar9987.thddns.net -Port 8980` ผ่าน และ login DB ด้วย `sp_dev` ได้ (ขั้นตอนที่ 3.1 ข้อ 7)
 
 ## ขั้นตอนที่ 10 — เก็บกวาดเครื่องเดิม
 
@@ -155,9 +206,14 @@ cd ..\frontend
 npm install
 ```
 
-- [ ] ติดตั้ง PostgreSQL บนเครื่อง dev เอง (DB ของ server ฟังแค่ localhost เข้าจากข้างนอกไม่ได้) สร้าง DB เปล่า → รัน `backend\sql\001...008` ตามลำดับ → `python -m app.create_admin`
+- [ ] เลือก DB ที่จะใช้ อย่างใดอย่างหนึ่ง:
+  - **DB ของ server (ข้อมูลจริง)** ผ่าน thddns ด้วย role `sp_dev` — ไม่ต้องติดตั้ง PostgreSQL บนเครื่อง dev (HeidiSQL: Host `mikar9987.thddns.net`, Port `8980`, User `sp_dev`, DB `sp_system`)
+    `DATABASE_URL=postgresql+psycopg://sp_dev:<pass>@mikar9987.thddns.net:8980/sp_system`
+    → ทุก INSERT/UPDATE/DELETE จาก dev เขียนลงข้อมูลจริงทันที (`sp_dev` สร้าง/แก้/ลบตาราง และ TRUNCATE ไม่ได้ — migration ต้องรันบน server ด้วย `sp_admin`/`postgres`)
+  - **DB แยกบนเครื่อง dev** — ติดตั้ง PostgreSQL เอง สร้าง DB เปล่า → รัน `backend\sql\001...008` ตามลำดับ → `python -m app.create_admin`
+    `DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/<db ของเครื่อง dev>`
 - [ ] `backend\.env` ของเครื่อง dev:
-  - `DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/<db ของเครื่อง dev>`
+  - `DATABASE_URL=` ตามที่เลือกด้านบน
   - `FRONTEND_URL=http://localhost:3000` (`START-Local.bat` ตั้งให้อยู่แล้ว ใส่ไว้กันลืม)
   - `AUTH_ENABLED=true`
   - `FILE_STORAGE=remote` + `REMOTE_STORAGE_URL=https://sp-system.natt-server.online/api` + `STORAGE_API_KEY=` ค่าเดียวกับ server
