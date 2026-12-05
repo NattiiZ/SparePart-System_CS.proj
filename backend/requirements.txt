@@ -1,22 +1,17 @@
-annotated-doc==0.0.7
-annotated-types==0.8.0
-anyio==4.16.0
-click==8.5.1
-et_xmlfile==2.0.0
+# ใส่เฉพาะ package ที่โค้ดใช้โดยตรง ตัวที่ package เหล่านี้ต้องใช้ต่อ
+# (starlette, pydantic-core, anyio, click, tzdata ฯลฯ) pip จะติดตั้งให้เอง
+
+# Web API
 fastapi==0.165.0
-h11==0.16.0
-idna==3.20
-openpyxl==3.1.5
-opentelemetry-api==1.45.2
-psycopg==3.3.9
-psycopg-binary==3.3.9
-pydantic_core==2.50.5
-pydantic==2.14.4
-python-dotenv==1.2.4
-python-multipart==0.0.34
-SQLAlchemy==2.1.9
-starlette==1.10.0
-typing_extensions==4.16.0
-typing-inspection==0.4.5
-tzdata==2026.6
 uvicorn==0.54.0
+pydantic==2.14.4
+python-multipart==0.0.34   # รับไฟล์อัปโหลด (UploadFile)
+
+# Database (PostgreSQL)
+SQLAlchemy==2.1.9
+psycopg==3.3.9
+psycopg-binary==3.3.9      # libpq สำเร็จรูป ไม่ต้องติดตั้ง PostgreSQL client แยก
+
+# อื่นๆ
+python-dotenv==1.2.4       # โหลดค่าจาก .env
+openpyxl==3.1.5            # อ่านไฟล์ Excel
