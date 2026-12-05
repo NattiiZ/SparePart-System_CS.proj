@@ -1,17 +1,14 @@
-# ใส่เฉพาะ package ที่โค้ดใช้โดยตรง ตัวที่ package เหล่านี้ต้องใช้ต่อ
-# (starlette, pydantic-core, anyio, click, tzdata ฯลฯ) pip จะติดตั้งให้เอง
-
 # Web API
 fastapi==0.165.0
 uvicorn==0.54.0
 pydantic==2.14.4
-python-multipart==0.0.34   # รับไฟล์อัปโหลด (UploadFile)
+python-multipart==0.0.34
 
 # Database (PostgreSQL)
 SQLAlchemy==2.1.9
 psycopg==3.3.9
-psycopg-binary==3.3.9      # libpq สำเร็จรูป ไม่ต้องติดตั้ง PostgreSQL client แยก
+psycopg-binary==3.3.9
 
-# อื่นๆ
-python-dotenv==1.2.4       # โหลดค่าจาก .env
-openpyxl==3.1.5            # อ่านไฟล์ Excel
+# Other dependencies
+python-dotenv==1.2.4
+openpyxl==3.1.5

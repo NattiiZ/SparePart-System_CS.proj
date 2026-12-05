@@ -16,7 +16,7 @@
 | PostgreSQL | 19 ที่ `C:\Program Files\PostgreSQL\19`, service `postgresql-x64-19` (Automatic) |
 | Backend | uvicorn `127.0.0.1:8080` (ไม่เปิดออกนอกเครื่อง) |
 | Frontend | `vite build` + `vite preview` พอร์ต `5173` (strictPort) proxy `/api` → `127.0.0.1:8080` |
-| Public URL | `https://sp-tracking.natt-server.online` ผ่าน Cloudflare Tunnel |
+| Public URL | `https://sp-system.natt-server.online` ผ่าน Cloudflare Tunnel |
 | Cloudflared | `C:\Program Files (x86)\cloudflared\cloudflared.exe`, service `Cloudflared` (Automatic), token อยู่ที่ `C:\ProgramData\cloudflared\token` |
 | สคริปต์ server | โฟลเดอร์ `server\` (ไม่อยู่ใน git — ต้องคัดลอกจาก backup เอง) |
 | Scheduled tasks | `SP Tracking Server` (SYSTEM, ซ่อน), `SP Tracking Dev On Logon` (เปิดหน้าต่างตอน logon), งาน backup DB |
@@ -67,12 +67,9 @@ cd backend
 python -m venv .venv          # ต้องชื่อ .venv (สคริปต์ server ใช้ path นี้)
 .\.venv\Scripts\python -m pip install -r requirements.txt
 ```
-- [ ] ⚠️ `requirements.txt` ตอนนี้เข้ารหัสเป็น **UTF-16** (สร้างจาก `pip freeze >` ใน PowerShell) — ถ้า pip error ให้แปลงเป็น UTF-8 ก่อน:
-  `Get-Content requirements.txt | Set-Content -Encoding utf8 requirements.txt`
-  (ควรแก้แล้ว commit ใน repo ด้วย)
 - [ ] เช็ค `backend\.env` มีครบ:
   - `DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/dbname`
-  - `FRONTEND_URL=https://sp-tracking.natt-server.online` (ใช้สร้างลิงก์ตั้งรหัสผ่าน)
+  - `FRONTEND_URL=https://sp-system.natt-server.online` (ใช้สร้างลิงก์ตั้งรหัสผ่าน)
   - `AUTH_ENABLED=true`
   - `FILE_STORAGE=local` (บน server ต้องเป็น local)
   - `STORAGE_API_KEY=` ค่าเดิม (ถ้าเปลี่ยน ต้องไปแก้ `.env` ของเครื่อง dev ทุกเครื่องให้ตรง)
@@ -97,7 +94,7 @@ node node_modules\vite\bin\vite.js build
   cloudflared service install <TOKEN>
   ```
   หรือแบบเดิมคือใช้ `--token-file C:\ProgramData\cloudflared\token`
-- [ ] เช็คใน Cloudflare dashboard ว่า Public Hostname `sp-tracking.natt-server.online` ชี้ไป `http://localhost:5173`
+- [ ] เช็คใน Cloudflare dashboard ว่า Public Hostname `sp-system.natt-server.online` ชี้ไป `http://localhost:5173`
 - [ ] `Get-Service Cloudflared` = Running / Automatic, connector ขึ้นสถานะ Healthy
 
 ## ขั้นตอนที่ 7 — Autostart / Auto-update / Backup
@@ -128,7 +125,7 @@ Get-ScheduledTask -TaskName 'SP Tracking*'
 python backend\scripts\check_network.py
 curl.exe -s http://127.0.0.1:8080/status
 curl.exe -s -o NUL -w "%{http_code}" http://localhost:5173/
-curl.exe -s -o NUL -w "%{http_code}" https://sp-tracking.natt-server.online/
+curl.exe -s -o NUL -w "%{http_code}" https://sp-system.natt-server.online/
 ```
 - [ ] login ได้, เห็นไฟล์ Excel เดิม (uploads ย้ายมาครบ), อัปโหลด/ดาวน์โหลดไฟล์ใหม่ได้
 - [ ] ลิงก์ตั้งรหัสผ่านในอีเมล/คำขอ ชี้ไปโดเมนที่ถูกต้อง

@@ -30,7 +30,7 @@ def _remote_request(method: str, stored_filename: str, data: bytes | None = None
         method=method,
         headers={
             "X-Storage-Key": STORAGE_API_KEY,
-            "User-Agent": "sp-tracking-backend",
+            "User-Agent": "sp-system-backend",
             "Content-Type": "application/octet-stream",
         },
     )

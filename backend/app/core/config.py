@@ -25,7 +25,7 @@ FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
 #   remote = ส่งไฟล์ไปเก็บที่ backend ของ server ผ่าน /storage (ใช้ตอน dev บน local)
 FILE_STORAGE = os.getenv("FILE_STORAGE", "local").strip().lower()
 
-# remote: URL ของ backend บน server เช่น https://sp-tracking.natt-server.online/api
+# remote: URL ของ backend บน server เช่น https://sp-system.natt-server.online/api
 REMOTE_STORAGE_URL = os.getenv("REMOTE_STORAGE_URL", "").rstrip("/")
 
 # รหัสลับร่วมกันระหว่าง server กับเครื่อง dev
