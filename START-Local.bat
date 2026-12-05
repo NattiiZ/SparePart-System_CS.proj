@@ -1,15 +1,15 @@
 @echo off
 setlocal
-title SP Tracking - Local
+title SP System - Local
 rem Local dev launcher: backend + frontend only (no Cloudflare Tunnel, no auto-update).
 rem Use this on any machine that is NOT the server. Server mode lives in server\ (see server\install\install-autostart.ps1).
 
 set "ROOT=%~dp0"
-set "PY=%ROOT%backend\venv\Scripts\python.exe"
+set "PY=%ROOT%backend\.venv\Scripts\python.exe"
 
 if not exist "%PY%" (
     echo [ERROR] Backend venv not found: "%PY%"
-    echo Create it: cd backend ^&^& python -m venv venv ^&^& venv\Scripts\pip install -r requirements.txt
+    echo Create it: cd backend ^&^& python -m venv .venv ^&^& .venv\Scripts\pip install -r requirements.txt
     pause
     exit /b 1
 )

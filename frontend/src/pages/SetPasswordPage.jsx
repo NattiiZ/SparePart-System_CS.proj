@@ -63,7 +63,7 @@ export default function SetPasswordPage({ onDone }) {
         <div className="login-header">
           <div className="login-logo">SP</div>
           <h1 className="login-title">ตั้งรหัสผ่าน</h1>
-          <p className="login-brand-name">Spare Part Tracking</p>
+          <p className="login-brand-name">Spare Part System</p>
           {account && (
             <p className="login-subtitle">
               {account.full_name} · รหัสพนักงาน <b>{account.user_id}</b>

@@ -34,7 +34,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
       {/* 1. เมนูแถบข้างสีน้ำเงิน Haier Brand Blue (#0C5CA8) ระดับ Enterprise พร้อม Gradient สง่างาม */}
       <aside className="sidebar-root">
         <div>
-          {/* ส่วนหัวแบรนด์: โลโก้และชื่อระบบ Spare Part Tracking */}
+          {/* ส่วนหัวแบรนด์: โลโก้และชื่อระบบ Spare Part System */}
           <div className="sidebar-brand">
             <div className="sidebar-logo">
               SP
@@ -42,7 +42,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
             <div>
               <div className="sidebar-brand-text">
                 <h2 className="sidebar-brand-title">
-                  Spare Part Tracking
+                  Spare Part System
                 </h2>
               </div>
               {/* <p className="sidebar-brand-subtitle">Haier Thailand</p> */}

@@ -44,7 +44,7 @@
   @apply text-xl font-black text-slate-800 tracking-tight;
 }
 
-/* LoginPage.jsx:120 — Spare Part Tracking */
+/* LoginPage.jsx:120 — Spare Part System */
 .login-brand-name {
   @apply text-xs text-[#0C5CA8] font-bold mt-0.5;
 }
