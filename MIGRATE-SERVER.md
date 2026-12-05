@@ -16,6 +16,8 @@
 | PostgreSQL | 19 ที่ `C:\Program Files\PostgreSQL\19`, service `postgresql-x64-19` (Automatic) |
 | Backend | uvicorn `127.0.0.1:8080` (ไม่เปิดออกนอกเครื่อง) |
 | Frontend | `vite build` + `vite preview` พอร์ต `5173` (strictPort) proxy `/api` → `127.0.0.1:8080` |
+| พอร์ตใน `vite.config.js` | อ่านจาก env `SP_FRONTEND_PORT` / `SP_BACKEND_PORT` (ไม่ตั้ง = 5173 / 8080) — `server\core\run-frontend.bat` ตั้ง 5173 / 8080 ให้เอง |
+| โหมด local (`START-Local.bat`) | backend `8000` + frontend `3000` — คนละพอร์ตกับ server จึงรันพร้อมกันบนเครื่องเดียวได้ ปิดด้วย `STOP-Local.bat` (ไม่แตะ server) |
 | Public URL | `https://sp-system.natt-server.online` ผ่าน Cloudflare Tunnel |
 | Cloudflared | `C:\Program Files (x86)\cloudflared\cloudflared.exe`, service `Cloudflared` (Automatic), token อยู่ที่ `C:\ProgramData\cloudflared\token` |
 | สคริปต์ server | โฟลเดอร์ `server\` (ไม่อยู่ใน git — ต้องคัดลอกจาก backup เอง) |
@@ -47,7 +49,8 @@ Get-ChildItem 'C:\Program Files\PostgreSQL'   # backup-db.ps1 หา pg_dump จ
 git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\Startup_CS-Proj
 ```
 - [ ] คัดลอกจาก backup มาใส่: `server\` ทั้งโฟลเดอร์, `backend\.env`, `backend\uploads\` (ไฟล์ Excel ที่อัปโหลดไว้)
-- [ ] เช็คว่า `git status` สะอาด และอยู่ branch `main` (auto-update จะ pull เฉพาะตอนอยู่ main)
+- [ ] เช็คว่า `git status` สะอาด และอยู่ branch `main` (auto-update จะ pull เฉพาะตอนอยู่ main — ถ้าอยู่ branch อื่น server จะไม่อัปเดตเลย และพอ restart ก็จะรันโค้ดของ branch นั้น)
+- [ ] ห้ามแก้โค้ดในโฟลเดอร์นี้บนเครื่อง server — ไปแก้บนเครื่อง dev แล้ว merge เข้า main (ดู "ภาคผนวก — เครื่อง dev")
 
 ## ขั้นตอนที่ 3 — ฐานข้อมูล
 
@@ -115,14 +118,13 @@ Get-ScheduledTask -TaskName 'SP Tracking*'
 - [ ] Power: ไม่ให้ Sleep/Hibernate (`powercfg /change standby-timeout-ac 0`, `powercfg /change hibernate-timeout-ac 0`)
 - [ ] Windows Update: ตั้ง Active hours / ไม่ให้รีสตาร์ทกลางเวลาทำงาน
 - [ ] Auto logon (ถ้าต้องการให้หน้าต่าง visible เปิดหลังรีบูต) — ไม่จำเป็นถ้าใช้ task SYSTEM แบบซ่อน
-- [ ] Firewall: ไม่ต้องเปิดพอร์ตขาเข้า (tunnel เป็น outbound) — 8080/5173/5432 ควรฟังแค่ localhost
+- [ ] Firewall: ไม่ต้องเปิดพอร์ตขาเข้า (tunnel เป็น outbound) — 8080/5173/5432 ควรฟังแค่ localhost (เช็ค `listen_addresses` ใน `postgresql.conf` ควรเป็น `localhost` ไม่ใช่ `'*'`)
 - [ ] Antivirus: exclude โฟลเดอร์โปรเจกต์/`node_modules` ถ้า build ช้า
 - [ ] เวลาเครื่อง/Timezone = (UTC+07:00) Bangkok
 
 ## ขั้นตอนที่ 9 — ทดสอบหลังย้าย
 
 ```powershell
-python backend\scripts\check_network.py
 curl.exe -s http://127.0.0.1:8080/status
 curl.exe -s -o NUL -w "%{http_code}" http://localhost:5173/
 curl.exe -s -o NUL -w "%{http_code}" https://sp-system.natt-server.online/
@@ -137,3 +139,31 @@ curl.exe -s -o NUL -w "%{http_code}" https://sp-system.natt-server.online/
 
 - [ ] ปิด Cloudflared service, ลบ scheduled tasks (`install-autostart.ps1 -Uninstall`)
 - [ ] เก็บ backup DB + uploads ชุดสุดท้ายไว้ก่อนปิดเครื่องเดิม
+
+---
+
+## ภาคผนวก — เครื่อง dev (รันพร้อมกับ server ได้)
+
+เครื่อง dev ใช้แค่ `START-Local.bat` (backend `8000`, frontend `3000`) ไม่ต้องมีโฟลเดอร์ `server\` / Cloudflared / scheduled tasks
+
+```powershell
+git clone https://github.com/NattiiZ/<repo>.git
+cd <repo>\backend
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+cd ..\frontend
+npm install
+```
+
+- [ ] ติดตั้ง PostgreSQL บนเครื่อง dev เอง (DB ของ server ฟังแค่ localhost เข้าจากข้างนอกไม่ได้) สร้าง DB เปล่า → รัน `backend\sql\001...008` ตามลำดับ → `python -m app.create_admin`
+- [ ] `backend\.env` ของเครื่อง dev:
+  - `DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/<db ของเครื่อง dev>`
+  - `FRONTEND_URL=http://localhost:3000` (`START-Local.bat` ตั้งให้อยู่แล้ว ใส่ไว้กันลืม)
+  - `AUTH_ENABLED=true`
+  - `FILE_STORAGE=remote` + `REMOTE_STORAGE_URL=https://sp-system.natt-server.online/api` + `STORAGE_API_KEY=` ค่าเดียวกับ server
+    → ไฟล์ Excel ที่อ่าน/เขียน/**ลบ** จาก dev คือไฟล์จริงใน `backend\uploads` ของ server ถ้าอยากแยกขาด ใช้ `FILE_STORAGE=local`
+- [ ] รัน `START-Local.bat` → เปิด `http://localhost:3000`, ปิดด้วย `STOP-Local.bat`
+
+**วิธีทำงาน:** แก้บนเครื่อง dev ใน branch ของตัวเอง → PR → merge เข้า `main` → auto-update บน server pull + restart ภายใน ~30 วิ (rebuild frontend / restart backend / `npm install` / `pip install` เฉพาะส่วนที่เปลี่ยน) — อย่า push ตรงเข้า `main` ถ้ายังไม่ได้ทดสอบ เพราะขึ้นเว็บจริงทันที
+
+**ถ้าจำเป็นต้องรัน local บนเครื่อง server เอง:** รันพร้อมกันได้ (คนละพอร์ต) และ `server\STOP-Server.bat` จะไม่ปิดหน้าต่าง local แต่ใช้โฟลเดอร์เดียวกัน → แก้ frontend แล้วเว็บจริงเปลี่ยนทันที (`vite build --watch`), ใช้ DB และ uploads ชุดเดียวกับของจริง
