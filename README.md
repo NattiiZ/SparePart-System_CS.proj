@@ -1,0 +1,162 @@
+# SP System (Spare Part System)
+
+เว็บสำหรับจัดการงานอะไหล่ (Spare Part) จากไฟล์ Excel: อัปโหลดไฟล์งานประจำสัปดาห์ เปิดดูในเว็บ และอัปเดตสถานะทีละแถว (Pending / In Progress / Done) โดยแก้ลงไฟล์ Excel จริง (สูตร รูป กราฟในไฟล์ไม่หาย) พร้อมระบบบัญชีผู้ใช้แยกตามแผนก
+
+- **เมนูในระบบ:** Overview, Orders, Packing Station, File Manager, Dashboard, User Management (เฉพาะแอดมิน)
+- **แผนก (role):** `admin` ผู้ดูแลระบบ, `saler` เจ้าหน้าที่ฝั่งขาย, `packer` เจ้าหน้าที่แพ็คสินค้า
+- **บัญชีผู้ใช้:** ล็อกอินด้วยรหัสพนักงาน / ผู้ใช้ส่งคำขอสร้างบัญชีหรือรีเซ็ตรหัสผ่าน → แอดมินอนุมัติ → ได้ลิงก์ตั้งรหัสผ่าน / มี "แอดมินหลัก" ได้คนเดียว เป็นคนเดียวที่จัดการแอดมินคนอื่นได้
+- **ใช้งานจริง:** `https://sp-system.natt-server.online` (ผ่าน Cloudflare Tunnel)
+
+## เทคโนโลยี
+
+| ส่วน | ใช้ |
+|---|---|
+| Backend | Python 3.14, FastAPI, SQLAlchemy, openpyxl (รันด้วย uvicorn) |
+| Frontend | React 19, Vite, Tailwind CSS, axios |
+| Database | PostgreSQL 19 (DB `sp_system`) |
+| เครื่อง server | Windows 11, Cloudflare Tunnel, Scheduled Tasks (autostart / auto-update / backup) |
+
+## โครงสร้างโปรเจกต์
+
+```
+Startup_CS-Proj/
+├── backend/                  API (FastAPI)
+│   ├── app/
+│   │   ├── main.py           จุดเริ่ม backend: รวม router, สร้างตารางที่ยังไม่มี
+│   │   ├── core/             ค่าตั้งค่า (อ่านจาก .env), ตรวจสิทธิ์ล็อกอิน
+│   │   ├── database/         เชื่อมต่อ PostgreSQL
+│   │   ├── models/           โครงสร้างตาราง (SQLAlchemy)
+│   │   ├── schemas/          รูปแบบข้อมูลรับ/ส่งของ API
+│   │   ├── routers/          API: auth, admin, files, storage
+│   │   ├── services/         logic หลัก: ล็อกอิน, อนุมัติคำขอ, อ่าน/แก้ Excel, เก็บไฟล์
+│   │   ├── create_admin.py       สร้างแอดมิน (คนแรก = แอดมินหลัก)
+│   │   ├── reset_main_admin.py   เปลี่ยนรหัสผ่านแอดมินหลัก
+│   │   └── seed_test_requests.py สร้าง/ลบข้อมูลทดลอง (คำขอสมัคร/รีเซ็ตรหัส)
+│   ├── requirements.txt      package Python
+│   ├── .env.example          ตัวอย่างไฟล์ตั้งค่า → คัดลอกเป็น .env
+│   └── uploads/              ไฟล์ Excel ที่อัปโหลด (ไม่อยู่ใน git)
+├── frontend/                 หน้าเว็บ (React + Vite)
+│   ├── index.html            หน้าหลัก (ต้นฉบับ)
+│   ├── public/               ไฟล์ที่คัดลอกไปตรงๆ เช่น favicon.svg
+│   ├── src/
+│   │   ├── App.jsx           เลือกหน้าที่แสดง / ล็อกอิน
+│   │   ├── pages/            หน้าและ component ต่างๆ
+│   │   ├── services/api.js   เรียก backend (ผ่าน /api)
+│   │   └── styles/           CSS แยกตามหน้า
+│   ├── vite.config.js        พอร์ต + proxy /api → backend
+│   └── dist/                 ผลจากการ build (สร้างเอง ห้ามแก้ ไม่อยู่ใน git)
+├── sql/                      สร้าง DB ใหม่ตั้งแต่ศูนย์
+│   ├── 1_create_database_and_users.sql   user sp_admin / sp_dev + database + สิทธิ์
+│   └── 2_create_tables.sql               ตารางทั้งหมด + แผนกตั้งต้น + สิทธิ์ (ไม่มีข้อมูล ไม่มี DROP)
+├── server/                   สคริปต์เครื่อง server: autostart, auto-update, backup (ไม่อยู่ใน git)
+├── START-Local.bat           เปิดระบบแบบ local (backend 8000 + frontend 3000)
+├── STOP-Local.bat            ปิดระบบแบบ local
+└── MIGRATE-SERVER.md         คู่มือติดตั้ง/ย้ายเครื่อง server แบบละเอียด
+```
+
+## ติดตั้งและเริ่มใช้งาน (เครื่องใหม่ แบบ local)
+
+### 1. ติดตั้งโปรแกรม
+
+- [Python 3.14](https://www.python.org/downloads/) (ติ๊ก "Add to PATH")
+- [Node.js](https://nodejs.org/) (v26 ขึ้นไป)
+- [PostgreSQL 19](https://www.postgresql.org/download/windows/) ติดตั้งที่ path มาตรฐาน `C:\Program Files\PostgreSQL\19`
+- [Git](https://git-scm.com/)
+- โปรแกรมจัดการ DB (ไม่บังคับ) เช่น HeidiSQL / pgAdmin / DBeaver
+
+### 2. ดึงโค้ด
+
+```powershell
+git clone https://github.com/NattiiZ/SparePart-System_CS.proj.git
+cd SparePart-System_CS.proj
+```
+
+### 3. สร้างฐานข้อมูล
+
+> ถ้ามีไฟล์ backup (`sp_system_*.sql`) และต้องการข้อมูลเดิม ให้ restore จาก backup แทนข้อนี้ — ดู [MIGRATE-SERVER.md](MIGRATE-SERVER.md) ขั้นตอนที่ 3
+
+1. เปิด `sql\1_create_database_and_users.sql` แก้ `CHANGE_ME_ADMIN` / `CHANGE_ME_DEV` เป็นรหัสผ่านจริง (ห้าม commit รหัสจริง)
+2. รันไฟล์ 1 ด้วย user `postgres` ที่ database `postgres`
+3. รันไฟล์ 2 ด้วย user `postgres` ที่ database `sp_system`
+
+```powershell
+$psql = 'C:\Program Files\PostgreSQL\19\bin\psql.exe'
+& $psql -U postgres -h localhost -d postgres  -v ON_ERROR_STOP=1 -f sql\1_create_database_and_users.sql
+& $psql -U postgres -h localhost -d sp_system -v ON_ERROR_STOP=1 -f sql\2_create_tables.sql
+```
+
+ไฟล์ทั้งสองไม่ลบอะไร: ถ้ามี DB หรือตารางอยู่แล้วจะหยุดเองโดยไม่แก้ข้อมูลเดิม
+
+### 4. ตั้งค่า Backend
+
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+copy .env.example .env
+```
+
+แก้ `backend\.env` (ดูตาราง [ตัวแปรใน .env](#ตัวแปรใน-env)) อย่างน้อย `DATABASE_URL`:
+
+```
+DATABASE_URL=postgresql+psycopg://postgres:<รหัสผ่าน>@localhost:5432/sp_system
+```
+
+สร้างแอดมินคนแรก (จะถูกตั้งเป็นแอดมินหลักอัตโนมัติ):
+
+```powershell
+.venv\Scripts\python -m app.create_admin
+cd ..
+```
+
+### 5. ตั้งค่า Frontend
+
+```powershell
+cd frontend
+npm install
+cd ..
+```
+
+### 6. เปิดระบบ
+
+ดับเบิลคลิก `START-Local.bat` → เปิดหน้าต่าง backend และ frontend แล้วเปิดเว็บ http://localhost:3000 ให้เอง
+
+- ปิดระบบ: `STOP-Local.bat`
+- ดู API ทั้งหมด: http://127.0.0.1:8000/docs
+
+## โหมดการรัน
+
+| โหมด | เปิดด้วย | Backend | Frontend | ใช้ตอนไหน |
+|---|---|---|---|---|
+| Local | `START-Local.bat` | `8000` | `3000` (vite dev, แก้โค้ดแล้วเห็นทันที) | พัฒนา / ทดสอบ |
+| Server | `server\START-Server.bat` / scheduled task | `8080` | `5173` (vite build + preview) | ใช้งานจริงผ่าน Cloudflare Tunnel |
+
+สองโหมดใช้คนละพอร์ต รันพร้อมกันบนเครื่องเดียวได้ — การติดตั้งเครื่อง server, Cloudflare Tunnel, autostart, auto-update, backup และการเปิดให้เครื่อง dev ต่อ DB จากภายนอก ดูใน [MIGRATE-SERVER.md](MIGRATE-SERVER.md)
+
+## ตัวแปรใน .env
+
+| ตัวแปร | ความหมาย |
+|---|---|
+| `DATABASE_URL` | ที่อยู่ DB รูปแบบ `postgresql+psycopg://<user>:<pass>@<host>:<port>/sp_system` |
+| `FRONTEND_URL` | URL หน้าเว็บ ใช้สร้างลิงก์ตั้งรหัสผ่าน (`START-Local.bat` ตั้งเป็น `http://localhost:3000` ให้เอง) |
+| `AUTH_ENABLED` | `true` = ต้องล็อกอิน / `false` = ปิดระบบล็อกอิน (ไว้ทดสอบเท่านั้น) |
+| `FILE_STORAGE` | `local` = เก็บไฟล์ใน `backend\uploads` / `remote` = ใช้ไฟล์บน server (เครื่อง dev) |
+| `STORAGE_API_KEY` | กุญแจของ endpoint `/storage` — server กับเครื่อง dev ต้องตรงกัน (ว่าง = ปิด endpoint) |
+| `REMOTE_STORAGE_URL` | URL ของ API server ใช้เมื่อ `FILE_STORAGE=remote` |
+
+## คำสั่งที่ใช้บ่อย (รันในโฟลเดอร์ `backend`)
+
+```powershell
+.venv\Scripts\python -m app.create_admin              # สร้างแอดมิน
+.venv\Scripts\python -m app.reset_main_admin          # เปลี่ยนรหัสผ่านแอดมินหลัก
+.venv\Scripts\python -m app.seed_test_requests        # สร้างข้อมูลทดลอง (รหัสพนักงานขึ้นต้น TEST)
+.venv\Scripts\python -m app.seed_test_requests --clear  # ลบข้อมูลทดลอง
+```
+
+## ข้อควรรู้
+
+- **ไฟล์ที่ไม่อยู่ใน git** (ต้องเก็บ/คัดลอกเอง): `backend\.env`, `backend\uploads\`, `server\`
+- **สร้างใหม่ได้เอง ลบได้:** `backend\.venv\`, `frontend\node_modules\`, `frontend\dist\`, `__pycache__\`
+- **แก้หน้าเว็บ** ที่ `frontend\index.html`, `public\`, `src\` เท่านั้น — อย่าแก้ใน `dist\`
+- **แก้โครงสร้างตาราง:** แก้ใน `backend\app\models\` และรันคำสั่งแก้ตารางบน DB จริงด้วย `sp_admin` / `postgres` แล้วอัปเดต `sql\2_create_tables.sql` ให้ตรงด้วย (`sp_dev` แก้ตารางไม่ได้)
+- **มีการเปลี่ยนแปลงระบบ** (โครงสร้าง, ขั้นตอนติดตั้ง, พอร์ต, ตัวแปร .env, สคริปต์) ให้อัปเดต README นี้ไปพร้อมกัน
