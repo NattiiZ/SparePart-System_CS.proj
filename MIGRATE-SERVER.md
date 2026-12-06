@@ -24,7 +24,7 @@
 | สคริปต์ server | โฟลเดอร์ `server\` (ไม่อยู่ใน git — ต้องคัดลอกจาก backup เอง) |
 | Scheduled tasks | `SP Tracking Server` (SYSTEM, ซ่อน), `SP Tracking Dev On Logon` (เปิดหน้าต่างตอน logon), งาน backup DB |
 | ไฟล์ที่ไม่อยู่ใน git | `backend\.env`, `backend\uploads\`, `server\`, `START-Server.lnk` |
-| Backup DB | `server\backup\backup-db.ps1` → `Desktop\BackupServer\database\backup\*.sql` (เก็บ 30 ไฟล์ล่าสุด) |
+| Backup DB | `server\backup\backup-db.ps1` → `Desktop\BackupServer\database\backup\sp_system_data_*.sql` — ข้อมูลอย่างเดียว (ลบข้อมูลเดิมแล้ว INSERT ทับทั้งตาราง) เก็บ 30 ไฟล์ล่าสุด |
 
 ---
 
@@ -47,7 +47,7 @@ Get-ChildItem 'C:\Program Files\PostgreSQL'   # backup-db.ps1 หา pg_dump จ
 ## ขั้นตอนที่ 2 — เอาโค้ดลงเครื่อง
 
 ```powershell
-git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\Startup_CS-Proj
+git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\SparePart-System
 ```
 - [ ] คัดลอกจาก backup มาใส่: `server\` ทั้งโฟลเดอร์, `backend\.env`, `backend\uploads\` (ไฟล์ Excel ที่อัปโหลดไว้)
 - [ ] เช็คว่า `git status` สะอาด และอยู่ branch `main` (auto-update จะ pull เฉพาะตอนอยู่ main — ถ้าอยู่ branch อื่น server จะไม่อัปเดตเลย และพอ restart ก็จะรันโค้ดของ branch นั้น)
@@ -55,14 +55,20 @@ git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\Startup_
 
 ## ขั้นตอนที่ 3 — ฐานข้อมูล
 
-- [ ] สร้าง database `sp_system` เปล่าๆ ก่อน (HeidiSQL: คลิกขวา → Create new → Database หรือ `CREATE DATABASE sp_system;`)
-- [ ] restore จากไฟล์ backup ล่าสุด (`sp_system_*.sql` จาก backup-db.ps1) — ไฟล์เดียวสร้างให้ครบ: role `sp_admin` / `sp_dev` (พร้อม password hash), owner/สิทธิ์ของ DB, `DROP TABLE IF EXISTS` แล้ว `CREATE TABLE` ทุกตาราง, ข้อมูล, สิทธิ์
-  - HeidiSQL: เปิด session เป็น `postgres` ที่ DB `sp_system` → เปิดไฟล์ → รันทั้งหมด (F9) — ตารางที่มีอยู่จะถูกลบแล้วสร้างใหม่พร้อมข้อมูลจากไฟล์ (รันซ้ำได้)
-  - หรือ psql: `& 'C:\Program Files\PostgreSQL\19\bin\psql.exe' -U postgres -h localhost -d sp_system -v ON_ERROR_STOP=1 -f <ไฟล์ backup>.sql`
-- [ ] `DATABASE_URL` ใน `.env` ใช้ user `postgres` + DB `sp_system` (backup-db.ps1 ต้องใช้ superuser ถึงจะอ่าน password hash ของ role ได้)
+ไฟล์ backup (`sp_system_data_*.sql` จาก backup-db.ps1) เก็บ**ข้อมูลอย่างเดียว** (INSERT ทุกแถว + ค่า sequence) ไม่มี role / ตาราง / สิทธิ์ — โครงสร้างสร้างจากไฟล์ในโฟลเดอร์ `sql\` ที่ root
+
+- [ ] `sql\1_create_database_and_users.sql` — แก้ `CHANGE_ME_ADMIN` / `CHANGE_ME_DEV` เป็นรหัสผ่านจริงก่อน แล้วรันด้วย `postgres` ที่ DB `postgres` → สร้าง role `sp_admin` / `sp_dev`, DB `sp_system` และสิทธิ์ระดับ DB
+- [ ] `sql\2_create_tables.sql` — รันด้วย `postgres` ที่ DB `sp_system` → ตารางทั้งหมด + index + แผนกตั้งต้น 3 แถว + สิทธิ์ของ `sp_dev` (ไม่มี DROP: ถ้ามีตารางอยู่แล้วจะหยุดเองโดยไม่แก้อะไร)
+- [ ] ข้อมูล:
+  - **มีไฟล์ backup** → รันไฟล์ `sp_system_data_*.sql` ล่าสุดด้วย `postgres` (ต้องเป็น superuser) ที่ DB `sp_system`
+    - HeidiSQL: เปิด session เป็น `postgres` ที่ DB `sp_system` → เปิดไฟล์ → F9
+    - หรือ psql: `& 'C:\Program Files\PostgreSQL\19\bin\psql.exe' -U postgres -h localhost -d sp_system -v ON_ERROR_STOP=1 -f <ไฟล์ backup>.sql`
+    - ไฟล์จะ **DELETE ข้อมูลเดิมทุกแถว** ในตารางที่อยู่ใน backup ก่อน แล้ว INSERT ข้อมูลจาก backup และตั้ง sequence กลับ → ได้ข้อมูลตรงกับตอน backup ทุกแถว (ข้อมูลที่เพิ่มหรือแก้หลัง backup จะหาย) ทั้งไฟล์เป็น transaction เดียว ถ้า error จะไม่มีอะไรเปลี่ยน — รันซ้ำได้ ถ้าเป็น DB ที่ใช้งานอยู่ให้ปิด backend ก่อน
+  - **ไม่มี backup (เริ่มใหม่)** → `python -m app.create_admin` (ใน `backend`) สร้างแอดมินคนแรก และตั้งเป็นแอดมินหลักให้อัตโนมัติ
+- [ ] `DATABASE_URL` ใน `.env` ใช้ user `postgres` + DB `sp_system`
 - [ ] Role: `sp_admin` = เจ้าของ DB, `sp_dev` = อ่าน/เพิ่ม/แก้/ลบข้อมูลได้ แต่สร้าง/แก้/ลบตาราง และ TRUNCATE ไม่ได้
 - [ ] เช็คว่ามีตารางและข้อมูลครบ เช่น `SELECT count(*) FROM users;`
-- [ ] (ถ้าเป็น DB ใหม่เปล่า) รัน `backend\sql\001...008` ตามลำดับ แล้ว `python -m app.create_admin`
+- [ ] ไฟล์ Excel ที่อัปโหลด (`backend\uploads\`) ไม่อยู่ในไฟล์ backup DB — ต้องคัดลอกเอง
 - [ ] ตั้งค่าให้เครื่องนอกต่อ DB ได้ (เฉพาะ `sp_admin` / `sp_dev`) — ดูขั้นตอนที่ 3.1
 
 ## ขั้นตอนที่ 3.1 — เปิดให้เครื่องนอกต่อ PostgreSQL ผ่าน thddns
@@ -90,7 +96,7 @@ git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\Startup_
    }
    Restart-Service postgresql-x64-19
    ```
-4. **Role** (มาจากไฟล์ backup อยู่แล้ว — เช็คด้วย `postgres`)
+4. **Role** (สร้างจาก `sql\1_create_database_and_users.sql` — เช็คด้วย `postgres`)
    ```sql
    SELECT rolname, rolcanlogin, rolsuper, left(rolpassword, 13) AS pw_type
    FROM pg_authid WHERE rolname IN ('sp_admin','sp_dev');
@@ -161,7 +167,7 @@ Get-ScheduledTask -TaskName 'SP Tracking*'
 - [ ] ต้องเห็น `SP Tracking Server` และ `SP Tracking Dev On Logon` (บนเครื่องเดิมตอนนี้มีแค่ตัว Logon — เช็คว่าตั้งใจหรือไม่)
 - [ ] เช็ค path ในสคริปต์ถ้าโฟลเดอร์โปรเจกต์หรือชื่อ user ต่างจากเดิม (`backup-db.ps1` เขียนไป `Desktop\BackupServer\...` ของ user ที่รัน — ถ้ารันเป็น SYSTEM จะไปอยู่ Desktop ของ systemprofile)
 - [ ] สร้าง shortcut `START-Server.lnk` ชี้ไป `server\START-Server.bat` (ถ้าต้องการ)
-- [ ] รัน `server\backup\backup-db.ps1` ด้วยมือหนึ่งครั้ง แล้วเช็คว่าได้ไฟล์ `.sql` และ `backup.log` เขียน OK
+- [ ] รัน `server\backup\backup-db.ps1` ด้วยมือหนึ่งครั้ง แล้วเช็คว่าได้ไฟล์ `sp_system_data_*.sql` และ `backup.log` เขียน OK
 
 ## ขั้นตอนที่ 8 — ตั้งค่า Windows สำหรับเครื่อง server
 
@@ -210,7 +216,7 @@ npm install
   - **DB ของ server (ข้อมูลจริง)** ผ่าน thddns ด้วย role `sp_dev` — ไม่ต้องติดตั้ง PostgreSQL บนเครื่อง dev (HeidiSQL: Host `mikar9987.thddns.net`, Port `8980`, User `sp_dev`, DB `sp_system`)
     `DATABASE_URL=postgresql+psycopg://sp_dev:<pass>@mikar9987.thddns.net:8980/sp_system`
     → ทุก INSERT/UPDATE/DELETE จาก dev เขียนลงข้อมูลจริงทันที (`sp_dev` สร้าง/แก้/ลบตาราง และ TRUNCATE ไม่ได้ — migration ต้องรันบน server ด้วย `sp_admin`/`postgres`)
-  - **DB แยกบนเครื่อง dev** — ติดตั้ง PostgreSQL เอง สร้าง DB เปล่า → รัน `backend\sql\001...008` ตามลำดับ → `python -m app.create_admin`
+  - **DB แยกบนเครื่อง dev** — ติดตั้ง PostgreSQL เอง รัน `sql\1_create_database_and_users.sql` → `sql\2_create_tables.sql` → `python -m app.create_admin` (ดูขั้นตอนที่ 3)
     `DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/<db ของเครื่อง dev>`
 - [ ] `backend\.env` ของเครื่อง dev:
   - `DATABASE_URL=` ตามที่เลือกด้านบน
