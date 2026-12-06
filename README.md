@@ -73,8 +73,6 @@ cd SparePart-System_CS.proj
 
 ### 3. สร้างฐานข้อมูล
 
-> ถ้ามีไฟล์ backup (`sp_system_*.sql`) และต้องการข้อมูลเดิม ให้ restore จาก backup แทนข้อนี้ — ดู [MIGRATE-SERVER.md](MIGRATE-SERVER.md) ขั้นตอนที่ 3
-
 1. เปิด `sql\1_create_database_and_users.sql` แก้ `CHANGE_ME_ADMIN` / `CHANGE_ME_DEV` เป็นรหัสผ่านจริง (ห้าม commit รหัสจริง)
 2. รันไฟล์ 1 ด้วย user `postgres` ที่ database `postgres`
 3. รันไฟล์ 2 ด้วย user `postgres` ที่ database `sp_system`
@@ -86,6 +84,8 @@ $psql = 'C:\Program Files\PostgreSQL\19\bin\psql.exe'
 ```
 
 ไฟล์ทั้งสองไม่ลบอะไร: ถ้ามี DB หรือตารางอยู่แล้วจะหยุดเองโดยไม่แก้ข้อมูลเดิม
+
+ถ้ามีไฟล์ backup ข้อมูล (`sp_system_data_*.sql`) และต้องการข้อมูลเดิม ให้รันต่อด้วย `postgres` ที่ `sp_system` แล้วข้ามการสร้างแอดมินในขั้นตอนที่ 4 ได้ — ดู [Backup ฐานข้อมูล](#backup-ฐานข้อมูล)
 
 ### 4. ตั้งค่า Backend
 
@@ -132,6 +132,19 @@ cd ..
 | Server | `server\START-Server.bat` / scheduled task | `8080` | `5173` (vite build + preview) | ใช้งานจริงผ่าน Cloudflare Tunnel |
 
 สองโหมดใช้คนละพอร์ต รันพร้อมกันบนเครื่องเดียวได้ — การติดตั้งเครื่อง server, Cloudflare Tunnel, autostart, auto-update, backup และการเปิดให้เครื่อง dev ต่อ DB จากภายนอก ดูใน [MIGRATE-SERVER.md](MIGRATE-SERVER.md)
+
+## Backup ฐานข้อมูล
+
+เครื่อง server รัน `server\backup\backup-db.ps1` อัตโนมัติ (scheduled task ตอน logon) → `Desktop\BackupServer\database\backup\sp_system_data_<วันเวลา>.sql` เก็บ 30 ไฟล์ล่าสุด
+
+- **เก็บข้อมูลอย่างเดียว:** INSERT ทุกแถว + ค่า sequence ไม่มี role / ตาราง / สิทธิ์ (โครงสร้างมาจาก `sql\1` และ `sql\2`)
+- **กู้ข้อมูลที่หาย:** รันไฟล์ล่าสุดด้วย `postgres` (superuser) ที่ DB `sp_system` — ถ้า DB หรือตารางหายไปด้วย ให้รัน `sql\1` → `sql\2` ก่อน
+  ```powershell
+  & 'C:\Program Files\PostgreSQL\19\bin\psql.exe' -U postgres -h localhost -d sp_system -v ON_ERROR_STOP=1 -f <ไฟล์ backup>.sql
+  ```
+- **ปลอดภัยกับข้อมูลที่มีอยู่:** แถวที่มีอยู่แล้วจะถูกข้าม ใส่เฉพาะแถวที่หาย ไม่ลบอะไร ค่า sequence ไม่ถอยหลัง และทั้งไฟล์เป็น transaction เดียว (error = ไม่ใส่อะไรเลย)
+- **ไม่รวมไฟล์ Excel** ใน `backend\uploads\` — ต้อง backup แยกเอง
+- ไฟล์ backup มีข้อมูลผู้ใช้และ password hash — เก็บเป็นความลับ
 
 ## ตัวแปรใน .env
 
