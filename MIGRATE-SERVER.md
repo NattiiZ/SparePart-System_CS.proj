@@ -24,7 +24,7 @@
 | สคริปต์ server | โฟลเดอร์ `server\` (ไม่อยู่ใน git — ต้องคัดลอกจาก backup เอง) |
 | Scheduled tasks | `SP Tracking Server` (SYSTEM, ซ่อน), `SP Tracking Dev On Logon` (เปิดหน้าต่างตอน logon), งาน backup DB |
 | ไฟล์ที่ไม่อยู่ใน git | `backend\.env`, `backend\uploads\`, `server\`, `START-Server.lnk` |
-| Backup DB | `server\backup\backup-db.ps1` → `Desktop\BackupServer\database\backup\sp_system_data_*.sql` — ข้อมูลอย่างเดียว (INSERT) เก็บ 30 ไฟล์ล่าสุด |
+| Backup DB | `server\backup\backup-db.ps1` → `Desktop\BackupServer\database\backup\sp_system_data_*.sql` — ข้อมูลอย่างเดียว (ลบข้อมูลเดิมแล้ว INSERT ทับทั้งตาราง) เก็บ 30 ไฟล์ล่าสุด |
 
 ---
 
@@ -47,7 +47,7 @@ Get-ChildItem 'C:\Program Files\PostgreSQL'   # backup-db.ps1 หา pg_dump จ
 ## ขั้นตอนที่ 2 — เอาโค้ดลงเครื่อง
 
 ```powershell
-git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\Startup_CS-Proj
+git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\SparePart-System
 ```
 - [ ] คัดลอกจาก backup มาใส่: `server\` ทั้งโฟลเดอร์, `backend\.env`, `backend\uploads\` (ไฟล์ Excel ที่อัปโหลดไว้)
 - [ ] เช็คว่า `git status` สะอาด และอยู่ branch `main` (auto-update จะ pull เฉพาะตอนอยู่ main — ถ้าอยู่ branch อื่น server จะไม่อัปเดตเลย และพอ restart ก็จะรันโค้ดของ branch นั้น)
@@ -63,7 +63,7 @@ git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\Startup_
   - **มีไฟล์ backup** → รันไฟล์ `sp_system_data_*.sql` ล่าสุดด้วย `postgres` (ต้องเป็น superuser) ที่ DB `sp_system`
     - HeidiSQL: เปิด session เป็น `postgres` ที่ DB `sp_system` → เปิดไฟล์ → F9
     - หรือ psql: `& 'C:\Program Files\PostgreSQL\19\bin\psql.exe' -U postgres -h localhost -d sp_system -v ON_ERROR_STOP=1 -f <ไฟล์ backup>.sql`
-    - แถวที่มีอยู่แล้วจะถูกข้าม (ON CONFLICT DO NOTHING) ใส่เฉพาะแถวที่หาย ไม่ลบอะไร ทั้งไฟล์เป็น transaction เดียว — รันซ้ำได้ และใช้กู้ข้อมูลที่หายไปบางส่วนบน DB ที่ใช้งานอยู่ได้ด้วย
+    - ไฟล์จะ **DELETE ข้อมูลเดิมทุกแถว** ในตารางที่อยู่ใน backup ก่อน แล้ว INSERT ข้อมูลจาก backup และตั้ง sequence กลับ → ได้ข้อมูลตรงกับตอน backup ทุกแถว (ข้อมูลที่เพิ่มหรือแก้หลัง backup จะหาย) ทั้งไฟล์เป็น transaction เดียว ถ้า error จะไม่มีอะไรเปลี่ยน — รันซ้ำได้ ถ้าเป็น DB ที่ใช้งานอยู่ให้ปิด backend ก่อน
   - **ไม่มี backup (เริ่มใหม่)** → `python -m app.create_admin` (ใน `backend`) สร้างแอดมินคนแรก และตั้งเป็นแอดมินหลักให้อัตโนมัติ
 - [ ] `DATABASE_URL` ใน `.env` ใช้ user `postgres` + DB `sp_system`
 - [ ] Role: `sp_admin` = เจ้าของ DB, `sp_dev` = อ่าน/เพิ่ม/แก้/ลบข้อมูลได้ แต่สร้าง/แก้/ลบตาราง และ TRUNCATE ไม่ได้
