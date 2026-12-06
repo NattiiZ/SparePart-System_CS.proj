@@ -16,8 +16,8 @@ Base.metadata.create_all(bind=engine)
 
 
 app = FastAPI(
-    title="Spare Part Tracking System",
-    description="Backend API for Spare Part Tracking System",
+    title="Spare Part System",
+    description="Backend API for Spare Part System",
     version="1.0.0"
 )
 
@@ -42,7 +42,7 @@ app.include_router(storage_router)
 @app.get("/")
 def root():
     return {
-        "message": "Spare Part Tracking System - API",
+        "message": "Spare Part System - API",
         "status": "running"
     }
 

@@ -258,7 +258,7 @@ export default function LoginPage({ onLogin, notice }) {
 
       {/* 2. การ์ดหน้าต่างล็อกอิน */}
       <div className="login-card animate-in fade-in">
-        {/* โลโก้และชื่อระบบ Spare Part Tracking */}
+        {/* โลโก้และชื่อระบบ Spare Part System */}
         <div className="login-header">
           <div className="login-logo">
             SP
@@ -267,7 +267,7 @@ export default function LoginPage({ onLogin, notice }) {
             {isRegister ? "ขอสิทธิ์ใช้งาน" : isForgot ? "ลืมรหัสผ่าน" : "เข้าสู่ระบบ"}
           </h1>
           <p className="login-brand-name">
-            Spare Part Tracking
+            Spare Part System
           </p>
           <p className="login-subtitle">
             {isRegister

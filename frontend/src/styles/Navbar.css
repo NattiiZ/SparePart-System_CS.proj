@@ -24,7 +24,7 @@
   @apply flex items-center gap-1.5;
 }
 
-/* Navbar.jsx:44 — Spare Part Tracking */
+/* Navbar.jsx:44 — Spare Part System */
 .sidebar-brand-title {
   @apply text-sm font-extrabold text-white tracking-tight leading-snug;
 }
@@ -109,7 +109,7 @@
   @apply text-[11px] text-blue-100/70;
 }
 
-/* Navbar.jsx:123 — Spare Part Tracking v2.4 • Haie */
+/* Navbar.jsx:123 — Spare Part System v2.4 • Haie */
 .sidebar-version {
   @apply text-[10px] text-center text-blue-300/60 font-mono;
 }
