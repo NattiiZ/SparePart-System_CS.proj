@@ -1,4 +1,4 @@
-# ตรงกับ sql/001_auth_reset.sql (ตาราง users ใช้ร่วมกับ Spare-Part-Tracking-System)
+# ตรงกับ sql/2_create_tables.sql (ตาราง users ใช้ร่วมกับ Spare-Part-Tracking-System)
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func

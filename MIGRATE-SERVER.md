@@ -62,7 +62,10 @@ git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\Startup_
 - [ ] `DATABASE_URL` ใน `.env` ใช้ user `postgres` + DB `sp_system` (backup-db.ps1 ต้องใช้ superuser ถึงจะอ่าน password hash ของ role ได้)
 - [ ] Role: `sp_admin` = เจ้าของ DB, `sp_dev` = อ่าน/เพิ่ม/แก้/ลบข้อมูลได้ แต่สร้าง/แก้/ลบตาราง และ TRUNCATE ไม่ได้
 - [ ] เช็คว่ามีตารางและข้อมูลครบ เช่น `SELECT count(*) FROM users;`
-- [ ] (ถ้าเป็น DB ใหม่เปล่า) รัน `backend\sql\001...008` ตามลำดับ แล้ว `python -m app.create_admin`
+- [ ] (ถ้าเริ่ม DB ใหม่เปล่า ไม่ restore backup — แทนสามข้อแรกของขั้นตอนนี้) ใช้ไฟล์ในโฟลเดอร์ `sql\` ที่ root:
+  1. `sql\1_create_database_and_users.sql` — แก้ `CHANGE_ME_ADMIN` / `CHANGE_ME_DEV` เป็นรหัสผ่านจริงก่อน แล้วรันด้วย `postgres` ที่ DB `postgres` → สร้าง role `sp_admin` / `sp_dev`, DB `sp_system` และสิทธิ์ระดับ DB
+  2. `sql\2_create_tables.sql` — รันด้วย `postgres` ที่ DB `sp_system` → ตารางทั้งหมด + index + แผนกตั้งต้น 3 แถว + สิทธิ์ของ `sp_dev` (ไม่มี DROP: ถ้ามีตารางอยู่แล้วจะหยุดเองโดยไม่แก้อะไร)
+  3. `python -m app.create_admin` (ใน `backend`) → สร้างแอดมินคนแรก และตั้งเป็นแอดมินหลักให้อัตโนมัติ
 - [ ] ตั้งค่าให้เครื่องนอกต่อ DB ได้ (เฉพาะ `sp_admin` / `sp_dev`) — ดูขั้นตอนที่ 3.1
 
 ## ขั้นตอนที่ 3.1 — เปิดให้เครื่องนอกต่อ PostgreSQL ผ่าน thddns
@@ -210,7 +213,7 @@ npm install
   - **DB ของ server (ข้อมูลจริง)** ผ่าน thddns ด้วย role `sp_dev` — ไม่ต้องติดตั้ง PostgreSQL บนเครื่อง dev (HeidiSQL: Host `mikar9987.thddns.net`, Port `8980`, User `sp_dev`, DB `sp_system`)
     `DATABASE_URL=postgresql+psycopg://sp_dev:<pass>@mikar9987.thddns.net:8980/sp_system`
     → ทุก INSERT/UPDATE/DELETE จาก dev เขียนลงข้อมูลจริงทันที (`sp_dev` สร้าง/แก้/ลบตาราง และ TRUNCATE ไม่ได้ — migration ต้องรันบน server ด้วย `sp_admin`/`postgres`)
-  - **DB แยกบนเครื่อง dev** — ติดตั้ง PostgreSQL เอง สร้าง DB เปล่า → รัน `backend\sql\001...008` ตามลำดับ → `python -m app.create_admin`
+  - **DB แยกบนเครื่อง dev** — ติดตั้ง PostgreSQL เอง รัน `sql\1_create_database_and_users.sql` → `sql\2_create_tables.sql` → `python -m app.create_admin` (ดูขั้นตอนที่ 3)
     `DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/<db ของเครื่อง dev>`
 - [ ] `backend\.env` ของเครื่อง dev:
   - `DATABASE_URL=` ตามที่เลือกด้านบน
