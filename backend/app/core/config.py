@@ -15,6 +15,9 @@ UPLOAD_DIR = BASE_DIR.parent / "uploads"
 
 MAX_FILE_SIZE = 20 * 1024 * 1024
 
+# ไฟล์ template ให้ผู้ใช้โหลดจากหน้า Files (วางไฟล์เองที่ backend/templates/template.xlsx)
+TEMPLATE_FILE = BASE_DIR / "templates" / "template.xlsx"
+
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 

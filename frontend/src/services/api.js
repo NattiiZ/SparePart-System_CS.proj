@@ -291,12 +291,8 @@ export const addStatusColumn = async (fileId, sheet) => {
 };
 
 // ลิงก์ธรรมดาแนบ token ไม่ได้ จึงโหลดผ่าน axios แล้วสั่ง browser บันทึก
-export const downloadFile = async (fileId, filename) => {
-  const response = await api.get(`/files/${fileId}/download`, {
-    responseType: "blob",
-  });
-
-  const url = URL.createObjectURL(response.data);
+const saveBlob = (blob, filename) => {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
@@ -304,6 +300,30 @@ export const downloadFile = async (fileId, filename) => {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+// version: "working" = ไฟล์ที่ผ่านการแก้ไขในระบบ, "original" = ไฟล์ตามที่อัปโหลดมา
+export const downloadFile = async (fileId, filename, version = "working") => {
+  const response = await api.get(`/files/${fileId}/download`, {
+    params: { version },
+    responseType: "blob",
+  });
+  saveBlob(response.data, filename);
+};
+
+export const downloadTemplate = async () => {
+  try {
+    const response = await api.get("/files/template", { responseType: "blob" });
+    saveBlob(response.data, "template.xlsx");
+  }
+  catch (error) {
+    // responseType blob ทำให้ข้อความ error เป็น Blob แปลงกลับเป็น JSON ให้ getErrorMessage อ่านได้
+    const data = error.response?.data;
+    if (data instanceof Blob) {
+      try { error.response.data = JSON.parse(await data.text()); } catch { /* ไม่ใช่ JSON */ }
+    }
+    throw error;
+  }
 };
 
 export const deleteFile = async (fileId) => {

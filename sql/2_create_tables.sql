@@ -280,8 +280,8 @@ ALTER TABLE ONLY public.users
 INSERT INTO public.user_roles (id, role, name) VALUES
     (1, 'superadmin', 'ผู้ดูแลระบบสูงสุด'),
     (2, 'admin',      'ผู้ดูแลระบบ'),
-    (3, 'saler',      'เจ้าหน้าที่ฝั่งขาย'),
-    (4, 'packer',     'เจ้าหน้าที่ฝั่งแพ็ค');
+    (3, 'saler',      'พนักงานฝ่ายขาย'),
+    (4, 'packer',     'พนักงานแพ็คสินค้า');
 SELECT pg_catalog.setval('public.user_roles_id_seq', 4, true);
 
 -- ========== Permissions for sp_dev ==========

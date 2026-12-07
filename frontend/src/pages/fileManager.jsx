@@ -1,6 +1,7 @@
 import "../styles/FileManagerPage.css";
 import { useEffect, useRef, useState } from "react";
-import { getFiles, uploadFile, getFilePreview, deleteFile, updateRowStatus, addStatusColumn, downloadFile, getErrorMessage } from "../services/api";
+import { Download, Eye, Trash2 } from "lucide-react";
+import { getFiles, uploadFile, getFilePreview, deleteFile, updateRowStatus, addStatusColumn, downloadFile, downloadTemplate, getErrorMessage } from "../services/api";
 
 
 function formatFileSize(bytes) 
@@ -13,12 +14,37 @@ function formatFileSize(bytes)
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+// วันที่แบบสากล (ค.ศ.) dd/mm/yyyy
 function formatDate(value) 
 {
-    return new Date(value).toLocaleString("th-TH");
+    return new Date(value).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-function columnLetter(index) 
+// เวลา 24 ชม. HH:mm
+function formatTime(value)
+{
+    return new Date(value).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+}
+
+// week_no เป็นสัปดาห์แบบ ISO (ไม่มีปี) หาปีจากวันที่อัปโหลด ต้นม.ค./ปลายธ.ค. อาจเป็นสัปดาห์ของปีข้างเคียง
+function weekKey(file)
+{
+    const d = new Date(file.uploaded_at);
+    let year = d.getFullYear();
+
+    if (file.week_no >= 52 && d.getMonth() === 0) year -= 1;
+    if (file.week_no === 1 && d.getMonth() === 11) year += 1;
+
+    return `${year}-W${String(file.week_no).padStart(2, "0")}`;
+}
+
+function weekLabel(key)
+{
+    const [year, week] = key.split("-W");
+    return `${Number(week)} / ${year}`;
+}
+
+function columnLetter(index)
 {
     let n = index + 1;
     let result = "";
@@ -37,6 +63,7 @@ function FileManager()
 {
     const [files, setFiles] = useState([]);
     const [search, setSearch] = useState("");
+    const [weekFilter, setWeekFilter] = useState("");
     const [selectedFile, setSelectedFile] = useState(null);
     const [preview, setPreview] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -176,13 +203,24 @@ function FileManager()
         }
     };
 
-    const handleDownload = async (file) => {
+    // version: "working" = ไฟล์ที่ทำงานผ่านระบบแล้ว, "original" = ไฟล์ตามที่อัปโหลดมา
+    const handleDownload = async (file, version) => {
         try {
             setError("");
-            await downloadFile(file.id, file.original_filename);
+            await downloadFile(file.id, file.original_filename, version);
         }
         catch (err) {
             setError(getErrorMessage(err, "ดาวน์โหลดไฟล์ไม่สำเร็จ"));
+        }
+    };
+
+    const handleDownloadTemplate = async () => {
+        try {
+            setError("");
+            await downloadTemplate();
+        }
+        catch (err) {
+            setError(getErrorMessage(err, "ดาวน์โหลด template ไม่สำเร็จ"));
         }
     };
 
@@ -208,9 +246,32 @@ function FileManager()
         }
     };
 
-    const filteredFiles = files.filter((file) =>
-        file.original_filename.toLowerCase().includes(search.toLowerCase()),
-    );
+    // ช่องค้นหา = ชื่อไฟล์อย่างเดียว ส่วนสัปดาห์เลือกจากดรอปดาวน์
+    // ทุกคำที่พิมพ์ (คั่นด้วยเว้นวรรค) ต้องอยู่ในชื่อไฟล์
+    const searchTerms = search.toLowerCase().split(/\s+/).filter(Boolean);
+
+    // สัปดาห์ที่มีไฟล์ ล่าสุดก่อน พร้อมจำนวนไฟล์
+    const weekCounts = new Map();
+    files.forEach((file) => {
+        const key = weekKey(file);
+        weekCounts.set(key, (weekCounts.get(key) || 0) + 1);
+    });
+    const weekOptions = [...weekCounts.keys()].sort().reverse();
+
+    const filteredFiles = files.filter((file) => {
+        if (weekFilter && weekKey(file) !== weekFilter)
+            return false;
+
+        const name = (file.original_filename || "").toLowerCase();
+        return searchTerms.every((term) => name.includes(term));
+    });
+
+    const hasFilter = searchTerms.length > 0 || weekFilter;
+
+    const clearFilters = () => {
+        setSearch("");
+        setWeekFilter("");
+    };
 
     const closePreview = () => {
         setSelectedFile(null);
@@ -223,17 +284,27 @@ function FileManager()
             <main className="main-content">
                 <header className="topbar">
                     <div>
-                        <h1>Files</h1>
-                        <p>จัดการและเรียกดูไฟล์ Excel ประจำสัปดาห์</p>
+                        <h1>จัดการไฟล์ Excel</h1>
+                        <p>อัปโหลด เรียกดู ค้นหา และดาวน์โหลดไฟล์ Excel ประจำสัปดาห์ที่บันทึกอยู่ในระบบ</p>
                     </div>
 
-                    <button
-                        className="upload-button"
-                        onClick={() => fileInputRef.current?.click()}
-                        disabled={uploading}
-                    >
-                        {uploading ? "Uploading..." : "+ Upload Excel"}
-                    </button>
+                    <div className="filemanager-header-actions">
+                        <button
+                            className="refresh-button"
+                            onClick={handleDownloadTemplate}
+                            title="ดาวน์โหลดไฟล์ template สำหรับกรอกข้อมูล"
+                        >
+                            ↓ Template
+                        </button>
+
+                        <button
+                            className="upload-button"
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={uploading}
+                        >
+                            {uploading ? "Uploading..." : "+ Upload File"}
+                        </button>
+                    </div>
 
                     <input
                         ref={fileInputRef}
@@ -254,10 +325,30 @@ function FileManager()
                 <section className="file-section">
                     <div className="section-header">
                         <div>
-                        <h1>ไฟล์ Excel ทั้งหมด</h1>
-                        <p>รายการไฟล์ที่บันทึกอยู่ในระบบ</p>
+                        <h1>รายการไฟล์</h1>
                         </div>
+                        {/* เรียงและหน้าตาเหมือนหน้า Orders: สัปดาห์ก่อน แล้วช่องค้นหา */}
                         <div className="filemanager-search-wrap">
+                            <div className="filemanager-week">
+                                <label htmlFor="file-week-select" className="filemanager-week-label">
+                                    สัปดาห์:
+                                </label>
+                                <select
+                                    id="file-week-select"
+                                    className="filemanager-week-select"
+                                    value={weekFilter}
+                                    onChange={(e) => setWeekFilter(e.target.value)}
+                                >
+                                    <option value="">ทุกสัปดาห์</option>
+                                    {weekOptions.map((key, idx) => (
+                                        <option key={key} value={key}>
+                                            {/* ● = สัปดาห์ล่าสุด, em space กว้างเท่ากันให้ตรงแนว */}
+                                            {`${idx === 0 ? "● " : " "}${weekLabel(key)} · ${weekCounts.get(key)} ไฟล์`}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
                             <input
                                 className="search-input"
                                 type="text"
@@ -265,6 +356,12 @@ function FileManager()
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                             />
+
+                            {hasFilter && (
+                                <button className="filemanager-clear" onClick={clearFilters}>
+                                    ล้างตัวกรอง
+                                </button>
+                            )}
                         </div>
                         
                     </div>
@@ -274,23 +371,25 @@ function FileManager()
                         <thead>
                             <tr>
                             <th>ชื่อไฟล์</th>
-                            <th>ขนาด</th>
+                            <th>สัปดาห์</th>
                             <th>วันที่อัปโหลด</th>
-                            <th>การจัดการ</th>
+                            <th>เวลา</th>
+                            <th>ขนาด</th>
+                            <th className="filemanager-actions-col">จัดการ</th>
                             </tr>
                         </thead>
 
                         <tbody>
                             {loading ? (
                             <tr>
-                                <td colSpan="5" className="empty-state">
+                                <td colSpan="6" className="empty-state">
                                 กำลังโหลดข้อมูล...
                                 </td>
                             </tr>
                             ) : filteredFiles.length === 0 ? (
                             <tr>
-                                <td colSpan="5" className="empty-state">
-                                ยังไม่มีไฟล์ Excel
+                                <td colSpan="6" className="empty-state">
+                                {files.length === 0 ? "ยังไม่มีไฟล์ Excel" : "ไม่พบไฟล์ที่ตรงกับการค้นหา"}
                                 </td>
                             </tr>
                             ) : (
@@ -303,30 +402,44 @@ function FileManager()
                                     </div>
                                 </td>
 
-                                <td>{formatFileSize(file.file_size)}</td>
+                                <td>{weekLabel(weekKey(file))}</td>
                                 <td>{formatDate(file.uploaded_at)}</td>
+                                <td>{formatTime(file.uploaded_at)}</td>
+                                <td>{formatFileSize(file.file_size)}</td>
 
-                                <td>
-                                    <div className="action-buttons">
+                                <td className="filemanager-actions-col">
+                                    <div className="action-buttons filemanager-actions">
                                     <button
-                                        className="filemanager-preview-button"
+                                        className="filemanager-btn filemanager-btn-view"
                                         onClick={() => handlePreview(file)}
+                                        title="เปิดดูข้อมูลในไฟล์แบบ Excel"
                                     >
-                                        Open
+                                        <Eye className="w-3.5 h-3.5" /> ดูข้อมูล
                                     </button>
 
                                     <button
-                                        className="action-button download"
-                                        onClick={() => handleDownload(file)}
+                                        className="filemanager-btn filemanager-btn-latest"
+                                        onClick={() => handleDownload(file, "working")}
+                                        title="ดาวน์โหลดไฟล์ที่ผ่านการอัปเดตและทำงานในระบบแล้ว"
                                     >
-                                        Download
+                                        <Download className="w-3.5 h-3.5" /> ล่าสุด
                                     </button>
 
                                     <button
-                                        className="action-button delete"
+                                        className="filemanager-btn filemanager-btn-original"
+                                        onClick={() => handleDownload(file, "original")}
+                                        title="ดาวน์โหลดไฟล์ต้นฉบับ ตามที่อัปโหลดเข้าระบบ ไม่ผ่านการแก้ไข"
+                                    >
+                                        <Download className="w-3.5 h-3.5" /> ต้นฉบับ
+                                    </button>
+
+                                    <button
+                                        className="action-button delete filemanager-icon-button"
                                         onClick={() => handleDelete(file)}
+                                        title="ลบไฟล์"
+                                        aria-label="ลบไฟล์"
                                     >
-                                        Delete
+                                        <Trash2 className="w-4 h-4" />
                                     </button>
                                     </div>
                                 </td>

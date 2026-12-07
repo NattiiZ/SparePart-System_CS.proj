@@ -36,18 +36,43 @@ body {
   color: #1e293b;
 }
 
-/* Custom Scrollbars */
-::-webkit-scrollbar {
+/* Custom Scrollbars: กล่องเลื่อนภายในหน้า (ตาราง, ป็อปอัพ)
+   สกรอลบาร์หลักขวาสุดของจอแยกตั้งไว้ด้านล่าง */
+:not(html):not(body)::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-::-webkit-scrollbar-track {
+:not(html):not(body)::-webkit-scrollbar-track {
   background: #f1f5f9;
 }
-::-webkit-scrollbar-thumb {
+:not(html):not(body)::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 9999px;
 }
-::-webkit-scrollbar-thumb:hover {
+:not(html):not(body)::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+
+/* สกรอลบาร์หลักขวาสุดของจอ: บาง พื้นโปร่งใส แท่งมนลอยอยู่กลางร่อง */
+/* Chrome/Edge รุ่นใหม่จะไม่สน ::-webkit-scrollbar ถ้าตั้ง scrollbar-width จึงใส่เฉพาะ Firefox */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: #b4bfcd transparent;
+  }
+}
+html::-webkit-scrollbar {
+  width: 10px;
+}
+html::-webkit-scrollbar-track {
+  background: transparent;
+}
+html::-webkit-scrollbar-thumb {
+  background: #b4bfcd;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+html::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
 }

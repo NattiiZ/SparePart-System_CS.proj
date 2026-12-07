@@ -88,7 +88,7 @@
 }
 
 .topbar h1 {
-  font-size: 18px;
+  font-size: 21px;
   font-weight: 700;
   color: #1e293b;
 }
@@ -97,6 +97,10 @@
 .section-header p {
   color: #64748b;
   font-size: 12px;
+}
+
+.topbar p {
+  font-size: 13.5px;
 }
 
 /* File table */

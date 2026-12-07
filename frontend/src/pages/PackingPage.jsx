@@ -59,6 +59,11 @@ export default function PackingPage() {
     return true;
   });
 
+  const selectedIsJobDoor =
+    !!selectedFile &&
+    (selectedFile.category === "job_door" ||
+      (selectedFile.original_filename || "").toLowerCase().includes("door"));
+
   return (
     <div className="app-container">
       <main className="main-content">
@@ -71,7 +76,7 @@ export default function PackingPage() {
               <div className="packing-topbar-left">
                 <div>
                   <div className="packing-title-row">
-                    <h1>Packing</h1>
+                    <h1>สถานีแพ็คสินค้า</h1>
 
                     {/* ดรอปดาวน์เลือก: Normal กับ Job door */}
                     <div className="packing-category-wrap">
@@ -93,13 +98,7 @@ export default function PackingPage() {
                     </div>
                   </div>
 
-                  <p>
-                    {orderCategory === "job_door"
-                      ? "แสดงรายการไฟล์สำหรับสายงาน Job Door"
-                      : orderCategory === "normal"
-                      ? "แสดงรายการไฟล์ทั่วไป (ไฟล์ปกติ)"
-                      : "แสดงรายการไฟล์ทั้งหมดในระบบ"}
-                  </p>
+                  <p>เลือกไฟล์ Excel ประจำสัปดาห์เพื่อเปิดสถานีแพ็คสินค้า แยกตามประเภทไฟล์ปกติและ Job door</p>
                 </div>
               </div>
             </header>
@@ -114,14 +113,7 @@ export default function PackingPage() {
             <section className="file-section">
               <div className="section-header">
                 <div>
-                  <h1>
-                    {orderCategory === "job_door"
-                      ? "ไฟล์ Excel - Door"
-                      : orderCategory === "normal"
-                      ? "ไฟล์ Excel - Parts"
-                      : "ไฟล์ Excel ทั้งหมด"}
-                  </h1>
-                  <p>รายการไฟล์ที่บันทึกอยู่ในระบบ คลิก "Open" เพื่อเปิดดูตารางข้อมูล</p>
+                  <h1>รายการไฟล์</h1>
                 </div>
                 <div className="packing-file-search">
                   <input
@@ -227,44 +219,20 @@ export default function PackingPage() {
           <>
             <header className="topbar">
               <div>
-                <h1 style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <span
-                    style={{
-                      background:
-                        selectedFile.category === "job_door" ||
-                        (selectedFile.original_filename || "").toLowerCase().includes("door")
-                          ? "#b45309"
-                          : "#16a34a",
-                      color: "white",
-                      fontSize: "12px",
-                      fontWeight: "bold",
-                      padding: "4px 8px",
-                      borderRadius: "6px",
-                      letterSpacing: "0.5px",
-                    }}
-                  >
-                    {selectedFile.category === "job_door" ||
-                    (selectedFile.original_filename || "").toLowerCase().includes("door")
-                      ? "DOOR"
-                      : "XLSX"}
-                  </span>
+                <h1 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
                   <span>{selectedFile.original_filename || selectedFile.filename}</span>
                   <span
-                    className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
-                      selectedFile.category === "job_door" ||
-                      (selectedFile.original_filename || "").toLowerCase().includes("door")
+                    className={`text-sm leading-5 font-bold px-2.5 py-0.5 rounded-full border ${
+                      selectedIsJobDoor
                         ? "bg-amber-100 text-amber-800 border-amber-300"
-                        : "bg-blue-100 text-[#0C5CA8] border-blue-300"
+                        : "bg-emerald-100 text-emerald-800 border-emerald-300"
                     }`}
                   >
-                    {selectedFile.category === "job_door" ||
-                    (selectedFile.original_filename || "").toLowerCase().includes("door")
-                      ? " Job door"
-                      : " Normal"}
+                    {selectedIsJobDoor ? "Job door" : "Normal"}
                   </span>
                 </h1>
                 <p>
-                  สถานีแพ็คสินค้า • อัปโหลดเมื่อ:{" "}
+                  แพ็คสินค้าตามรายการในไฟล์นี้ • อัปโหลดเมื่อ{" "}
                   {formatDate(selectedFile.uploaded_at || selectedFile.uploadDate)}
                 </p>
               </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Check, Crown, Search, ShieldPlus, UserPlus, X } from "lucide-react";
+import { ArrowRight, Check, Crown, Search, ShieldAlert, UserPlus, X } from "lucide-react";
 import Dropdown from "./Dropdown";
 import ConfirmDialog from "./ConfirmDialog";
 import { MAX_NAME, createUser, getErrorMessage, getUsers, isAdminRole, isValidEmail, updateUser } from "../services/api";
@@ -21,8 +21,8 @@ const statusOf = (u) => (!u.is_active ? "suspended" : u.has_password ? "active" 
 // superadmin: ปิด/เปลี่ยนตำแหน่งงานไม่ได้ และเป็นคนเดียวที่สร้าง/จัดการแอดมินคนอื่นได้
 export default function UsersPanel({ roles, currentUser, onLink, onError }) {
   const isSuperadmin = !!currentUser?.is_superadmin;
-  // null = ปิดฟอร์ม, "user" = สร้างผู้ใช้ทั่วไป, "admin" = สร้างแอดมิน (เฉพาะ superadmin)
-  const [formMode, setFormMode] = useState(null);
+  // เปิด/ปิดฟอร์มสร้างบัญชี (ตำแหน่งแอดมินเลือกได้เฉพาะ superadmin)
+  const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [users, setUsers] = useState([]);
@@ -95,14 +95,14 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
     if (!form.firstName.trim() || !form.lastName.trim()) return onError("กรุณาระบุชื่อและนามสกุล");
     if (!form.email.trim()) return onError("กรุณาระบุอีเมล");
     if (!isValidEmail(form.email.trim())) return onError("รูปแบบอีเมลไม่ถูกต้อง");
-    const role = formMode === "admin" ? "admin" : form.role;
+    const { role } = form;
     if (!role) return onError("กรุณาเลือกตำแหน่งงาน");
     setSaving(true);
     try {
       const data = await createUser({ ...form, role });
       onLink(data);
       setForm(EMPTY_FORM);
-      setFormMode(null);
+      setFormOpen(false);
       setUsers(await getUsers());
     } catch (err) {
       onError(getErrorMessage(err, "สร้างบัญชีไม่สำเร็จ"));
@@ -111,10 +111,17 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
     }
   };
 
-  const openForm = (mode) => {
+  const toggleForm = () => {
     setForm(EMPTY_FORM);
-    setFormMode((m) => (m === mode ? null : mode));
+    setFormOpen((o) => !o);
   };
+
+  // ตำแหน่งที่สร้างได้: ตำแหน่งทั่วไปทั้งหมด และแอดมิน (เฉพาะ superadmin) ไว้ท้ายสุด
+  const creatableRoles = [
+    ...roles.filter((r) => !isAdminRole(r.name)),
+    ...(isSuperadmin ? roles.filter((r) => r.name === "admin") : []),
+  ];
+  const creatingAdmin = form.role === "admin";
 
   const setField = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -179,29 +186,23 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
         <span className="ml-auto text-xs text-slate-500">
           ใช้งาน {counts.active} / ทั้งหมด {counts.all} บัญชี
         </span>
-        <button type="button" onClick={() => openForm("user")}
+        <button type="button" onClick={toggleForm}
           className="flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold text-white bg-[#0C5CA8] rounded-xl hover:bg-[#0a4d8c] cursor-pointer">
           <UserPlus className="w-4 h-4" /> สร้างผู้ใช้
         </button>
-        {isSuperadmin && (
-          <button type="button" onClick={() => openForm("admin")}
-            className="flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold text-white bg-amber-600 rounded-xl hover:bg-amber-700 cursor-pointer">
-            <ShieldPlus className="w-4 h-4" /> สร้างแอดมิน
-          </button>
-        )}
       </div>
 
-      {formMode && (
+      {formOpen && (
         <form onSubmit={submitCreate} className="p-4 space-y-3 bg-white border border-slate-200 rounded-xl">
           <div className="flex items-center justify-between">
             <p className="text-xs font-bold text-slate-700">
-              {formMode === "admin" ? "สร้างบัญชีแอดมิน" : "สร้างบัญชีผู้ใช้"} (ได้ลิงก์ตั้งรหัสผ่านไปส่งให้ผู้ใช้)
+              สร้างบัญชีผู้ใช้ (ได้ลิงก์ตั้งรหัสผ่านไปส่งให้ผู้ใช้)
             </p>
-            <button type="button" onClick={() => setFormMode(null)} className="text-slate-400 hover:text-slate-700 cursor-pointer" aria-label="ปิด">
+            <button type="button" onClick={() => setFormOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer" aria-label="ปิด">
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className={`grid grid-cols-1 gap-2 ${formMode === "admin" ? "sm:grid-cols-4" : "sm:grid-cols-5"}`}>
+          <div className={"grid grid-cols-1 gap-2 sm:grid-cols-5"}>
             <input value={form.employeeId} placeholder="รหัสพนักงาน (ตัวเลข 8 หลัก)" inputMode="numeric" maxLength={8}
               onChange={(e) => setForm((f) => ({ ...f, employeeId: e.target.value.replace(/[^0-9]/g, "") }))}
               className="px-3 py-2 text-xs border border-slate-200 rounded-lg" />
@@ -211,20 +212,25 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
               className="px-3 py-2 text-xs border border-slate-200 rounded-lg" />
             <input type="email" value={form.email} onChange={setField("email")} placeholder="อีเมล"
               className="px-3 py-2 text-xs border border-slate-200 rounded-lg" />
-            {formMode === "user" && (
-              <Dropdown
-                value={form.role}
-                onChange={(role) => setForm((f) => ({ ...f, role }))}
-                options={roleOptions(roles.filter((r) => !isAdminRole(r.name)))}
-                placeholder="เลือกตำแหน่งงาน"
-                className="w-full"
-              />
-            )}
+            <Dropdown
+              value={form.role}
+              onChange={(role) => setForm((f) => ({ ...f, role }))}
+              options={roleOptions(creatableRoles)}
+              placeholder="เลือกตำแหน่งงาน"
+              highlight={creatingAdmin}
+              className="w-full"
+            />
           </div>
+          {creatingAdmin && (
+            <p className="flex items-center gap-1.5 px-3 py-2 text-xs text-amber-800 border border-amber-200 rounded-lg bg-amber-50">
+              <ShieldAlert className="w-4 h-4 shrink-0" />
+              บัญชีแอดมินจัดการผู้ใช้และอนุมัติคำขอต่าง ๆ ได้ ตรวจสอบให้แน่ใจก่อนสร้าง
+            </p>
+          )}
           <div className="flex justify-end">
             <button type="submit" disabled={saving}
               className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 cursor-pointer">
-              {saving ? "กำลังสร้าง..." : formMode === "admin" ? "สร้างแอดมิน" : "สร้างผู้ใช้"}
+              {saving ? "กำลังสร้าง..." : creatingAdmin ? "สร้างแอดมิน" : "สร้างผู้ใช้"}
             </button>
           </div>
         </form>
