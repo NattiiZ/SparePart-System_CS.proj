@@ -1,0 +1,305 @@
+// อ่านคำสั่งซื้อจากไฟล์ Excel (ใช้ในหน้าคำสั่งซื้อ ภาพรวม และ Dashboard)
+
+function cleanHeader(v) {
+  return String(v || "").replace(/\r?\n/g, " ").trim().toLowerCase();
+}
+
+function findCol(headers, pattern) {
+  return headers.findIndex((h) => pattern.test(cleanHeader(h)));
+}
+
+// ฟังก์ชันค้นหาชีตตามหมวดหมู่แบบรองรับการเปลี่ยนปีอัตโนมัติ
+// รายชื่อชีตต่อ file id (ไฟล์ที่อัปโหลดแล้วไม่เพิ่ม/ลบชีต)
+export const sheetCache = new Map();
+
+// ปีจากชื่อชีต เช่น "Planning SP 2026" -> 2026 (ไม่มีปี = null)
+export function sheetYear(name) {
+  const m = String(name || "").match(/(?:^|\D)(20\d{2})(?!\d)/);
+  return m ? Number(m[1]) : null;
+}
+
+const CATEGORY_SHEET = { job_door: /door/i, normal: /planning/i };
+
+// ชีตทั้งหมดของหมวดนั้น (ไฟล์อาจมีหลายปี เช่น Planning SP 2025, Planning SP 2026)
+export function sheetsForCategory(sheets, category) {
+  if (!Array.isArray(sheets)) return [];
+  const pattern = CATEGORY_SHEET[category] || CATEGORY_SHEET.normal;
+  return sheets.filter((s) => pattern.test(s));
+}
+
+// ชีตที่ใช้แสดงผล: ชีตของหมวดนั้นที่เป็นปีล่าสุด (ไม่มีปีในชื่อ = ใช้ชีตแรกที่เจอ)
+export function findSheetForCategory(sheets, category) {
+  if (!Array.isArray(sheets) || sheets.length === 0) return null;
+  const matches = sheetsForCategory(sheets, category);
+  if (matches.length === 0) return sheets[0];
+  return matches.reduce((best, s) => ((sheetYear(s) || 0) > (sheetYear(best) || 0) ? s : best), matches[0]);
+}
+
+// ฟังก์ชันแปลงแถวข้อมูลดิบจาก Excel ให้เป็น Object สำหรับแสดงในตาราง
+export function parseOrdersFromPreview(previewData) {
+  if (!previewData || !previewData.rows || previewData.rows.length === 0) {
+    return [];
+  }
+
+  const headerRowIndex = (previewData.header_row || 1) - 1;
+  const rawHeaders = previewData.rows[headerRowIndex] || [];
+
+  const statusCol = findCol(rawHeaders, /status.*packed|status_packed|^status$/);
+  const itemCol = findCol(rawHeaders, /^item$|^no\.?$|so item/);
+  const lineCol = findCol(rawHeaders, /^line$/);
+  const custCol = findCol(rawHeaders, /^name$|^customer$|^customer name$/);
+  const poCol = findCol(rawHeaders, /customer.*purchase.*order|^po\.?\s*no|^po_number|^order\s*no/);
+  const typeCol = findCol(rawHeaders, /order\s*type|^type$/);
+  const soCol = findCol(rawHeaders, /sales\s*document|^so\s*no\.?|^so$/);
+  const cPartCol = findCol(rawHeaders, /customer\s*part\s*no/);
+  const hPartCol = findCol(rawHeaders, /material\s*code|^haier\s*part\s*no|^material\s*no/);
+  const descCol = findCol(rawHeaders, /material\s*desc|^part\s*desc|^material\s*desp/);
+  const weekCol = findCol(rawHeaders, /^week$/);
+  const createCol = findCol(rawHeaders, /create\s*date|submit\s*date/);
+  const startCol = findCol(rawHeaders, /start\s*date/);
+  const reqDelCol = findCol(rawHeaders, /req\.?\s*delivery|cf\.?\s*delivery|delivery\s*date/);
+  const agingCol = findCol(rawHeaders, /^aging$/);
+  const jobCol = findCol(rawHeaders, /^job$|^job\s*no\.?/);
+  const qtyCol = findCol(rawHeaders, /^pending$|^q'?ty$|^order$|^job\s*qty$/);
+
+  const dataRows = previewData.rows.slice(previewData.header_row || 1);
+
+  return dataRows
+    .filter((row) => row && row.some((cell) => cell !== null && cell !== ""))
+    .map((row, idx) => {
+      const itemVal = itemCol !== -1 ? row[itemCol] : null;
+      const lineVal = lineCol !== -1 ? row[lineCol] : "";
+      const customerVal = custCol !== -1 ? row[custCol] : "";
+      const poNoVal = poCol !== -1 ? row[poCol] : "";
+      const typeVal = typeCol !== -1 ? row[typeCol] : "";
+      const soVal = soCol !== -1 ? row[soCol] : "";
+      const cPartVal = cPartCol !== -1 ? row[cPartCol] : "";
+      const hPartVal = hPartCol !== -1 ? row[hPartCol] : "";
+      const descVal = descCol !== -1 ? row[descCol] : "";
+      const weekVal = weekCol !== -1 ? row[weekCol] : "";
+      const createVal = createCol !== -1 ? row[createCol] : "";
+      const startVal = startCol !== -1 ? row[startCol] : "";
+      const reqDelVal = reqDelCol !== -1 ? row[reqDelCol] : "";
+      const agingVal = agingCol !== -1 ? row[agingCol] : "";
+      const jobVal = jobCol !== -1 ? row[jobCol] : "";
+      const qtyVal = qtyCol !== -1 ? row[qtyCol] : 0;
+      const statusPackedVal = statusCol !== -1 ? row[statusCol] : "";
+
+      return {
+        item: itemVal !== null && itemVal !== undefined && itemVal !== "" ? itemVal : idx + 1,
+        status: statusPackedVal || "",
+        line: lineVal || "",
+        customerId: lineVal || "6560",
+        customer: customerVal || "Haier Electrical Appliances (Thailand)",
+        poNo: poNoVal || "-",
+        orderType: typeVal || "Normal",
+        so: soVal || "-",
+        customerPartNo: cPartVal || "-",
+        haierPartNo: hPartVal || "-",
+        partDescription: descVal || "-",
+        week: weekVal || "-",
+        submitDate: createVal || "-",
+        startDate: startVal || createVal || "-",
+        targetDelivery: reqDelVal || "-",
+        aging: agingVal || "-",
+        jobNo: jobVal || "",
+        qty: typeof qtyVal === "number" ? qtyVal : parseInt(String(qtyVal).replace(/,/g, ""), 10) || 0,
+      };
+    });
+}
+
+export function extractWeekNumber(weekStr) {
+  if (!weekStr) return 0;
+  const match = String(weekStr).match(/\d+/);
+  return match ? parseInt(match[0], 10) : 0;
+}
+
+// หาว่าในชุดข้อมูลมี Week สูงสุดคือ Week ที่เท่าไหร่
+export function getMaxWeekFromOrders(ordersList) {
+  let maxWeek = 0;
+  if (!Array.isArray(ordersList)) return 0;
+  ordersList.forEach((row) => {
+    const w = extractWeekNumber(row.week);
+    if (w > maxWeek) maxWeek = w;
+  });
+  return maxWeek;
+}
+
+// ---------- ใช้ร่วมกันในหน้าภาพรวม / Dashboard ----------
+
+// เลขสัปดาห์แบบ ISO (สัปดาห์เริ่มวันจันทร์) ให้ตรงกับ week_no ของไฟล์
+export function getIsoWeek(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+}
+
+// สถานะของแต่ละแถว: done | progress | cancel | pending (ค่าว่าง = ยังไม่เริ่ม)
+// รองรับทั้งคอลัมน์ Status Packed (Finished / Prepared / Cancel) และคอลัมน์ Status ของระบบ (Pending / In Progress / Done)
+export function orderState(status) {
+  const s = String(status || "").trim().toLowerCase();
+  if (!s) return "pending";
+  if (/cancel|ยกเลิก/.test(s)) return "cancel";
+  if (/finish|prepared|done|packed|complete|เสร็จ/.test(s)) return "done";
+  if (/progress|กำลัง/.test(s)) return "progress";
+  return "pending";
+}
+
+export const STATE_LABELS = {
+  pending: "รอดำเนินการ",
+  progress: "กำลังดำเนินการ",
+  done: "เสร็จแล้ว",
+  cancel: "ยกเลิก",
+};
+
+// วันที่จาก Excel มาเป็น "วว/ดด/ปปปป" (อาจมีเวลาต่อท้าย) คืนค่าเป็นวันที่เที่ยงคืน หรือ null
+export function parseDate(value) {
+  const m = String(value || "").match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
+  if (!m) return null;
+  const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+const startOfToday = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+
+// จำนวนวันจากวันนี้ถึงวันกำหนดส่ง (ติดลบ = เลยกำหนด) หรือ null ถ้าไม่มีวันที่
+export function daysUntil(value) {
+  const d = parseDate(value);
+  if (!d) return null;
+  return Math.round((d - startOfToday()) / 86400000);
+}
+
+export const CATEGORIES = [
+  { id: "normal", type: "spare", label: "Spare Part" },
+  { id: "job_door", type: "door", label: "Door Foam" },
+];
+
+// โหลดคำสั่งซื้อทั้ง Spare Part และ Door Foam จากไฟล์ล่าสุด
+// คืน { file, orders } โดยแต่ละแถวมี category, state, weekNo และ daysLeft เพิ่ม
+// ปี + สัปดาห์ ของแต่ละงาน ใช้เรียงและจัดกลุ่มข้ามปีได้ เช่น 2026 W46 -> 202646
+export const yearWeek = (year, week) => (year || 0) * 100 + (week || 0);
+export const weekKey = (year, week) => `${year}-W${String(week).padStart(2, "0")}`;
+export const weekText = (week) => `W${String(week).padStart(2, "0")}`;
+
+// เดือน (1-12) ของสัปดาห์ ISO: ใช้วันพฤหัสของสัปดาห์นั้น (วันที่กำหนดว่าสัปดาห์เป็นของปีไหน)
+export function monthOfWeek(year, week) {
+  const jan4 = new Date(year, 0, 4);
+  const mondayW1 = new Date(year, 0, 4 - ((jan4.getDay() || 7) - 1));
+  const thursday = new Date(mondayW1);
+  thursday.setDate(mondayW1.getDate() + (week - 1) * 7 + 3);
+  return thursday.getFullYear() === year ? thursday.getMonth() + 1 : week > 26 ? 12 : 1;
+}
+
+export const MONTHS_TH = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+
+const fileYear = (f) => {
+  const d = new Date(f.uploaded_at);
+  return Number.isNaN(d.getTime()) ? null : d.getFullYear();
+};
+
+async function getSheets(file, getFilePreview) {
+  let sheets = sheetCache.get(file.id);
+  if (!sheets) {
+    const info = await getFilePreview(file.id, null, 0, 1);
+    sheets = info.sheets;
+    sheetCache.set(file.id, sheets);
+  }
+  return sheets;
+}
+
+// ปีของงาน: ปีในชื่อชีตก่อน ถ้าไม่มีใช้ปีของวันกำหนดส่ง / วันที่เริ่ม แล้วค่อยใช้ปีที่อัปโหลดไฟล์
+function rowYear(o, yearOfSheet, yearOfFile) {
+  if (yearOfSheet) return yearOfSheet;
+  const d = parseDate(o.startDate) || parseDate(o.submitDate) || parseDate(o.targetDelivery);
+  return d ? d.getFullYear() : yearOfFile;
+}
+
+// โหลดคำสั่งซื้อ Spare Part และ Door Foam รองรับหลายปี
+// - ใช้ไฟล์ล่าสุดเป็นหลัก (อ่านทุกชีตของหมวด ทุกปีที่มีในไฟล์)
+// - ปีที่ไม่มีในไฟล์ล่าสุด อ่านจากไฟล์ล่าสุดของปีนั้น (ไฟล์ล่าสุดที่อัปโหลดในแต่ละปี)
+// คืน { file, orders, years } แต่ละแถวมี category, state, year, weekNo, yw และ daysLeft เพิ่ม
+export async function loadAllOrders(getFiles, getFilePreview) {
+  const list = await getFiles();
+  if (!Array.isArray(list) || list.length === 0) return { file: null, orders: [], years: [] };
+
+  const files = [...list].sort((a, b) => new Date(b.uploaded_at) - new Date(a.uploaded_at));
+  // ไฟล์ล่าสุด + ไฟล์ล่าสุดของแต่ละปีที่อัปโหลด
+  const seenYears = new Set();
+  const candidates = files.filter((f, i) => {
+    const y = fileYear(f);
+    if (i === 0 || !seenYears.has(y)) {
+      seenYears.add(y);
+      return true;
+    }
+    return false;
+  });
+
+  const loaded = new Set(); // "หมวด|ปี" ที่โหลดแล้ว (ไฟล์ใหม่กว่ามาก่อน)
+  const orders = [];
+
+  for (const file of candidates) {
+    const sheets = await getSheets(file, getFilePreview);
+    const yearOfFile = fileYear(file);
+
+    const jobs = [];
+    for (const cat of CATEGORIES) {
+      let catSheets = sheetsForCategory(sheets, cat.id);
+      if (catSheets.length === 0) catSheets = [findSheetForCategory(sheets, cat.id)];
+      for (const sheet of catSheets) {
+        const y = sheetYear(sheet) || yearOfFile;
+        const tag = `${cat.id}|${y}`;
+        if (loaded.has(tag)) continue;
+        loaded.add(tag);
+        jobs.push({ cat, sheet, yearOfSheet: sheetYear(sheet) });
+      }
+    }
+
+    const results = await Promise.all(
+      jobs.map(async ({ cat, sheet, yearOfSheet }) => {
+        const data = await getFilePreview(file.id, sheet, 0, 10000);
+        return parseOrdersFromPreview(data).map((o) => {
+          const weekNo = extractWeekNumber(o.week);
+          const year = rowYear(o, yearOfSheet, yearOfFile);
+          return {
+            ...o,
+            category: cat.id,
+            categoryLabel: cat.label,
+            state: orderState(o.status),
+            year,
+            weekNo,
+            yw: yearWeek(year, weekNo),
+            daysLeft: daysUntil(o.targetDelivery),
+          };
+        });
+      })
+    );
+    results.forEach((rows) => orders.push(...rows));
+  }
+
+  const years = [...new Set(orders.map((o) => o.year).filter(Boolean))].sort((a, b) => b - a);
+  return { file: files[0], orders, years };
+}
+
+// สรุปจำนวนตามสถานะ (นับงาน และนับจำนวนชิ้น)
+export function summarize(rows) {
+  const s = { total: 0, pending: 0, progress: 0, done: 0, cancel: 0, qty: 0, qtyDone: 0 };
+  for (const o of rows) {
+    s.total += 1;
+    s[o.state] += 1;
+    if (o.state !== "cancel") {
+      s.qty += o.qty || 0;
+      if (o.state === "done") s.qtyDone += o.qty || 0;
+    }
+  }
+  s.active = s.total - s.cancel;
+  s.percent = s.active ? Math.round((s.done / s.active) * 100) : 0;
+  return s;
+}
+
+export const isOpen = (o) => o.state === "pending" || o.state === "progress";

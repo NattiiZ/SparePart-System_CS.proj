@@ -190,14 +190,6 @@
   white-space: nowrap;
 }
 
-.status-select {
-  border: 1px solid #d1d5db;
-  border-radius: 4px;
-  padding: 2px 4px;
-  font-size: 13px;
-  background: #fff;
-}
-
 .sheet-tab.add-status {
   margin-left: 12px;
   border-style: dashed;
@@ -234,11 +226,6 @@
 
 .filemanager-week-label {
   @apply text-[13px] font-semibold text-slate-700 whitespace-nowrap;
-}
-
-.filemanager-week-select {
-  @apply w-auto min-w-[150px] px-2.5 py-1.5 rounded-lg bg-white text-[#083b6f] text-[13px] font-semibold cursor-pointer outline-none shadow-sm;
-  border: 1.5px solid #0C5CA8;
 }
 
 .filemanager-clear {

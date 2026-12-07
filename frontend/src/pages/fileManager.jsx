@@ -2,6 +2,7 @@ import "../styles/FileManagerPage.css";
 import { useEffect, useRef, useState } from "react";
 import { Download, Eye, Trash2 } from "lucide-react";
 import { getFiles, uploadFile, getFilePreview, deleteFile, updateRowStatus, addStatusColumn, downloadFile, downloadTemplate, getErrorMessage } from "../services/api";
+import Dropdown from "./Dropdown";
 
 
 function formatFileSize(bytes) 
@@ -330,23 +331,23 @@ function FileManager()
                         {/* เรียงและหน้าตาเหมือนหน้า Orders: สัปดาห์ก่อน แล้วช่องค้นหา */}
                         <div className="filemanager-search-wrap">
                             <div className="filemanager-week">
-                                <label htmlFor="file-week-select" className="filemanager-week-label">
+                                <span className="filemanager-week-label">
                                     สัปดาห์:
-                                </label>
-                                <select
-                                    id="file-week-select"
-                                    className="filemanager-week-select"
+                                </span>
+                                <Dropdown
                                     value={weekFilter}
-                                    onChange={(e) => setWeekFilter(e.target.value)}
-                                >
-                                    <option value="">ทุกสัปดาห์</option>
-                                    {weekOptions.map((key, idx) => (
-                                        <option key={key} value={key}>
-                                            {/* ● = สัปดาห์ล่าสุด, em space กว้างเท่ากันให้ตรงแนว */}
-                                            {`${idx === 0 ? "● " : " "}${weekLabel(key)} · ${weekCounts.get(key)} ไฟล์`}
-                                        </option>
-                                    ))}
-                                </select>
+                                    onChange={setWeekFilter}
+                                    title="เลือกสัปดาห์"
+                                    className="min-w-44"
+                                    options={[
+                                        { value: "", label: <><span className="dropdown-mark" />ทุกสัปดาห์</> },
+                                        // จุดสีเขียวหน้าสุด = สัปดาห์ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
+                                        ...weekOptions.map((key, idx) => ({
+                                            value: key,
+                                            label: <><span className={`dropdown-mark ${idx === 0 ? "dropdown-mark-on" : ""}`} title={idx === 0 ? "สัปดาห์ล่าสุด" : undefined} />{weekLabel(key)} · {weekCounts.get(key)} ไฟล์</>,
+                                        })),
+                                    ]}
+                                />
                             </div>
 
                             <input
@@ -516,17 +517,13 @@ function FileManager()
 
                                             return (
                                                 <td key={colIndex}>
-                                                <select
-                                                    className="status-select"
+                                                <Dropdown
                                                     value={current}
                                                     disabled={sheetLoading}
-                                                    onChange={(e) => handleStatusChange(rowIndex, e.target.value)}
-                                                >
-                                                    <option value="">-</option>
-                                                    {options.map((opt) => (
-                                                    <option key={opt} value={opt}>{opt}</option>
-                                                    ))}
-                                                </select>
+                                                    onChange={(v) => handleStatusChange(rowIndex, v)}
+                                                    options={[{ value: "", label: "-" }, ...options.map((opt) => ({ value: opt, label: opt }))]}
+                                                    className="w-full py-1.5"
+                                                />
                                                 </td>
                                             );
                                             })}

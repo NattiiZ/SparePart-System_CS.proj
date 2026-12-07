@@ -240,7 +240,7 @@
 
 /* Navbar.jsx:173 */
 .profile-dropdown {
-  @apply absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-20 text-xs;
+  @apply absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 pt-1 pb-1 overflow-hidden z-20 text-xs;
 }
 
 /* Navbar.jsx:174 */
@@ -258,6 +258,52 @@
   @apply text-[10px] text-slate-400 font-mono;
 }
 
+/* หัวเมนูโปรไฟล์: ไอคอน + ชื่อ + ตำแหน่ง */
+.profile-card {
+  @apply flex items-center gap-3 px-4 pt-3 pb-3;
+}
+
+.profile-card-avatar {
+  @apply w-10 h-10 shrink-0 rounded-full bg-[#0C5CA8]/10 text-[#0C5CA8] flex items-center justify-center;
+}
+
+.profile-card-avatar-icon {
+  @apply w-5 h-5;
+}
+
+.profile-card-text {
+  @apply min-w-0 flex flex-col items-start gap-1;
+}
+
+.profile-card-name {
+  @apply max-w-full text-sm font-bold text-slate-800 leading-tight truncate;
+}
+
+.profile-card-role {
+  @apply px-2 py-0.5 rounded-full bg-[#0C5CA8]/10 text-[#0C5CA8] text-[10px] font-semibold leading-none;
+}
+
+/* ข้อมูลบัญชี: รหัสพนักงาน อีเมล เวลาเข้าสู่ระบบ */
+.profile-details {
+  @apply mx-2 mb-1.5 px-2.5 py-2 rounded-xl bg-slate-50 space-y-1.5;
+}
+
+.profile-detail-row {
+  @apply flex items-center gap-2 min-w-0 text-slate-600;
+}
+
+.profile-detail-icon {
+  @apply w-3.5 h-3.5 shrink-0 text-slate-400;
+}
+
+.profile-detail-value {
+  @apply truncate text-[11px];
+}
+
+.profile-detail-mono {
+  @apply font-mono;
+}
+
 /* Navbar.jsx:183 */
 .profile-dropdown-item {
   @apply w-full text-left px-3.5 py-2 text-slate-700 hover:bg-slate-50 transition flex items-center gap-2 cursor-pointer;
@@ -265,7 +311,7 @@
 
 /* Navbar.jsx:193 */
 .profile-logout-button {
-  @apply w-full text-left px-3.5 py-2 text-rose-600 hover:bg-rose-50 transition font-semibold flex items-center gap-2 cursor-pointer;
+  @apply w-full text-left px-4 py-2 border-t border-slate-100 text-rose-600 hover:bg-rose-50 transition font-semibold flex items-center gap-2 cursor-pointer;
 }
 
 /* Navbar.jsx:195 — ออกจากระบบ */

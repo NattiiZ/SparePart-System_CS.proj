@@ -1,190 +1,233 @@
 @reference "../index.css";
 
-/* ===== หน้า OverviewPage ===== */
+/* ===== หน้าภาพรวม (pages/OverviewPage.jsx) และ Dashboard ใช้คลาส ov-* ร่วมกัน ===== */
 
-/* ===== Tailwind (ย้ายมาจาก className) ===== */
-
-/* OverviewPage.jsx:98 */
-.overview-page {
-  @apply p-6 space-y-6;
+.ov-page {
+  @apply space-y-5;
 }
 
-/* OverviewPage.jsx:102 */
-.overview-stats-grid {
-  @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4;
+.ov-card {
+  @apply bg-white rounded-xl border border-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.12)];
 }
 
-/* OverviewPage.jsx:109 */
-.overview-stat-card {
-  @apply bg-white p-5 rounded-xl border border-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.12)] hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 cursor-pointer flex flex-col justify-between space-y-3;
+.ov-row-between {
+  @apply flex items-center justify-between gap-3;
 }
 
-/* OverviewPage.jsx:111 */
-.overview-row-between {
-  @apply flex items-center justify-between;
-}
-
-/* OverviewPage.jsx:112 */
-.overview-stat-title {
-  @apply text-xs font-semibold text-slate-500;
-}
-
-/* OverviewPage.jsx:116 */
-.overview-stat-icon {
-  @apply w-5 h-5;
-}
-
-/* OverviewPage.jsx:121 */
-.overview-stat-value-row {
-  @apply flex items-baseline gap-1.5;
-}
-
-/* OverviewPage.jsx:122 */
-.overview-stat-value {
-  @apply text-2xl font-extrabold text-slate-800 tracking-tight;
-}
-
-/* OverviewPage.jsx:125 */
-.overview-stat-unit {
-  @apply text-xs text-slate-400 font-medium;
-}
-
-/* OverviewPage.jsx:127 */
-.overview-stat-sub {
-  @apply text-xs text-slate-400 font-medium mt-1;
-}
-
-/* OverviewPage.jsx:130 */
-.overview-stat-trend {
-  @apply pt-3 border-t border-slate-100 flex items-center justify-between text-[11px];
-}
-
-/* OverviewPage.jsx:137 */
-.overview-trend-icon {
-  @apply w-3.5 h-3.5 text-slate-300 group-hover:text-[#0C5CA8] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all;
-}
-
-/* OverviewPage.jsx:145 */
-.overview-section {
-  @apply space-y-4;
-}
-
-/* OverviewPage.jsx:148 — การทำงานหลัก (Quick Workflows) */
-.overview-section-title {
+.ov-section-title {
   @apply text-base font-bold text-slate-800;
 }
 
-/* OverviewPage.jsx:151 — เข้าถึงเครื่องมือจัดการไฟล์ ออเ */
-.overview-section-subtitle {
-  @apply text-xs text-slate-400;
+.ov-section-sub {
+  @apply text-xs text-slate-400 mt-0.5;
 }
 
-/* OverviewPage.jsx:155 */
-.overview-actions-grid {
-  @apply grid grid-cols-1 md:grid-cols-3 gap-4;
+.ov-muted {
+  @apply text-slate-500;
 }
 
-/* OverviewPage.jsx:162 */
-.overview-action-card {
-  @apply bg-white p-5 rounded-xl border border-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.12)] hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 cursor-pointer flex flex-col justify-between space-y-5;
+.ov-link {
+  @apply flex items-center gap-1 text-xs font-bold text-[#0C5CA8] hover:text-[#083b6f] cursor-pointer;
 }
 
-/* OverviewPage.jsx:164 */
-.overview-action-body {
-  @apply space-y-3;
+/* ----- แจ้งเตือนแอดมิน ----- */
+.ov-alert {
+  @apply w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-amber-200 bg-amber-50 text-left cursor-pointer hover:bg-amber-100/70 transition;
 }
 
-/* OverviewPage.jsx:169 */
-.overview-action-icon {
-  @apply w-6 h-6;
+.ov-alert-icon {
+  @apply w-5 h-5 shrink-0 text-amber-600;
 }
 
-/* OverviewPage.jsx:171 */
-.overview-action-tag {
-  @apply text-[10px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200/60;
+.ov-alert-text {
+  @apply flex-1 flex flex-col text-xs text-amber-800;
 }
 
-/* OverviewPage.jsx:177 */
-.overview-action-subtitle {
-  @apply text-[11px] font-bold text-[#0C5CA8] uppercase tracking-wider block;
+.ov-alert-text strong {
+  @apply text-sm text-amber-900;
 }
 
-/* OverviewPage.jsx:180 */
-.overview-action-title {
-  @apply text-base font-bold text-slate-800 group-hover:text-[#0C5CA8] transition;
+.ov-alert-arrow {
+  @apply w-4 h-4 shrink-0 text-amber-600;
 }
 
-/* OverviewPage.jsx:183 */
-.overview-action-desc {
-  @apply text-xs text-slate-500 mt-1 leading-relaxed;
+/* ----- ไอคอนสี ----- */
+.ov-icon-box {
+  @apply w-10 h-10 shrink-0 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105;
 }
 
-/* OverviewPage.jsx:189 */
-.overview-action-link {
-  @apply pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#0C5CA8] group-hover:text-[#083b6f];
+.ov-icon {
+  @apply w-5 h-5;
 }
 
-/* OverviewPage.jsx:191 */
-.overview-action-arrow {
-  @apply w-4 h-4 group-hover:translate-x-1.5 transition-transform;
+.ov-tone-blue {
+  @apply bg-blue-50 text-[#0C5CA8];
 }
 
-/* OverviewPage.jsx:200 */
-.overview-bottom-grid {
-  @apply grid grid-cols-1 lg:grid-cols-3 gap-4;
+.ov-tone-green {
+  @apply bg-emerald-50 text-emerald-700;
 }
 
-/* OverviewPage.jsx:202 */
-.overview-activity-card {
-  @apply lg:col-span-2 bg-white p-5 rounded-xl border border-slate-100 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.12)] space-y-4;
+.ov-tone-amber {
+  @apply bg-amber-50 text-amber-700;
 }
 
-/* OverviewPage.jsx:204 — บันทึกกิจกรรมล่าสุดในระบบ (Acti */
-.overview-activity-title {
-  @apply font-bold text-slate-800 text-sm;
+.ov-tone-red {
+  @apply bg-red-50 text-red-600;
 }
 
-/* OverviewPage.jsx:207 — Real-time */
-.overview-muted-text {
-  @apply text-[11px] text-slate-400 font-mono;
+.ov-tone-slate {
+  @apply bg-slate-100 text-slate-600;
 }
 
-/* OverviewPage.jsx:210 */
-.overview-activity-list {
-  @apply divide-y divide-slate-100 text-xs;
+/* ----- การ์ดสรุป ----- */
+.ov-stats-grid {
+  @apply grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4;
 }
 
-/* OverviewPage.jsx:211 */
-.overview-activity-item {
-  @apply py-3.5 flex items-center justify-between;
+.ov-stat {
+  @apply p-5 text-left flex flex-col gap-1.5 cursor-pointer transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 hover:border-slate-200;
 }
 
-/* OverviewPage.jsx:212 */
-.overview-activity-main {
-  @apply flex items-center gap-3;
+.ov-stat-title {
+  @apply text-[13px] font-semibold text-slate-500;
 }
 
-/* OverviewPage.jsx:213 */
-.overview-dot-upload {
-  @apply w-2.5 h-2.5 rounded-full bg-[#0C5CA8] ring-4 ring-blue-50;
+.ov-stat-value-row {
+  @apply flex items-baseline gap-1.5 mt-1;
 }
 
-/* OverviewPage.jsx:215 — อัปโหลดไฟล์ Shopee_PayDay_Order */
-.overview-activity-text {
-  @apply text-slate-800 font-semibold;
+.ov-stat-value {
+  @apply text-3xl font-extrabold text-slate-800 tracking-tight;
 }
 
-/* OverviewPage.jsx:223 — 11:15 น. */
-.overview-activity-time {
-  @apply text-slate-400 font-mono text-[11px];
+.ov-stat-unit {
+  @apply text-xs text-slate-400 font-medium;
 }
 
-/* OverviewPage.jsx:228 */
-.overview-dot-packed {
-  @apply w-2.5 h-2.5 rounded-full bg-blue-500 ring-4 ring-blue-50;
+.ov-stat-sub {
+  @apply text-xs text-slate-400 truncate;
 }
 
-/* OverviewPage.jsx:243 */
-.overview-dot-shipped {
-  @apply w-2.5 h-2.5 rounded-full bg-purple-500 ring-4 ring-purple-50;
+/* ----- เนื้อหาหลัก 2 คอลัมน์ ----- */
+.ov-main-grid {
+  @apply grid grid-cols-1 xl:grid-cols-3 gap-4 items-start;
+}
+
+.ov-list-card {
+  @apply xl:col-span-2 p-5 space-y-3 min-w-0;
+}
+
+.ov-count-pill {
+  @apply shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600;
+}
+
+.ov-table-wrap {
+  @apply overflow-x-auto -mx-1;
+}
+
+.ov-table {
+  @apply w-full text-xs;
+}
+
+.ov-table th {
+  @apply text-left font-semibold text-slate-400 px-2 py-2 border-b border-slate-100 whitespace-nowrap;
+}
+
+.ov-table td {
+  @apply px-2 py-2.5 border-b border-slate-50 align-middle whitespace-nowrap;
+}
+
+.ov-row {
+  @apply cursor-pointer hover:bg-slate-50 transition;
+}
+
+.ov-part {
+  @apply max-w-[280px];
+}
+
+.ov-part-no {
+  @apply block font-semibold text-slate-800;
+}
+
+.ov-part-desc {
+  @apply block text-[11px] text-slate-400 truncate;
+}
+
+.ov-due-cell {
+  @apply flex items-center gap-2;
+}
+
+.ov-due {
+  @apply text-[11px] font-semibold px-2 py-0.5 rounded-md border;
+}
+
+.ov-due-late {
+  @apply bg-red-50 text-red-700 border-red-200;
+}
+
+.ov-due-today {
+  @apply bg-amber-50 text-amber-800 border-amber-200;
+}
+
+.ov-due-soon {
+  @apply bg-blue-50 text-[#0C5CA8] border-blue-100;
+}
+
+.ov-due-none {
+  @apply bg-slate-50 text-slate-500 border-slate-200;
+}
+
+.ov-empty {
+  @apply py-10 text-center text-xs text-slate-400 whitespace-normal;
+}
+
+.ov-empty-icon {
+  @apply w-6 h-6 mx-auto mb-2 text-emerald-500;
+}
+
+/* ----- ป้ายประเภท ----- */
+.ov-tag {
+  @apply inline-block shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full border;
+}
+
+.ov-tag-green {
+  @apply bg-emerald-50 text-emerald-700 border-emerald-200;
+}
+
+.ov-tag-amber {
+  @apply bg-amber-50 text-amber-700 border-amber-200;
+}
+
+/* ----- คอลัมน์ขวา ----- */
+.ov-side {
+  @apply space-y-4;
+}
+
+.ov-side-card {
+  @apply p-5 space-y-1;
+}
+
+.ov-side-row {
+  @apply w-full flex items-center gap-3 py-3 border-b border-slate-100 last:border-0 text-left cursor-pointer;
+}
+
+.ov-side-label {
+  @apply text-sm font-semibold text-slate-700;
+}
+
+.ov-side-value {
+  @apply flex-1 text-right text-xs text-slate-500;
+}
+
+.ov-side-value strong {
+  @apply text-lg text-slate-800 mr-0.5;
+}
+
+.ov-side-late {
+  @apply block text-[11px] font-semibold text-red-600;
+}
+
+.ov-side-arrow {
+  @apply w-4 h-4 shrink-0 text-slate-300 group-hover:text-[#0C5CA8] group-hover:translate-x-0.5 transition-all;
 }

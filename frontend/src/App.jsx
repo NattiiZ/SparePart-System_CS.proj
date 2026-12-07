@@ -234,12 +234,12 @@ function App() {
       {/* เนื้อหาหน้าเว็บ ขยับหลบเมนูซ้าย ml-[200px] ตามขนาดเมนูใหม่ */}
       <main key={`${menu}-${navKey}`} className="app-page ml-[200px] min-h-[calc(100vh-64px)]">
         {menu === "overview" && (
-          <OverviewPage onNavigate={navigate} />
+          <OverviewPage onNavigate={navigate} currentUser={currentUser} />
         )}
         {menu === "file" && <FileManager />}
         {menu === "order" && <OrderPage />}
         {menu === "packing" && <PackingPage />}
-        {menu === "dashboard" && <DashboardPage />}
+        {menu === "dashboard" && <DashboardPage onNavigate={navigate} />}
         {menu === "accounts" && <UserManagementPage currentUser={currentUser} />}
       </main>
     </div>

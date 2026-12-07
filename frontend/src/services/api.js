@@ -11,6 +11,7 @@ const api = axios.create({
 // ---------- Token ----------
 const TOKEN_KEY = "accessToken";
 const ACTIVITY_KEY = "lastActivity";
+const LOGIN_AT_KEY = "loginAt";
 
 export const getToken = () =>
   localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
@@ -19,13 +20,16 @@ export const clearToken = () => {
   for (const storage of [localStorage, sessionStorage]) {
     storage.removeItem(TOKEN_KEY);
     storage.removeItem(ACTIVITY_KEY);
+    storage.removeItem(LOGIN_AT_KEY);
   }
 };
 
 // จดจำ = เก็บใน localStorage, ไม่จดจำ = หายเมื่อปิดแท็บ
 const saveToken = (token, remember) => {
   clearToken();
-  (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+  const storage = remember ? localStorage : sessionStorage;
+  storage.setItem(TOKEN_KEY, token);
+  storage.setItem(LOGIN_AT_KEY, String(Date.now()));
   markActivity();
 };
 
@@ -39,6 +43,9 @@ const tokenStorage = () => (localStorage.getItem(TOKEN_KEY) ? localStorage : ses
 export const markActivity = () => tokenStorage().setItem(ACTIVITY_KEY, String(Date.now()));
 
 export const getLastActivity = () => Number(tokenStorage().getItem(ACTIVITY_KEY)) || 0;
+
+// เวลาที่เข้าสู่ระบบรอบนี้ (0 = ไม่ทราบ เช่น ล็อกอินไว้ก่อนมีค่านี้)
+export const getLoginAt = () => Number(tokenStorage().getItem(LOGIN_AT_KEY)) || 0;
 
 // แนบ token ไปกับทุก request
 api.interceptors.request.use((config) => {
@@ -111,6 +118,7 @@ const toUser = (data) => ({
   role: data.role,
   roleNameTh: data.role_name_th,
   is_superadmin: !!data.is_superadmin,
+  email: data.email || "",
 });
 
 export const login = async (userId, password, remember) => {
@@ -330,5 +338,25 @@ export const deleteFile = async (fileId) => {
   const response = await api.delete(`/files/${fileId}`);
   return response.data;
 };
+
+// ---------- หน้าจอแสดงผล (/monitor) ไม่ใช้ login ใช้กุญแจของจอแทน ----------
+// แยก instance ไม่แนบ token ผู้ใช้ และ 401 ไม่ทำให้ใครถูกออกจากระบบ
+const DISPLAY_KEY = "displayKey";
+const displayApi = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api", timeout: 60000 });
+
+export const getDisplayKey = () => localStorage.getItem(DISPLAY_KEY) || "";
+export const setDisplayKey = (key) =>
+  key ? localStorage.setItem(DISPLAY_KEY, key) : localStorage.removeItem(DISPLAY_KEY);
+
+displayApi.interceptors.request.use((config) => {
+  config.headers["X-Display-Key"] = getDisplayKey();
+  return config;
+});
+
+export const getDisplayFiles = async () => (await displayApi.get("/display/files")).data;
+
+// รูปแบบเดียวกับ getFilePreview (ใช้กับ loadAllOrders ได้เลย) แต่มีเฉพาะคอลัมน์ที่ใช้นับงาน
+export const getDisplaySheet = async (fileId, sheet) =>
+  (await displayApi.get(`/display/files/${fileId}/sheet`, { params: sheet ? { sheet } : {} })).data;
 
 export default api;

@@ -18,18 +18,13 @@ import {
   Package,
   Home,
   X,
+  Mail,
+  Clock,
+  IdCard,
 } from "lucide-react";
-import { getPasswordResetRequests, getRegisterRequests, isAdminRole } from "../services/api";
+import { getLoginAt, getPasswordResetRequests, getRegisterRequests, isAdminRole } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
-
-// เลขสัปดาห์แบบ ISO (สัปดาห์เริ่มวันจันทร์) ให้ตรงกับ week_no ของไฟล์
-const getIsoWeek = (date) => {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const day = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - day);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
-};
+import { getIsoWeek } from "../services/orders";
 
 // เช็คการแจ้งเตือนใหม่ทุก 1 นาที
 const NOTIFY_POLL_MS = 60 * 1000;
@@ -370,10 +365,52 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
             {isOpen && (
               <>
                 <div className="profile-dropdown animate-in fade-in">
-                  <div className="profile-dropdown-header">
-                    <p className="profile-dropdown-name">{currentUser?.name || "Admin Staff"}</p>
-                    <p className="profile-dropdown-username">{currentUser?.roleNameTh || ""} · {currentUser?.id || ""}</p>
+                  {/* หัวเมนู: ไอคอนตามบทบาท ชื่อ และตำแหน่ง */}
+                  <div className="profile-card">
+                    <div className="profile-card-avatar">
+                      {(() => {
+                        const RoleIcon = ROLE_ICONS[currentUser?.role] || User;
+                        return <RoleIcon className="profile-card-avatar-icon" />;
+                      })()}
+                    </div>
+                    <div className="profile-card-text">
+                      <p className="profile-card-name" title={currentUser?.name || ""}>
+                        {currentUser?.name || "Admin Staff"}
+                      </p>
+                      {currentUser?.roleNameTh && (
+                        <span className="profile-card-role">{currentUser.roleNameTh}</span>
+                      )}
+                    </div>
                   </div>
+
+                  {/* ข้อมูลบัญชี */}
+                  <div className="profile-details">
+                    <div className="profile-detail-row">
+                      <IdCard className="profile-detail-icon" />
+                      <span className="profile-detail-value profile-detail-mono">{currentUser?.id || "-"}</span>
+                    </div>
+                    {currentUser?.email && (
+                      <div className="profile-detail-row" title={currentUser.email}>
+                        <Mail className="profile-detail-icon" />
+                        <span className="profile-detail-value">{currentUser.email}</span>
+                      </div>
+                    )}
+                    {getLoginAt() > 0 && (
+                      <div className="profile-detail-row" title="เวลาที่เข้าสู่ระบบ">
+                        <Clock className="profile-detail-icon" />
+                        <span className="profile-detail-value">
+                          เข้าสู่ระบบ{" "}
+                          {new Date(getLoginAt()).toLocaleString("en-GB", {
+                            day: "2-digit",
+                            month: "2-digit",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
                   <button
                     onClick={() => {
                       setIsOpen(false);
