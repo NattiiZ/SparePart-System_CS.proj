@@ -31,7 +31,7 @@ const saveToken = (token, remember) => {
 
 // ---------- Idle ----------
 // ต้องตรงกับ IDLE_TIMEOUT ใน backend
-export const IDLE_MS = 15 * 60 * 1000;
+export const IDLE_MS = 30 * 60 * 1000;
 
 // เก็บเวลาใช้งานล่าสุดไว้ที่เดียวกับ token แบบจดจำทุกแท็บจึงใช้เวลาร่วมกัน
 const tokenStorage = () => (localStorage.getItem(TOKEN_KEY) ? localStorage : sessionStorage);

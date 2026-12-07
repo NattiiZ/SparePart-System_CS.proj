@@ -19,7 +19,7 @@ ADMIN_ROLES = ("superadmin", "admin")
 SESSION_AGE = timedelta(hours=12)
 REMEMBER_AGE = timedelta(days=7)
 # ไม่ได้ใช้งานเกินนี้ต้อง login ใหม่ (ทั้งแบบจดจำและไม่จดจำ)
-IDLE_TIMEOUT = timedelta(minutes=15)
+IDLE_TIMEOUT = timedelta(minutes=30)
 # อัปเดต last_seen_at ไม่ถี่กว่านี้ ไม่ต้องเขียน DB ทุก request
 TOUCH_INTERVAL = timedelta(seconds=30)
 

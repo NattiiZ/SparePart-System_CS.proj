@@ -56,7 +56,7 @@ function App() {
     return () => window.removeEventListener("auth:expired", handleExpired);
   }, []);
 
-  // ไม่ได้ใช้งานเกิน 15 นาที ออกจากระบบทันทีโดยไม่เตือน (backend ก็ตัด session เองด้วย)
+  // ไม่ได้ใช้งานเกิน 30 นาที ออกจากระบบทันทีโดยไม่เตือน (backend ก็ตัด session เองด้วย)
   useEffect(() => {
     if (!currentUser) return;
 
@@ -83,7 +83,7 @@ function App() {
       if (Date.now() - getLastActivity() < IDLE_MS) return;
 
       setCurrentUser(null);
-      setNotice("ไม่ได้ใช้งานเกิน 15 นาที กรุณาเข้าสู่ระบบใหม่");
+      setNotice("ออกจากระบบอัตโนมัติ เนื่องจากไม่มีการใช้งานเกิน 30 นาที กรุณาเข้าสู่ระบบอีกครั้ง");
       logout().catch(() => {});
     }, 10000);
 
