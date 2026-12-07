@@ -153,7 +153,6 @@ cd ..
 |---|---|
 | `DATABASE_URL` | ที่อยู่ DB รูปแบบ `postgresql+psycopg://<user>:<pass>@<host>:<port>/sp_system` |
 | `FRONTEND_URL` | URL หน้าเว็บ ใช้สร้างลิงก์ตั้งรหัสผ่าน (`START-Local.bat` ตั้งเป็น `http://localhost:3000` ให้เอง) |
-| `AUTH_ENABLED` | `true` = ต้องล็อกอิน / `false` = ปิดระบบล็อกอิน (ไว้ทดสอบเท่านั้น) |
 | `FILE_STORAGE` | `local` = เก็บไฟล์ใน `uploads` / `remote` = ใช้ไฟล์บน server (เครื่อง dev) |
 | `STORAGE_API_KEY` | กุญแจของ endpoint `/storage` — server กับเครื่อง dev ต้องตรงกัน (ว่าง = ปิด endpoint) |
 | `REMOTE_STORAGE_URL` | URL ของ API server ใช้เมื่อ `FILE_STORAGE=remote` |
