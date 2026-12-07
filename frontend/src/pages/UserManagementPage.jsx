@@ -13,6 +13,7 @@ import {
   reissueSetupLink,
   rejectRegisterRequest,
 } from "../services/api";
+import { getParam, setParams } from "../services/route";
 import ResetRequestsPanel from "./ResetRequestsPanel";
 import UsersPanel from "./UsersPanel";
 
@@ -33,7 +34,7 @@ const CONFIRM_TEXT = {
 };
 
 const SECTIONS = [
-  { id: "users", label: "รายชื่อผู้ใช้", title: "จัดการผู้ใช้", desc: "จัดการบัญชีและสิทธิ์การเข้าใช้งานของผู้ใช้" },
+  { id: "users", label: "รายชื่อผู้ใช้", title: "Users", desc: "จัดการบัญชีและสิทธิ์การเข้าใช้งานของผู้ใช้" },
   { id: "register", label: "คำขอสร้างบัญชี", title: "คำขอสร้างบัญชี", desc: "ตรวจสอบและอนุมัติคำขอเปิดบัญชีผู้ใช้ใหม่" },
   { id: "reset", label: "คำขอรีเซ็ตรหัสผ่าน", title: "คำขอรีเซ็ตรหัสผ่าน", desc: "ตรวจสอบและอนุมัติคำขอรีเซ็ตรหัสผ่าน" },
 ];
@@ -41,7 +42,8 @@ const SECTIONS = [
 export default function UserManagementPage({ currentUser }) {
   const isSuperadmin = !!currentUser?.is_superadmin;
   // users = รายชื่อผู้ใช้, register = คำขอสร้างบัญชี, reset = คำขอรีเซ็ตรหัสผ่าน
-  const [section, setSection] = useState("users");
+  // แท็บย่อยอ่าน/เก็บใน URL (?section=...&tab=...) ค่าเริ่มต้นไม่ใส่ใน URL
+  const [section, setSection] = useState(() => getParam("section", SECTIONS, "users"));
   const current = SECTIONS.find((s) => s.id === section);
   // ชื่อ role ดึงจาก user_roles (name_th)
   const [roles, setRoles] = useState([]);
@@ -52,7 +54,7 @@ export default function UserManagementPage({ currentUser }) {
 
   const roleLabel = (code) => roles.find((r) => r.name === code)?.name_th || code;
   const [panelKey, setPanelKey] = useState(0);
-  const [tab, setTab] = useState("pending");
+  const [tab, setTab] = useState(() => (section === "register" ? getParam("tab", TABS, "pending") : "pending"));
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
@@ -62,7 +64,7 @@ export default function UserManagementPage({ currentUser }) {
   // ลิงก์ล่าสุดที่สร้าง ให้แอดมินคัดลอกไปส่งให้ผู้ใช้
   const [link, setLink] = useState(null);
   const [copied, setCopied] = useState(false);
-  // แอดมินแก้ตำแหน่งก่อนอนุมัติได้
+  // แอดมินแก้ตำแหน่งงานก่อนอนุมัติได้
   const [edits, setEdits] = useState({});
 
   useEffect(() => {
@@ -98,7 +100,15 @@ export default function UserManagementPage({ currentUser }) {
     if (id === tab) return;
     setRows([]);
     setTab(id);
+    setParams({ tab: id === "pending" ? null : id });
     load();
+  };
+
+  const changeSection = (id) => {
+    setSection(id);
+    setError("");
+    // แท็บของคำขอสร้างบัญชีจำไว้ ส่วนคำขอรีเซ็ตเริ่มที่รออนุมัติ
+    setParams({ section: id === "users" ? null : id, tab: id === "register" && tab !== "pending" ? tab : null });
   };
 
   const showLink = (data) => {
@@ -157,18 +167,9 @@ export default function UserManagementPage({ currentUser }) {
 
   return (
     <div className="p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-slate-800">{current.title}</h1>
-          <p className="text-xs text-slate-500">{current.desc}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => (section === "register" ? load() : setPanelKey((k) => k + 1))}
-          className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 cursor-pointer"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${section === "register" && loading ? "animate-spin" : ""}`} /> รีเฟรช
-        </button>
+      <div>
+        <h1 className="text-lg font-bold text-slate-800">{current.title}</h1>
+        <p className="text-xs text-slate-500">{current.desc}</p>
       </div>
 
       <div className="flex gap-2">
@@ -176,11 +177,8 @@ export default function UserManagementPage({ currentUser }) {
           <button
             key={s.id}
             type="button"
-            onClick={() => {
-              setSection(s.id);
-              setError("");
-            }}
-            className={`px-4 py-2 text-xs font-bold rounded-xl border cursor-pointer ${
+            onClick={() => changeSection(s.id)}
+            className={`px-4 py-2.5 text-sm font-bold rounded-xl border cursor-pointer ${
               section === s.id
                 ? "bg-[#0C5CA8] text-white border-[#0C5CA8]"
                 : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
@@ -189,6 +187,14 @@ export default function UserManagementPage({ currentUser }) {
             {s.label}
           </button>
         ))}
+        {/* ปุ่มรีเฟรชอยู่แถวเดียวกับแท็บ ชิดขวา */}
+        <button
+          type="button"
+          onClick={() => (section === "register" ? load() : setPanelKey((k) => k + 1))}
+          className="ml-auto refresh-button"
+        >
+          <RefreshCw className={`w-4 h-4 ${section === "register" && loading ? "animate-spin" : ""}`} /> รีเฟรช
+        </button>
       </div>
 
       {section === "register" && (
@@ -253,7 +259,7 @@ export default function UserManagementPage({ currentUser }) {
               <th className="px-4 py-3">รหัสพนักงาน</th>
               <th className="px-4 py-3">ชื่อ - นามสกุล</th>
               <th className="px-4 py-3">อีเมล</th>
-              <th className="px-4 py-3">ตำแหน่ง</th>
+              <th className="px-4 py-3">ตำแหน่งงาน</th>
               <th className="px-4 py-3">{tab === "approved" ? "สร้างบัญชีเมื่อ" : "วันที่ขอ"}</th>
               <th className="px-4 py-3 text-right"></th>
             </tr>
@@ -341,7 +347,7 @@ export default function UserManagementPage({ currentUser }) {
           </div>
           {confirmDel.kind === "approve" && (
             <div className="flex items-center justify-between px-4 py-2.5 mt-2 text-sm border rounded-xl bg-slate-50 border-slate-200">
-              <span className="text-slate-500">ตำแหน่ง</span>
+              <span className="text-slate-500">ตำแหน่งงาน</span>
               <span className="font-semibold text-[#0C5CA8]">{roleLabel(edits[confirmDel.row.id]?.role ?? confirmDel.row.role)}</span>
             </div>
           )}

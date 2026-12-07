@@ -1,6 +1,6 @@
 import "../styles/PackingPage.css";
 import { useEffect, useState } from "react";
-import { getFiles } from "../services/api";
+import { getErrorMessage, getFiles } from "../services/api";
 import { Boxes } from "lucide-react";
 
 function formatFileSize(bytes) {
@@ -31,9 +31,9 @@ export default function PackingPage() {
       setError("");
       const data = await getFiles();
       setFiles(Array.isArray(data) ? data : []);
-    } catch {
+    } catch (err) {
       setFiles([]);
-      setError("ไม่สามารถโหลดไฟล์ได้");
+      setError(getErrorMessage(err, "ไม่สามารถโหลดรายการไฟล์ได้"));
     } finally {
       setLoading(false);
     }
@@ -71,7 +71,7 @@ export default function PackingPage() {
               <div className="packing-topbar-left">
                 <div>
                   <div className="packing-title-row">
-                    <h1>Packing Station</h1>
+                    <h1>Packing</h1>
 
                     {/* ดรอปดาวน์เลือก: Normal กับ Job door */}
                     <div className="packing-category-wrap">

@@ -51,7 +51,7 @@
 
 /* PackingPage.jsx:315 — setSelectedFile(null)} */
 .packing-back-button {
-  @apply bg-[#0C5CA8] hover:bg-[#0a4d8c] text-white px-4 py-2 rounded-lg transition-colors cursor-pointer text-sm font-semibold flex items-center gap-1.5 shadow-sm;
+  @apply bg-[#0C5CA8] hover:bg-[#0a4d8c] text-white px-4 py-2.5 rounded-xl transition-colors cursor-pointer text-sm font-bold flex items-center gap-1.5;
 }
 
 /* PackingPage.jsx:323 */

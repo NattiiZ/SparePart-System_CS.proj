@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -23,8 +24,31 @@ IDLE_TIMEOUT = timedelta(minutes=30)
 # อัปเดต last_seen_at ไม่ถี่กว่านี้ ไม่ต้องเขียน DB ทุก request
 TOUCH_INTERVAL = timedelta(seconds=30)
 
+# รหัสผ่าน: 8-128 ตัว มีตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก ตัวเลข และอักขระพิเศษ (ต้องตรงกับ PASSWORD_RULES ในหน้าเว็บ)
+# ใช้ตอนตั้งรหัสใหม่เท่านั้น รหัสเดิมที่ตั้งไว้ก่อนมีกฎนี้ยัง login ได้
 MIN_PASSWORD = 8
 MAX_PASSWORD = 128
+PASSWORD_ERROR = f"รหัสผ่านต้องมี {MIN_PASSWORD} ตัวขึ้นไป ประกอบด้วยตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก ตัวเลข และอักขระพิเศษ"
+PASSWORD_RULES = (r"[A-Z]", r"[a-z]", r"[0-9]", r"[!-/:-@\[-`{-~]")
+
+# ชื่อ / นามสกุล ช่องละไม่เกิน 50 ตัว (ต้องตรงกับ varchar(50) ใน DB และ maxLength ในหน้าเว็บ)
+MAX_NAME = 50
+NAME_ERROR = f"ชื่อและนามสกุลต้องไม่เกิน {MAX_NAME} ตัวอักษร"
+# ชื่อ@โดเมน.นามสกุล เช่น name@company.co.th (ต้องตรงกับ EMAIL_PATTERN ในหน้าเว็บ)
+EMAIL_PATTERN = re.compile(r"[^\s@]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+EMAIL_ERROR = "รูปแบบอีเมลไม่ถูกต้อง"
+
+
+def valid_name(first_name: str, last_name: str) -> bool:
+    return 1 <= len(first_name) <= MAX_NAME and 1 <= len(last_name) <= MAX_NAME
+
+
+def valid_email(email: str) -> bool:
+    return len(email) <= 255 and EMAIL_PATTERN.fullmatch(email) is not None
+
+
+def valid_password(password: str) -> bool:
+    return MIN_PASSWORD <= len(password) <= MAX_PASSWORD and all(re.search(r, password) for r in PASSWORD_RULES)
 
 
 
@@ -98,18 +122,18 @@ def create_user(
     if not 1 <= len(user_id) <= 50:
         raise ValueError("รหัสพนักงานต้องมี 1-50 ตัวอักษร")
 
-    if not (1 <= len(first_name) <= 150 and 1 <= len(last_name) <= 150):
-        raise ValueError("ชื่อและนามสกุลต้องมี 1-150 ตัวอักษร")
+    if not valid_name(first_name, last_name):
+        raise ValueError(NAME_ERROR)
 
-    if "@" not in email:
-        raise ValueError("อีเมลไม่ถูกต้อง")
+    if not valid_email(email):
+        raise ValueError(EMAIL_ERROR)
 
-    if password is not None and not MIN_PASSWORD <= len(password) <= MAX_PASSWORD:
-        raise ValueError(f"รหัสผ่านต้องมี {MIN_PASSWORD}-{MAX_PASSWORD} ตัวอักษร")
+    if password is not None and not valid_password(password):
+        raise ValueError(PASSWORD_ERROR)
 
-    role_row = db.query(Role).filter(Role.code == role, Role.is_active).first()
+    role_row = db.query(Role).filter(Role.code == role).first()
     if role not in allowed_roles or not role_row:
-        raise ValueError("แผนกไม่ถูกต้อง")
+        raise ValueError("ตำแหน่งงานที่เลือกไม่ถูกต้อง")
 
     user = User(
         user_id=user_id,

@@ -1,0 +1,30 @@
+// หน้าและแท็บที่เปิดอยู่เก็บใน URL ให้กด F5 / Back / Forward แล้วอยู่หน้าเดิม
+export const MENU_PATHS = {
+  overview: "/",
+  order: "/orders",
+  packing: "/packing",
+  file: "/files",
+  dashboard: "/dashboard",
+  accounts: "/users",
+};
+
+// path ที่ไม่รู้จัก = overview
+export const menuFromPath = () =>
+  Object.keys(MENU_PATHS).find((menu) => MENU_PATHS[menu] === window.location.pathname) || "overview";
+
+// ค่าใน query ที่อยู่ในรายการ options ({ id }) เท่านั้น ไม่งั้นใช้ค่าเริ่มต้น
+export const getParam = (key, options, fallback) => {
+  const value = new URLSearchParams(window.location.search).get(key);
+  return options.some((o) => o.id === value) ? value : fallback;
+};
+
+// เปลี่ยนแท็บย่อยใน URL โดยไม่เพิ่มประวัติ Back (null = ลบออก)
+export const setParams = (params) => {
+  const query = new URLSearchParams(window.location.search);
+  for (const [key, value] of Object.entries(params)) {
+    if (value) query.set(key, value);
+    else query.delete(key);
+  }
+  const search = query.toString();
+  window.history.replaceState(null, "", window.location.pathname + (search ? `?${search}` : ""));
+};

@@ -4,11 +4,12 @@
 
 .upload-button {
   border: none;
-  border-radius: 8px;
+  border-radius: 12px;
   background: #0C5CA8;
   color: white;
-  padding: 12px 20px;
-  font-weight: 600;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
 }
 

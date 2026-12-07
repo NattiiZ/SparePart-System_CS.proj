@@ -67,15 +67,38 @@ api.interceptors.response.use(undefined, (error) => {
   return Promise.reject(error);
 });
 
+// ---------- ปัญหาการเชื่อมต่อ ----------
+// "offline" = เครื่องผู้ใช้ไม่มีเน็ต (ไม่ได้คำตอบเลย)
+// "server"  = หน้าเว็บติดต่อได้ แต่ backend ไม่พร้อม (proxy / Cloudflare ตอบ 502-504, 52x แทน) หรือไม่ตอบ
+export const getConnectionProblem = (error) => {
+  if (!error.response) return navigator.onLine ? "server" : "offline";
+
+  const { status } = error.response;
+  return (status >= 502 && status <= 504) || (status >= 520 && status <= 530) ? "server" : null;
+};
+
+export const CONNECTION_MESSAGES = {
+  offline: "ไม่มีการเชื่อมต่ออินเทอร์เน็ต กรุณาตรวจสอบเครือข่ายของคุณ",
+  server: "ไม่สามารถเชื่อมต่อระบบได้ กรุณาลองใหม่อีกครั้ง",
+};
+
+// ตรวจปัญหาการเชื่อมต่อก่อน เพราะ Cloudflare ตอบ 502 พร้อม detail ภาษาอังกฤษของตัวเอง
 // detail ของ 422 เป็น array จึงใช้เฉพาะที่เป็นข้อความ
 export const getErrorMessage = (error, fallback) => {
-  const detail = error.response?.data?.detail;
+  const problem = getConnectionProblem(error);
+  if (problem) return CONNECTION_MESSAGES[problem];
 
+  const detail = error.response?.data?.detail;
   if (typeof detail === "string") return detail;
-  if (!error.response) return "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่อีกครั้ง";
 
   return fallback;
 };
+
+// ---------- ตรวจข้อมูลในฟอร์ม (ต้องตรงกับ backend auth_service) ----------
+export const MAX_NAME = 50;
+// ชื่อ@โดเมน.นามสกุล เช่น name@company.co.th
+const EMAIL_PATTERN = /^[^\s@]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+export const isValidEmail = (email) => email.length <= 255 && EMAIL_PATTERN.test(email);
 
 
 // ---------- Auth ----------
@@ -87,7 +110,6 @@ const toUser = (data) => ({
   name: data.full_name,
   role: data.role,
   roleNameTh: data.role_name_th,
-  roleNameEn: data.role_name_en,
   is_superadmin: !!data.is_superadmin,
 });
 

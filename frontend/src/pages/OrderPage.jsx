@@ -1,6 +1,6 @@
 import "../styles/OrderPage.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getFiles, getFilePreview } from "../services/api";
+import { getErrorMessage, getFiles, getFilePreview } from "../services/api";
 
 function cleanHeader(v) {
   return String(v || "").replace(/\r?\n/g, " ").trim().toLowerCase();
@@ -173,7 +173,7 @@ function OrderPage() {
       }
     } catch (err) {
       console.error("Error fetching real orders:", err);
-      setError("ไม่สามารถดึงข้อมูลจริงจากตารางได้ กรุณาตรวจสอบว่า Backend รันอยู่");
+      setError(getErrorMessage(err, "ไม่สามารถโหลดข้อมูลคำสั่งซื้อได้"));
       setOrders([]);
     } finally {
       setLoading(false);
@@ -253,7 +253,7 @@ function OrderPage() {
               >
                 {orderCategory === "job_door" ? "DOOR" : "XLSX"}
               </span>
-              <span>รายการคำสั่งซื้อ </span>
+              <span>Orders</span>
               <span
                 className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
                   orderCategory === "job_door"
@@ -276,10 +276,10 @@ function OrderPage() {
               type="button"
               onClick={() => setOrderCategory("normal")}
               style={{
-                padding: "6px 14px",
+                padding: "6px 12px",
                 borderRadius: "8px",
-                fontSize: "13px",
-                fontWeight: "600",
+                fontSize: "12px",
+                fontWeight: "700",
                 border: "none",
                 cursor: "pointer",
                 transition: "all 0.2s",
@@ -294,10 +294,10 @@ function OrderPage() {
               type="button"
               onClick={() => setOrderCategory("job_door")}
               style={{
-                padding: "6px 14px",
+                padding: "6px 12px",
                 borderRadius: "8px",
-                fontSize: "13px",
-                fontWeight: "600",
+                fontSize: "12px",
+                fontWeight: "700",
                 border: "none",
                 cursor: "pointer",
                 transition: "all 0.2s",
