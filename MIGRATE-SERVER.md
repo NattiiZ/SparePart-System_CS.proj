@@ -23,7 +23,7 @@
 | Cloudflared | `C:\Program Files (x86)\cloudflared\cloudflared.exe`, service `Cloudflared` (Automatic), token อยู่ที่ `C:\ProgramData\cloudflared\token` |
 | สคริปต์ server | โฟลเดอร์ `server\` (ไม่อยู่ใน git — ต้องคัดลอกจาก backup เอง) |
 | Scheduled tasks | `SP Tracking Server` (SYSTEM, ซ่อน), `SP Tracking Dev On Logon` (เปิดหน้าต่างตอน logon), งาน backup DB |
-| ไฟล์ที่ไม่อยู่ใน git | `backend\.env`, `backend\uploads\`, `server\`, `START-Server.lnk` |
+| ไฟล์ที่ไม่อยู่ใน git | `backend\.env`, `uploads\`, `server\`, `START-Server.lnk` |
 | Backup DB | `server\backup\backup-db.ps1` → `Desktop\BackupServer\database\backup\sp_system_data_*.sql` — ข้อมูลอย่างเดียว (ลบข้อมูลเดิมแล้ว INSERT ทับทั้งตาราง) เก็บ 30 ไฟล์ล่าสุด |
 
 ---
@@ -49,7 +49,7 @@ Get-ChildItem 'C:\Program Files\PostgreSQL'   # backup-db.ps1 หา pg_dump จ
 ```powershell
 git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\SparePart-System
 ```
-- [ ] คัดลอกจาก backup มาใส่: `server\` ทั้งโฟลเดอร์, `backend\.env`, `backend\uploads\` (ไฟล์ Excel ที่อัปโหลดไว้)
+- [ ] คัดลอกจาก backup มาใส่: `server\` ทั้งโฟลเดอร์, `backend\.env`, `uploads\` (ไฟล์ Excel ที่อัปโหลดไว้)
 - [ ] เช็คว่า `git status` สะอาด และอยู่ branch `main` (auto-update จะ pull เฉพาะตอนอยู่ main — ถ้าอยู่ branch อื่น server จะไม่อัปเดตเลย และพอ restart ก็จะรันโค้ดของ branch นั้น)
 - [ ] ห้ามแก้โค้ดในโฟลเดอร์นี้บนเครื่อง server — ไปแก้บนเครื่อง dev แล้ว merge เข้า main (ดู "ภาคผนวก — เครื่อง dev")
 
@@ -58,17 +58,17 @@ git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\SparePar
 ไฟล์ backup (`sp_system_data_*.sql` จาก backup-db.ps1) เก็บ**ข้อมูลอย่างเดียว** (INSERT ทุกแถว + ค่า sequence) ไม่มี role / ตาราง / สิทธิ์ — โครงสร้างสร้างจากไฟล์ในโฟลเดอร์ `sql\` ที่ root
 
 - [ ] `sql\1_create_database_and_users.sql` — แก้ `CHANGE_ME_ADMIN` / `CHANGE_ME_DEV` เป็นรหัสผ่านจริงก่อน แล้วรันด้วย `postgres` ที่ DB `postgres` → สร้าง role `sp_admin` / `sp_dev`, DB `sp_system` และสิทธิ์ระดับ DB
-- [ ] `sql\2_create_tables.sql` — รันด้วย `postgres` ที่ DB `sp_system` → ตารางทั้งหมด + index + แผนกตั้งต้น 3 แถว + สิทธิ์ของ `sp_dev` (ไม่มี DROP: ถ้ามีตารางอยู่แล้วจะหยุดเองโดยไม่แก้อะไร)
+- [ ] `sql\2_create_tables.sql` — รันด้วย `postgres` ที่ DB `sp_system` → ตารางทั้งหมด + index + แผนกตั้งต้น 4 แถว (1 superadmin / 2 admin / 3 saler / 4 packer) + สิทธิ์ของ `sp_dev` (ไม่มี DROP: ถ้ามีตารางอยู่แล้วจะหยุดเองโดยไม่แก้อะไร)
 - [ ] ข้อมูล:
   - **มีไฟล์ backup** → รันไฟล์ `sp_system_data_*.sql` ล่าสุดด้วย `postgres` (ต้องเป็น superuser) ที่ DB `sp_system`
     - HeidiSQL: เปิด session เป็น `postgres` ที่ DB `sp_system` → เปิดไฟล์ → F9
     - หรือ psql: `& 'C:\Program Files\PostgreSQL\19\bin\psql.exe' -U postgres -h localhost -d sp_system -v ON_ERROR_STOP=1 -f <ไฟล์ backup>.sql`
     - ไฟล์จะ **DELETE ข้อมูลเดิมทุกแถว** ในตารางที่อยู่ใน backup ก่อน แล้ว INSERT ข้อมูลจาก backup และตั้ง sequence กลับ → ได้ข้อมูลตรงกับตอน backup ทุกแถว (ข้อมูลที่เพิ่มหรือแก้หลัง backup จะหาย) ทั้งไฟล์เป็น transaction เดียว ถ้า error จะไม่มีอะไรเปลี่ยน — รันซ้ำได้ ถ้าเป็น DB ที่ใช้งานอยู่ให้ปิด backend ก่อน
-  - **ไม่มี backup (เริ่มใหม่)** → `python -m app.create_admin` (ใน `backend`) สร้างแอดมินคนแรก และตั้งเป็นแอดมินหลักให้อัตโนมัติ
+  - **ไม่มี backup (เริ่มใหม่)** → `python -m app.create_admin` (ใน `backend`) สร้างแอดมินคนแรก และตั้งเป็น `superadmin` ให้อัตโนมัติ
 - [ ] `DATABASE_URL` ใน `.env` ใช้ user `postgres` + DB `sp_system`
 - [ ] Role: `sp_admin` = เจ้าของ DB, `sp_dev` = อ่าน/เพิ่ม/แก้/ลบข้อมูลได้ แต่สร้าง/แก้/ลบตาราง และ TRUNCATE ไม่ได้
 - [ ] เช็คว่ามีตารางและข้อมูลครบ เช่น `SELECT count(*) FROM users;`
-- [ ] ไฟล์ Excel ที่อัปโหลด (`backend\uploads\`) ไม่อยู่ในไฟล์ backup DB — ต้องคัดลอกเอง
+- [ ] ไฟล์ Excel ที่อัปโหลด (`uploads\`) ไม่อยู่ในไฟล์ backup DB — ต้องคัดลอกเอง
 - [ ] ตั้งค่าให้เครื่องนอกต่อ DB ได้ (เฉพาะ `sp_admin` / `sp_dev`) — ดูขั้นตอนที่ 3.1
 
 ## ขั้นตอนที่ 3.1 — เปิดให้เครื่องนอกต่อ PostgreSQL ผ่าน thddns
@@ -223,7 +223,7 @@ npm install
   - `FRONTEND_URL=http://localhost:3000` (`START-Local.bat` ตั้งให้อยู่แล้ว ใส่ไว้กันลืม)
   - `AUTH_ENABLED=true`
   - `FILE_STORAGE=remote` + `REMOTE_STORAGE_URL=https://sp-system.natt-server.online/api` + `STORAGE_API_KEY=` ค่าเดียวกับ server
-    → ไฟล์ Excel ที่อ่าน/เขียน/**ลบ** จาก dev คือไฟล์จริงใน `backend\uploads` ของ server ถ้าอยากแยกขาด ใช้ `FILE_STORAGE=local`
+    → ไฟล์ Excel ที่อ่าน/เขียน/**ลบ** จาก dev คือไฟล์จริงใน `uploads` ของ server ถ้าอยากแยกขาด ใช้ `FILE_STORAGE=local`
 - [ ] รัน `START-Local.bat` → เปิด `http://localhost:3000`, ปิดด้วย `STOP-Local.bat`
 
 **วิธีทำงาน:** แก้บนเครื่อง dev ใน branch ของตัวเอง → PR → merge เข้า `main` → auto-update บน server pull + restart ภายใน ~30 วิ (rebuild frontend / restart backend / `npm install` / `pip install` เฉพาะส่วนที่เปลี่ยน) — อย่า push ตรงเข้า `main` ถ้ายังไม่ได้ทดสอบ เพราะขึ้นเว็บจริงทันที

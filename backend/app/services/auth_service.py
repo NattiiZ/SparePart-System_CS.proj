@@ -10,7 +10,10 @@ from app.models.user import Role, User, UserSession
 
 
 REGISTER_ROLES = ("saler", "packer")  # สมัครเป็น admin เองไม่ได้
+# role ที่ตั้งผ่านเว็บได้ (superadmin สร้างได้จาก python -m app.create_admin เท่านั้น)
 ROLES = ("admin", *REGISTER_ROLES)
+# role ที่เข้าหน้าจัดการผู้ใช้ได้
+ADMIN_ROLES = ("superadmin", "admin")
 
 SESSION_AGE = timedelta(hours=12)
 REMEMBER_AGE = timedelta(days=30)
@@ -28,7 +31,7 @@ class UsernameTaken(Exception):
     pass
 
 
-# รูปแบบเดียวกับ Spare-Part-Tracking-System ซึ่งใช้ตาราง users ร่วมกัน
+# ค่า n / r / p เก็บไว้ใน hash ด้วย ถ้าเปลี่ยนค่าตรงนี้ รหัสผ่านเดิมยังตรวจได้
 SCRYPT_N = 2**14
 SCRYPT_R = 8
 SCRYPT_P = 1

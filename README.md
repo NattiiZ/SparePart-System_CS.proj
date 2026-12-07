@@ -3,8 +3,8 @@
 เว็บสำหรับจัดการงานอะไหล่ (Spare Part) จากไฟล์ Excel: อัปโหลดไฟล์งานประจำสัปดาห์ เปิดดูในเว็บ และอัปเดตสถานะทีละแถว (Pending / In Progress / Done) โดยแก้ลงไฟล์ Excel จริง (สูตร รูป กราฟในไฟล์ไม่หาย) พร้อมระบบบัญชีผู้ใช้แยกตามแผนก
 
 - **เมนูในระบบ:** Overview, Orders, Packing Station, File Manager, Dashboard, User Management (เฉพาะแอดมิน)
-- **แผนก (role):** `admin` ผู้ดูแลระบบ, `saler` เจ้าหน้าที่ฝั่งขาย, `packer` เจ้าหน้าที่แพ็คสินค้า
-- **บัญชีผู้ใช้:** ล็อกอินด้วยรหัสพนักงาน / ผู้ใช้ส่งคำขอสร้างบัญชีหรือรีเซ็ตรหัสผ่าน → แอดมินอนุมัติ → ได้ลิงก์ตั้งรหัสผ่าน / มี "แอดมินหลัก" ได้คนเดียว เป็นคนเดียวที่จัดการแอดมินคนอื่นได้
+- **แผนก (role):** `superadmin` ผู้ดูแลระบบสูงสุด, `admin` ผู้ดูแลระบบ, `saler` เจ้าหน้าที่ฝั่งขาย, `packer` เจ้าหน้าที่แพ็คสินค้า
+- **บัญชีผู้ใช้:** ล็อกอินด้วยรหัสพนักงาน / ผู้ใช้ส่งคำขอสร้างบัญชีหรือรีเซ็ตรหัสผ่าน → แอดมินอนุมัติ → ได้ลิงก์ตั้งรหัสผ่าน / มี `superadmin` ได้คนเดียว เป็นคนเดียวที่สร้าง/จัดการแอดมินคนอื่นได้ ปิดใช้งานหรือเปลี่ยนแผนกไม่ได้ และเปลี่ยนรหัสผ่านได้จากเครื่อง server เท่านั้น
 - **ใช้งานจริง:** `https://sp-system.natt-server.online` (ผ่าน Cloudflare Tunnel)
 
 ## เทคโนโลยี
@@ -29,12 +29,10 @@ SparePart-System/
 │   │   ├── schemas/          รูปแบบข้อมูลรับ/ส่งของ API
 │   │   ├── routers/          API: auth, admin, files, storage
 │   │   ├── services/         logic หลัก: ล็อกอิน, อนุมัติคำขอ, อ่าน/แก้ Excel, เก็บไฟล์
-│   │   ├── create_admin.py       สร้างแอดมิน (คนแรก = แอดมินหลัก)
-│   │   ├── reset_main_admin.py   เปลี่ยนรหัสผ่านแอดมินหลัก
-│   │   └── seed_test_requests.py สร้าง/ลบข้อมูลทดลอง (คำขอสมัคร/รีเซ็ตรหัส)
+│   │   ├── create_admin.py       สร้างแอดมิน (ถ้ายังไม่มี superadmin = สร้างเป็น superadmin)
+│   │   └── reset_superadmin.py   เปลี่ยนรหัสผ่าน superadmin
 │   ├── requirements.txt      package Python
-│   ├── .env.example          ตัวอย่างไฟล์ตั้งค่า → คัดลอกเป็น .env
-│   └── uploads/              ไฟล์ Excel ที่อัปโหลด (ไม่อยู่ใน git)
+│   └── .env.example          ตัวอย่างไฟล์ตั้งค่า → คัดลอกเป็น .env
 ├── frontend/                 หน้าเว็บ (React + Vite)
 │   ├── index.html            หน้าหลัก (ต้นฉบับ)
 │   ├── public/               ไฟล์ที่คัดลอกไปตรงๆ เช่น favicon.svg
@@ -47,7 +45,9 @@ SparePart-System/
 │   └── dist/                 ผลจากการ build (สร้างเอง ห้ามแก้ ไม่อยู่ใน git)
 ├── sql/                      สร้าง DB ใหม่ตั้งแต่ศูนย์
 │   ├── 1_create_database_and_users.sql   user sp_admin / sp_dev + database + สิทธิ์
-│   └── 2_create_tables.sql               ตารางทั้งหมด + แผนกตั้งต้น + สิทธิ์ (ไม่มีข้อมูล ไม่มี DROP)
+│   ├── 2_create_tables.sql               ตารางทั้งหมด + แผนกตั้งต้น (1 superadmin / 2 admin / 3 saler / 4 packer) + สิทธิ์ (ไม่มี user ไม่มี DROP)
+│   └── dev_seed_users.sql                (ชั่วคราว เฉพาะ dev) สร้าง 3 บัญชีหลัก: 22000609 superadmin / 22000619 saler / 22000629 packer
+├── uploads/                  ไฟล์ Excel ที่อัปโหลด (backend สร้างให้เอง, ไม่อยู่ใน git)
 ├── server/                   สคริปต์เครื่อง server: autostart, auto-update, backup (ไม่อยู่ใน git)
 ├── START-Local.bat           เปิดระบบแบบ local (backend 8000 + frontend 3000)
 ├── STOP-Local.bat            ปิดระบบแบบ local
@@ -102,7 +102,7 @@ copy .env.example .env
 DATABASE_URL=postgresql+psycopg://postgres:<รหัสผ่าน>@localhost:5432/sp_system
 ```
 
-สร้างแอดมินคนแรก (จะถูกตั้งเป็นแอดมินหลักอัตโนมัติ):
+สร้างแอดมินคนแรก (จะเป็น `superadmin` อัตโนมัติ คนต่อไปเป็น `admin`):
 
 ```powershell
 .venv\Scripts\python -m app.create_admin
@@ -144,7 +144,7 @@ cd ..
   ```
 - **แทนที่ทั้งตาราง:** ไฟล์จะ `DELETE` ข้อมูลเดิมทุกแถวในทุกตารางที่อยู่ใน backup ก่อน แล้วค่อย INSERT ข้อมูลจาก backup และตั้งค่า sequence กลับ → ตารางจะเหมือนตอน backup ทุกแถว **ข้อมูลที่เพิ่มหรือแก้หลังจาก backup จะหายหมด** ตารางที่ไม่อยู่ใน backup (เช่น `public.log`) ไม่ถูกแตะ
 - **ทั้งไฟล์เป็น transaction เดียว:** ถ้า error ตรงไหน จะไม่มีอะไรเปลี่ยนเลย (ข้อมูลเดิมไม่ถูกลบ) ระหว่างรันจะปิดการเช็ค foreign key ไว้ (`SET LOCAL session_replication_role = replica`) แล้วเปิดคืนเองตอนจบ
-- **ไม่รวมไฟล์ Excel** ใน `backend\uploads\` — ต้อง backup แยกเอง
+- **ไม่รวมไฟล์ Excel** ใน `uploads\` — ต้อง backup แยกเอง
 - ไฟล์ backup มีข้อมูลผู้ใช้และ password hash — เก็บเป็นความลับ
 
 ## ตัวแปรใน .env
@@ -154,7 +154,7 @@ cd ..
 | `DATABASE_URL` | ที่อยู่ DB รูปแบบ `postgresql+psycopg://<user>:<pass>@<host>:<port>/sp_system` |
 | `FRONTEND_URL` | URL หน้าเว็บ ใช้สร้างลิงก์ตั้งรหัสผ่าน (`START-Local.bat` ตั้งเป็น `http://localhost:3000` ให้เอง) |
 | `AUTH_ENABLED` | `true` = ต้องล็อกอิน / `false` = ปิดระบบล็อกอิน (ไว้ทดสอบเท่านั้น) |
-| `FILE_STORAGE` | `local` = เก็บไฟล์ใน `backend\uploads` / `remote` = ใช้ไฟล์บน server (เครื่อง dev) |
+| `FILE_STORAGE` | `local` = เก็บไฟล์ใน `uploads` / `remote` = ใช้ไฟล์บน server (เครื่อง dev) |
 | `STORAGE_API_KEY` | กุญแจของ endpoint `/storage` — server กับเครื่อง dev ต้องตรงกัน (ว่าง = ปิด endpoint) |
 | `REMOTE_STORAGE_URL` | URL ของ API server ใช้เมื่อ `FILE_STORAGE=remote` |
 
@@ -162,14 +162,12 @@ cd ..
 
 ```powershell
 .venv\Scripts\python -m app.create_admin              # สร้างแอดมิน
-.venv\Scripts\python -m app.reset_main_admin          # เปลี่ยนรหัสผ่านแอดมินหลัก
-.venv\Scripts\python -m app.seed_test_requests        # สร้างข้อมูลทดลอง (รหัสพนักงานขึ้นต้น TEST)
-.venv\Scripts\python -m app.seed_test_requests --clear  # ลบข้อมูลทดลอง
+.venv\Scripts\python -m app.reset_superadmin          # เปลี่ยนรหัสผ่าน superadmin
 ```
 
 ## ข้อควรรู้
 
-- **ไฟล์ที่ไม่อยู่ใน git** (ต้องเก็บ/คัดลอกเอง): `backend\.env`, `backend\uploads\`, `server\`
+- **ไฟล์ที่ไม่อยู่ใน git** (ต้องเก็บ/คัดลอกเอง): `backend\.env`, `uploads\`, `server\`
 - **สร้างใหม่ได้เอง ลบได้:** `backend\.venv\`, `frontend\node_modules\`, `frontend\dist\`, `__pycache__\`
 - **แก้หน้าเว็บ** ที่ `frontend\index.html`, `public\`, `src\` เท่านั้น — อย่าแก้ใน `dist\`
 - **แก้โครงสร้างตาราง:** แก้ใน `backend\app\models\` และรันคำสั่งแก้ตารางบน DB จริงด้วย `sp_admin` / `postgres` แล้วอัปเดต `sql\2_create_tables.sql` ให้ตรงด้วย (`sp_dev` แก้ตารางไม่ได้)

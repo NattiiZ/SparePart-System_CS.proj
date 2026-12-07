@@ -28,22 +28,22 @@ class Forbidden(Exception):
 
 
 def check_can_manage(admin: User, target: User):
-    """แอดมินหลักจัดการได้ทุกคน (ยกเว้นปิด/ลดสิทธิ์ตัวเอง) แอดมินทั่วไปจัดการแอดมินคนอื่นไม่ได้"""
-    if target.role == "admin" and not admin.is_main_admin and target.user_id != admin.user_id:
-        raise Forbidden("เฉพาะแอดมินหลักเท่านั้นที่จัดการบัญชีแอดมินได้")
+    """superadmin จัดการได้ทุกคน (ยกเว้นปิด/ลดสิทธิ์ตัวเอง) แอดมินทั่วไปจัดการแอดมินคนอื่นไม่ได้"""
+    if target.is_admin and not admin.is_superadmin and target.user_id != admin.user_id:
+        raise Forbidden("เฉพาะ superadmin เท่านั้นที่จัดการบัญชีแอดมินได้")
 
 
 class Conflict(Exception):
     pass
 
 
-MAIN_ADMIN_PASSWORD_LOCKED = "รหัสผ่านของแอดมินหลักเปลี่ยนผ่านระบบไม่ได้"
+SUPERADMIN_PASSWORD_LOCKED = "รหัสผ่านของ superadmin เปลี่ยนผ่านระบบไม่ได้"
 
 
-def check_not_main_admin(target: User):
-    """กันคนแอบอ้างขอรีเซ็ตรหัสแอดมินหลัก: เปลี่ยนได้ทางเซิร์ฟเวอร์เท่านั้น (python -m app.reset_main_admin)"""
-    if target.is_main_admin:
-        raise Forbidden(MAIN_ADMIN_PASSWORD_LOCKED)
+def check_not_superadmin(target: User):
+    """กันคนแอบอ้างขอรีเซ็ตรหัส superadmin: เปลี่ยนได้ทางเซิร์ฟเวอร์เท่านั้น (python -m app.reset_superadmin)"""
+    if target.is_superadmin:
+        raise Forbidden(SUPERADMIN_PASSWORD_LOCKED)
 
 
 def _now():
@@ -142,8 +142,8 @@ def approve_request(
 ) -> tuple[RegisterRequest, User, str]:
     """แอดมินเปลี่ยนแผนกก่อนอนุมัติได้"""
     req = _get_pending(db, request_id)
-    if (role or req.role_ref.code) == "admin" and not admin.is_main_admin:
-        raise Forbidden("เฉพาะแอดมินหลักเท่านั้นที่สร้างบัญชีแอดมินได้")
+    if (role or req.role_ref.code) == "admin" and not admin.is_superadmin:
+        raise Forbidden("เฉพาะ superadmin เท่านั้นที่สร้างบัญชีแอดมินได้")
 
     try:
         user = create_user(
@@ -182,7 +182,7 @@ def reissue_setup_link(db: Session, user_id: str, admin: User) -> tuple[User, st
         raise NotFound("ไม่พบผู้ใช้")
     if not user.is_active:
         raise ValueError("บัญชีนี้ถูกปิดใช้งาน ไม่สามารถเปลี่ยนรหัสผ่านได้")
-    check_not_main_admin(user)
+    check_not_superadmin(user)
     check_can_manage(admin, user)
     token = _issue_token(db, user, admin)
     db.commit()
@@ -211,8 +211,8 @@ def _valid_token(db: Session, token: str, lock: bool = False) -> PasswordSetupTo
     if not row.user.is_active:
         raise NotFound("บัญชีนี้ถูกปิดใช้งาน ไม่สามารถเปลี่ยนรหัสผ่านได้ กรุณาติดต่อผู้ดูแลระบบ")
     # กันลิงก์เก่าที่ออกไว้ก่อนมีกฎนี้
-    if row.user.is_main_admin:
-        raise NotFound(MAIN_ADMIN_PASSWORD_LOCKED)
+    if row.user.is_superadmin:
+        raise NotFound(SUPERADMIN_PASSWORD_LOCKED)
     return row
 
 
@@ -271,8 +271,8 @@ def submit_reset_request(
         return
 
     user = db.get(User, employee_id)
-    # แอดมินหลัก: ไม่รับคำขอ แต่ตอบเหมือนปกติ ไม่ให้รู้ว่าเป็นบัญชีแอดมินหลัก
-    if user and user.is_main_admin:
+    # superadmin: ไม่รับคำขอ แต่ตอบเหมือนปกติ ไม่ให้รู้ว่าเป็นบัญชี superadmin
+    if user and user.is_superadmin:
         return
     if user and not user.is_active:
         raise ValueError("บัญชีนี้ถูกปิดใช้งาน ไม่สามารถเปลี่ยนรหัสผ่านได้ กรุณาติดต่อผู้ดูแลระบบ")
@@ -344,7 +344,7 @@ def approve_reset_request(db: Session, request_id: int, admin: User) -> tuple[Pa
         raise Conflict("ไม่พบบัญชีของรหัสพนักงานนี้ อนุมัติไม่ได้")
     if not req.user.is_active:
         raise Conflict("บัญชีนี้ถูกปิดใช้งาน")
-    check_not_main_admin(req.user)
+    check_not_superadmin(req.user)
     check_can_manage(admin, req.user)
 
     req.status = "approved"

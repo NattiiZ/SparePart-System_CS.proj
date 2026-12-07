@@ -10,10 +10,10 @@ class LoginRequest(BaseModel):
 class UserResponse(BaseModel):
     id: str  # รหัสพนักงาน (ใช้เข้าระบบ)
     full_name: str
-    role: str  # code: admin / saler / packer
+    role: str  # code: superadmin / admin / saler / packer
     role_name_th: str | None = None
     role_name_en: str | None = None
-    is_main_admin: bool = False
+    is_superadmin: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -10,7 +10,7 @@ import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
 import SetPasswordPage from "./pages/SetPasswordPage";
 import UserManagementPage from "./pages/UserManagementPage";
-import { getCurrentUser, getToken, logout } from "./services/api";
+import { getCurrentUser, getToken, isAdminRole, logout } from "./services/api";
 
 // ปิดได้ด้วย VITE_AUTH_ENABLED=false ใน frontend/.env
 const AUTH_ENABLED = import.meta.env.VITE_AUTH_ENABLED !== "false";
@@ -153,7 +153,7 @@ function App() {
         {currentMenu === "order" && <OrderPage />}
         {currentMenu === "packing" && <PackingPage />}
         {currentMenu === "dashboard" && <DashboardPage />}
-        {currentMenu === "accounts" && currentUser.role === "admin" && <UserManagementPage currentUser={currentUser} />}
+        {currentMenu === "accounts" && isAdminRole(currentUser.role) && <UserManagementPage currentUser={currentUser} />}
       </main>
     </div>
   );

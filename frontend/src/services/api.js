@@ -64,13 +64,16 @@ export const getErrorMessage = (error, fallback) => {
 
 
 // ---------- Auth ----------
+// role ที่เข้าหน้าจัดการผู้ใช้ได้
+export const isAdminRole = (role) => role === "superadmin" || role === "admin";
+
 const toUser = (data) => ({
   id: data.id, // รหัสพนักงาน
   name: data.full_name,
   role: data.role,
   roleNameTh: data.role_name_th,
   roleNameEn: data.role_name_en,
-  is_main_admin: !!data.is_main_admin,
+  is_superadmin: !!data.is_superadmin,
 });
 
 export const login = async (userId, password, remember) => {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Check, Crown, Search, ShieldPlus, UserPlus, X } from "lucide-react";
 import Dropdown from "./Dropdown";
 import ConfirmDialog from "./ConfirmDialog";
-import { createUser, getErrorMessage, getUsers, updateUser } from "../services/api";
+import { createUser, getErrorMessage, getUsers, isAdminRole, updateUser } from "../services/api";
 
 const formatDate = (value) =>
   value ? new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-";
@@ -18,10 +18,10 @@ const STATUS = {
 const statusOf = (u) => (!u.is_active ? "suspended" : u.has_password ? "active" : "pending");
 
 // รายการผู้ใช้ทั้งหมด: เปิด/ปิดใช้งาน เปลี่ยนตำแหน่ง สร้างบัญชี
-// แอดมินหลัก: ปิด/เปลี่ยนตำแหน่งไม่ได้ และเป็นคนเดียวที่สร้าง/จัดการแอดมินคนอื่นได้
+// superadmin: ปิด/เปลี่ยนตำแหน่งไม่ได้ และเป็นคนเดียวที่สร้าง/จัดการแอดมินคนอื่นได้
 export default function UsersPanel({ roles, currentUser, onLink, onError }) {
-  const isMainAdmin = !!currentUser?.is_main_admin;
-  // null = ปิดฟอร์ม, "user" = สร้างผู้ใช้ทั่วไป, "admin" = สร้างแอดมิน (เฉพาะแอดมินหลัก)
+  const isSuperadmin = !!currentUser?.is_superadmin;
+  // null = ปิดฟอร์ม, "user" = สร้างผู้ใช้ทั่วไป, "admin" = สร้างแอดมิน (เฉพาะ superadmin)
   const [formMode, setFormMode] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
@@ -76,15 +76,15 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
     }
   };
 
-  // role ที่เลือกได้: แอดมินทั่วไปเลือก admin ไม่ได้
+  // role ที่เลือกได้: เลือก superadmin ไม่ได้ (สร้างจากเซิร์ฟเวอร์เท่านั้น) แอดมินทั่วไปเลือก admin ไม่ได้
   const selectableRoles = (current) =>
-    roles.filter((r) => isMainAdmin || r.name !== "admin" || r.name === current);
+    roles.filter((r) => r.name === current || (r.name !== "superadmin" && (isSuperadmin || r.name !== "admin")));
 
-  // ห้ามแตะ: แอดมินหลัก, บัญชีตัวเอง, แอดมินคนอื่น (ถ้าไม่ใช่แอดมินหลัก)
+  // ห้ามแตะ: superadmin, บัญชีตัวเอง, แอดมินคนอื่น (ถ้าไม่ใช่ superadmin)
   const lockReason = (u) => {
-    if (u.is_main_admin) return "แอดมินหลักปิดใช้งานหรือเปลี่ยนตำแหน่งไม่ได้";
+    if (u.is_superadmin) return "superadmin ปิดใช้งานหรือเปลี่ยนตำแหน่งไม่ได้";
     if (u.id === currentUser?.id) return "จัดการบัญชีของตัวเองไม่ได้";
-    if (u.role === "admin" && !isMainAdmin) return "เฉพาะแอดมินหลักเท่านั้นที่จัดการแอดมินได้";
+    if (u.role === "admin" && !isSuperadmin) return "เฉพาะ superadmin เท่านั้นที่จัดการแอดมินได้";
     return "";
   };
 
@@ -182,7 +182,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
           className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[#0C5CA8] rounded-xl hover:bg-[#0a4d8c] cursor-pointer">
           <UserPlus className="w-3.5 h-3.5" /> สร้างผู้ใช้
         </button>
-        {isMainAdmin && (
+        {isSuperadmin && (
           <button type="button" onClick={() => openForm("admin")}
             className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-amber-600 rounded-xl hover:bg-amber-700 cursor-pointer">
             <ShieldPlus className="w-3.5 h-3.5" /> สร้างแอดมิน
@@ -213,7 +213,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
               <Dropdown
                 value={form.role}
                 onChange={(role) => setForm((f) => ({ ...f, role }))}
-                options={roleOptions(roles.filter((r) => r.name !== "admin"))}
+                options={roleOptions(roles.filter((r) => !isAdminRole(r.name)))}
                 placeholder="เลือกตำแหน่ง"
                 className="w-full"
               />
@@ -257,7 +257,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
                   <td className="px-4 py-3 font-mono">{u.id}</td>
                   <td className="px-4 py-3">
                     {u.full_name}
-                    {u.is_main_admin && (
+                    {u.is_superadmin && (
                       <span className="inline-flex items-center gap-0.5 ml-1.5 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 bg-amber-50 rounded-full">
                         <Crown className="w-3 h-3" />
                       </span>
