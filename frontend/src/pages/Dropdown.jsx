@@ -1,9 +1,11 @@
 import "../styles/Dropdown.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 
 // dropdown แทน <select> ที่ตกแต่งรายการไม่ได้
 // เมนูใช้ position: fixed จึงไม่ถูกตัดเมื่ออยู่ในตารางที่ overflow
+// และ render ไว้ที่ body (portal) เพราะแอนิเมชัน transform ของหน้าเพจทำให้ fixed เพี้ยนตำแหน่ง
 // options: [{ value, label }]
 export default function Dropdown({
   options,
@@ -77,7 +79,7 @@ export default function Dropdown({
         <ChevronDown className={`dropdown-chevron ${open ? "rotate-180" : ""}`} />
       </button>
 
-      {open && pos && (
+      {open && pos && createPortal(
         <ul
           ref={menuRef}
           role="listbox"
@@ -104,7 +106,8 @@ export default function Dropdown({
               </li>
             );
           })}
-        </ul>
+        </ul>,
+        document.body
       )}
     </>
   );

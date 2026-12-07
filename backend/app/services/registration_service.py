@@ -4,14 +4,15 @@ import secrets
 from datetime import datetime, timezone
 
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.user import (
     PasswordResetRequest, PasswordSetupToken, RegisterRequest, Role, User, UserSession
 )
 from app.services.auth_service import (
-    MAX_PASSWORD, MIN_PASSWORD, REGISTER_ROLES, ROLES,
-    UsernameTaken, _hash_token, create_user, hash_password
+    EMAIL_ERROR, NAME_ERROR, PASSWORD_ERROR, REGISTER_ROLES, ROLES,
+    UsernameTaken, _hash_token, create_user, hash_password, valid_email, valid_name, valid_password
 )
 
 
@@ -30,14 +31,15 @@ class Forbidden(Exception):
 def check_can_manage(admin: User, target: User):
     """superadmin จัดการได้ทุกคน (ยกเว้นปิด/ลดสิทธิ์ตัวเอง) แอดมินทั่วไปจัดการแอดมินคนอื่นไม่ได้"""
     if target.is_admin and not admin.is_superadmin and target.user_id != admin.user_id:
-        raise Forbidden("เฉพาะ superadmin เท่านั้นที่จัดการบัญชีแอดมินได้")
+        raise Forbidden("คุณไม่มีสิทธิ์จัดการบัญชีแอดมิน")
 
 
 class Conflict(Exception):
     pass
 
 
-SUPERADMIN_PASSWORD_LOCKED = "รหัสผ่านของ superadmin เปลี่ยนผ่านระบบไม่ได้"
+# ไม่ระบุว่าเป็น superadmin (ข้อความนี้เห็นได้เฉพาะ superadmin เอง แอดมินอื่นติดสิทธิ์ก่อน)
+SUPERADMIN_PASSWORD_LOCKED = "บัญชีนี้เปลี่ยนรหัสผ่านผ่านระบบไม่ได้"
 
 
 def check_not_superadmin(target: User):
@@ -51,7 +53,7 @@ def _now():
 
 
 def list_register_roles(db: Session) -> list[Role]:
-    return db.query(Role).filter(Role.is_active, Role.code.in_(REGISTER_ROLES)).all()
+    return db.query(Role).filter(Role.code.in_(REGISTER_ROLES)).all()
 
 
 def submit_request(
@@ -61,44 +63,47 @@ def submit_request(
     last_name: str,
     email: str,
     role: str
-) -> RegisterRequest:
+) -> None:
+    """ตอบเหมือนกันเสมอ ไม่บอกว่ามีบัญชีหรือมีคำขออยู่แล้ว (กันคนนอกใช้เช็ครายชื่อบัญชี)"""
     employee_id = employee_id.strip()
     first_name, last_name, email = first_name.strip(), last_name.strip(), email.strip().lower()
 
     if not EMPLOYEE_ID_PATTERN.fullmatch(employee_id):
         raise ValueError("รหัสพนักงานต้องเป็นตัวเลข 8 หลัก")
-    if not (1 <= len(first_name) <= 150 and 1 <= len(last_name) <= 150):
-        raise ValueError("ชื่อและนามสกุลต้องมี 1-150 ตัวอักษร")
-    if "@" not in email or len(email) > 255:
-        raise ValueError("อีเมลไม่ถูกต้อง")
+    if not valid_name(first_name, last_name):
+        raise ValueError(NAME_ERROR)
+    if not valid_email(email):
+        raise ValueError(EMAIL_ERROR)
 
-    role_row = db.query(Role).filter(Role.code == role, Role.is_active).first()
+    role_row = db.query(Role).filter(Role.code == role).first()
     if role not in REGISTER_ROLES or not role_row:
-        raise ValueError("แผนกไม่ถูกต้อง")
+        raise ValueError("ตำแหน่งงานที่เลือกไม่ถูกต้อง")
 
+    # มีบัญชีหรือมีคำขออยู่แล้ว: ไม่สร้างคำขอ แต่ตอบเหมือนส่งสำเร็จ
     if db.query(User).filter(
         (User.user_id == employee_id) | (User.email == email)
     ).first():
-        raise Conflict("รหัสพนักงานหรืออีเมลนี้มีบัญชีอยู่แล้ว")
+        return
 
     if db.query(RegisterRequest).filter(
         RegisterRequest.status != "rejected",
         (RegisterRequest.employee_id == employee_id)
         | (func.lower(RegisterRequest.email) == email)
     ).first():
-        raise Conflict("มีคำขอของรหัสพนักงานหรืออีเมลนี้อยู่แล้ว")
+        return
 
-    req = RegisterRequest(
+    db.add(RegisterRequest(
         employee_id=employee_id,
         first_name=first_name,
         last_name=last_name,
         email=email,
         role_id=role_row.id
-    )
-    db.add(req)
-    db.commit()
-    db.refresh(req)
-    return req
+    ))
+    try:
+        db.commit()
+    except IntegrityError:
+        # ส่งซ้ำพร้อมกัน ชน unique index ถือว่ามีคำขออยู่แล้ว
+        db.rollback()
 
 
 def list_requests(db: Session, status: str | None = None) -> list[RegisterRequest]:
@@ -140,10 +145,10 @@ def approve_request(
     admin: User,
     role: str | None = None
 ) -> tuple[RegisterRequest, User, str]:
-    """แอดมินเปลี่ยนแผนกก่อนอนุมัติได้"""
+    """แอดมินเปลี่ยนตำแหน่งงานก่อนอนุมัติได้"""
     req = _get_pending(db, request_id)
     if (role or req.role_ref.code) == "admin" and not admin.is_superadmin:
-        raise Forbidden("เฉพาะ superadmin เท่านั้นที่สร้างบัญชีแอดมินได้")
+        raise Forbidden("คุณไม่มีสิทธิ์สร้างบัญชีแอดมิน")
 
     try:
         user = create_user(
@@ -181,9 +186,9 @@ def reissue_setup_link(db: Session, user_id: str, admin: User) -> tuple[User, st
     if not user:
         raise NotFound("ไม่พบผู้ใช้")
     if not user.is_active:
-        raise ValueError("บัญชีนี้ถูกปิดใช้งาน ไม่สามารถเปลี่ยนรหัสผ่านได้")
-    check_not_superadmin(user)
+        raise ValueError("บัญชีนี้ถูกปิดใช้งาน")
     check_can_manage(admin, user)
+    check_not_superadmin(user)
     token = _issue_token(db, user, admin)
     db.commit()
     return user, token
@@ -199,6 +204,9 @@ def revoke_setup_links(db: Session, user_id: str) -> int:
     return count
 
 
+LINK_INVALID = "ไม่สามารถใช้งานลิงก์นี้ได้ กรุณาขอลิงก์ใหม่จากผู้ดูแล"
+
+
 def _valid_token(db: Session, token: str, lock: bool = False) -> PasswordSetupToken:
     query = db.query(PasswordSetupToken).filter(
         PasswordSetupToken.token_hash == _hash_token(token),
@@ -207,12 +215,12 @@ def _valid_token(db: Session, token: str, lock: bool = False) -> PasswordSetupTo
     )
     row = (query.with_for_update() if lock else query).first()
     if not row:
-        raise NotFound("ลิงก์ไม่ถูกต้อง ถูกใช้ไปแล้ว หรือถูกยกเลิก")
+        raise NotFound(LINK_INVALID)
     if not row.user.is_active:
-        raise NotFound("บัญชีนี้ถูกปิดใช้งาน ไม่สามารถเปลี่ยนรหัสผ่านได้ กรุณาติดต่อผู้ดูแลระบบ")
-    # กันลิงก์เก่าที่ออกไว้ก่อนมีกฎนี้
+        raise NotFound("บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อผู้ดูแลระบบ")
+    # กันลิงก์เก่าของ superadmin ที่ออกไว้ก่อนมีกฎนี้ ตอบเหมือนลิงก์ใช้ไม่ได้ ไม่บอกว่าเป็นบัญชีอะไร
     if row.user.is_superadmin:
-        raise NotFound(SUPERADMIN_PASSWORD_LOCKED)
+        raise NotFound(LINK_INVALID)
     return row
 
 
@@ -221,8 +229,8 @@ def check_setup_token(db: Session, token: str) -> User:
 
 
 def set_password_with_token(db: Session, token: str, password: str) -> User:
-    if not MIN_PASSWORD <= len(password) <= MAX_PASSWORD:
-        raise ValueError(f"รหัสผ่านต้องมี {MIN_PASSWORD}-{MAX_PASSWORD} ตัวอักษร")
+    if not valid_password(password):
+        raise ValueError(PASSWORD_ERROR)
 
     row = _valid_token(db, token, lock=True)
     user = row.user
@@ -258,10 +266,10 @@ def submit_reset_request(
 
     if not employee_id or len(employee_id) > 50:
         raise ValueError("กรุณากรอกรหัสพนักงาน")
-    if "@" not in email or len(email) > 255:
-        raise ValueError("อีเมลไม่ถูกต้อง")
-    if not (1 <= len(first_name) <= 150 and 1 <= len(last_name) <= 150):
-        raise ValueError("ชื่อและนามสกุลต้องมี 1-150 ตัวอักษร")
+    if not valid_email(email):
+        raise ValueError(EMAIL_ERROR)
+    if not valid_name(first_name, last_name):
+        raise ValueError(NAME_ERROR)
 
     # มีคำขอรออยู่แล้ว ไม่ต้องสร้างซ้ำ
     if db.query(PasswordResetRequest).filter(
@@ -271,11 +279,9 @@ def submit_reset_request(
         return
 
     user = db.get(User, employee_id)
-    # superadmin: ไม่รับคำขอ แต่ตอบเหมือนปกติ ไม่ให้รู้ว่าเป็นบัญชี superadmin
-    if user and user.is_superadmin:
+    # superadmin / บัญชีที่ถูกปิดใช้งาน: ไม่รับคำขอ แต่ตอบเหมือนปกติ ไม่ให้รู้สถานะบัญชี
+    if user and (user.is_superadmin or not user.is_active):
         return
-    if user and not user.is_active:
-        raise ValueError("บัญชีนี้ถูกปิดใช้งาน ไม่สามารถเปลี่ยนรหัสผ่านได้ กรุณาติดต่อผู้ดูแลระบบ")
     db.add(PasswordResetRequest(
         employee_id=employee_id,
         email=email,
@@ -344,8 +350,8 @@ def approve_reset_request(db: Session, request_id: int, admin: User) -> tuple[Pa
         raise Conflict("ไม่พบบัญชีของรหัสพนักงานนี้ อนุมัติไม่ได้")
     if not req.user.is_active:
         raise Conflict("บัญชีนี้ถูกปิดใช้งาน")
-    check_not_superadmin(req.user)
     check_can_manage(admin, req.user)
+    check_not_superadmin(req.user)
 
     req.status = "approved"
     req.reviewed_by = admin.user_id

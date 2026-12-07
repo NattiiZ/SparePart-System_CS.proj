@@ -1,5 +1,5 @@
 import "../styles/Navbar.css";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
   FileSpreadsheet,
@@ -7,26 +7,70 @@ import {
   Boxes,
   BarChart3,
   ChevronDown,
-  Settings,
   LogOut,
   Calendar,
   Users,
+  User,
+  Bell,
+  Crown,
+  ShieldCheck,
+  Store,
+  Package,
 } from "lucide-react";
-import { isAdminRole } from "../services/api";
+import { getPasswordResetRequests, getRegisterRequests, isAdminRole } from "../services/api";
+
+// เช็คการแจ้งเตือนใหม่ทุก 1 นาที
+const NOTIFY_POLL_MS = 60 * 1000;
+
+// ไอคอนในวงกลมโปรไฟล์ แยกตามบทบาท (role ไม่รู้จัก ใช้รูปคน)
+const ROLE_ICONS = {
+  superadmin: Crown,
+  admin: ShieldCheck,
+  saler: Store,
+  packer: Package,
+};
 
 export default function Navbar({ currentMenu = "overview", onSelectMenu, currentUser, onLogout }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [isBellOpen, setIsBellOpen] = useState(false);
+  const isAdmin = isAdminRole(currentUser?.role);
+
+  // การแจ้งเตือน: คำขอที่รออนุมัติ (เฉพาะแอดมิน)
+  const [counts, setCounts] = useState({ register: 0, reset: 0 });
+  const notifications = [
+    { section: "register", label: "คำขอสร้างบัญชีรออนุมัติ", count: counts.register },
+    { section: "reset", label: "คำขอรีเซ็ตรหัสผ่านรออนุมัติ", count: counts.reset },
+  ].filter((n) => n.count > 0);
+  const totalNotify = counts.register + counts.reset;
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let cancelled = false;
+    const load = () => {
+      if (document.hidden) return;
+      Promise.all([getRegisterRequests("pending"), getPasswordResetRequests("pending")])
+        .then(([reg, reset]) => !cancelled && setCounts({ register: reg.length, reset: reset.length }))
+        .catch(() => {});
+    };
+    load();
+    const timer = setInterval(load, NOTIFY_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+    // โหลดใหม่เมื่อเปลี่ยนหน้า (เช่น อนุมัติคำขอแล้วกลับมา)
+  }, [isAdmin, currentMenu]);
 
   // รายการเมนูหลักทั้ง 5 เมนู พร้อม Badge แสดงจำนวน
   const menuList = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "order", label: "Orders", icon: ShoppingBag },
-    { id: "packing", label: "Packing Station", icon: Boxes },
-    { id: "file", label: "File Manager", icon: FileSpreadsheet },
-    { id: "dashboard", label: "Dashboard", icon: BarChart3 },
+    { id: "packing", label: "Packing", icon: Boxes },
+    { id: "file", label: "Files", icon: FileSpreadsheet },
+    { id: "dashboard", label: "Reports", icon: BarChart3 },
     // เฉพาะ superadmin / admin
-    ...(isAdminRole(currentUser?.role)
-      ? [{ id: "accounts", label: "User Management", icon: Users }]
+    ...(isAdmin
+      ? [{ id: "accounts", label: "Users", icon: Users }]
       : []),
   ];
 
@@ -51,7 +95,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
           </div>
 
           {/* รายการเมนูทั้ง 5 รายการ */}
-          <p className="sidebar-section-label">เมนู</p>
+          {/* <p className="sidebar-section-label">เมนู</p> */}
           <div className="sidebar-nav">
             {/*  */}
             {menuList.map((item) => {
@@ -94,8 +138,11 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
         <div className="sidebar-bottom">
           <div className="sidebar-user-card">
             <div className="navbar-relative">
-              <div className="sidebar-user-avatar">
-                {(currentUser?.name || "Admin").substring(0, 2).toUpperCase()}
+              <div className="sidebar-user-avatar" title={currentUser?.roleNameTh || ""}>
+                {(() => {
+                  const RoleIcon = ROLE_ICONS[currentUser?.role] || User;
+                  return <RoleIcon className="sidebar-user-avatar-icon" />;
+                })()}
               </div>
               <span className="sidebar-online-dot"></span>
             </div>
@@ -104,12 +151,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                 {currentUser?.name || "Admin System"}
               </p>
               <p className="sidebar-user-role">
-                {currentUser?.roleNameTh ||
-                  (currentUser?.role === "packer"
-                  ? "Packing Officer"
-                  : currentUser?.role === "saler"
-                  ? "Sales Officer"
-                  : "Administrator")}
+                {currentUser?.roleNameTh || ""}
               </p>
             </div>
           </div>
@@ -121,7 +163,9 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
         {/* ฝั่งซ้าย: Breadcrumbs & วันที่ปัจจุบัน */}
         <div className="navbar-flex-col">
           <div className="topbar-breadcrumb">
-            <span className="topbar-breadcrumb-home">หน้าหลัก</span>
+            <button type="button" onClick={() => onSelectMenu("overview")} className="topbar-breadcrumb-home">
+              หน้าหลัก
+            </button>
             <span className="topbar-breadcrumb-sep">/</span>
             <span className="topbar-breadcrumb-current">
               {menuList.find((m) => m.id === currentMenu)?.label || "Overview"}
@@ -140,24 +184,70 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
           </div>
         </div>
 
-        {/* ฝั่งขวา: Profile */}
+        {/* ฝั่งขวา: แจ้งเตือน, Profile */}
         <div className="topbar-right">
-          <div className="topbar-divider"></div>
-
-          {/* ปุ่มโปรไฟล์ Admin พร้อม Dropdown */}
+          {/* กระดิ่งแจ้งเตือน */}
           <div className="navbar-relative">
             <button
               type="button"
-              onClick={() => setIsOpen(!isOpen)}
+              onClick={() => {
+                setIsBellOpen(!isBellOpen);
+                setIsOpen(false);
+              }}
+              className="topbar-icon-button"
+              title="การแจ้งเตือน"
+            >
+              <Bell className="topbar-icon" />
+              {totalNotify > 0 && (
+                <span className="notify-badge">{totalNotify > 99 ? "99+" : totalNotify}</span>
+              )}
+            </button>
+
+            {isBellOpen && (
+              <>
+                <div className="profile-backdrop" onClick={() => setIsBellOpen(false)} />
+                <div className="notify-dropdown animate-in fade-in">
+                  <div className="profile-dropdown-header">
+                    <p className="profile-dropdown-name">การแจ้งเตือน</p>
+                  </div>
+                  {notifications.length === 0 ? (
+                    <p className="notify-empty">ไม่มีการแจ้งเตือนใหม่</p>
+                  ) : (
+                    notifications.map((n) => (
+                      <button
+                        key={n.section}
+                        type="button"
+                        onClick={() => {
+                          setIsBellOpen(false);
+                          onSelectMenu("accounts", `?section=${n.section}`);
+                        }}
+                        className="profile-dropdown-item"
+                      >
+                        <span className="notify-item-label">{n.label}</span>
+                        <span className="notify-item-count">{n.count}</span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="topbar-divider"></div>
+
+          {/* ปุ่มโปรไฟล์ (ไอคอนรูปคน) พร้อม Dropdown */}
+          <div className="navbar-relative">
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(!isOpen);
+                setIsBellOpen(false);
+              }}
               className="profile-button"
+              title={currentUser?.name || "บัญชีผู้ใช้"}
             >
               <div className="profile-avatar">
-                {(currentUser?.name || "Admin").substring(0, 2).toUpperCase()}
-              </div>
-              <div className="profile-info">
-                <p className="profile-name">
-                  {currentUser?.name || "Admin"}
-                </p>
+                <User className="profile-avatar-icon" />
               </div>
               <ChevronDown className="profile-menu-icon" />
             </button>
@@ -169,18 +259,8 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                 <div className="profile-dropdown animate-in fade-in">
                   <div className="profile-dropdown-header">
                     <p className="profile-dropdown-name">{currentUser?.name || "Admin Staff"}</p>
-                    <p className="profile-dropdown-username">{currentUser?.roleNameEn || ""} · {currentUser?.id || ""}</p>
+                    <p className="profile-dropdown-username">{currentUser?.roleNameTh || ""} · {currentUser?.id || ""}</p>
                   </div>
-                  <button
-                    onClick={() => {
-                      setIsOpen(false);
-                      if (onLogout) onLogout();
-                    }}
-                    className="profile-dropdown-item"
-                  >
-                    <Settings className="profile-menu-icon" /> สลับบัญชีผู้ใช้  
-                  </button>
-                  <hr className="profile-dropdown-divider" />
                   <button
                     onClick={() => {
                       setIsOpen(false);

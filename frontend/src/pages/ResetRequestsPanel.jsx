@@ -9,6 +9,7 @@ import {
   reissueSetupLink,
   rejectPasswordResetRequest,
 } from "../services/api";
+import { getParam, setParams } from "../services/route";
 
 // ข้อความในป็อปอัพยืนยันแต่ละแบบ
 const CONFIRM_TEXT = {
@@ -34,7 +35,8 @@ const formatDate = (value) =>
 
 // แสดงลิงก์ที่ได้หลังอนุมัติ ใช้ตัวเดียวกับหน้าคำขอสร้างบัญชี
 export default function ResetRequestsPanel({ onLink }) {
-  const [tab, setTab] = useState("pending");
+  // แท็บอ่าน/เก็บใน URL (?tab=approved)
+  const [tab, setTab] = useState(() => getParam("tab", TABS, "pending"));
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
@@ -72,6 +74,7 @@ export default function ResetRequestsPanel({ onLink }) {
     if (id === tab) return;
     setRows([]);
     setTab(id);
+    setParams({ tab: id === "pending" ? null : id });
     load();
   };
 

@@ -12,10 +12,8 @@ class Role(Base):
     id = Column(Integer, primary_key=True)
     # คอลัมน์ role: ใช้ตรวจสิทธิ์ในโค้ด (superadmin / admin / saler / packer) ห้ามเปลี่ยน
     code = Column("role", String(30), unique=True, nullable=False)
-    # ชื่อที่แสดงบนเว็บ แก้ได้
-    name_en = Column(String(100), nullable=False)
-    name_th = Column(String(100), nullable=False)
-    is_active = Column(Boolean, nullable=False, default=True)
+    # ชื่อตำแหน่งงานที่แสดงบนเว็บ แก้ได้
+    name = Column(String(100), nullable=False)
 
 
 class RegisterRequest(Base):
@@ -23,8 +21,8 @@ class RegisterRequest(Base):
 
     id = Column(Integer, primary_key=True)
     employee_id = Column(String(50), nullable=False)
-    first_name = Column(String(150), nullable=False)
-    last_name = Column(String(150), nullable=False)
+    first_name = Column(String(50), nullable=False)
+    last_name = Column(String(50), nullable=False)
     email = Column(String(255), nullable=False)
     role_id = Column(Integer, ForeignKey("user_roles.id"), nullable=False)
     # pending / approved / rejected / completed
@@ -44,8 +42,8 @@ class User(Base):
     password_hash = Column(String(255), nullable=True)  # NULL = ยังไม่ได้ตั้งรหัสผ่าน
     role_id = Column(Integer, ForeignKey("user_roles.id"), nullable=False)
     email = Column(String(255), unique=True, nullable=False)
-    first_name = Column(String(150), nullable=False)
-    last_name = Column(String(150), nullable=False)
+    first_name = Column(String(50), nullable=False)
+    last_name = Column(String(50), nullable=False)
     is_active = Column(Boolean, nullable=False, default=True)
     must_change_password = Column(Boolean, nullable=False, default=False)
     register_id = Column(Integer, ForeignKey("user_register.id", ondelete="SET NULL"))
@@ -77,11 +75,7 @@ class User(Base):
 
     @property
     def role_name_th(self) -> str | None:
-        return self.role_ref.name_th if self.role_ref else None
-
-    @property
-    def role_name_en(self) -> str | None:
-        return self.role_ref.name_en if self.role_ref else None
+        return self.role_ref.name if self.role_ref else None
 
 
 class UserSession(Base):
@@ -98,6 +92,8 @@ class UserSession(Base):
     )
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False)
+    # ใช้งานล่าสุด ไว้ตัด session ที่ idle เกิน IDLE_TIMEOUT
+    last_seen_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     user = relationship("User")
 
@@ -123,8 +119,8 @@ class PasswordResetRequest(Base):
     # ข้อมูลที่ผู้ใช้กรอกมา ไว้ให้แอดมินเทียบกับบัญชีจริง
     employee_id = Column(String(50), nullable=False)
     email = Column(String(255), nullable=False)
-    first_name = Column(String(150), nullable=False)
-    last_name = Column(String(150), nullable=False)
+    first_name = Column(String(50), nullable=False)
+    last_name = Column(String(50), nullable=False)
     # บัญชีที่ตรงกับรหัสพนักงาน (None = ไม่พบ)
     user_id = Column(String(50), ForeignKey("users.user_id", ondelete="CASCADE"))
     # pending / approved / rejected / completed

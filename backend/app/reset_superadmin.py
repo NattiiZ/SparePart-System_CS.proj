@@ -3,7 +3,7 @@ from getpass import getpass
 
 from app.database.connection import SessionLocal
 from app.models.user import Role, User, UserSession
-from app.services.auth_service import MAX_PASSWORD, MIN_PASSWORD, hash_password
+from app.services.auth_service import PASSWORD_ERROR, hash_password, valid_password
 
 
 def main():
@@ -14,8 +14,8 @@ def main():
 
         print(f"Superadmin: {user.user_id} ({user.first_name} {user.last_name})")
         password = getpass("New password: ")
-        if not MIN_PASSWORD <= len(password) <= MAX_PASSWORD:
-            raise SystemExit(f"Password must be {MIN_PASSWORD}-{MAX_PASSWORD} characters")
+        if not valid_password(password):
+            raise SystemExit(PASSWORD_ERROR)
         if password != getpass("Confirm password: "):
             raise SystemExit("Passwords do not match")
 

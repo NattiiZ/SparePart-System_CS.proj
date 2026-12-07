@@ -13,7 +13,7 @@ from app.schemas.user import (
 )
 from app.services.auth_service import AccountDisabled, authenticate, create_session, delete_session
 from app.services.registration_service import (
-    Conflict, NotFound, check_setup_token, list_register_roles,
+    NotFound, check_setup_token, list_register_roles,
     set_password_with_token, submit_request, submit_reset_request
 )
 
@@ -27,22 +27,21 @@ router = APIRouter(
 # 1. ส่งคำขอสร้างบัญชี (รอแอดมินอนุมัติ)
 @router.get("/roles", response_model=list[RoleResponse])
 def register_roles(db: Session = Depends(get_db)):
-    return [{"id": r.id, "name": r.code, "name_th": r.name_th, "name_en": r.name_en} for r in list_register_roles(db)]
+    return [{"id": r.id, "name": r.code, "name_th": r.name} for r in list_register_roles(db)]
 
 
 @router.post("/register-requests", status_code=201)
 def create_register_request(body: RegisterRequestCreate, db: Session = Depends(get_db)):
     try:
-        req = submit_request(
+        submit_request(
             db, body.employee_id, body.first_name,
             body.last_name, body.email, body.role
         )
     except ValueError as error:
         raise HTTPException(400, str(error))
-    except Conflict as error:
-        raise HTTPException(409, str(error))
 
-    return {"id": req.id, "status": req.status, "message": "ส่งคำขอแล้ว รอแอดมินอนุมัติ"}
+    # ตอบเหมือนกันทุกกรณี ไม่ส่ง id / status ที่ใช้แยกได้ว่ามีบัญชีอยู่แล้ว
+    return {"message": "ส่งคำขอแล้ว รอแอดมินอนุมัติ"}
 
 
 # 1.1 ตั้งรหัสผ่านจากลิงก์ (token ส่งใน body ไม่ใส่ใน URL ของ API เพื่อไม่ให้ติด log)

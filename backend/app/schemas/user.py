@@ -12,7 +12,6 @@ class UserResponse(BaseModel):
     full_name: str
     role: str  # code: superadmin / admin / saler / packer
     role_name_th: str | None = None
-    role_name_en: str | None = None
     is_superadmin: bool = False
 
     model_config = ConfigDict(from_attributes=True)
@@ -51,7 +50,7 @@ class RegisterRequestResponse(BaseModel):
 
 
 class ApproveRequest(BaseModel):
-    role: str | None = None      # แอดมินเปลี่ยนแผนกได้
+    role: str | None = None      # แอดมินเปลี่ยนตำแหน่งงานได้
 
 
 class RejectRequest(BaseModel):
@@ -72,4 +71,3 @@ class RoleResponse(BaseModel):
     id: int
     name: str  # code
     name_th: str
-    name_en: str

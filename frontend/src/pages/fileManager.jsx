@@ -53,7 +53,7 @@ function FileManager()
             setFiles(data);
         } 
         catch (err) {
-            setError(err.response?.data?.detail || "ไม่สามารถโหลดรายการไฟล์ได้");
+            setError(getErrorMessage(err, "ไม่สามารถโหลดรายการไฟล์ได้"));
         } 
         finally {
             setLoading(false);
@@ -223,7 +223,7 @@ function FileManager()
             <main className="main-content">
                 <header className="topbar">
                     <div>
-                        <h1>File Manager</h1>
+                        <h1>Files</h1>
                         <p>จัดการและเรียกดูไฟล์ Excel ประจำสัปดาห์</p>
                     </div>
 

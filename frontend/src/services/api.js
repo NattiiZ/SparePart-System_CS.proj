@@ -10,20 +10,35 @@ const api = axios.create({
 
 // ---------- Token ----------
 const TOKEN_KEY = "accessToken";
+const ACTIVITY_KEY = "lastActivity";
 
 export const getToken = () =>
   localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
 
 export const clearToken = () => {
-  localStorage.removeItem(TOKEN_KEY);
-  sessionStorage.removeItem(TOKEN_KEY);
+  for (const storage of [localStorage, sessionStorage]) {
+    storage.removeItem(TOKEN_KEY);
+    storage.removeItem(ACTIVITY_KEY);
+  }
 };
 
 // จดจำ = เก็บใน localStorage, ไม่จดจำ = หายเมื่อปิดแท็บ
 const saveToken = (token, remember) => {
   clearToken();
   (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+  markActivity();
 };
+
+// ---------- Idle ----------
+// ต้องตรงกับ IDLE_TIMEOUT ใน backend
+export const IDLE_MS = 30 * 60 * 1000;
+
+// เก็บเวลาใช้งานล่าสุดไว้ที่เดียวกับ token แบบจดจำทุกแท็บจึงใช้เวลาร่วมกัน
+const tokenStorage = () => (localStorage.getItem(TOKEN_KEY) ? localStorage : sessionStorage);
+
+export const markActivity = () => tokenStorage().setItem(ACTIVITY_KEY, String(Date.now()));
+
+export const getLastActivity = () => Number(tokenStorage().getItem(ACTIVITY_KEY)) || 0;
 
 // แนบ token ไปกับทุก request
 api.interceptors.request.use((config) => {
@@ -52,15 +67,38 @@ api.interceptors.response.use(undefined, (error) => {
   return Promise.reject(error);
 });
 
+// ---------- ปัญหาการเชื่อมต่อ ----------
+// "offline" = เครื่องผู้ใช้ไม่มีเน็ต (ไม่ได้คำตอบเลย)
+// "server"  = หน้าเว็บติดต่อได้ แต่ backend ไม่พร้อม (proxy / Cloudflare ตอบ 502-504, 52x แทน) หรือไม่ตอบ
+export const getConnectionProblem = (error) => {
+  if (!error.response) return navigator.onLine ? "server" : "offline";
+
+  const { status } = error.response;
+  return (status >= 502 && status <= 504) || (status >= 520 && status <= 530) ? "server" : null;
+};
+
+export const CONNECTION_MESSAGES = {
+  offline: "ไม่มีการเชื่อมต่ออินเทอร์เน็ต กรุณาตรวจสอบเครือข่ายของคุณ",
+  server: "ไม่สามารถเชื่อมต่อระบบได้ กรุณาลองใหม่อีกครั้ง",
+};
+
+// ตรวจปัญหาการเชื่อมต่อก่อน เพราะ Cloudflare ตอบ 502 พร้อม detail ภาษาอังกฤษของตัวเอง
 // detail ของ 422 เป็น array จึงใช้เฉพาะที่เป็นข้อความ
 export const getErrorMessage = (error, fallback) => {
-  const detail = error.response?.data?.detail;
+  const problem = getConnectionProblem(error);
+  if (problem) return CONNECTION_MESSAGES[problem];
 
+  const detail = error.response?.data?.detail;
   if (typeof detail === "string") return detail;
-  if (!error.response) return "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่อีกครั้ง";
 
   return fallback;
 };
+
+// ---------- ตรวจข้อมูลในฟอร์ม (ต้องตรงกับ backend auth_service) ----------
+export const MAX_NAME = 50;
+// ชื่อ@โดเมน.นามสกุล เช่น name@company.co.th
+const EMAIL_PATTERN = /^[^\s@]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+export const isValidEmail = (email) => email.length <= 255 && EMAIL_PATTERN.test(email);
 
 
 // ---------- Auth ----------
@@ -72,7 +110,6 @@ const toUser = (data) => ({
   name: data.full_name,
   role: data.role,
   roleNameTh: data.role_name_th,
-  roleNameEn: data.role_name_en,
   is_superadmin: !!data.is_superadmin,
 });
 
@@ -81,7 +118,8 @@ export const login = async (userId, password, remember) => {
   clearToken();
 
   const response = await api.post("/auth/login", { user_id: userId, password, remember });
-  saveToken(response.data.access_token, remember);
+  // admin / superadmin ใช้แบบจดจำไม่ได้ (backend ก็ตั้งอายุแบบไม่จดจำให้)
+  saveToken(response.data.access_token, remember && !isAdminRole(response.data.user.role));
 
   return toUser(response.data.user);
 };

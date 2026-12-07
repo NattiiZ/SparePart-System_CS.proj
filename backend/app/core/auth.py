@@ -27,11 +27,10 @@ def get_current_user(
     return user
 
 
-# ใช้จำกัดสิทธิ์ เช่น Depends(require_roles("admin"))
 def require_roles(*roles):
     def check(user: User = Depends(get_current_user)) -> User:
         if user.role not in roles:
-            raise HTTPException(403, "ไม่มีสิทธิ์ใช้งานส่วนนี้")
+            raise HTTPException(403, "คุณไม่มีสิทธิ์ทำรายการนี้")
         return user
 
     return check

@@ -5,10 +5,10 @@
 }
 
 :root {
-  font-family: 'Prompt', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Noto Sans Thai', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-/* กำหนดให้ทุกส่วนในหน้าเว็บรวมถึงตาราง ปุ่ม อินพุต ใช้ฟอนต์ Prompt เดียวกับเมนูทั้งหมด 100% */
+/* กำหนดให้ทุกส่วนในหน้าเว็บรวมถึงตาราง ปุ่ม อินพุต ใช้ฟอนต์ Noto Sans Thai เดียวกับเมนูทั้งหมด 100% */
 body,
 button,
 input,
@@ -28,7 +28,7 @@ span,
 strong,
 div,
 a {
-  font-family: 'Prompt', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-family: 'Noto Sans Thai', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
 }
 
 body {

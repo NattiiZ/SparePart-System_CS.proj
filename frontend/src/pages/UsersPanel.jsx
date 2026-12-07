@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Check, Crown, Search, ShieldPlus, UserPlus, X } from "lucide-react";
 import Dropdown from "./Dropdown";
 import ConfirmDialog from "./ConfirmDialog";
-import { createUser, getErrorMessage, getUsers, isAdminRole, updateUser } from "../services/api";
+import { MAX_NAME, createUser, getErrorMessage, getUsers, isAdminRole, isValidEmail, updateUser } from "../services/api";
 
 const formatDate = (value) =>
   value ? new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-";
@@ -17,8 +17,8 @@ const STATUS = {
 };
 const statusOf = (u) => (!u.is_active ? "suspended" : u.has_password ? "active" : "pending");
 
-// รายการผู้ใช้ทั้งหมด: เปิด/ปิดใช้งาน เปลี่ยนตำแหน่ง สร้างบัญชี
-// superadmin: ปิด/เปลี่ยนตำแหน่งไม่ได้ และเป็นคนเดียวที่สร้าง/จัดการแอดมินคนอื่นได้
+// รายการผู้ใช้ทั้งหมด: เปิด/ปิดใช้งาน เปลี่ยนตำแหน่งงาน สร้างบัญชี
+// superadmin: ปิด/เปลี่ยนตำแหน่งงานไม่ได้ และเป็นคนเดียวที่สร้าง/จัดการแอดมินคนอื่นได้
 export default function UsersPanel({ roles, currentUser, onLink, onError }) {
   const isSuperadmin = !!currentUser?.is_superadmin;
   // null = ปิดฟอร์ม, "user" = สร้างผู้ใช้ทั่วไป, "admin" = สร้างแอดมิน (เฉพาะ superadmin)
@@ -31,7 +31,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [roleFilter, setRoleFilter] = useState("all");
-  // ตำแหน่งที่เลือกไว้แต่ยังไม่กดยืนยัน { [userId]: role }
+  // ตำแหน่งงานที่เลือกไว้แต่ยังไม่กดยืนยัน { [userId]: role }
   const [pendingRoles, setPendingRoles] = useState({});
   // ป็อปอัพยืนยัน { type: "toggle" | "role", user }
   const [dialog, setDialog] = useState(null);
@@ -80,11 +80,11 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
   const selectableRoles = (current) =>
     roles.filter((r) => r.name === current || (r.name !== "superadmin" && (isSuperadmin || r.name !== "admin")));
 
-  // ห้ามแตะ: superadmin, บัญชีตัวเอง, แอดมินคนอื่น (ถ้าไม่ใช่ superadmin)
+  // ห้ามแตะ: บัญชีตัวเอง, superadmin, แอดมินคนอื่น (ถ้าไม่ใช่ superadmin)
   const lockReason = (u) => {
-    if (u.is_superadmin) return "superadmin ปิดใช้งานหรือเปลี่ยนตำแหน่งไม่ได้";
     if (u.id === currentUser?.id) return "จัดการบัญชีของตัวเองไม่ได้";
-    if (u.role === "admin" && !isSuperadmin) return "เฉพาะ superadmin เท่านั้นที่จัดการแอดมินได้";
+    if (u.is_superadmin) return "ไม่สามารถจัดการบัญชีนี้ได้";
+    if (u.role === "admin" && !isSuperadmin) return "คุณไม่มีสิทธิ์จัดการบัญชีแอดมิน";
     return "";
   };
 
@@ -92,10 +92,11 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
     e.preventDefault();
     onError("");
     if (!/^[0-9]{8}$/.test(form.employeeId.trim())) return onError("รหัสพนักงานต้องเป็นตัวเลข 8 หลัก");
-    if (!form.firstName.trim() || !form.lastName.trim()) return onError("กรุณากรอกชื่อและนามสกุล");
-    if (!form.email.trim()) return onError("กรุณากรอกอีเมล");
+    if (!form.firstName.trim() || !form.lastName.trim()) return onError("กรุณาระบุชื่อและนามสกุล");
+    if (!form.email.trim()) return onError("กรุณาระบุอีเมล");
+    if (!isValidEmail(form.email.trim())) return onError("รูปแบบอีเมลไม่ถูกต้อง");
     const role = formMode === "admin" ? "admin" : form.role;
-    if (!role) return onError("กรุณาเลือกตำแหน่ง");
+    if (!role) return onError("กรุณาเลือกตำแหน่งงาน");
     setSaving(true);
     try {
       const data = await createUser({ ...form, role });
@@ -121,7 +122,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
 
   const toggleActive = (u) => setDialog({ type: "toggle", user: u });
 
-  // เลือกตำแหน่งใหม่ก่อน แล้วกดยืนยันถึงจะบันทึก
+  // เลือกตำแหน่งงานใหม่ก่อน แล้วกดยืนยันถึงจะบันทึก
   const pickRole = (u, role) =>
     setPendingRoles((p) => {
       const next = { ...p };
@@ -172,20 +173,20 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
         <Dropdown
           value={roleFilter}
           onChange={setRoleFilter}
-          options={[{ value: "all", label: "ทุกตำแหน่ง" }, ...roleOptions(roles)]}
+          options={[{ value: "all", label: "ทุกตำแหน่งงาน" }, ...roleOptions(roles)]}
           className="w-40"
         />
         <span className="ml-auto text-xs text-slate-500">
           ใช้งาน {counts.active} / ทั้งหมด {counts.all} บัญชี
         </span>
         <button type="button" onClick={() => openForm("user")}
-          className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[#0C5CA8] rounded-xl hover:bg-[#0a4d8c] cursor-pointer">
-          <UserPlus className="w-3.5 h-3.5" /> สร้างผู้ใช้
+          className="flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold text-white bg-[#0C5CA8] rounded-xl hover:bg-[#0a4d8c] cursor-pointer">
+          <UserPlus className="w-4 h-4" /> สร้างผู้ใช้
         </button>
         {isSuperadmin && (
           <button type="button" onClick={() => openForm("admin")}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-amber-600 rounded-xl hover:bg-amber-700 cursor-pointer">
-            <ShieldPlus className="w-3.5 h-3.5" /> สร้างแอดมิน
+            className="flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold text-white bg-amber-600 rounded-xl hover:bg-amber-700 cursor-pointer">
+            <ShieldPlus className="w-4 h-4" /> สร้างแอดมิน
           </button>
         )}
       </div>
@@ -201,11 +202,12 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
             </button>
           </div>
           <div className={`grid grid-cols-1 gap-2 ${formMode === "admin" ? "sm:grid-cols-4" : "sm:grid-cols-5"}`}>
-            <input value={form.employeeId} onChange={setField("employeeId")} placeholder="รหัสพนักงาน"
+            <input value={form.employeeId} placeholder="รหัสพนักงาน (ตัวเลข 8 หลัก)" inputMode="numeric" maxLength={8}
+              onChange={(e) => setForm((f) => ({ ...f, employeeId: e.target.value.replace(/[^0-9]/g, "") }))}
               className="px-3 py-2 text-xs border border-slate-200 rounded-lg" />
-            <input value={form.firstName} onChange={setField("firstName")} placeholder="ชื่อ"
+            <input value={form.firstName} onChange={setField("firstName")} placeholder="ชื่อ" maxLength={MAX_NAME}
               className="px-3 py-2 text-xs border border-slate-200 rounded-lg" />
-            <input value={form.lastName} onChange={setField("lastName")} placeholder="นามสกุล"
+            <input value={form.lastName} onChange={setField("lastName")} placeholder="นามสกุล" maxLength={MAX_NAME}
               className="px-3 py-2 text-xs border border-slate-200 rounded-lg" />
             <input type="email" value={form.email} onChange={setField("email")} placeholder="อีเมล"
               className="px-3 py-2 text-xs border border-slate-200 rounded-lg" />
@@ -214,7 +216,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
                 value={form.role}
                 onChange={(role) => setForm((f) => ({ ...f, role }))}
                 options={roleOptions(roles.filter((r) => !isAdminRole(r.name)))}
-                placeholder="เลือกตำแหน่ง"
+                placeholder="เลือกตำแหน่งงาน"
                 className="w-full"
               />
             )}
@@ -235,7 +237,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
               <th className="px-4 py-3">รหัสพนักงาน</th>
               <th className="px-4 py-3">ชื่อ - นามสกุล</th>
               <th className="px-4 py-3">อีเมล</th>
-              <th className="px-4 py-3">ตำแหน่ง</th>
+              <th className="px-4 py-3">ตำแหน่งงาน</th>
               <th className="px-4 py-3">สถานะ</th>
               <th className="px-4 py-3">สร้างเมื่อ</th>
               <th className="px-4 py-3 text-right"></th>
@@ -278,7 +280,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
                       {pending && (
                         <>
                           <button type="button" onClick={() => confirmRole(u)} disabled={busy}
-                            title="ยืนยันเปลี่ยนตำแหน่ง"
+                            title="ยืนยันเปลี่ยนตำแหน่งงาน"
                             className="flex items-center gap-1 px-2.5 py-1.5 font-bold text-white bg-[#0C5CA8] rounded-lg hover:bg-[#0a4d8c] disabled:opacity-50 cursor-pointer">
                             <Check className="w-3.5 h-3.5" /> {busy ? "กำลังบันทึก" : "ยืนยัน"}
                           </button>
@@ -351,9 +353,9 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
       {dialog?.type === "role" && (
         <ConfirmDialog
           open
-          title="ยืนยันการเปลี่ยนตำแหน่ง"
-          message="สิทธิ์การใช้งานจะเปลี่ยนตามตำแหน่งใหม่"
-          confirmLabel="เปลี่ยนตำแหน่ง"
+          title="ยืนยันการเปลี่ยนตำแหน่งงาน"
+          message="สิทธิ์การใช้งานจะเปลี่ยนตามตำแหน่งงานใหม่"
+          confirmLabel="เปลี่ยนตำแหน่งงาน"
           busy={busyId === dialog.user.id}
           onConfirm={submitDialog}
           onCancel={() => setDialog(null)}

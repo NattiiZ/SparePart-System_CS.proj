@@ -145,12 +145,12 @@ def reject_reset(
     return {"deleted": True}
 
 
-# ---------- roles (รวม superadmin / admin) ใช้แสดงชื่อและให้เลือกแผนกตอนอนุมัติ ----------
+# ---------- roles (รวม superadmin / admin) ใช้แสดงชื่อและให้เลือกตำแหน่งงานตอนอนุมัติ ----------
 @router.get("/roles")
 def get_roles(db: Session = Depends(get_db), _: User = Depends(admin_only)):
     return [
-        {"id": r.id, "name": r.code, "name_th": r.name_th, "name_en": r.name_en}
-        for r in db.query(Role).filter(Role.is_active).order_by(Role.id)
+        {"id": r.id, "name": r.code, "name_th": r.name}
+        for r in db.query(Role).order_by(Role.id)
     ]
 
 
@@ -200,19 +200,23 @@ def update_user(
         check_can_manage(admin, user)
     except Forbidden as error:
         raise HTTPException(403, str(error))
-    if user.is_superadmin and (body.is_active is False or (body.role and body.role != user.role)):
-        raise HTTPException(400, "ไม่สามารถปิดใช้งานหรือเปลี่ยนแผนกของ superadmin ได้")
-    if user.user_id == admin.user_id and (body.is_active is False or (body.role and body.role != user.role)):
-        raise HTTPException(400, "ไม่สามารถปิดใช้งานหรือเปลี่ยนแผนกบัญชีของตัวเองได้")
+    # superadmin มีคนเดียว ถึงตรงนี้ได้ก็คือแก้บัญชีตัวเอง (แอดมินอื่นติด check_can_manage ไปแล้ว)
+    if (user.is_superadmin or user.user_id == admin.user_id) and (
+        body.is_active is False or (body.role and body.role != user.role)
+    ):
+        raise HTTPException(400, "ไม่สามารถปิดใช้งานหรือเปลี่ยนตำแหน่งงานของบัญชีตัวเองได้")
     if body.role is not None and body.role != user.role and body.role not in ROLES:
-        raise HTTPException(400, "ไม่พบแผนกนี้")
+        raise HTTPException(400, "ตำแหน่งงานที่เลือกไม่ถูกต้อง")
     if body.role == "admin" and user.role != "admin" and not admin.is_superadmin:
-        raise HTTPException(403, "เฉพาะ superadmin เท่านั้นที่ตั้งผู้ใช้เป็นแอดมินได้")
+        raise HTTPException(403, "คุณไม่มีสิทธิ์ตั้งผู้ใช้เป็นแอดมิน")
 
     if body.role is not None:
-        role = db.query(Role).filter(Role.code == body.role, Role.is_active).first()
+        role = db.query(Role).filter(Role.code == body.role).first()
         if not role:
-            raise HTTPException(400, "ไม่พบแผนกนี้")
+            raise HTTPException(400, "ตำแหน่งงานที่เลือกไม่ถูกต้อง")
+        if role.id != user.role_id:
+            # เปลี่ยนตำแหน่งงาน = ออกจากระบบทุกเครื่อง ต้อง login ใหม่ด้วยสิทธิ์ใหม่
+            db.query(UserSession).filter(UserSession.user_id == user.user_id).delete()
         user.role_id = role.id
 
     if body.is_active is not None:
@@ -238,7 +242,7 @@ class UserCreate(BaseModel):
 @router.post("/users", response_model=SetupLinkResponse, status_code=201)
 def create_account(body: UserCreate, db: Session = Depends(get_db), admin: User = Depends(admin_only)):
     if body.role == "admin" and not admin.is_superadmin:
-        raise HTTPException(403, "เฉพาะ superadmin เท่านั้นที่สร้างบัญชีแอดมินได้")
+        raise HTTPException(403, "คุณไม่มีสิทธิ์สร้างบัญชีแอดมิน")
     if not EMPLOYEE_ID_PATTERN.fullmatch(body.employee_id.strip()):
         raise HTTPException(400, "รหัสพนักงานต้องเป็นตัวเลข 8 หลัก")
     try:

@@ -44,8 +44,8 @@ SET LOCAL ROLE sp_admin;
 CREATE TABLE public.password_reset_requests (
     id integer NOT NULL,
     employee_id character varying(50) NOT NULL,
-    first_name character varying(150) NOT NULL,
-    last_name character varying(150) NOT NULL,
+    first_name character varying(50) NOT NULL,
+    last_name character varying(50) NOT NULL,
     email character varying(255) NOT NULL,
     user_id character varying(50),
     status character varying(20) DEFAULT 'pending'::character varying NOT NULL,
@@ -111,8 +111,8 @@ ALTER SEQUENCE public.uploaded_files_id_seq OWNED BY public.uploaded_files.id;
 CREATE TABLE public.user_register (
     id integer NOT NULL,
     employee_id character varying(50) NOT NULL,
-    first_name character varying(150) NOT NULL,
-    last_name character varying(150) NOT NULL,
+    first_name character varying(50) NOT NULL,
+    last_name character varying(50) NOT NULL,
     email character varying(255) NOT NULL,
     role_id integer NOT NULL,
     status character varying(20) DEFAULT 'pending'::character varying NOT NULL,
@@ -136,9 +136,7 @@ ALTER SEQUENCE public.user_register_id_seq OWNED BY public.user_register.id;
 CREATE TABLE public.user_roles (
     id integer NOT NULL,
     role character varying(30) NOT NULL,
-    name_en character varying(100) NOT NULL,
-    name_th character varying(100) NOT NULL,
-    is_active boolean DEFAULT true NOT NULL
+    name character varying(100) NOT NULL
 );
 
 CREATE SEQUENCE public.user_roles_id_seq
@@ -156,7 +154,8 @@ CREATE TABLE public.user_sessions (
     token_hash character varying(64) NOT NULL,
     user_id character varying(50) NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    expires_at timestamp with time zone NOT NULL
+    expires_at timestamp with time zone NOT NULL,
+    last_seen_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 CREATE SEQUENCE public.user_sessions_id_seq
@@ -171,8 +170,8 @@ ALTER SEQUENCE public.user_sessions_id_seq OWNED BY public.user_sessions.id;
 
 CREATE TABLE public.users (
     user_id character varying(50) NOT NULL,
-    first_name character varying(150) NOT NULL,
-    last_name character varying(150) NOT NULL,
+    first_name character varying(50) NOT NULL,
+    last_name character varying(50) NOT NULL,
     email character varying(255) NOT NULL,
     role_id integer NOT NULL,
     password_hash character varying(255),
@@ -276,13 +275,13 @@ ALTER TABLE ONLY public.users
 
 -- ========== Default Data: Roles ==========
 --   role             = used to check permissions. **DO NOT change**
---   name_en, name_th = display names. **can be changed**
+--   name             = display name. **can be changed**
 --   superadmin       = the first admin, created by: python -m app.create_admin
-INSERT INTO public.user_roles (id, role, name_en, name_th) VALUES
-    (1, 'superadmin', 'Super Administrator', 'ผู้ดูแลระบบสูงสุด'),
-    (2, 'admin',      'Administrator',       'ผู้ดูแลระบบ'),
-    (3, 'saler',      'Sales Staff',         'เจ้าหน้าที่ฝั่งขาย'),
-    (4, 'packer',     'Packing Officer',     'เจ้าหน้าที่แพ็คสินค้า');
+INSERT INTO public.user_roles (id, role, name) VALUES
+    (1, 'superadmin', 'ผู้ดูแลระบบสูงสุด'),
+    (2, 'admin',      'ผู้ดูแลระบบ'),
+    (3, 'saler',      'เจ้าหน้าที่ฝั่งขาย'),
+    (4, 'packer',     'เจ้าหน้าที่ฝั่งแพ็ค');
 SELECT pg_catalog.setval('public.user_roles_id_seq', 4, true);
 
 -- ========== Permissions for sp_dev ==========

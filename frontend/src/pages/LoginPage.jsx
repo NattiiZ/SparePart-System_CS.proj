@@ -1,8 +1,10 @@
 import "../styles/LoginPage.css";
 import { useEffect, useRef, useState } from "react";
 import {
+  MAX_NAME,
   getErrorMessage,
   getRegisterRoles,
+  isValidEmail,
   login,
   submitPasswordResetRequest,
   submitRegisterRequest,
@@ -20,14 +22,10 @@ import {
   Check,
 } from "lucide-react";
 
-const ROLE_LABELS = {
-  packer: "ฝ่ายแพ็คสินค้า",
-  saler: "ฝ่ายขาย",
-};
+// ชื่อตำแหน่งงานดึงจาก user_roles.name_th
+const roleLabel = (r) => r.name_th || r.name;
 
-const roleLabel = (r) => r.name_th || ROLE_LABELS[r.name] || r.name;
-
-// dropdown เลือกตำแหน่ง (แทน <select> เดิมที่ตกแต่งรายการไม่ได้)
+// dropdown เลือกตำแหน่งงาน (แทน <select> เดิมที่ตกแต่งรายการไม่ได้)
 function RoleSelect({ roles, value, onChange }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -58,14 +56,14 @@ function RoleSelect({ roles, value, onChange }) {
       >
         <Briefcase className="role-select-icon" />
         <span className={selected ? "role-select-value" : "role-select-placeholder"}>
-          {selected ? roleLabel(selected) : "เลือกตำแหน่ง"}
+          {selected ? roleLabel(selected) : "เลือกตำแหน่งงาน"}
         </span>
         <ChevronDown className={`role-select-chevron ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
         <ul role="listbox" className="role-select-menu">
-          {!roles.length && <li className="role-select-empty">ไม่มีรายการตำแหน่ง</li>}
+          {!roles.length && <li className="role-select-empty">ไม่มีรายการตำแหน่งงาน</li>}
           {roles.map((r) => {
             const active = r.name === value;
             return (
@@ -104,7 +102,7 @@ export default function LoginPage({ onLogin, notice }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [rememberMe, setRememberMe] = useState(false);
 
   const [regEmployeeId, setRegEmployeeId] = useState("");
   const [regFirstName, setRegFirstName] = useState("");
@@ -120,7 +118,7 @@ export default function LoginPage({ onLogin, notice }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // โหลดรายการตำแหน่งเมื่อเปิดฟอร์มสมัคร
+  // โหลดรายการตำแหน่งงานเมื่อเปิดฟอร์มสมัคร
   useEffect(() => {
     if (!isRegister || roles.length) return;
     getRegisterRoles()
@@ -128,7 +126,7 @@ export default function LoginPage({ onLogin, notice }) {
         setRoles(list);
         setRegRole((current) => current || list[0]?.name || "");
       })
-      .catch((err) => setError(getErrorMessage(err, "โหลดรายการตำแหน่งไม่สำเร็จ")));
+      .catch((err) => setError(getErrorMessage(err, "ไม่สามารถโหลดรายการตำแหน่งงานได้")));
   }, [isRegister, roles.length]);
 
 
@@ -163,8 +161,9 @@ export default function LoginPage({ onLogin, notice }) {
     setSuccess("");
 
     if (!/^[0-9]{8}$/.test(fgEmployeeId.trim())) return setError("รหัสพนักงานต้องเป็นตัวเลข 8 หลัก");
-    if (!fgFirstName.trim() || !fgLastName.trim()) return setError("กรุณากรอกชื่อและนามสกุล");
-    if (!fgEmail.trim()) return setError("กรุณากรอกอีเมล");
+    if (!fgFirstName.trim() || !fgLastName.trim()) return setError("กรุณาระบุชื่อและนามสกุล");
+    if (!fgEmail.trim()) return setError("กรุณาระบุอีเมล");
+    if (!isValidEmail(fgEmail.trim())) return setError("รูปแบบอีเมลไม่ถูกต้อง");
 
     setConfirmOpen("forgot");
   };
@@ -187,7 +186,7 @@ export default function LoginPage({ onLogin, notice }) {
       setFgLastName("");
     } catch (err) {
       setConfirmOpen(false);
-      setError(getErrorMessage(err, "ส่งคำขอไม่สำเร็จ"));
+      setError(getErrorMessage(err, "ส่งคำขอไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"));
     } finally {
       setLoading(false);
     }
@@ -199,9 +198,10 @@ export default function LoginPage({ onLogin, notice }) {
     setSuccess("");
 
     if (!/^[0-9]{8}$/.test(regEmployeeId.trim())) return setError("รหัสพนักงานต้องเป็นตัวเลข 8 หลัก");
-    if (!regFirstName.trim() || !regLastName.trim()) return setError("กรุณากรอกชื่อและนามสกุล");
-    if (!regEmail.trim()) return setError("กรุณากรอกอีเมล");
-    if (!regRole) return setError("กรุณาเลือกตำแหน่ง");
+    if (!regFirstName.trim() || !regLastName.trim()) return setError("กรุณาระบุชื่อและนามสกุล");
+    if (!regEmail.trim()) return setError("กรุณาระบุอีเมล");
+    if (!isValidEmail(regEmail.trim())) return setError("รูปแบบอีเมลไม่ถูกต้อง");
+    if (!regRole) return setError("กรุณาเลือกตำแหน่งงาน");
 
     // ส่งแล้วส่งซ้ำไม่ได้ ให้ตรวจข้อมูลก่อน
     setConfirmOpen("register");
@@ -226,7 +226,7 @@ export default function LoginPage({ onLogin, notice }) {
       setRegEmail("");
     } catch (err) {
       setConfirmOpen(false);
-      setError(getErrorMessage(err, "ส่งคำขอไม่สำเร็จ"));
+      setError(getErrorMessage(err, "ส่งคำขอไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"));
     } finally {
       setLoading(false);
     }
@@ -362,6 +362,7 @@ export default function LoginPage({ onLogin, notice }) {
                   value={fgFirstName}
                   onChange={(e) => setFgFirstName(e.target.value)}
                   placeholder="ชื่อจริง"
+                  maxLength={MAX_NAME}
                   className="register-input-fullname"
                 />
               </div>
@@ -372,6 +373,7 @@ export default function LoginPage({ onLogin, notice }) {
                   value={fgLastName}
                   onChange={(e) => setFgLastName(e.target.value)}
                   placeholder="นามสกุล"
+                  maxLength={MAX_NAME}
                   className="register-input-fullname"
                 />
               </div>
@@ -515,6 +517,7 @@ export default function LoginPage({ onLogin, notice }) {
                   value={regFirstName}
                   onChange={(e) => setRegFirstName(e.target.value)}
                   placeholder="ชื่อจริง"
+                  maxLength={MAX_NAME}
                   className="register-input-fullname"
                 />
               </div>
@@ -525,6 +528,7 @@ export default function LoginPage({ onLogin, notice }) {
                   value={regLastName}
                   onChange={(e) => setRegLastName(e.target.value)}
                   placeholder="นามสกุล"
+                  maxLength={MAX_NAME}
                   className="register-input-fullname"
                 />
               </div>
@@ -542,7 +546,7 @@ export default function LoginPage({ onLogin, notice }) {
             </div>
 
             <div>
-              <label className="register-field-label">ตำแหน่ง</label>
+              <label className="register-field-label">ตำแหน่งงาน</label>
               <RoleSelect roles={roles} value={regRole} onChange={setRegRole} />
             </div>
 
@@ -650,7 +654,7 @@ export default function LoginPage({ onLogin, notice }) {
                 <dd>{regFirstName.trim()} {regLastName.trim()}</dd>
                 <dt>อีเมล</dt>
                 <dd>{regEmail.trim()}</dd>
-                <dt>ตำแหน่ง</dt>
+                <dt>ตำแหน่งงาน</dt>
                 <dd>{selectedRole ? roleLabel(selectedRole) : regRole}</dd>
               </dl>
             )}
