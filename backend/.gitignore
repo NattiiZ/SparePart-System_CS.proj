@@ -9,12 +9,6 @@ venv/
 # Environment variables
 .env
 
-# Uploaded files
-uploads/*
-
-# Keep uploads folder
-!uploads/.gitkeep
-
 # IDE
 .vscode/
 .idea/
