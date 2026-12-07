@@ -1,4 +1,4 @@
-# ตรงกับ sql/2_create_tables.sql (ตาราง users ใช้ร่วมกับ Spare-Part-Tracking-System)
+# ตรงกับ sql/2_create_tables.sql
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -10,7 +10,7 @@ class Role(Base):
     __tablename__ = "user_roles"
 
     id = Column(Integer, primary_key=True)
-    # คอลัมน์ role: ใช้ตรวจสิทธิ์ในโค้ด (admin / saler / packer) ห้ามเปลี่ยน
+    # คอลัมน์ role: ใช้ตรวจสิทธิ์ในโค้ด (superadmin / admin / saler / packer) ห้ามเปลี่ยน
     code = Column("role", String(30), unique=True, nullable=False)
     # ชื่อที่แสดงบนเว็บ แก้ได้
     name_en = Column(String(100), nullable=False)
@@ -47,8 +47,6 @@ class User(Base):
     first_name = Column(String(150), nullable=False)
     last_name = Column(String(150), nullable=False)
     is_active = Column(Boolean, nullable=False, default=True)
-    # แอดมินหลัก: ปิดใช้งานไม่ได้ เป็นคนเดียวที่สร้าง/จัดการแอดมินอื่นได้
-    is_main_admin = Column(Boolean, nullable=False, default=False)
     must_change_password = Column(Boolean, nullable=False, default=False)
     register_id = Column(Integer, ForeignKey("user_register.id", ondelete="SET NULL"))
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
@@ -67,6 +65,15 @@ class User(Base):
     @property
     def role(self) -> str | None:
         return self.role_ref.code if self.role_ref else None
+
+    # superadmin มีได้คนเดียว: ปิดใช้งานไม่ได้ เป็นคนเดียวที่สร้าง/จัดการแอดมินอื่นได้
+    @property
+    def is_superadmin(self) -> bool:
+        return self.role == "superadmin"
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role in ("superadmin", "admin")
 
     @property
     def role_name_th(self) -> str | None:

@@ -12,7 +12,7 @@ from app.models.user import PasswordSetupToken, RegisterRequest, Role, User, Use
 from app.schemas.user import (
     ApproveRequest, RegisterRequestResponse, RejectRequest, SetupLinkResponse
 )
-from app.services.auth_service import ROLES, UsernameTaken, create_user
+from app.services.auth_service import ADMIN_ROLES, ROLES, UsernameTaken, create_user
 from app.services.registration_service import (
     EMPLOYEE_ID_PATTERN, _issue_token,
     Conflict, Forbidden, NotFound, approve_request, check_can_manage, approve_reset_request, list_requests,
@@ -22,7 +22,7 @@ from app.services.registration_service import (
 
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
-admin_only = require_roles("admin")
+admin_only = require_roles(*ADMIN_ROLES)
 
 
 def _setup_url(token: str) -> str:
@@ -145,7 +145,7 @@ def reject_reset(
     return {"deleted": True}
 
 
-# ---------- roles (รวม admin) ใช้แสดงชื่อและให้เลือกแผนกตอนอนุมัติ ----------
+# ---------- roles (รวม superadmin / admin) ใช้แสดงชื่อและให้เลือกแผนกตอนอนุมัติ ----------
 @router.get("/roles")
 def get_roles(db: Session = Depends(get_db), _: User = Depends(admin_only)):
     return [
@@ -169,7 +169,7 @@ def _user_out(db: Session, u: User) -> dict:
         "email": u.email,
         "role": u.role,
         "is_active": u.is_active,
-        "is_main_admin": u.is_main_admin,
+        "is_superadmin": u.is_superadmin,
         "has_password": u.password_hash is not None,
         "pending_link": pending_link,
         "created_at": u.created_at,
@@ -200,12 +200,14 @@ def update_user(
         check_can_manage(admin, user)
     except Forbidden as error:
         raise HTTPException(403, str(error))
-    if user.is_main_admin and (body.is_active is False or (body.role and body.role != "admin")):
-        raise HTTPException(400, "ไม่สามารถปิดใช้งานหรือเปลี่ยนแผนกของแอดมินหลักได้")
-    if user.user_id == admin.user_id and (body.is_active is False or (body.role and body.role != "admin")):
+    if user.is_superadmin and (body.is_active is False or (body.role and body.role != user.role)):
+        raise HTTPException(400, "ไม่สามารถปิดใช้งานหรือเปลี่ยนแผนกของ superadmin ได้")
+    if user.user_id == admin.user_id and (body.is_active is False or (body.role and body.role != user.role)):
         raise HTTPException(400, "ไม่สามารถปิดใช้งานหรือเปลี่ยนแผนกบัญชีของตัวเองได้")
-    if body.role == "admin" and user.role != "admin" and not admin.is_main_admin:
-        raise HTTPException(403, "เฉพาะแอดมินหลักเท่านั้นที่ตั้งผู้ใช้เป็นแอดมินได้")
+    if body.role is not None and body.role != user.role and body.role not in ROLES:
+        raise HTTPException(400, "ไม่พบแผนกนี้")
+    if body.role == "admin" and user.role != "admin" and not admin.is_superadmin:
+        raise HTTPException(403, "เฉพาะ superadmin เท่านั้นที่ตั้งผู้ใช้เป็นแอดมินได้")
 
     if body.role is not None:
         role = db.query(Role).filter(Role.code == body.role, Role.is_active).first()
@@ -232,11 +234,11 @@ class UserCreate(BaseModel):
     role: str
 
 
-# แอดมินสร้างบัญชีให้เอง (ได้ลิงก์ตั้งรหัสผ่าน) สร้างแอดมินได้เฉพาะแอดมินหลัก
+# แอดมินสร้างบัญชีให้เอง (ได้ลิงก์ตั้งรหัสผ่าน) สร้างแอดมินได้เฉพาะ superadmin
 @router.post("/users", response_model=SetupLinkResponse, status_code=201)
 def create_account(body: UserCreate, db: Session = Depends(get_db), admin: User = Depends(admin_only)):
-    if body.role == "admin" and not admin.is_main_admin:
-        raise HTTPException(403, "เฉพาะแอดมินหลักเท่านั้นที่สร้างบัญชีแอดมินได้")
+    if body.role == "admin" and not admin.is_superadmin:
+        raise HTTPException(403, "เฉพาะ superadmin เท่านั้นที่สร้างบัญชีแอดมินได้")
     if not EMPLOYEE_ID_PATTERN.fullmatch(body.employee_id.strip()):
         raise HTTPException(400, "รหัสพนักงานต้องเป็นตัวเลข 8 หลัก")
     try:
@@ -260,7 +262,7 @@ def delete_user(user_id: str, db: Session = Depends(get_db), admin: User = Depen
     user = db.get(User, user_id)
     if not user:
         raise HTTPException(404, "ไม่พบผู้ใช้")
-    if user.is_main_admin or user.user_id == admin.user_id:
+    if user.is_superadmin or user.user_id == admin.user_id:
         raise HTTPException(400, "ไม่สามารถลบบัญชีนี้ได้")
     try:
         check_can_manage(admin, user)

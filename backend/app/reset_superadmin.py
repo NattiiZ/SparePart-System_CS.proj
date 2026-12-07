@@ -1,18 +1,18 @@
-# เปลี่ยนรหัสผ่านแอดมินหลัก (ทำได้จากเซิร์ฟเวอร์เท่านั้น): python -m app.reset_main_admin
+# เปลี่ยนรหัสผ่าน superadmin (ทำได้จากเซิร์ฟเวอร์เท่านั้น): python -m app.reset_superadmin
 from getpass import getpass
 
 from app.database.connection import SessionLocal
-from app.models.user import User, UserSession
+from app.models.user import Role, User, UserSession
 from app.services.auth_service import MAX_PASSWORD, MIN_PASSWORD, hash_password
 
 
 def main():
     with SessionLocal() as db:
-        user = db.query(User).filter(User.is_main_admin).first()
+        user = db.query(User).join(User.role_ref).filter(Role.code == "superadmin").first()
         if not user:
-            raise SystemExit("No main admin found. Run: python -m app.create_admin")
+            raise SystemExit("No superadmin found. Run: python -m app.create_admin")
 
-        print(f"Main admin: {user.user_id} ({user.first_name} {user.last_name})")
+        print(f"Superadmin: {user.user_id} ({user.first_name} {user.last_name})")
         password = getpass("New password: ")
         if not MIN_PASSWORD <= len(password) <= MAX_PASSWORD:
             raise SystemExit(f"Password must be {MIN_PASSWORD}-{MAX_PASSWORD} characters")

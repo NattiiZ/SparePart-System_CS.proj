@@ -12,6 +12,7 @@ import {
   Calendar,
   Users,
 } from "lucide-react";
+import { isAdminRole } from "../services/api";
 
 export default function Navbar({ currentMenu = "overview", onSelectMenu, currentUser, onLogout }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -23,8 +24,8 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
     { id: "packing", label: "Packing Station", icon: Boxes },
     { id: "file", label: "File Manager", icon: FileSpreadsheet },
     { id: "dashboard", label: "Dashboard", icon: BarChart3 },
-    // เฉพาะ admin
-    ...(currentUser?.role === "admin"
+    // เฉพาะ superadmin / admin
+    ...(isAdminRole(currentUser?.role)
       ? [{ id: "accounts", label: "User Management", icon: Users }]
       : []),
   ];

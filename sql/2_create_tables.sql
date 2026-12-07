@@ -22,7 +22,7 @@
 --
 -- WHAT THIS FILE CREATES:
 --   - Tables, PK, FK, indexes
---   - Default roles: admin / saler / packer
+--   - Default roles: 1 superadmin / 2 admin / 3 saler / 4 packer (no users: see dev_seed_users.sql)
 --   - Table owner = sp_admin
 --   - Permissions for sp_dev
 --
@@ -33,7 +33,7 @@ BEGIN;
 -- ========== Stop if tables already exist ==========
 DO 'BEGIN
   IF EXISTS (SELECT FROM pg_tables WHERE schemaname = ''public'' AND tablename IN (''password_reset_requests'', ''password_setup_tokens'', ''uploaded_files'', ''user_register'', ''user_roles'', ''user_sessions'', ''users'')) THEN
-    RAISE EXCEPTION ''มีตารางของระบบอยู่ใน database นี้แล้ว - ไฟล์นี้ใช้กับ DB เปล่าเท่านั้น (ไม่ได้สร้างหรือแก้อะไร)'';
+    RAISE EXCEPTION ''Tables already exist in this database – this file is for an empty database only.'';
   END IF;
 END';
 
@@ -179,8 +179,7 @@ CREATE TABLE public.users (
     is_active boolean DEFAULT true NOT NULL,
     must_change_password boolean DEFAULT false NOT NULL,
     register_id integer,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    is_main_admin boolean DEFAULT false NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 ALTER TABLE ONLY public.password_reset_requests ALTER COLUMN id SET DEFAULT nextval('public.password_reset_requests_id_seq'::regclass);
@@ -239,9 +238,6 @@ CREATE INDEX ix_user_register_status ON public.user_register USING btree (status
 
 CREATE INDEX ix_user_sessions_user_id ON public.user_sessions USING btree (user_id);
 
--- Only ONE main admin allowed
-CREATE UNIQUE INDEX users_one_main_admin ON public.users USING btree (is_main_admin) WHERE is_main_admin;
-
 -- No duplicate requests / registrations
 CREATE UNIQUE INDEX ux_password_reset_requests_pending ON public.password_reset_requests USING btree (employee_id) WHERE ((status)::text = 'pending'::text);
 
@@ -281,10 +277,13 @@ ALTER TABLE ONLY public.users
 -- ========== Default Data: Roles ==========
 --   role             = used to check permissions. **DO NOT change**
 --   name_en, name_th = display names. **can be changed**
-INSERT INTO public.user_roles (role, name_en, name_th) VALUES
-    ('admin',  'Administrator',   'ผู้ดูแลระบบ'),
-    ('saler',  'Sales Staff',     'เจ้าหน้าที่ฝั่งขาย'),
-    ('packer', 'Packing Officer', 'เจ้าหน้าที่แพ็คสินค้า');
+--   superadmin       = the first admin, created by: python -m app.create_admin
+INSERT INTO public.user_roles (id, role, name_en, name_th) VALUES
+    (1, 'superadmin', 'Super Administrator', 'ผู้ดูแลระบบสูงสุด'),
+    (2, 'admin',      'Administrator',       'ผู้ดูแลระบบ'),
+    (3, 'saler',      'Sales Staff',         'เจ้าหน้าที่ฝั่งขาย'),
+    (4, 'packer',     'Packing Officer',     'เจ้าหน้าที่แพ็คสินค้า');
+SELECT pg_catalog.setval('public.user_roles_id_seq', 4, true);
 
 -- ========== Permissions for sp_dev ==========
 --   Can:    SELECT, INSERT, UPDATE, DELETE data

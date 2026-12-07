@@ -39,7 +39,7 @@ const SECTIONS = [
 ];
 
 export default function UserManagementPage({ currentUser }) {
-  const isMainAdmin = !!currentUser?.is_main_admin;
+  const isSuperadmin = !!currentUser?.is_superadmin;
   // users = รายชื่อผู้ใช้, register = คำขอสร้างบัญชี, reset = คำขอรีเซ็ตรหัสผ่าน
   const [section, setSection] = useState("users");
   const current = SECTIONS.find((s) => s.id === section);
@@ -281,7 +281,8 @@ export default function UserManagementPage({ currentUser }) {
                         value={edit.role ?? row.role}
                         onChange={(role) => setEdit(row.id, "role", role)}
                         options={roles
-                          .filter((r) => isMainAdmin || r.name !== "admin" || r.name === row.role)
+                          .filter((r) => r.name !== "superadmin")
+                          .filter((r) => isSuperadmin || r.name !== "admin" || r.name === row.role)
                           .map((r) => ({ value: r.name, label: r.name_th || r.name }))}
                         className="w-36 py-1.5"
                       />
