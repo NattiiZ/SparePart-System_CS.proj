@@ -135,7 +135,14 @@ cd ..
 
 ## Backup ฐานข้อมูล
 
-เครื่อง server รัน `server\backup\backup-db.ps1` อัตโนมัติ (scheduled task ตอน logon) → `Desktop\BackupServer\database\backup\sp_system_data_<วันเวลา>.sql` เก็บ 30 ไฟล์ล่าสุด
+เครื่อง server รัน `server\backup\backup-db.ps1` อัตโนมัติ (scheduled task ตอน logon) → เก็บไว้ที่ `Desktop\BackupServer\database\`
+
+```
+database\
+├── db-backups\     sp_system_data_<วันเวลา>.sql — ข้อมูลใน DB เก็บ 30 ไฟล์ล่าสุด
+├── uploads\        สำเนาไฟล์ Excel จาก uploads\ ของโปรเจกต์
+└── backup.log      ผลการ backup แต่ละครั้ง
+```
 
 - **เก็บข้อมูลอย่างเดียว:** INSERT ทุกแถว + ค่า sequence ไม่มี role / ตาราง / สิทธิ์ (โครงสร้างมาจาก `sql\1` และ `sql\2`)
 - **กู้ข้อมูล:** ปิด backend ก่อน แล้วรันไฟล์ล่าสุดด้วย `postgres` (superuser) ที่ DB `sp_system` (HeidiSQL: เปิดไฟล์ → F9 หรือใช้ psql) — ถ้า DB หรือตารางหายไปด้วย ให้รัน `sql\1` → `sql\2` ก่อน
@@ -144,7 +151,7 @@ cd ..
   ```
 - **แทนที่ทั้งตาราง:** ไฟล์จะ `DELETE` ข้อมูลเดิมทุกแถวในทุกตารางที่อยู่ใน backup ก่อน แล้วค่อย INSERT ข้อมูลจาก backup และตั้งค่า sequence กลับ → ตารางจะเหมือนตอน backup ทุกแถว **ข้อมูลที่เพิ่มหรือแก้หลังจาก backup จะหายหมด** ตารางที่ไม่อยู่ใน backup (เช่น `public.log`) ไม่ถูกแตะ
 - **ทั้งไฟล์เป็น transaction เดียว:** ถ้า error ตรงไหน จะไม่มีอะไรเปลี่ยนเลย (ข้อมูลเดิมไม่ถูกลบ) ระหว่างรันจะปิดการเช็ค foreign key ไว้ (`SET LOCAL session_replication_role = replica`) แล้วเปิดคืนเองตอนจบ
-- **ไม่รวมไฟล์ Excel** ใน `uploads\` — ต้อง backup แยกเอง
+- **ไฟล์ Excel ใน `uploads\`:** สคริปต์เดียวกัน mirror ไปที่ `Desktop\BackupServer\database\uploads` ทุกครั้งที่รัน (สำเนาตรงกับ `uploads\` ล่าสุด — ไฟล์ที่ถูกลบในระบบจะถูกลบจากสำเนาด้วย) กู้คืนโดยคัดลอกกลับไปที่ `uploads\` ที่ root ของโปรเจกต์
 - ไฟล์ backup มีข้อมูลผู้ใช้และ password hash — เก็บเป็นความลับ
 
 ## ตัวแปรใน .env
