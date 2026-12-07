@@ -1,9 +1,402 @@
+import "../styles/OverviewPage.css";
 import "../styles/DashboardPage.css";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Ban, CheckCircle2, Clock, ExternalLink, Loader, Maximize, RefreshCw } from "lucide-react";
+import { getDisplayFiles, getDisplaySheet, getErrorMessage, getFilePreview, getFiles } from "../services/api";
+import { CATEGORIES, MONTHS_TH, getIsoWeek, loadAllOrders, monthOfWeek, summarize, weekKey, weekText } from "../services/orders";
+import Dropdown from "./Dropdown";
 
-export default function DashboardPage() {
+const formatNumber = (n) => Number(n || 0).toLocaleString();
+const CHART_WEEKS = 8;
+// หน้าจอแสดงผล: โหลดข้อมูลใหม่ทุก 5 นาที
+const REFRESH_MS = 5 * 60 * 1000;
+
+const timeText = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const dateText = (d) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
+
+
+// สีกราฟ (ผ่านตัวตรวจสีแล้ว: แยกออกชัดทั้งคนตาปกติและตาบอดสี) ส้มตัดกับพื้นขาวน้อย จึงมีตัวเลขกำกับใต้แท่งทุกแท่ง
+const COLOR_DONE = "#0C5CA8";
+const COLOR_OPEN = "#F59E0B";
+
+function ProgressBar({ percent, tone = "blue" }) {
   return (
-    <div className="dashboard-page">
-     
+    <div className="db-bar">
+      <div className={`db-bar-fill db-bar-${tone}`} style={{ width: `${Math.min(100, percent)}%` }} />
+    </div>
+  );
+}
+
+// กราฟแท่งซ้อน: เสร็จแล้ว (ล่าง) + ยังไม่เสร็จ (บน) ต่อสัปดาห์หรือต่อเดือน กดแท่งเพื่อดูช่วงนั้น
+// weeks: [{ key, label, sub?, title, done, active, percent }]
+function WeeklyChart({ weeks, selected, onSelect }) {
+  const [hover, setHover] = useState(null);
+  const max = Math.max(1, ...weeks.map((w) => w.active));
+
+  if (weeks.length === 0) return <p className="ov-empty">ยังไม่มีข้อมูล</p>;
+
+  return (
+    <div className="db-chart">
+      <div className="db-legend">
+        <span><i style={{ background: COLOR_DONE }} /> เสร็จแล้ว</span>
+        <span><i style={{ background: COLOR_OPEN }} /> ยังไม่เสร็จ</span>
+      </div>
+
+      <div className="db-plot">
+        {/* เส้นตารางจาง ๆ */}
+        {[0.25, 0.5, 0.75, 1].map((t) => (
+          <div key={t} className="db-grid" style={{ bottom: `${t * 100}%` }} />
+        ))}
+
+        {weeks.map((w) => {
+          const open = w.active - w.done;
+          const isSel = selected === w.key;
+          return (
+            <button
+              key={w.key}
+              type="button"
+              className={`db-col ${isSel ? "db-col-selected" : ""}`}
+              onClick={() => onSelect?.(w)}
+              onMouseEnter={() => setHover(w.key)}
+              onMouseLeave={() => setHover(null)}
+              onFocus={() => setHover(w.key)}
+              onBlur={() => setHover(null)}
+              aria-label={`${w.title}: เสร็จแล้ว ${w.done} จาก ${w.active} งาน`}
+            >
+              <span className="db-stack" style={{ height: `${(w.active / max) * 100}%` }}>
+                {open > 0 && <span className="db-seg db-seg-top" style={{ flexGrow: open, background: COLOR_OPEN }} />}
+                {w.done > 0 && <span className="db-seg" style={{ flexGrow: w.done, background: COLOR_DONE }} />}
+              </span>
+
+              {hover === w.key && (
+                <span className="db-tooltip" role="tooltip">
+                  <strong>{w.title}</strong>
+                  <span><i style={{ background: COLOR_DONE }} />เสร็จแล้ว {formatNumber(w.done)} งาน</span>
+                  <span><i style={{ background: COLOR_OPEN }} />ยังไม่เสร็จ {formatNumber(open)} งาน</span>
+                  <span className="db-tooltip-muted">คืบหน้า {w.percent}%</span>
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="db-axis">
+        {weeks.map((w) => (
+          <div key={w.key} className={`db-axis-label ${selected === w.key ? "db-axis-selected" : ""}`}>
+            <span>{w.label}</span>
+            <span className="db-axis-sub">{w.active ? `${formatNumber(w.done)}/${formatNumber(w.active)}` : "-"}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// display = หน้าจอแสดงผล (/monitor): ไม่ต้อง login ใช้กุญแจของจอ แสดงเต็มจอและอัปเดตเอง
+// onKeyInvalid = เรียกเมื่อกุญแจของจอใช้ไม่ได้ (ให้หน้า /monitor ถามกุญแจใหม่)
+export default function DashboardPage({ onNavigate, display = false, onKeyInvalid }) {
+  const [orders, setOrders] = useState([]);
+  const [file, setFile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [year, setYear] = useState(0); // 0 = ปีล่าสุดที่มีข้อมูล
+  const [week, setWeek] = useState(""); // "" = สัปดาห์ล่าสุดของปีนั้น, "all" = ทั้งปี
+  const [category, setCategory] = useState("all");
+  const [updatedAt, setUpdatedAt] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+
+  // โหลดข้อมูล (ครั้งแรกแสดง "…" ครั้งต่อไปคงตัวเลขเดิมไว้จนข้อมูลใหม่มา)
+  const load = useCallback(
+    () =>
+      (display ? loadAllOrders(getDisplayFiles, getDisplaySheet) : loadAllOrders(getFiles, getFilePreview))
+        .then((res) => {
+          setFile(res.file);
+          setOrders(res.orders);
+          setError("");
+          setUpdatedAt(new Date());
+        })
+        .catch((err) => {
+          if (display && [401, 404].includes(err.response?.status)) onKeyInvalid?.();
+          else setError(getErrorMessage(err, "ไม่สามารถโหลดข้อมูลคำสั่งซื้อได้"));
+        })
+        .finally(() => {
+          setLoading(false);
+          setRefreshing(false);
+        }),
+    [display, onKeyInvalid]
+  );
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // โหลดใหม่ระหว่างที่มีข้อมูลอยู่แล้ว (ปุ่มรีเฟรช / อัปเดตอัตโนมัติ)
+  const refresh = useCallback(() => {
+    setRefreshing(true);
+    load();
+  }, [load]);
+
+  // หน้าจอแสดงผล: นาฬิกา และโหลดข้อมูลใหม่อัตโนมัติ (ไม่ใช้ session ผู้ใช้ จึงไม่หลุดเพราะไม่มีคนแตะจอ)
+  useEffect(() => {
+    if (!display) return;
+    const clock = setInterval(() => setNow(new Date()), 15000);
+    const timer = setInterval(refresh, REFRESH_MS);
+    return () => {
+      clearInterval(clock);
+      clearInterval(timer);
+    };
+  }, [display, refresh]);
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+
+  const scoped = useMemo(() => (category === "all" ? orders : orders.filter((o) => o.category === category)), [orders, category]);
+
+  // ปีที่มีข้อมูล (ใหม่ไปเก่า) ค่าเริ่มต้น = ปีล่าสุด
+  const years = useMemo(() => [...new Set(orders.map((o) => o.year).filter(Boolean))].sort((a, b) => b - a), [orders]);
+  const selectedYear = year || years[0] || new Date().getFullYear();
+
+  // สรุปรายสัปดาห์ทุกปี เรียงจากเก่าไปใหม่ (ใช้ทั้งตัวเลือกสัปดาห์และกราฟ)
+  const weekly = useMemo(() => {
+    const map = new Map();
+    for (const o of scoped) {
+      if (!o.weekNo || !o.year) continue;
+      if (!map.has(o.yw)) map.set(o.yw, []);
+      map.get(o.yw).push(o);
+    }
+    return [...map.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([yw, rows]) => {
+        const y = Math.floor(yw / 100);
+        const n = yw % 100;
+        return { yw, year: y, n, key: weekKey(y, n), label: weekText(n), title: `สัปดาห์ ${weekText(n)} ปี ${y}`, ...summarize(rows) };
+      });
+  }, [scoped]);
+
+  const yearWeeks = weekly.filter((w) => w.year === selectedYear);
+  const isYearView = week === "all";
+  const selectedWeek = isYearView ? null : yearWeeks.find((w) => w.key === week) || yearWeeks[yearWeeks.length - 1] || null;
+  const selectedKey = isYearView ? "all" : selectedWeek?.key || "all";
+
+  const inYear = useMemo(() => scoped.filter((o) => o.year === selectedYear), [scoped, selectedYear]);
+  const inRange = isYearView || !selectedWeek ? inYear : inYear.filter((o) => o.yw === selectedWeek.yw);
+  const sum = summarize(inRange);
+  const overdue = inRange.filter((o) => (o.state === "pending" || o.state === "progress") && o.daysLeft !== null && o.daysLeft < 0).length;
+
+  const weekLabel = isYearView || !selectedWeek ? `ทั้งปี ${selectedYear}` : `สัปดาห์ ${selectedWeek.label} ปี ${selectedYear}`;
+
+  // กราฟ: ดูทั้งปี = รายเดือน 12 เดือน, ดูรายสัปดาห์ = 8 สัปดาห์ล่าสุดจนถึงสัปดาห์ที่เลือก (ข้ามปีได้)
+  const chartItems = (() => {
+    if (isYearView) {
+      return MONTHS_TH.map((m, i) => {
+        const rows = inYear.filter((o) => o.weekNo && monthOfWeek(o.year, o.weekNo) === i + 1);
+        return { key: `M${i + 1}`, label: m, title: `เดือน ${m} ${selectedYear}`, ...summarize(rows) };
+      });
+    }
+    const end = selectedWeek ? selectedWeek.yw : Infinity;
+    return weekly
+      .filter((w) => w.yw <= end)
+      .slice(-CHART_WEEKS)
+      .map((w) => (w.year === selectedYear ? w : { ...w, label: `${w.label}/${String(w.year).slice(-2)}` }));
+  })();
+
+  const pickChartItem = (item) => {
+    if (isYearView || !item.year) return;
+    setYear(item.year);
+    setWeek(item.key);
+  };
+
+  const show = (v) => (loading ? "…" : formatNumber(v));
+
+  const statusTiles = [
+    { key: "pending", label: "รอดำเนินการ", value: sum.pending, icon: Clock, tone: "slate" },
+    { key: "progress", label: "กำลังดำเนินการ", value: sum.progress, icon: Loader, tone: "blue" },
+    { key: "done", label: "เสร็จแล้ว", value: sum.done, icon: CheckCircle2, tone: "green" },
+    { key: "cancel", label: "ยกเลิก", value: sum.cancel, icon: Ban, tone: "slate" },
+  ];
+
+  const filters = (
+    <>
+            <Dropdown
+              value={category}
+              onChange={setCategory}
+              title="เลือกประเภท"
+              className="w-36"
+              options={[{ value: "all", label: "ทุกประเภท" }, ...CATEGORIES.map((c) => ({ value: c.id, label: c.label }))]}
+            />
+            <Dropdown
+              value={selectedYear}
+              onChange={(y) => {
+                setYear(y);
+                setWeek("");
+              }}
+              title="เลือกปี"
+              className="w-28"
+              options={(years.length ? years : [selectedYear]).map((y) => ({ value: y, label: `ปี ${y}` }))}
+            />
+            <Dropdown
+              value={selectedKey}
+              onChange={setWeek}
+              title="เลือกสัปดาห์ หรือดูทั้งปี"
+              className="w-36"
+              options={[
+                { value: "all", label: `ทั้งปี ${selectedYear}` },
+                ...[...yearWeeks].reverse().map((w) => ({ value: w.key, label: `สัปดาห์ ${w.label}` })),
+              ]}
+            />
+    </>
+  );
+
+  const content = (
+    <>
+        {error && <div className="error-message">{error}</div>}
+
+        <div className="db-top-grid">
+          {/* ความคืบหน้าหลัก */}
+          <section className="ov-card db-hero">
+            <span className="ov-stat-title">ความคืบหน้า{weekLabel}</span>
+            <div className="db-hero-row">
+              <span className="db-hero-percent">{loading ? "…" : `${sum.percent}%`}</span>
+              <span className="db-hero-text">
+                เสร็จแล้ว <strong>{show(sum.done)}</strong> จาก {show(sum.active)} งาน
+              </span>
+            </div>
+            <ProgressBar percent={sum.percent} />
+            <div className="db-hero-foot">
+              <span>แพ็คแล้ว {show(sum.qtyDone)} / {show(sum.qty)} ชิ้น</span>
+              {overdue > 0 && (
+                <button type="button" className="db-overdue" onClick={() => onNavigate?.("overview")} disabled={display}>
+                  <AlertTriangle className="w-3.5 h-3.5" /> เลยกำหนดส่ง {formatNumber(overdue)} งาน
+                </button>
+              )}
+            </div>
+          </section>
+
+          {/* จำนวนตามสถานะ */}
+          <section className="db-status-grid">
+            {statusTiles.map((t) => {
+              const Icon = t.icon;
+              return (
+                <div key={t.key} className="ov-card db-status">
+                  <span className={`ov-icon-box ov-tone-${t.tone}`}>
+                    <Icon className="ov-icon" />
+                  </span>
+                  <div>
+                    <p className="ov-stat-title">{t.label}</p>
+                    <p className="db-status-value">{show(t.value)} <span className="ov-stat-unit">งาน</span></p>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        </div>
+
+        {/* แยกตามประเภท */}
+        {category === "all" && (
+          <section className="db-cat-grid">
+            {CATEGORIES.map((c) => {
+              const s = summarize(inRange.filter((o) => o.category === c.id));
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  className="ov-card db-cat group"
+                  onClick={() => setCategory(c.id)}
+                  title={`ดูเฉพาะ ${c.label}`}
+                >
+                  <div className="ov-row-between">
+                    <span className={`ov-tag ${c.id === "job_door" ? "ov-tag-amber" : "ov-tag-green"}`}>{c.label}</span>
+                    <span className="db-cat-percent">{loading ? "…" : `${s.percent}%`}</span>
+                  </div>
+                  <ProgressBar percent={s.percent} tone={c.id === "job_door" ? "amber" : "green"} />
+                  <p className="ov-stat-sub">
+                    เสร็จแล้ว {show(s.done)} / {show(s.active)} งาน • ค้าง {show(s.pending + s.progress)} งาน
+                  </p>
+                </button>
+              );
+            })}
+          </section>
+        )}
+
+        {/* กราฟรายสัปดาห์ */}
+        <section className="ov-card db-chart-card">
+          <div>
+            <h2 className="ov-section-title">
+              {isYearView ? `งานเสร็จเทียบงานค้าง รายเดือน ปี ${selectedYear}` : "งานเสร็จเทียบงานค้าง รายสัปดาห์"}
+            </h2>
+            <p className="ov-section-sub">
+              {isYearView ? "12 เดือนของปีที่เลือก" : `${CHART_WEEKS} สัปดาห์ล่าสุดจนถึงสัปดาห์ที่เลือก • กดที่แท่งเพื่อดูสัปดาห์นั้น`}
+              {category === "all" ? "" : ` • เฉพาะ ${CATEGORIES.find((c) => c.id === category)?.label}`} • ไม่นับงานที่ยกเลิก
+            </p>
+          </div>
+          {loading ? (
+            <p className="ov-empty">กำลังโหลดข้อมูล...</p>
+          ) : (
+            <WeeklyChart weeks={chartItems} selected={selectedKey} onSelect={isYearView ? null : pickChartItem} />
+          )}
+        </section>
+    </>
+  );
+
+  // ----- หน้าจอแสดงผล: เต็มหน้าจอ ตัวอักษรใหญ่ขึ้น -----
+  if (display) {
+    return (
+      <div className="db-monitor">
+        <div className="db-monitor-inner">
+          <header className="db-monitor-head">
+            <div>
+              <h1 className="db-monitor-title">สรุปผลการทำงาน</h1>
+              <p className="db-monitor-sub">
+                {file ? `ข้อมูลจากไฟล์ ${file.original_filename}` : "ยังไม่มีไฟล์ในระบบ"}
+                {updatedAt && ` • อัปเดตล่าสุด ${timeText(updatedAt)} น. (อัปเดตอัตโนมัติทุก ${REFRESH_MS / 60000} นาที)`}
+              </p>
+            </div>
+            <div className="db-monitor-right">
+              <div className="db-filters">{filters}</div>
+              <div className="db-clock">
+                <span className="db-clock-time">{timeText(now)}</span>
+                <span className="db-clock-date">W{getIsoWeek(now)} • {dateText(now)}</span>
+              </div>
+              <div className="db-monitor-actions">
+                <button type="button" className="db-icon-btn" onClick={refresh} title="โหลดข้อมูลใหม่" disabled={refreshing}>
+                  <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
+                </button>
+                <button type="button" className="db-icon-btn" onClick={toggleFullscreen} title="เต็มจอ / ออกจากเต็มจอ">
+                  <Maximize className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </header>
+          {content}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app-container">
+      <main className="main-content ov-page">
+        <header className="topbar">
+          <div>
+            <h1>สรุปผลการทำงาน</h1>
+            <p>
+              ความคืบหน้าของคำสั่งซื้อแต่ละสัปดาห์ เสร็จไปแล้วกี่งาน และเหลืองานค้างเท่าไหร่
+              {file ? ` • ข้อมูลจากไฟล์ ${file.original_filename}` : ""}
+            </p>
+          </div>
+          <div className="db-filters">
+            {filters}
+            <a href="/monitor" target="_blank" rel="noopener" className="db-monitor-btn" title="หน้าสำหรับเปิดค้างบนจอมอนิเตอร์ ไม่ต้องเข้าสู่ระบบ อัปเดตข้อมูลอัตโนมัติ">
+              <ExternalLink className="w-4 h-4" /> หน้าจอแสดงผล
+            </a>
+          </div>
+        </header>
+        {content}
+      </main>
     </div>
   );
 }

@@ -1,10 +1,284 @@
 @reference "../index.css";
 
-/* ===== หน้า DashboardPage ===== */
+/* ===== หน้า Dashboard (pages/DashboardPage.jsx) ใช้การ์ด ov-* จาก OverviewPage.css ด้วย ===== */
 
-/* ===== Tailwind (ย้ายมาจาก className) ===== */
+.db-filters {
+  @apply flex items-center gap-2 shrink-0;
+}
 
-/* DashboardPage.jsx:69 */
-.dashboard-page {
-  @apply p-6 space-y-6;
+.db-top-grid {
+  @apply grid grid-cols-1 xl:grid-cols-5 gap-4;
+}
+
+/* ----- ความคืบหน้าหลัก ----- */
+.db-hero {
+  @apply xl:col-span-2 p-5 flex flex-col gap-3;
+}
+
+.db-hero-row {
+  @apply flex items-baseline gap-3 flex-wrap;
+}
+
+.db-hero-percent {
+  @apply text-5xl font-extrabold text-slate-800 tracking-tight;
+}
+
+.db-hero-text {
+  @apply text-sm text-slate-500;
+}
+
+.db-hero-text strong {
+  @apply text-slate-800;
+}
+
+.db-hero-foot {
+  @apply flex items-center justify-between gap-2 text-xs text-slate-500;
+}
+
+.db-overdue {
+  @apply flex items-center gap-1 font-semibold text-red-600 hover:text-red-700 cursor-pointer;
+}
+
+/* ----- แถบความคืบหน้า ----- */
+.db-bar {
+  @apply h-2.5 w-full rounded-full bg-slate-100 overflow-hidden;
+}
+
+.db-bar-fill {
+  @apply h-full rounded-full transition-all duration-500;
+}
+
+.db-bar-blue {
+  @apply bg-[#0C5CA8];
+}
+
+.db-bar-green {
+  @apply bg-emerald-500;
+}
+
+.db-bar-amber {
+  @apply bg-amber-500;
+}
+
+/* ----- จำนวนตามสถานะ ----- */
+.db-status-grid {
+  @apply xl:col-span-3 grid grid-cols-2 gap-4;
+}
+
+.db-status {
+  @apply p-4 flex items-center gap-3;
+}
+
+.db-status-value {
+  @apply text-2xl font-extrabold text-slate-800;
+}
+
+/* ----- แยกตามประเภท ----- */
+.db-cat-grid {
+  @apply grid grid-cols-1 md:grid-cols-2 gap-4;
+}
+
+.db-cat {
+  @apply p-5 text-left flex flex-col gap-2.5 cursor-pointer transition-all hover:shadow-lg hover:-translate-y-0.5;
+}
+
+.db-cat-percent {
+  @apply text-xl font-extrabold text-slate-800;
+}
+
+/* ----- กราฟรายสัปดาห์ ----- */
+.db-chart-card {
+  @apply p-5 space-y-4;
+}
+
+.db-chart {
+  @apply space-y-2;
+}
+
+.db-legend {
+  @apply flex items-center gap-4 text-xs text-slate-600;
+}
+
+.db-legend span,
+.db-tooltip span {
+  @apply flex items-center gap-1.5;
+}
+
+.db-legend i,
+.db-tooltip i {
+  @apply inline-block w-2.5 h-2.5 rounded-sm;
+}
+
+.db-plot {
+  @apply relative h-56 flex items-end gap-3 border-b border-slate-200;
+}
+
+.db-grid {
+  @apply absolute left-0 right-0 border-t border-dashed border-slate-100 pointer-events-none;
+}
+
+.db-col {
+  @apply relative flex-1 h-full flex items-end justify-center cursor-pointer rounded-t-md outline-none hover:bg-slate-50 focus-visible:bg-slate-50;
+}
+
+.db-col-selected {
+  @apply bg-blue-50/60 hover:bg-blue-50/60;
+}
+
+/* แท่งบาง ปลายบนมน ช่องว่าง 2px ระหว่างส่วน */
+.db-stack {
+  @apply w-full max-w-10 flex flex-col gap-[2px];
+}
+
+.db-seg {
+  @apply block min-h-[3px];
+}
+
+.db-seg:first-child {
+  @apply rounded-t-[4px];
+}
+
+.db-tooltip {
+  @apply absolute bottom-full mb-2 left-1/2 -translate-x-1/2 z-10 w-max flex flex-col gap-1 px-3 py-2 rounded-lg bg-slate-800 text-white text-[11px] shadow-lg pointer-events-none;
+}
+
+.db-tooltip strong {
+  @apply text-xs;
+}
+
+.db-tooltip-muted {
+  @apply text-slate-300;
+}
+
+.db-axis {
+  @apply flex gap-3;
+}
+
+.db-axis-label {
+  @apply flex-1 flex flex-col items-center text-[11px] font-semibold text-slate-500;
+}
+
+.db-axis-sub {
+  @apply font-normal text-slate-400;
+}
+
+.db-axis-selected {
+  @apply text-[#0C5CA8];
+}
+
+/* ----- ปุ่มเปิดโหมดจอแสดงผล ----- */
+.db-monitor-btn {
+  @apply flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-white bg-[#0C5CA8] hover:bg-[#0a4d8c] cursor-pointer transition whitespace-nowrap;
+}
+
+/* ===== โหมดจอแสดงผล (ขึ้นจอมอนิเตอร์) =====
+   ทับแถบเมนูทั้งหมด (sidebar z-40) แต่ต่ำกว่าเมนู dropdown (z-50) ที่ render ไว้ที่ body */
+.db-monitor {
+  @apply fixed inset-0 z-[45] overflow-auto bg-[#f4f6fa];
+}
+
+.db-monitor-inner {
+  @apply min-h-full flex flex-col gap-5 p-6;
+}
+
+/* ขยายทั้งหน้าตามขนาดจอ ให้อ่านได้จากระยะไกล */
+@media (min-width: 1600px) {
+  .db-monitor-inner {
+    zoom: 1.2;
+  }
+}
+
+@media (min-width: 2200px) {
+  .db-monitor-inner {
+    zoom: 1.6;
+  }
+}
+
+@media (min-width: 3200px) {
+  .db-monitor-inner {
+    zoom: 2.2;
+  }
+}
+
+.db-monitor-head {
+  @apply flex items-center justify-between gap-6 flex-wrap;
+}
+
+.db-monitor-title {
+  @apply text-3xl font-extrabold text-slate-800;
+}
+
+.db-monitor-sub {
+  @apply text-sm text-slate-500 mt-1;
+}
+
+.db-monitor-right {
+  @apply flex items-center gap-5;
+}
+
+.db-clock {
+  @apply flex flex-col items-end leading-tight;
+}
+
+.db-clock-time {
+  @apply text-3xl font-extrabold text-slate-800 tabular-nums;
+}
+
+.db-clock-date {
+  @apply text-xs font-semibold text-slate-500;
+}
+
+.db-monitor-actions {
+  @apply flex items-center gap-1.5;
+}
+
+.db-icon-btn {
+  @apply p-2 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-[#0C5CA8] hover:border-slate-300 cursor-pointer transition disabled:opacity-60;
+}
+
+/* ตัวเลขใหญ่ขึ้นในโหมดจอ */
+.db-monitor .db-hero-percent {
+  @apply text-7xl;
+}
+
+.db-monitor .db-hero-text,
+.db-monitor .db-hero-foot {
+  @apply text-base;
+}
+
+.db-monitor .db-status-value {
+  @apply text-4xl;
+}
+
+.db-monitor .ov-stat-title {
+  @apply text-sm;
+}
+
+.db-monitor .db-cat-percent {
+  @apply text-3xl;
+}
+
+.db-monitor .db-bar {
+  @apply h-4;
+}
+
+/* กราฟยืดเต็มพื้นที่ที่เหลือของจอ */
+.db-monitor .db-chart-card {
+  @apply flex-1 flex flex-col;
+}
+
+.db-monitor .db-chart {
+  @apply flex-1 flex flex-col;
+}
+
+.db-monitor .db-plot {
+  @apply flex-1 h-auto min-h-56;
+}
+
+.db-monitor .db-axis-label {
+  @apply text-sm;
+}
+
+.db-monitor .db-legend {
+  @apply text-sm;
 }

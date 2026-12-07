@@ -1,264 +1,318 @@
 import "../styles/OverviewPage.css";
 import { useEffect, useState } from "react";
-import { getFiles } from "../services/api";
 import {
-  FileSpreadsheet,
-  ShoppingBag,
-  Boxes,
-  Clock,
+  AlertTriangle,
   ArrowRight,
-  Upload,
-  Calendar,
-  ArrowUpRight,
+  CalendarClock,
+  CheckCircle2,
+  Clock,
+  FileWarning,
+  Inbox,
+  PackageOpen,
+  UserCheck,
 } from "lucide-react";
+import {
+  getErrorMessage,
+  getFilePreview,
+  getFiles,
+  getPasswordResetRequests,
+  getRegisterRequests,
+  isAdminRole,
+} from "../services/api";
+import { getIsoWeek, isOpen, loadAllOrders, summarize } from "../services/orders";
 
-function formatFileSize(bytes) {
-  if (!bytes) return "0 B";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+const formatNumber = (n) => Number(n || 0).toLocaleString();
+
+// ป้ายบอกวันกำหนดส่ง เทียบกับวันนี้
+function DueBadge({ days }) {
+  if (days === null) return <span className="ov-due ov-due-none">ไม่ระบุ</span>;
+  if (days < 0) return <span className="ov-due ov-due-late">เลยกำหนด {-days} วัน</span>;
+  if (days === 0) return <span className="ov-due ov-due-today">ส่งวันนี้</span>;
+  return <span className="ov-due ov-due-soon">อีก {days} วัน</span>;
 }
 
-function formatDateTime(value) {
-  if (!value) return "-";
-  return new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" });
+// ข้อความหัวงาน และการ์ดสรุปของแต่ละตำแหน่งงาน
+function buildView(role, d) {
+  const week = d.workWeek ? `W${d.workWeek}` : "-";
+
+  if (isAdminRole(role)) {
+    return {
+      intro: "ภาพรวมงานค้างของทุกฝ่าย และคำขอที่รอคุณอนุมัติ",
+      listTitle: "งานเร่งด่วนของทุกฝ่าย",
+      cards: [
+        { key: "req", title: "คำขอรออนุมัติ", value: d.requestCount, unit: "รายการ", sub: "สร้างบัญชี / รีเซ็ตรหัสผ่าน", icon: UserCheck, tone: "blue", go: ["accounts", d.counts.register === 0 && d.counts.reset > 0 ? "?section=reset" : "?section=register"] },
+        { key: "open", title: "งานค้างทั้งหมด", value: d.open.length, unit: "งาน", sub: `กำลังดำเนินการ ${formatNumber(d.inProgress)} งาน`, icon: Inbox, tone: "slate", go: ["order"] },
+        { key: "late", title: "เลยกำหนดส่ง", value: d.overdue.length, unit: "งาน", sub: "ยังไม่เสร็จ และเลยวันกำหนดส่งแล้ว", icon: AlertTriangle, tone: "red", go: ["order"] },
+        { key: "today", title: "ต้องส่งวันนี้", value: d.dueToday.length, unit: "งาน", sub: "วันกำหนดส่งคือวันนี้", icon: CalendarClock, tone: "amber", go: ["order"] },
+      ],
+    };
+  }
+
+  if (role === "packer") {
+    return {
+      intro: "งานที่ต้องแพ็ควันนี้ เรียงจากงานที่ใกล้ถึงกำหนดส่งที่สุด",
+      listTitle: "งานที่ต้องแพ็คก่อน",
+      cards: [
+        { key: "wait", title: "งานรอแพ็ค", value: d.waiting, unit: "งาน", sub: `กำลังแพ็คอยู่ ${formatNumber(d.inProgress)} งาน`, icon: PackageOpen, tone: "blue", go: ["packing"] },
+        { key: "today", title: "ต้องส่งวันนี้", value: d.dueToday.length, unit: "งาน", sub: "แพ็คให้เสร็จภายในวันนี้", icon: CalendarClock, tone: "amber", go: ["packing"] },
+        { key: "late", title: "เลยกำหนดส่ง", value: d.overdue.length, unit: "งาน", sub: "ควรแพ็คเป็นอันดับแรก", icon: AlertTriangle, tone: "red", go: ["packing"] },
+        { key: "done", title: `แพ็คเสร็จสัปดาห์ ${week}`, value: d.week.done, unit: `/ ${formatNumber(d.week.active)} งาน`, sub: `คิดเป็น ${d.week.percent}%`, icon: CheckCircle2, tone: "green", go: ["dashboard"] },
+      ],
+    };
+  }
+
+  // ฝ่ายขาย และตำแหน่งอื่น ๆ
+  return {
+    intro: "คำสั่งซื้อที่ต้องติดตาม งานใกล้ถึงกำหนดส่ง และงานที่เลยกำหนดแล้ว",
+    listTitle: "คำสั่งซื้อที่ต้องติดตาม",
+    cards: [
+      { key: "week", title: `คำสั่งซื้อสัปดาห์ ${week}`, value: d.week.total, unit: "งาน", sub: `รวม ${formatNumber(d.week.qty)} ชิ้น`, icon: Inbox, tone: "blue", go: ["order"] },
+      { key: "soon", title: "ใกล้ถึงกำหนดส่ง", value: d.dueSoon.length + d.dueToday.length, unit: "งาน", sub: "ภายใน 3 วันนับจากวันนี้", icon: Clock, tone: "amber", go: ["order"] },
+      { key: "late", title: "เลยกำหนดส่ง", value: d.overdue.length, unit: "งาน", sub: "ยังไม่เสร็จ และเลยวันกำหนดส่งแล้ว", icon: AlertTriangle, tone: "red", go: ["order"] },
+      { key: "done", title: `เสร็จแล้วสัปดาห์ ${week}`, value: d.week.done, unit: `/ ${formatNumber(d.week.active)} งาน`, sub: `คิดเป็น ${d.week.percent}%`, icon: CheckCircle2, tone: "green", go: ["dashboard"] },
+    ],
+  };
 }
 
-export default function OverviewPage({ onNavigate }) {
-  const [files, setFiles] = useState([]);
+export default function OverviewPage({ onNavigate, currentUser }) {
+  const role = currentUser?.role;
+  const isAdmin = isAdminRole(role);
+
+  const [orders, setOrders] = useState([]);
+  const [file, setFile] = useState(null);
+  const [counts, setCounts] = useState({ register: 0, reset: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [now] = useState(() => Date.now());
 
   useEffect(() => {
     let cancelled = false;
-    getFiles()
-      .then((data) => !cancelled && setFiles(Array.isArray(data) ? data : []))
-      .catch(() => !cancelled && setError("ไม่สามารถโหลดข้อมูลได้"))
+    loadAllOrders(getFiles, getFilePreview)
+      .then((res) => {
+        if (cancelled) return;
+        setFile(res.file);
+        setOrders(res.orders);
+      })
+      .catch((err) => !cancelled && setError(getErrorMessage(err, "ไม่สามารถโหลดข้อมูลคำสั่งซื้อได้")))
       .finally(() => !cancelled && setLoading(false));
+
+    if (isAdmin) {
+      Promise.all([getRegisterRequests("pending"), getPasswordResetRequests("pending")])
+        .then(([reg, reset]) => !cancelled && setCounts({ register: reg.length, reset: reset.length }))
+        .catch(() => {});
+    }
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isAdmin]);
 
-  const totalSize = files.reduce((sum, f) => sum + (f.file_size || 0), 0);
-  const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
-  const thisWeekCount = files.filter((f) => new Date(f.uploaded_at).getTime() >= weekAgo).length;
-  const sorted = [...files].sort((a, b) => new Date(b.uploaded_at) - new Date(a.uploaded_at));
-  const latest = sorted[0];
-  const latestWeek = files.reduce((max, f) => Math.max(max, f.week_no || 0), 0);
-  const show = (v) => (loading ? "…" : v);
+  // ----- คำนวณงาน -----
+  const open = orders.filter(isOpen);
+  const overdue = open.filter((o) => o.daysLeft !== null && o.daysLeft < 0);
+  const dueToday = open.filter((o) => o.daysLeft === 0);
+  const dueSoon = open.filter((o) => o.daysLeft > 0 && o.daysLeft <= 3);
+  // สัปดาห์งานล่าสุด เทียบปีด้วย (ข้ามปีได้ เช่น W01 ปีใหม่ ใหม่กว่า W52 ปีเก่า)
+  const latestYw = orders.reduce((max, o) => (o.weekNo ? Math.max(max, o.yw) : max), 0);
+  const workWeek = latestYw % 100;
+  const data = {
+    open,
+    overdue,
+    dueToday,
+    dueSoon,
+    workWeek,
+    counts,
+    requestCount: counts.register + counts.reset,
+    waiting: open.filter((o) => o.state === "pending").length,
+    inProgress: open.filter((o) => o.state === "progress").length,
+    week: summarize(orders.filter((o) => o.yw === latestYw)),
+  };
+  const view = buildView(role, data);
 
-  const stats = [
-    {
-      title: "ไฟล์ Excel ทั้งหมด",
-      value: show(files.length),
-      unit: "ไฟล์",
-      isPositive: true,
-      sub: `ขนาดรวม ${formatFileSize(totalSize)}`,
-      icon: FileSpreadsheet,
-      iconBg: "bg-blue-50 text-[#0C5CA8]",
-      menu: "file",
-    },
-    {
-      title: "อัปโหลดใน 7 วันล่าสุด",
-      value: show(thisWeekCount),
-      unit: "ไฟล์",
-      isPositive: true,
-      sub: "นับจากวันที่อัปโหลด",
-      icon: Upload,
-      iconBg: "bg-blue-50 text-blue-700",
-      menu: "file",
-    },
-    {
-      title: "สัปดาห์ล่าสุดในระบบ",
-      value: show(latestWeek ? `W${latestWeek}` : "-"),
-      unit: "",
-      isPositive: true,
-      sub: "จาก week_no ของไฟล์",
-      icon: Calendar,
-      iconBg: "bg-amber-50 text-amber-700",
-      menu: "order",
-    },
-    {
-      title: "อัปโหลดล่าสุด",
-      value: show(latest ? formatDateTime(latest.uploaded_at) : "-"),
-      unit: "",
-      isPositive: true,
-      sub: latest ? latest.original_filename : "ยังไม่มีไฟล์",
-      icon: Clock,
-      iconBg: "bg-teal-50 text-teal-700",
-      menu: "file",
-    },
-  ];
+  // งานเร่งด่วน: ยังไม่เสร็จ และส่งภายใน 3 วัน (รวมที่เลยกำหนด) เรียงจากใกล้กำหนดที่สุด
+  const urgent = open
+    .filter((o) => o.daysLeft !== null && o.daysLeft <= 3)
+    .sort((a, b) => a.daysLeft - b.daysLeft);
 
-  const quickActions = [
-    {
-      title: "จัดการไฟล์ Excel",
-      subTitle: "File Manager",
-      desc: "อัปโหลด ลบ หรือดูตัวอย่างข้อมูลไฟล์ Excel ประจำสัปดาห์",
-      menu: "file",
-      icon: FileSpreadsheet,
-      accent: "from-[#0C5CA8] to-blue-600",
-      tag: `${files.length} ไฟล์`,
-    },
-    {
-      title: "ตรวจสอบคำสั่งซื้อ (Order)",
-      subTitle: "Order Management",
-      desc: "เลือกรอบไฟล์เพื่อตรวจเช็ครายชื่อลูกค้า ยอดเงิน และเลข Tracking",
-      menu: "order",
-      icon: ShoppingBag,
-      accent: "from-blue-600 to-indigo-600",
-      tag: "เลือกไฟล์ก่อน",
-    },
-    {
-      title: "โต๊ะตรวจแพ็คสินค้า (Packing)",
-      subTitle: "Packing Workstation",
-      desc: "เลือกรอบไฟล์เพื่อสแกนบาร์โค้ด SKU บรรจุกล่อง และพิมพ์ใบปะหน้า",
-      menu: "packing",
-      icon: Boxes,
-      accent: "from-amber-500 to-orange-600",
-      tag: "สแกนบาร์โค้ด",
-    },
-  ];
+  const byCategory = [
+    { id: "normal", type: "spare", label: "Spare Part", tag: "ov-tag-green" },
+    { id: "job_door", type: "door", label: "Door Foam", tag: "ov-tag-amber" },
+  ].map((c) => {
+    const rows = open.filter((o) => o.category === c.id);
+    return { ...c, open: rows.length, late: rows.filter((o) => o.daysLeft !== null && o.daysLeft < 0).length };
+  });
+
+  const currentWeek = getIsoWeek(new Date());
+  const missingUpload = isAdmin && !loading && (!file || (file.week_no || 0) < currentWeek);
+  const show = (v) => (loading ? "…" : formatNumber(v));
 
   return (
-    <div className="overview-page">
-
-
-      {/* 2. สถิติ 4 ช่อง (Executive KPI Cards) */}
-      <div className="overview-stats-grid">
-        {stats.map((s, idx) => {
-          const Icon = s.icon;
-          return (
-            <div
-              key={idx}
-              onClick={() => onNavigate(s.menu)}
-              className="overview-stat-card group"
-            >
-              <div className="overview-row-between">
-                <span className="overview-stat-title">{s.title}</span>
-                <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110 shadow-xs ${s.iconBg}`}
-                >
-                  <Icon className="overview-stat-icon" />
-                </div>
-              </div>
-
-              <div>
-                <div className="overview-stat-value-row">
-                  <span className="overview-stat-value">
-                    {s.value}
-                  </span>
-                  <span className="overview-stat-unit">{s.unit}</span>
-                </div>
-                <p className="overview-stat-sub">{s.sub}</p>
-              </div>
-
-              <div className="overview-stat-trend">
-                <span
-                  className={`font-semibold flex items-center gap-1 ${
-                    s.isPositive ? "text-[#0C5CA8]" : "text-amber-600"
-                  }`}
-                >
-                </span>
-                <ArrowUpRight className="overview-trend-icon" />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* 3. ทางลัดไปยังเมนูหลัก (Quick Actions) */}
-      <div className="overview-section">
-        <div className="overview-row-between">
+    <div className="app-container">
+      <main className="main-content ov-page">
+        <header className="topbar">
           <div>
-            <h2 className="overview-section-title">
-              การทำงานหลัก (Quick Workflows)
-            </h2>
-            <p className="overview-section-subtitle">เข้าถึงเครื่องมือจัดการไฟล์ ออเดอร์ และการแพ็ค</p>
+            <h1>สวัสดี {currentUser?.name || ""}</h1>
+            <p>
+              {view.intro}
+              {file ? ` • ข้อมูลจากไฟล์ ${file.original_filename}` : ""}
+            </p>
           </div>
-        </div>
+        </header>
 
-        <div className="overview-actions-grid">
-          {quickActions.map((qa, idx) => {
-            const Icon = qa.icon;
+        {error && <div className="error-message">{error}</div>}
+
+        {/* แจ้งเตือนแอดมิน: ยังไม่มีไฟล์ของสัปดาห์นี้ */}
+        {missingUpload && (
+          <button type="button" className="ov-alert" onClick={() => onNavigate("file")}>
+            <FileWarning className="ov-alert-icon" />
+            <span className="ov-alert-text">
+              <strong>ยังไม่ได้อัปโหลดไฟล์ของสัปดาห์ W{currentWeek}</strong>
+              <span>ไฟล์ล่าสุดในระบบเป็นของสัปดาห์ W{file?.week_no || "-"} กดเพื่อไปอัปโหลดไฟล์</span>
+            </span>
+            <ArrowRight className="ov-alert-arrow" />
+          </button>
+        )}
+
+        {/* การ์ดสรุปตามตำแหน่งงาน */}
+        <div className="ov-stats-grid">
+          {view.cards.map((c) => {
+            const Icon = c.icon;
             return (
-              <div
-                key={idx}
-                onClick={() => onNavigate(qa.menu)}
-                className="overview-action-card group"
-              >
-                <div className="overview-action-body">
-                  <div className="overview-row-between">
-                    <div
-                      className={`w-12 h-12 bg-gradient-to-tr ${qa.accent} text-white rounded-2xl flex items-center justify-center shadow-md group-hover:scale-105 transition-transform`}
-                    >
-                      <Icon className="overview-action-icon" />
-                    </div>
-                    <span className="overview-action-tag">
-                      {qa.tag}
-                    </span>
-                  </div>
-
-                  <div>
-                    <span className="overview-action-subtitle">
-                      {qa.subTitle}
-                    </span>
-                    <h3 className="overview-action-title">
-                      {qa.title}
-                    </h3>
-                    <p className="overview-action-desc">
-                      {qa.desc}
-                    </p>
-                  </div>
+              <button key={c.key} type="button" onClick={() => onNavigate(...c.go)} className="ov-card ov-stat group">
+                <div className="ov-row-between">
+                  <span className="ov-stat-title">{c.title}</span>
+                  <span className={`ov-icon-box ov-tone-${c.tone}`}>
+                    <Icon className="ov-icon" />
+                  </span>
                 </div>
-
-                <div className="overview-action-link">
-                  <span>เปิดใช้งานส่วนนี้</span>
-                  <ArrowRight className="overview-action-arrow" />
+                <div className="ov-stat-value-row">
+                  <span className={`ov-stat-value ${c.tone === "red" && c.value > 0 ? "text-red-600" : ""}`}>
+                    {show(c.value)}
+                  </span>
+                  <span className="ov-stat-unit">{c.unit}</span>
                 </div>
-              </div>
+                <p className="ov-stat-sub">{c.sub}</p>
+              </button>
             );
           })}
         </div>
-      </div>
 
-      {/* 4. กิจกรรมล่าสุด & ข้อมูลรถขนส่ง */}
-      <div className="overview-bottom-grid">
-        {/* ฝั่งซ้าย: ประวัติกิจกรรม */}
-        <div className="overview-activity-card">
-          <div className="overview-row-between">
-            <h3 className="overview-activity-title">
-              บันทึกกิจกรรมล่าสุดในระบบ (Activity Log)
-            </h3>
-            <span className="overview-muted-text">ล่าสุด 5 รายการ</span>
-          </div>
-
-          <div className="overview-activity-list">
-            {error && <p className="overview-muted-text">{error}</p>}
-            {!error && !loading && sorted.length === 0 && (
-              <p className="overview-muted-text">ยังไม่มีกิจกรรม</p>
-            )}
-            {sorted.slice(0, 5).map((f) => (
-              <div key={f.id} className="overview-activity-item">
-                <div className="overview-activity-main">
-                  <span className="overview-dot-upload"></span>
-                  <div>
-                    <p className="overview-activity-text">
-                      อัปโหลดไฟล์ {f.original_filename}
-                    </p>
-                    <p className="overview-muted-text">
-                      ขนาด {formatFileSize(f.file_size)} • สัปดาห์ W{f.week_no}
-                    </p>
-                  </div>
-                </div>
-                <span className="overview-activity-time">{formatDateTime(f.uploaded_at)}</span>
+        <div className="ov-main-grid">
+          {/* รายการงานเร่งด่วน */}
+          <section className="ov-card ov-list-card">
+            <div className="ov-row-between">
+              <div>
+                <h2 className="ov-section-title">{view.listTitle}</h2>
+                <p className="ov-section-sub">งานที่ยังไม่เสร็จ และต้องส่งภายใน 3 วัน รวมงานที่เลยกำหนดแล้ว</p>
               </div>
-            ))}
-          </div>
+              <span className="ov-count-pill">{show(urgent.length)} งาน</span>
+            </div>
+
+            <div className="ov-table-wrap">
+              <table className="ov-table">
+                <thead>
+                  <tr>
+                    <th>ประเภท</th>
+                    <th>รหัสพาร์ท / รายละเอียด</th>
+                    <th>SO</th>
+                    <th className="text-right">จำนวน</th>
+                    <th>กำหนดส่ง</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading && (
+                    <tr>
+                      <td colSpan="5" className="ov-empty">กำลังโหลดข้อมูล...</td>
+                    </tr>
+                  )}
+                  {!loading && urgent.length === 0 && (
+                    <tr>
+                      <td colSpan="5" className="ov-empty">
+                        <CheckCircle2 className="ov-empty-icon" />
+                        ไม่มีงานเร่งด่วนในตอนนี้
+                      </td>
+                    </tr>
+                  )}
+                  {urgent.slice(0, 8).map((o, idx) => (
+                    <tr
+                      key={`${o.category}-${o.item}-${idx}`}
+                      onClick={() => onNavigate(role === "packer" ? "packing" : "order", role === "packer" ? "" : `?type=${o.category === "job_door" ? "door" : "spare"}`)}
+                      className="ov-row"
+                    >
+                      <td>
+                        <span className={`ov-tag ${o.category === "job_door" ? "ov-tag-amber" : "ov-tag-green"}`}>
+                          {o.categoryLabel}
+                        </span>
+                      </td>
+                      <td className="ov-part">
+                        <span className="ov-part-no">{o.haierPartNo}</span>
+                        <span className="ov-part-desc" title={o.partDescription}>{o.partDescription}</span>
+                      </td>
+                      <td className="ov-muted">{o.so}</td>
+                      <td className="text-right font-semibold">{formatNumber(o.qty)}</td>
+                      <td>
+                        <div className="ov-due-cell">
+                          <span className="ov-muted">{o.targetDelivery}</span>
+                          <DueBadge days={o.daysLeft} />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {urgent.length > 8 && (
+              <button type="button" className="ov-link" onClick={() => onNavigate(role === "packer" ? "packing" : "order")}>
+                ดูอีก {formatNumber(urgent.length - 8)} งาน <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </section>
+
+          {/* ด้านขวา: งานค้างตามประเภท + คำขอ (แอดมิน) */}
+          <aside className="ov-side">
+            <section className="ov-card ov-side-card">
+              <h2 className="ov-section-title">งานค้างตามประเภท</h2>
+              {byCategory.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className="ov-side-row group"
+                  onClick={() => onNavigate("order", `?type=${c.type}`)}
+                >
+                  <span className={`ov-tag ${c.tag}`}>{c.label}</span>
+                  <span className="ov-side-value">
+                    <strong>{show(c.open)}</strong> งาน
+                    {c.late > 0 && <span className="ov-side-late">เลยกำหนด {formatNumber(c.late)}</span>}
+                  </span>
+                  <ArrowRight className="ov-side-arrow" />
+                </button>
+              ))}
+            </section>
+
+            {isAdmin && (
+              <section className="ov-card ov-side-card">
+                <h2 className="ov-section-title">คำขอรออนุมัติ</h2>
+                {[
+                  { section: "register", label: "คำขอสร้างบัญชี", count: counts.register },
+                  { section: "reset", label: "คำขอรีเซ็ตรหัสผ่าน", count: counts.reset },
+                ].map((r) => (
+                  <button
+                    key={r.section}
+                    type="button"
+                    className="ov-side-row group"
+                    onClick={() => onNavigate("accounts", `?section=${r.section}`)}
+                  >
+                    <span className="ov-side-label">{r.label}</span>
+                    <span className="ov-side-value">
+                      <strong className={r.count > 0 ? "text-[#0C5CA8]" : ""}>{formatNumber(r.count)}</strong> รายการ
+                    </span>
+                    <ArrowRight className="ov-side-arrow" />
+                  </button>
+                ))}
+              </section>
+            )}
+          </aside>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

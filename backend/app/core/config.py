@@ -28,6 +28,9 @@ FILE_STORAGE = os.getenv("FILE_STORAGE", "local").strip().lower()
 
 REMOTE_STORAGE_URL = os.getenv("REMOTE_STORAGE_URL", "").rstrip("/")
 
+# กุญแจของหน้าจอแสดงผล (/monitor) เปิดดูสรุปงานได้โดยไม่ต้อง login (ว่าง = ปิดหน้าจอแสดงผล)
+DISPLAY_API_KEY = os.getenv("DISPLAY_API_KEY", "").strip()
+
 STORAGE_API_KEY = os.getenv("STORAGE_API_KEY", "")
 
 

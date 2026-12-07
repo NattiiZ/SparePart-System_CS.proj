@@ -2,120 +2,9 @@ import "../styles/OrderPage.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getErrorMessage, getFiles, getFilePreview } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
+import Dropdown from "./Dropdown";
 
-function cleanHeader(v) {
-  return String(v || "").replace(/\r?\n/g, " ").trim().toLowerCase();
-}
-
-function findCol(headers, pattern) {
-  return headers.findIndex((h) => pattern.test(cleanHeader(h)));
-}
-
-// ฟังก์ชันค้นหาชีตตามหมวดหมู่แบบรองรับการเปลี่ยนปีอัตโนมัติ
-// รายชื่อชีตต่อ file id (ไฟล์ที่อัปโหลดแล้วไม่เพิ่ม/ลบชีต)
-const sheetCache = new Map();
-
-function findSheetForCategory(sheets, category) {
-  if (!Array.isArray(sheets) || sheets.length === 0) return null;
-
-  if (category === "job_door") {
-    
-    return sheets.find((s) => /door/i.test(s)) || sheets[0];
-  } else {
-    
-    return sheets.find((s) => /planning/i.test(s)) || sheets[0];
-  }
-}
-
-// ฟังก์ชันแปลงแถวข้อมูลดิบจาก Excel ให้เป็น Object สำหรับแสดงในตาราง
-function parseOrdersFromPreview(previewData) {
-  if (!previewData || !previewData.rows || previewData.rows.length === 0) {
-    return [];
-  }
-
-  const headerRowIndex = (previewData.header_row || 1) - 1;
-  const rawHeaders = previewData.rows[headerRowIndex] || [];
-
-  const statusCol = findCol(rawHeaders, /status.*packed|status_packed|^status$/);
-  const itemCol = findCol(rawHeaders, /^item$|^no\.?$|so item/);
-  const lineCol = findCol(rawHeaders, /^line$/);
-  const custCol = findCol(rawHeaders, /^name$|^customer$|^customer name$/);
-  const poCol = findCol(rawHeaders, /customer.*purchase.*order|^po\.?\s*no|^po_number|^order\s*no/);
-  const typeCol = findCol(rawHeaders, /order\s*type|^type$/);
-  const soCol = findCol(rawHeaders, /sales\s*document|^so\s*no\.?|^so$/);
-  const cPartCol = findCol(rawHeaders, /customer\s*part\s*no/);
-  const hPartCol = findCol(rawHeaders, /material\s*code|^haier\s*part\s*no|^material\s*no/);
-  const descCol = findCol(rawHeaders, /material\s*desc|^part\s*desc|^material\s*desp/);
-  const weekCol = findCol(rawHeaders, /^week$/);
-  const createCol = findCol(rawHeaders, /create\s*date|submit\s*date/);
-  const startCol = findCol(rawHeaders, /start\s*date/);
-  const reqDelCol = findCol(rawHeaders, /req\.?\s*delivery|cf\.?\s*delivery|delivery\s*date/);
-  const agingCol = findCol(rawHeaders, /^aging$/);
-  const jobCol = findCol(rawHeaders, /^job$|^job\s*no\.?/);
-  const qtyCol = findCol(rawHeaders, /^pending$|^q'?ty$|^order$|^job\s*qty$/);
-
-  const dataRows = previewData.rows.slice(previewData.header_row || 1);
-
-  return dataRows
-    .filter((row) => row && row.some((cell) => cell !== null && cell !== ""))
-    .map((row, idx) => {
-      const itemVal = itemCol !== -1 ? row[itemCol] : null;
-      const lineVal = lineCol !== -1 ? row[lineCol] : "";
-      const customerVal = custCol !== -1 ? row[custCol] : "";
-      const poNoVal = poCol !== -1 ? row[poCol] : "";
-      const typeVal = typeCol !== -1 ? row[typeCol] : "";
-      const soVal = soCol !== -1 ? row[soCol] : "";
-      const cPartVal = cPartCol !== -1 ? row[cPartCol] : "";
-      const hPartVal = hPartCol !== -1 ? row[hPartCol] : "";
-      const descVal = descCol !== -1 ? row[descCol] : "";
-      const weekVal = weekCol !== -1 ? row[weekCol] : "";
-      const createVal = createCol !== -1 ? row[createCol] : "";
-      const startVal = startCol !== -1 ? row[startCol] : "";
-      const reqDelVal = reqDelCol !== -1 ? row[reqDelCol] : "";
-      const agingVal = agingCol !== -1 ? row[agingCol] : "";
-      const jobVal = jobCol !== -1 ? row[jobCol] : "";
-      const qtyVal = qtyCol !== -1 ? row[qtyCol] : 0;
-      const statusPackedVal = statusCol !== -1 ? row[statusCol] : "";
-
-      return {
-        item: itemVal !== null && itemVal !== undefined && itemVal !== "" ? itemVal : idx + 1,
-        status: statusPackedVal || "",
-        line: lineVal || "",
-        customerId: lineVal || "6560",
-        customer: customerVal || "Haier Electrical Appliances (Thailand)",
-        poNo: poNoVal || "-",
-        orderType: typeVal || "Normal",
-        so: soVal || "-",
-        customerPartNo: cPartVal || "-",
-        haierPartNo: hPartVal || "-",
-        partDescription: descVal || "-",
-        week: weekVal || "-",
-        submitDate: createVal || "-",
-        startDate: startVal || createVal || "-",
-        targetDelivery: reqDelVal || "-",
-        aging: agingVal || "-",
-        jobNo: jobVal || "",
-        qty: typeof qtyVal === "number" ? qtyVal : parseInt(String(qtyVal).replace(/,/g, ""), 10) || 0,
-      };
-    });
-}
-
-function extractWeekNumber(weekStr) {
-  if (!weekStr) return 0;
-  const match = String(weekStr).match(/\d+/);
-  return match ? parseInt(match[0], 10) : 0;
-}
-
-// หาว่าในชุดข้อมูลมี Week สูงสุดคือ Week ที่เท่าไหร่
-function getMaxWeekFromOrders(ordersList) {
-  let maxWeek = 0;
-  if (!Array.isArray(ordersList)) return 0;
-  ordersList.forEach((row) => {
-    const w = extractWeekNumber(row.week);
-    if (w > maxWeek) maxWeek = w;
-  });
-  return maxWeek;
-}
+import { extractWeekNumber, findSheetForCategory, getMaxWeekFromOrders, parseOrdersFromPreview, sheetCache } from "../services/orders";
 
 function OrderPage() {
   const tableContainerRef = useRef(null);
@@ -289,8 +178,7 @@ function OrderPage() {
             <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
               {/* Dropdown ตัวกรองเลือก Week */}
               <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                <label
-                  htmlFor="week-select"
+                <span
                   style={{
                     fontSize: "13px",
                     fontWeight: "600",
@@ -299,35 +187,21 @@ function OrderPage() {
                   }}
                 >
                   สัปดาห์:
-                </label>
-                <select
-                  id="week-select"
+                </span>
+                <Dropdown
                   value={selectedWeek}
-                  onChange={(e) => setSelectedWeek(e.target.value)}
-                  style={{
-                    padding: "6px 10px",
-                    width: "auto",
-                    minWidth: "150px",
-                    borderRadius: "8px",
-                    border: "1.5px solid #0C5CA8",
-                    backgroundColor: "#ffffff",
-                    color: "#083b6f",
-                    fontWeight: "600",
-                    fontSize: "13px",
-                    cursor: "pointer",
-                    outline: "none",
-                    boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-                  }}
-                >
-                  <option value="all">ทุกสัปดาห์</option>
-                  {availableWeeks.map((item, idx) => (
-                    <option key={item.week} value={item.week}>
-                      {/* ● หน้าแถว = สัปดาห์ล่าสุด; แถวอื่นใช้ em space ( ) กว้างเท่า "● "
-                          เพราะช่องว่างธรรมดาด้านหน้าถูกเบราว์เซอร์ตัดทิ้ง */}
-                      {`${idx === 0 ? "● " : " "}${item.week} · ${item.count.toLocaleString()} รายการ`}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSelectedWeek}
+                  title="เลือกสัปดาห์"
+                  className="min-w-44"
+                  options={[
+                    { value: "all", label: <><span className="dropdown-mark" />ทุกสัปดาห์</> },
+                    // จุดสีเขียวหน้าสุด = สัปดาห์ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
+                    ...availableWeeks.map((item, idx) => ({
+                      value: item.week,
+                      label: <><span className={`dropdown-mark ${idx === 0 ? "dropdown-mark-on" : ""}`} title={idx === 0 ? "สัปดาห์ล่าสุด" : undefined} />{item.week} · {item.count.toLocaleString()} รายการ</>,
+                    })),
+                  ]}
+                />
               </div>
 
               

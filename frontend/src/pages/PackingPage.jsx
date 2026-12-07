@@ -2,6 +2,7 @@ import "../styles/PackingPage.css";
 import { useEffect, useState } from "react";
 import { getErrorMessage, getFiles } from "../services/api";
 import { Boxes } from "lucide-react";
+import Dropdown from "./Dropdown";
 
 function formatFileSize(bytes) {
   if (!bytes) return "0 B";
@@ -79,23 +80,17 @@ export default function PackingPage() {
                     <h1>สถานีแพ็คสินค้า</h1>
 
                     {/* ดรอปดาวน์เลือก: Normal กับ Job door */}
-                    <div className="packing-category-wrap">
-                      <select
-                        value={orderCategory}
-                        onChange={(e) => setOrderCategory(e.target.value)}
-                        className="packing-category-select"
-                      >
-                        <option value="normal">Normal</option>
-                        <option value="job_door">Job door</option>
-                        <option value="all">All</option>
-                      </select>
-                      {/* ไอคอนลูกศรชี้ลงสำหรับดรอปดาวน์ */}
-                      <div className="packing-category-arrow">
-                        <svg className="packing-category-arrow-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </div>
-                    </div>
+                    <Dropdown
+                      value={orderCategory}
+                      onChange={setOrderCategory}
+                      title="เลือกประเภทไฟล์"
+                      className="w-32"
+                      options={[
+                        { value: "normal", label: "Normal" },
+                        { value: "job_door", label: "Job door" },
+                        { value: "all", label: "All" },
+                      ]}
+                    />
                   </div>
 
                   <p>เลือกไฟล์ Excel ประจำสัปดาห์เพื่อเปิดสถานีแพ็คสินค้า แยกตามประเภทไฟล์ปกติและ Job door</p>
