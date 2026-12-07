@@ -3,6 +3,7 @@ import hmac
 import secrets
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -16,7 +17,11 @@ ROLES = ("admin", *REGISTER_ROLES)
 ADMIN_ROLES = ("superadmin", "admin")
 
 SESSION_AGE = timedelta(hours=12)
-REMEMBER_AGE = timedelta(days=30)
+REMEMBER_AGE = timedelta(days=7)
+# ไม่ได้ใช้งานเกินนี้ต้อง login ใหม่ (ทั้งแบบจดจำและไม่จดจำ)
+IDLE_TIMEOUT = timedelta(minutes=15)
+# อัปเดต last_seen_at ไม่ถี่กว่านี้ ไม่ต้องเขียน DB ทุก request
+TOUCH_INTERVAL = timedelta(seconds=30)
 
 MIN_PASSWORD = 8
 MAX_PASSWORD = 128
@@ -146,18 +151,21 @@ def authenticate(db: Session, user_id: str, password: str) -> User | None:
 
 
 def create_session(db: Session, user: User, remember: bool) -> str:
+    # admin / superadmin ใช้แบบจดจำไม่ได้
+    remember = remember and user.role not in ADMIN_ROLES
     now = datetime.now(timezone.utc)
     token = secrets.token_urlsafe(32)
 
-    # ล้าง session ที่หมดอายุแล้วของ user คนนี้
+    # ล้าง session ที่หมดอายุหรือ idle เกินเวลาแล้วของ user คนนี้
     db.query(UserSession).filter(
         UserSession.user_id == user.user_id,
-        UserSession.expires_at <= now
-    ).delete()
+        or_(UserSession.expires_at <= now, UserSession.last_seen_at <= now - IDLE_TIMEOUT)
+    ).delete(synchronize_session=False)
 
     db.add(UserSession(
         token_hash=_hash_token(token),
         user_id=user.user_id,
+        last_seen_at=now,
         expires_at=now + (REMEMBER_AGE if remember else SESSION_AGE)
     ))
     db.commit()
@@ -166,12 +174,22 @@ def create_session(db: Session, user: User, remember: bool) -> str:
 
 
 def get_session_user(db: Session, token: str) -> User | None:
+    now = datetime.now(timezone.utc)
     session = db.query(UserSession).filter(
         UserSession.token_hash == _hash_token(token),
-        UserSession.expires_at > datetime.now(timezone.utc)
+        UserSession.expires_at > now,
+        UserSession.last_seen_at > now - IDLE_TIMEOUT
     ).first()
 
-    return session.user if session and session.user.is_active else None
+    if not session or not session.user.is_active:
+        return None
+
+    # ทุก request นับเป็นการใช้งาน ต่อเวลา idle
+    if now - session.last_seen_at >= TOUCH_INTERVAL:
+        session.last_seen_at = now
+        db.commit()
+
+    return session.user
 
 
 def delete_session(db: Session, token: str):

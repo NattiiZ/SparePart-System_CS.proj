@@ -156,7 +156,8 @@ CREATE TABLE public.user_sessions (
     token_hash character varying(64) NOT NULL,
     user_id character varying(50) NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    expires_at timestamp with time zone NOT NULL
+    expires_at timestamp with time zone NOT NULL,
+    last_seen_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 CREATE SEQUENCE public.user_sessions_id_seq

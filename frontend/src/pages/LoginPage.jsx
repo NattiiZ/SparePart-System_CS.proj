@@ -104,7 +104,7 @@ export default function LoginPage({ onLogin, notice }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [rememberMe, setRememberMe] = useState(false);
 
   const [regEmployeeId, setRegEmployeeId] = useState("");
   const [regFirstName, setRegFirstName] = useState("");

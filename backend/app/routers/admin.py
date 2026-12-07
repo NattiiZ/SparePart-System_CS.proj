@@ -213,6 +213,9 @@ def update_user(
         role = db.query(Role).filter(Role.code == body.role, Role.is_active).first()
         if not role:
             raise HTTPException(400, "ไม่พบแผนกนี้")
+        if role.id != user.role_id:
+            # เปลี่ยนแผนก = ออกจากระบบทุกเครื่อง ต้อง login ใหม่ด้วยสิทธิ์ใหม่
+            db.query(UserSession).filter(UserSession.user_id == user.user_id).delete()
         user.role_id = role.id
 
     if body.is_active is not None:

@@ -10,20 +10,35 @@ const api = axios.create({
 
 // ---------- Token ----------
 const TOKEN_KEY = "accessToken";
+const ACTIVITY_KEY = "lastActivity";
 
 export const getToken = () =>
   localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
 
 export const clearToken = () => {
-  localStorage.removeItem(TOKEN_KEY);
-  sessionStorage.removeItem(TOKEN_KEY);
+  for (const storage of [localStorage, sessionStorage]) {
+    storage.removeItem(TOKEN_KEY);
+    storage.removeItem(ACTIVITY_KEY);
+  }
 };
 
 // จดจำ = เก็บใน localStorage, ไม่จดจำ = หายเมื่อปิดแท็บ
 const saveToken = (token, remember) => {
   clearToken();
   (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+  markActivity();
 };
+
+// ---------- Idle ----------
+// ต้องตรงกับ IDLE_TIMEOUT ใน backend
+export const IDLE_MS = 15 * 60 * 1000;
+
+// เก็บเวลาใช้งานล่าสุดไว้ที่เดียวกับ token แบบจดจำทุกแท็บจึงใช้เวลาร่วมกัน
+const tokenStorage = () => (localStorage.getItem(TOKEN_KEY) ? localStorage : sessionStorage);
+
+export const markActivity = () => tokenStorage().setItem(ACTIVITY_KEY, String(Date.now()));
+
+export const getLastActivity = () => Number(tokenStorage().getItem(ACTIVITY_KEY)) || 0;
 
 // แนบ token ไปกับทุก request
 api.interceptors.request.use((config) => {
@@ -81,7 +96,8 @@ export const login = async (userId, password, remember) => {
   clearToken();
 
   const response = await api.post("/auth/login", { user_id: userId, password, remember });
-  saveToken(response.data.access_token, remember);
+  // admin / superadmin ใช้แบบจดจำไม่ได้ (backend ก็ตั้งอายุแบบไม่จดจำให้)
+  saveToken(response.data.access_token, remember && !isAdminRole(response.data.user.role));
 
   return toUser(response.data.user);
 };

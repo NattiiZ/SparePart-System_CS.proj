@@ -10,7 +10,11 @@ import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
 import SetPasswordPage from "./pages/SetPasswordPage";
 import UserManagementPage from "./pages/UserManagementPage";
-import { getCurrentUser, getToken, isAdminRole, logout } from "./services/api";
+import {
+  IDLE_MS, getCurrentUser, getLastActivity, getToken, isAdminRole, logout, markActivity
+} from "./services/api";
+
+const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "scroll", "wheel", "touchstart"];
 
 function App() {
   // หน้าตั้งรหัสผ่านจากลิงก์ เปิดได้โดยไม่ต้อง login
@@ -51,6 +55,45 @@ function App() {
     window.addEventListener("auth:expired", handleExpired);
     return () => window.removeEventListener("auth:expired", handleExpired);
   }, []);
+
+  // ไม่ได้ใช้งานเกิน 15 นาที ออกจากระบบทันทีโดยไม่เตือน (backend ก็ตัด session เองด้วย)
+  useEffect(() => {
+    if (!currentUser) return;
+
+    markActivity();
+    let lastWrite = Date.now();
+    let lastPing = Date.now();
+
+    const onActivity = () => {
+      const now = Date.now();
+
+      if (now - lastWrite >= 5000) {
+        lastWrite = now;
+        markActivity();
+      }
+
+      // แจ้ง backend ว่ายังใช้งานอยู่ ไม่ถี่กว่า 30 วินาที
+      if (now - lastPing >= 30000) {
+        lastPing = now;
+        getCurrentUser().catch(() => {});
+      }
+    };
+
+    const timer = setInterval(() => {
+      if (Date.now() - getLastActivity() < IDLE_MS) return;
+
+      setCurrentUser(null);
+      setNotice("ไม่ได้ใช้งานเกิน 15 นาที กรุณาเข้าสู่ระบบใหม่");
+      logout().catch(() => {});
+    }, 10000);
+
+    ACTIVITY_EVENTS.forEach((e) => window.addEventListener(e, onActivity, { capture: true, passive: true }));
+
+    return () => {
+      clearInterval(timer);
+      ACTIVITY_EVENTS.forEach((e) => window.removeEventListener(e, onActivity, { capture: true }));
+    };
+  }, [currentUser]);
 
   useEffect(() => {
     if (!checking) return;

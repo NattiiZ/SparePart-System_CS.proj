@@ -98,6 +98,8 @@ class UserSession(Base):
     )
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     expires_at = Column(DateTime(timezone=True), nullable=False)
+    # ใช้งานล่าสุด ไว้ตัด session ที่ idle เกิน IDLE_TIMEOUT
+    last_seen_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     user = relationship("User")
 
