@@ -24,7 +24,7 @@
 | สคริปต์ server | โฟลเดอร์ `server\` (ไม่อยู่ใน git — ต้องคัดลอกจาก backup เอง) |
 | Scheduled tasks | `SP Tracking Server` (SYSTEM, ซ่อน), `SP Tracking Dev On Logon` (เปิดหน้าต่างตอน logon), งาน backup DB |
 | ไฟล์ที่ไม่อยู่ใน git | `backend\.env`, `uploads\`, `server\`, `START-Server.lnk` |
-| Backup DB | `server\backup\backup-db.ps1` → `Desktop\BackupServer\database\backup\sp_system_data_*.sql` — ข้อมูลอย่างเดียว (ลบข้อมูลเดิมแล้ว INSERT ทับทั้งตาราง) เก็บ 30 ไฟล์ล่าสุด |
+| Backup DB | `server\backup\backup-db.ps1` → `Desktop\BackupServer\database\`: `db-backups\sp_system_data_*.sql` (ข้อมูลอย่างเดียว ลบข้อมูลเดิมแล้ว INSERT ทับทั้งตาราง เก็บ 30 ไฟล์ล่าสุด), `uploads\` (mirror ของ `uploads\`), `backup.log` |
 
 ---
 
@@ -68,7 +68,7 @@ git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\SparePar
 - [ ] `DATABASE_URL` ใน `.env` ใช้ user `postgres` + DB `sp_system`
 - [ ] Role: `sp_admin` = เจ้าของ DB, `sp_dev` = อ่าน/เพิ่ม/แก้/ลบข้อมูลได้ แต่สร้าง/แก้/ลบตาราง และ TRUNCATE ไม่ได้
 - [ ] เช็คว่ามีตารางและข้อมูลครบ เช่น `SELECT count(*) FROM users;`
-- [ ] ไฟล์ Excel ที่อัปโหลด (`uploads\`) ไม่อยู่ในไฟล์ backup DB — ต้องคัดลอกเอง
+- [ ] ไฟล์ Excel ที่อัปโหลด (`uploads\`) ไม่อยู่ในไฟล์ backup DB — คัดลอกจาก `Desktop\BackupServer\database\uploads` (สำเนาที่ backup-db.ps1 ทำไว้) กลับไปที่ `uploads\`
 - [ ] ตั้งค่าให้เครื่องนอกต่อ DB ได้ (เฉพาะ `sp_admin` / `sp_dev`) — ดูขั้นตอนที่ 3.1
 
 ## ขั้นตอนที่ 3.1 — เปิดให้เครื่องนอกต่อ PostgreSQL ผ่าน thddns
@@ -166,7 +166,7 @@ Get-ScheduledTask -TaskName 'SP Tracking*'
 - [ ] ต้องเห็น `SP Tracking Server` และ `SP Tracking Dev On Logon` (บนเครื่องเดิมตอนนี้มีแค่ตัว Logon — เช็คว่าตั้งใจหรือไม่)
 - [ ] เช็ค path ในสคริปต์ถ้าโฟลเดอร์โปรเจกต์หรือชื่อ user ต่างจากเดิม (`backup-db.ps1` เขียนไป `Desktop\BackupServer\...` ของ user ที่รัน — ถ้ารันเป็น SYSTEM จะไปอยู่ Desktop ของ systemprofile)
 - [ ] สร้าง shortcut `START-Server.lnk` ชี้ไป `server\START-Server.bat` (ถ้าต้องการ)
-- [ ] รัน `server\backup\backup-db.ps1` ด้วยมือหนึ่งครั้ง แล้วเช็คว่าได้ไฟล์ `sp_system_data_*.sql` และ `backup.log` เขียน OK
+- [ ] รัน `server\backup\backup-db.ps1` ด้วยมือหนึ่งครั้ง แล้วเช็คใน `Desktop\BackupServer\database\` ว่าได้ไฟล์ `db-backups\sp_system_data_*.sql`, `uploads\` มีไฟล์ครบ และ `backup.log` เขียน OK ทั้งสองบรรทัด
 
 ## ขั้นตอนที่ 8 — ตั้งค่า Windows สำหรับเครื่อง server
 
