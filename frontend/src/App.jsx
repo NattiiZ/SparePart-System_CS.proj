@@ -12,19 +12,15 @@ import SetPasswordPage from "./pages/SetPasswordPage";
 import UserManagementPage from "./pages/UserManagementPage";
 import { getCurrentUser, getToken, isAdminRole, logout } from "./services/api";
 
-// ปิดได้ด้วย VITE_AUTH_ENABLED=false ใน frontend/.env
-const AUTH_ENABLED = import.meta.env.VITE_AUTH_ENABLED !== "false";
-const GUEST_USER = { name: "Admin", username: "admin", role: "admin" };
-
 function App() {
   // หน้าตั้งรหัสผ่านจากลิงก์ เปิดได้โดยไม่ต้อง login
   const [isSetPassword, setIsSetPassword] = useState(() => window.location.pathname === "/set-password");
 
   // null = ยังไม่ได้เข้าสู่ระบบ
-  const [currentUser, setCurrentUser] = useState(AUTH_ENABLED ? null : GUEST_USER);
+  const [currentUser, setCurrentUser] = useState(null);
 
   // มี token เก่าอยู่ ต้องถาม backend ก่อนว่ายังใช้ได้ไหม
-  const [checking, setChecking] = useState(() => AUTH_ENABLED && Boolean(getToken()));
+  const [checking, setChecking] = useState(() => Boolean(getToken()));
   const [connectionError, setConnectionError] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -85,7 +81,6 @@ function App() {
   };
 
   const handleLogout = () => {
-    if (!AUTH_ENABLED) return;
     setNotice("");
     setCurrentUser(null);
     // ออกจากหน้าเว็บทันที แม้ backend จะไม่ตอบ

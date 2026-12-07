@@ -129,7 +129,6 @@ python -m venv .venv          # ต้องชื่อ .venv (สคริป�
 - [ ] เช็ค `backend\.env` มีครบ:
   - `DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/dbname`
   - `FRONTEND_URL=https://sp-system.natt-server.online` (ใช้สร้างลิงก์ตั้งรหัสผ่าน)
-  - `AUTH_ENABLED=true`
   - `FILE_STORAGE=local` (บน server ต้องเป็น local)
   - `STORAGE_API_KEY=` ค่าเดิม (ถ้าเปลี่ยน ต้องไปแก้ `.env` ของเครื่อง dev ทุกเครื่องให้ตรง)
 - [ ] ทดสอบ: `.\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8080` แล้วเปิด `http://127.0.0.1:8080/status`
@@ -221,7 +220,6 @@ npm install
 - [ ] `backend\.env` ของเครื่อง dev:
   - `DATABASE_URL=` ตามที่เลือกด้านบน
   - `FRONTEND_URL=http://localhost:3000` (`START-Local.bat` ตั้งให้อยู่แล้ว ใส่ไว้กันลืม)
-  - `AUTH_ENABLED=true`
   - `FILE_STORAGE=remote` + `REMOTE_STORAGE_URL=https://sp-system.natt-server.online/api` + `STORAGE_API_KEY=` ค่าเดียวกับ server
     → ไฟล์ Excel ที่อ่าน/เขียน/**ลบ** จาก dev คือไฟล์จริงใน `uploads` ของ server ถ้าอยากแยกขาด ใช้ `FILE_STORAGE=local`
 - [ ] รัน `START-Local.bat` → เปิด `http://localhost:3000`, ปิดด้วย `STOP-Local.bat`
