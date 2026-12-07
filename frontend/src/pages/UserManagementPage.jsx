@@ -34,9 +34,9 @@ const CONFIRM_TEXT = {
 };
 
 const SECTIONS = [
-  { id: "users", label: "รายชื่อผู้ใช้", title: "Users", desc: "จัดการบัญชีและสิทธิ์การเข้าใช้งานของผู้ใช้" },
-  { id: "register", label: "คำขอสร้างบัญชี", title: "คำขอสร้างบัญชี", desc: "ตรวจสอบและอนุมัติคำขอเปิดบัญชีผู้ใช้ใหม่" },
-  { id: "reset", label: "คำขอรีเซ็ตรหัสผ่าน", title: "คำขอรีเซ็ตรหัสผ่าน", desc: "ตรวจสอบและอนุมัติคำขอรีเซ็ตรหัสผ่าน" },
+  { id: "users", label: "รายชื่อผู้ใช้", title: "จัดการผู้ใช้", desc: "ดู แก้ไข และกำหนดสิทธิ์การเข้าใช้งานของบัญชีผู้ใช้ทั้งหมดในระบบ" },
+  { id: "register", label: "คำขอสร้างบัญชี", title: "คำขอสร้างบัญชี", desc: "ตรวจสอบ อนุมัติ หรือปฏิเสธคำขอเปิดบัญชีผู้ใช้ใหม่ พร้อมสร้างลิงก์ตั้งรหัสผ่าน" },
+  { id: "reset", label: "คำขอรีเซ็ตรหัสผ่าน", title: "คำขอรีเซ็ตรหัสผ่าน", desc: "ตรวจสอบและอนุมัติคำขอรีเซ็ตรหัสผ่าน เพื่อส่งลิงก์ตั้งรหัสผ่านใหม่ให้ผู้ใช้" },
 ];
 
 export default function UserManagementPage({ currentUser }) {
@@ -168,8 +168,8 @@ export default function UserManagementPage({ currentUser }) {
   return (
     <div className="p-6 space-y-4">
       <div>
-        <h1 className="text-lg font-bold text-slate-800">{current.title}</h1>
-        <p className="text-xs text-slate-500">{current.desc}</p>
+        <h1 className="text-[21px] font-bold text-slate-800">{current.title}</h1>
+        <p className="text-[13.5px] text-slate-500">{current.desc}</p>
       </div>
 
       <div className="flex gap-2">

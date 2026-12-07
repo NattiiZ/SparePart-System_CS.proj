@@ -1,6 +1,7 @@
 import "../styles/OrderPage.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getErrorMessage, getFiles, getFilePreview } from "../services/api";
+import { ORDER_TYPES, getParam } from "../services/route";
 
 function cleanHeader(v) {
   return String(v || "").replace(/\r?\n/g, " ").trim().toLowerCase();
@@ -119,8 +120,11 @@ function getMaxWeekFromOrders(ordersList) {
 function OrderPage() {
   const tableContainerRef = useRef(null);
 
-  // สลับหมวดหมู่: "normal" (ทั่วไป - Planning) | "job_door" (ประตู - Door Foam)
-  const [orderCategory, setOrderCategory] = useState("normal");
+  // หมวดหมู่เลือกจากเมนูย่อยใน Navbar (?type=spare|door) หน้าจะโหลดใหม่ทุกครั้งที่เปลี่ยน
+  // "normal" (Spare Part - ชีต Planning) | "job_door" (Door Foam - ชีต Door)
+  const [orderCategory] = useState(() =>
+    getParam("type", ORDER_TYPES, ORDER_TYPES[0].id) === "door" ? "job_door" : "normal"
+  );
   const [searchOrder, setSearchOrder] = useState("");
   const [selectedWeek, setSelectedWeek] = useState("");
 
@@ -239,84 +243,30 @@ function OrderPage() {
       <main className="main-content">
         <header className="topbar">
           <div>
-            <h1 style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <h1 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
+              <span>รายการคำสั่งซื้อ</span>
               <span
-                style={{
-                  background: orderCategory === "job_door" ? "#b45309" : "#16a34a",
-                  color: "white",
-                  fontSize: "12px",
-                  fontWeight: "bold",
-                  padding: "4px 8px",
-                  borderRadius: "6px",
-                  letterSpacing: "0.5px",
-                }}
-              >
-                {orderCategory === "job_door" ? "DOOR" : "XLSX"}
-              </span>
-              <span>Orders</span>
-              <span
-                className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
+                className={`text-sm leading-5 font-bold px-2.5 py-0.5 rounded-full border ${
                   orderCategory === "job_door"
                     ? "bg-amber-100 text-amber-800 border-amber-300"
-                    : "bg-blue-100 text-[#0C5CA8] border-blue-300"
+                    : "bg-emerald-100 text-emerald-800 border-emerald-300"
                 }`}
               >
-                {orderCategory === "job_door" ? " Job door" : " Normal"}
+                {orderCategory === "job_door" ? "Door Foam" : "Spare Part"}
               </span>
             </h1>
             <p>
-              รายการคำสั่งซื้อ {orderCategory === "job_door" ? "Door" : "Parts"}
-              {activeSheetName ? ` • กำลังแสดงข้อมูลจากชีต: ${activeSheetName}` : ""}
+              ดู ค้นหา และกรองรายการคำสั่งซื้อ {orderCategory === "job_door" ? "Door Foam" : "Spare Part"} ตามสัปดาห์
+              {activeSheetName ? ` • ชีต: ${activeSheetName}` : ""}
             </p>
-          </div>
-
-          {/* ปุ่มกดสลับฝั่ง Normal (ทั่วไป) vs Job Door (ประตู) */}
-          <div style={{ display: "flex", background: "#f1f5f9", padding: "4px", borderRadius: "10px", gap: "4px" }}>
-            <button
-              type="button"
-              onClick={() => setOrderCategory("normal")}
-              style={{
-                padding: "6px 12px",
-                borderRadius: "8px",
-                fontSize: "12px",
-                fontWeight: "700",
-                border: "none",
-                cursor: "pointer",
-                transition: "all 0.2s",
-                background: orderCategory === "normal" ? "#0C5CA8" : "transparent",
-                color: orderCategory === "normal" ? "white" : "#64748b",
-                boxShadow: orderCategory === "normal" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-              }}
-            >
-              Normal 
-            </button>
-            <button
-              type="button"
-              onClick={() => setOrderCategory("job_door")}
-              style={{
-                padding: "6px 12px",
-                borderRadius: "8px",
-                fontSize: "12px",
-                fontWeight: "700",
-                border: "none",
-                cursor: "pointer",
-                transition: "all 0.2s",
-                background: orderCategory === "job_door" ? "#b45309" : "transparent",
-                color: orderCategory === "job_door" ? "white" : "#64748b",
-                boxShadow: orderCategory === "job_door" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-              }}
-            >
-              Job Door
-            </button>
           </div>
         </header>
 
         <section className="file-section">
           <div className="section-header">
             <div>
-              <h1>ตารางรายการคำสั่งซื้อ</h1>
-              <p>
-                {activeSheetName ? `ข้อมูลจริงจากชีต ${activeSheetName}` : "รายละเอียดรหัสพาร์ท วันที่ส่งมอบ และจำนวนสินค้า"}
+              <h1 style={{ display: "flex", alignItems: "center" }}>
+                ตารางคำสั่งซื้อ
                 {selectedWeek && selectedWeek !== "all" && (
                   <span
                     style={{
@@ -333,7 +283,7 @@ function OrderPage() {
                     สัปดาห์ {selectedWeek}
                   </span>
                 )}
-              </p>
+              </h1>
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>

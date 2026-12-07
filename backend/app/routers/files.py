@@ -1,5 +1,6 @@
 
 import logging
+from typing import Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, Query
@@ -8,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_current_user
+from app.core.config import TEMPLATE_FILE
 from app.database.connection import get_db
 from app.models.uploaded_file import UploadedFile
 from app.schemas.uploaded_file import UploadedFileResponse
@@ -70,6 +72,28 @@ def get_files(db: Session = Depends(get_db)):
     )
 
 
+XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def xlsx_response(content: bytes, filename: str):
+    return Response(
+        content=content,
+        media_type=XLSX_MEDIA_TYPE,
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"
+        }
+    )
+
+
+# DOWNLOAD TEMPLATE (ต้องอยู่ก่อน /{file_id} ไม่งั้น "template" จะถูกจับเป็น file_id)
+@router.get("/template")
+def download_template():
+    if not TEMPLATE_FILE.is_file():
+        raise HTTPException(404, "ยังไม่มีไฟล์ template ในระบบ")
+
+    return xlsx_response(TEMPLATE_FILE.read_bytes(), TEMPLATE_FILE.name)
+
+
 # 3. GET FILE DETAIL
 @router.get("/{file_id}", response_model=UploadedFileResponse)
 def get_file_detail(
@@ -87,17 +111,17 @@ def get_file_detail(
 
 
 # 4. DOWNLOAD FILE
+#   version=working  = ไฟล์ที่ผ่านการแก้ไขในระบบแล้ว
+#   version=original = ไฟล์ตามที่อัปโหลดมา ไม่ผ่านการแก้ไข
+# TODO: ตอนนี้ยังเก็บไฟล์ไว้ชุดเดียว (แก้ทับไฟล์เดิม) ทั้งสองแบบจึงได้ไฟล์เดียวกัน
+#       ภายหลังต้องแยกเก็บไฟล์ต้นฉบับกับไฟล์ที่ copy ไปทำงาน แล้วเลือก path ตาม version
 @router.get("/{file_id}/download")
 def download_file(
     file_id: int,
+    version: Literal["working", "original"] = "working",
     db: Session = Depends(get_db)
 ):
-    file = db.query(UploadedFile).filter(
-        UploadedFile.id == file_id
-    ).first()
-
-    if not file:
-        raise HTTPException(404, "File not found")
+    file = get_file_or_404(db, file_id)
 
     try:
         with open_stored_file(file.stored_filename) as path:
@@ -105,18 +129,7 @@ def download_file(
     except FileNotFoundError:
         raise HTTPException(404, "Stored file not found")
 
-    return Response(
-        content=content,
-        media_type=(
-            "application/vnd.openxmlformats-officedocument."
-            "spreadsheetml.sheet"
-        ),
-        headers={
-            "Content-Disposition": (
-                f"attachment; filename*=UTF-8''{quote(file.original_filename)}"
-            )
-        }
-    )
+    return xlsx_response(content, file.original_filename)
 
 
 # 5. PREVIEW EXCEL DATA

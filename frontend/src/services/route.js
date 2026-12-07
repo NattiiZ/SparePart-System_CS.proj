@@ -8,6 +8,13 @@ export const MENU_PATHS = {
   accounts: "/users",
 };
 
+// เมนูย่อยของ Orders (/orders?type=...) — ตัวแรกคือค่าเริ่มต้น
+// spare = ชีต Planning (อะไหล่ทั่วไป), door = ชีต Door Foam
+export const ORDER_TYPES = [
+  { id: "spare", label: "Spare Part" },
+  { id: "door", label: "Door Foam" },
+];
+
 // path ที่ไม่รู้จัก = overview
 export const menuFromPath = () =>
   Object.keys(MENU_PATHS).find((menu) => MENU_PATHS[menu] === window.location.pathname) || "overview";

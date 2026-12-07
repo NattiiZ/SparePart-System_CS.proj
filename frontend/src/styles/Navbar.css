@@ -59,6 +59,29 @@
   @apply bg-[#0C5CA8]/10 text-[#0C5CA8] group-hover:text-[#0C5CA8];
 }
 
+/* ชื่อเมนู + บรรทัดเล็กใต้ชื่อ (ประเภทของ Orders ที่เลือกอยู่) */
+.sidebar-nav-label-stack {
+  @apply flex flex-col leading-tight;
+}
+
+.sidebar-nav-sublabel {
+  @apply mt-0.5 text-xs font-medium text-[#0C5CA8]/70;
+}
+
+/* เมนูย่อย: เยื้องเข้า มีเส้นแนวตั้งด้านซ้าย */
+.sidebar-subnav {
+  @apply ml-5 mt-1 pl-3 space-y-1 border-l border-white/20;
+}
+
+.sidebar-subnav-item {
+  @apply w-full px-3 py-2 rounded-lg text-left text-sm font-medium text-blue-50/80 cursor-pointer transition-colors duration-200 hover:bg-white/10 hover:text-white;
+}
+
+/* ต้องอยู่หลัง .sidebar-subnav-item ไม่งั้นสีตัวอักษรขาวทับ กลายเป็นขาวบนขาว */
+.sidebar-subnav-item-active {
+  @apply bg-white text-[#0C5CA8] font-semibold shadow-sm hover:bg-white hover:text-[#0C5CA8];
+}
+
 /* Navbar.jsx:71 */
 .navbar-flex-col {
   @apply flex items-center gap-2.5;
@@ -143,7 +166,11 @@
 
 /* Navbar.jsx:134 — หน้าหลัก */
 .topbar-breadcrumb-home {
-  @apply hover:text-slate-700 transition cursor-pointer;
+  @apply flex items-center p-1 -m-1 rounded-md hover:text-[#0C5CA8] hover:bg-slate-100 transition cursor-pointer;
+}
+
+.topbar-breadcrumb-home-icon {
+  @apply w-4 h-4;
 }
 
 /* Navbar.jsx:135 — / */
@@ -164,6 +191,10 @@
 /* Navbar.jsx:142 */
 .topbar-date-icon {
   @apply w-3 h-3 text-slate-400;
+}
+
+.topbar-date-week {
+  @apply font-bold text-slate-600;
 }
 
 /* Navbar.jsx:148 */
@@ -206,10 +237,6 @@
   @apply w-3.5 h-3.5 text-slate-400;
 }
 
-/* Navbar.jsx:172 — setIsOpen(false)} /> */
-.profile-backdrop {
-  @apply fixed inset-0 z-10;
-}
 
 /* Navbar.jsx:173 */
 .profile-dropdown {
@@ -262,6 +289,18 @@
 
 .notify-dropdown {
   @apply absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-20 text-xs;
+}
+
+.notify-header {
+  @apply flex items-center justify-between;
+}
+
+.notify-close-button {
+  @apply -mr-1 p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer;
+}
+
+.notify-close-icon {
+  @apply w-3.5 h-3.5;
 }
 
 .notify-empty {

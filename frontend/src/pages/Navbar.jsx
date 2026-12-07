@@ -1,5 +1,5 @@
 import "../styles/Navbar.css";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   LayoutDashboard,
   FileSpreadsheet,
@@ -16,8 +16,20 @@ import {
   ShieldCheck,
   Store,
   Package,
+  Home,
+  X,
 } from "lucide-react";
 import { getPasswordResetRequests, getRegisterRequests, isAdminRole } from "../services/api";
+import { ORDER_TYPES, getParam } from "../services/route";
+
+// เลขสัปดาห์แบบ ISO (สัปดาห์เริ่มวันจันทร์) ให้ตรงกับ week_no ของไฟล์
+const getIsoWeek = (date) => {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+};
 
 // เช็คการแจ้งเตือนใหม่ทุก 1 นาที
 const NOTIFY_POLL_MS = 60 * 1000;
@@ -34,6 +46,34 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
   const [isOpen, setIsOpen] = useState(false);
   const [isBellOpen, setIsBellOpen] = useState(false);
   const isAdmin = isAdminRole(currentUser?.role);
+  const bellRef = useRef(null);
+  const profileRef = useRef(null);
+
+  // กดที่อื่นนอกเมนู หรือกด Esc แล้วปิดเมนูแจ้งเตือน/โปรไฟล์
+  // (ใช้ listener ที่ document เพราะ backdrop แบบ fixed ถูกจำกัดอยู่ในแถบบนที่มี backdrop-blur)
+  useEffect(() => {
+    if (!isBellOpen && !isOpen) return;
+    const onPointerDown = (e) => {
+      if (bellRef.current && !bellRef.current.contains(e.target)) setIsBellOpen(false);
+      if (profileRef.current && !profileRef.current.contains(e.target)) setIsOpen(false);
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setIsBellOpen(false);
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isBellOpen, isOpen]);
+
+  // เมนูย่อยของ Orders (Spare Part / Door Foam) กดแล้วกาง เลือกแล้วหุบ
+  const [isOrderOpen, setIsOrderOpen] = useState(false);
+  const currentOrderType = currentMenu === "order" ? getParam("type", ORDER_TYPES, ORDER_TYPES[0].id) : null;
 
   // การแจ้งเตือน: คำขอที่รออนุมัติ (เฉพาะแอดมิน)
   const [counts, setCounts] = useState({ register: 0, reset: 0 });
@@ -64,10 +104,10 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
   // รายการเมนูหลักทั้ง 5 เมนู พร้อม Badge แสดงจำนวน
   const menuList = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "order", label: "Orders", icon: ShoppingBag },
+    { id: "order", label: "Orders", icon: ShoppingBag, children: ORDER_TYPES },
     { id: "packing", label: "Packing", icon: Boxes },
     { id: "file", label: "Files", icon: FileSpreadsheet },
-    { id: "dashboard", label: "Reports", icon: BarChart3 },
+    { id: "dashboard", label: "Dashboard", icon: BarChart3 },
     // เฉพาะ superadmin / admin
     ...(isAdmin
       ? [{ id: "accounts", label: "Users", icon: Users }]
@@ -101,6 +141,56 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
             {menuList.map((item) => {
               const Icon = item.icon;
               const isActive = currentMenu === item.id;
+
+              // เมนูที่มีเมนูย่อย: กดแล้วกาง/หุบ เลือกหน้าจากเมนูย่อย
+              if (item.children) {
+                return (
+                  <div key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => setIsOrderOpen(!isOrderOpen)}
+                      className={`sidebar-nav-item group ${isActive ? "sidebar-nav-item-active" : ""}`}
+                      aria-expanded={isOrderOpen}
+                    >
+                      <div className="navbar-flex-col">
+                        <div className={`sidebar-nav-icon-wrap ${isActive ? "sidebar-nav-icon-wrap-active" : ""}`}>
+                          <Icon className="sidebar-nav-icon" />
+                        </div>
+                        {/* แสดงประเภทที่เลือกอยู่ใต้ชื่อเมนู ให้รู้ได้แม้เมนูย่อยหุบอยู่ */}
+                        <div className="sidebar-nav-label-stack">
+                          <span>{item.label}</span>
+                          {isActive && currentOrderType && (
+                            <span className="sidebar-nav-sublabel">
+                              {item.children.find((c) => c.id === currentOrderType)?.label}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+
+                    {isOrderOpen && (
+                      <div className="sidebar-subnav">
+                        {item.children.map((sub) => {
+                          const isSubActive = isActive && currentOrderType === sub.id;
+                          return (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              onClick={() => {
+                                setIsOrderOpen(false);
+                                onSelectMenu(item.id, `?type=${sub.id}`);
+                              }}
+                              className={`sidebar-subnav-item ${isSubActive ? "sidebar-subnav-item-active" : ""}`}
+                            >
+                              {sub.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
 
               return (
                 <button
@@ -163,31 +253,47 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
         {/* ฝั่งซ้าย: Breadcrumbs & วันที่ปัจจุบัน */}
         <div className="navbar-flex-col">
           <div className="topbar-breadcrumb">
-            <button type="button" onClick={() => onSelectMenu("overview")} className="topbar-breadcrumb-home">
-              หน้าหลัก
+            <button
+              type="button"
+              onClick={() => onSelectMenu("overview")}
+              className="topbar-breadcrumb-home"
+              title="หน้าหลัก"
+              aria-label="หน้าหลัก"
+            >
+              <Home className="topbar-breadcrumb-home-icon" />
             </button>
             <span className="topbar-breadcrumb-sep">/</span>
             <span className="topbar-breadcrumb-current">
               {menuList.find((m) => m.id === currentMenu)?.label || "Overview"}
             </span>
+            {currentOrderType && (
+              <>
+                <span className="topbar-breadcrumb-sep">/</span>
+                <span className="topbar-breadcrumb-current">
+                  {ORDER_TYPES.find((t) => t.id === currentOrderType)?.label}
+                </span>
+              </>
+            )}
           </div>
+        </div>
 
+        {/* ฝั่งขวา: วันที่, แจ้งเตือน, Profile */}
+        <div className="topbar-right">
           <div className="topbar-date">
             <Calendar className="topbar-date-icon" />
             <span>
-              {new Date().toLocaleDateString("th-TH-u-ca-gregory", {
-                day: "numeric",
-                month: "long",
+              <span className="topbar-date-week">W{getIsoWeek(new Date())}</span>
+              {" • "}
+              {new Date().toLocaleDateString("en-GB", {
+                day: "2-digit",
+                month: "2-digit",
                 year: "numeric",
               })}
             </span>
           </div>
-        </div>
 
-        {/* ฝั่งขวา: แจ้งเตือน, Profile */}
-        <div className="topbar-right">
           {/* กระดิ่งแจ้งเตือน */}
-          <div className="navbar-relative">
+          <div className="navbar-relative" ref={bellRef}>
             <button
               type="button"
               onClick={() => {
@@ -205,10 +311,18 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
 
             {isBellOpen && (
               <>
-                <div className="profile-backdrop" onClick={() => setIsBellOpen(false)} />
                 <div className="notify-dropdown animate-in fade-in">
-                  <div className="profile-dropdown-header">
+                  <div className="profile-dropdown-header notify-header">
                     <p className="profile-dropdown-name">การแจ้งเตือน</p>
+                    <button
+                      type="button"
+                      onClick={() => setIsBellOpen(false)}
+                      className="notify-close-button"
+                      title="ปิด"
+                      aria-label="ปิดการแจ้งเตือน"
+                    >
+                      <X className="notify-close-icon" />
+                    </button>
                   </div>
                   {notifications.length === 0 ? (
                     <p className="notify-empty">ไม่มีการแจ้งเตือนใหม่</p>
@@ -236,7 +350,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
           <div className="topbar-divider"></div>
 
           {/* ปุ่มโปรไฟล์ (ไอคอนรูปคน) พร้อม Dropdown */}
-          <div className="navbar-relative">
+          <div className="navbar-relative" ref={profileRef}>
             <button
               type="button"
               onClick={() => {
@@ -255,7 +369,6 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
             {/* เมนู Dropdown */}
             {isOpen && (
               <>
-                <div className="profile-backdrop" onClick={() => setIsOpen(false)} />
                 <div className="profile-dropdown animate-in fade-in">
                   <div className="profile-dropdown-header">
                     <p className="profile-dropdown-name">{currentUser?.name || "Admin Staff"}</p>

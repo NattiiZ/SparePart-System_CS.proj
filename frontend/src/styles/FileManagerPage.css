@@ -223,8 +223,62 @@
 /* ===== Tailwind (ย้ายมาจาก className) ===== */
 
 /* fileManager.jsx:285 */
+/* ตัวกรองเหมือนหน้า Orders: "สัปดาห์:" + ดรอปดาวน์ขอบน้ำเงิน แล้วช่องค้นหา */
 .filemanager-search-wrap {
-  @apply text-xs;
+  @apply flex flex-wrap items-center justify-end gap-2.5;
+}
+
+.filemanager-week {
+  @apply flex items-center gap-1.5;
+}
+
+.filemanager-week-label {
+  @apply text-[13px] font-semibold text-slate-700 whitespace-nowrap;
+}
+
+.filemanager-week-select {
+  @apply w-auto min-w-[150px] px-2.5 py-1.5 rounded-lg bg-white text-[#083b6f] text-[13px] font-semibold cursor-pointer outline-none shadow-sm;
+  border: 1.5px solid #0C5CA8;
+}
+
+.filemanager-clear {
+  @apply text-xs font-semibold text-slate-500 hover:text-[#0C5CA8] cursor-pointer;
+}
+
+.filemanager-header-actions {
+  @apply flex items-center gap-2;
+}
+
+/* คอลัมน์จัดการ: กว้างพอดีปุ่ม อยู่ขวาสุดของตาราง หัวชิดซ้ายจึงตรงกับปุ่มแรก */
+.filemanager-actions-col {
+  width: 1%;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.filemanager-actions {
+  @apply justify-end items-center;
+}
+
+/* ปุ่มในแถว: ดู = สีหลัก (ทึบ), ล่าสุด = เขียว (ไฟล์ที่ใช้งาน), ต้นฉบับ = เทา (ไฟล์สำรอง) */
+.filemanager-btn {
+  @apply inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer transition-colors;
+}
+
+.filemanager-btn-view {
+  @apply bg-[#0C5CA8] border-[#0C5CA8] text-white hover:bg-[#0a4d8c];
+}
+
+.filemanager-btn-latest {
+  @apply bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100;
+}
+
+.filemanager-btn-original {
+  @apply bg-white border-slate-200 text-slate-600 hover:bg-slate-50;
+}
+
+.filemanager-icon-button {
+  @apply inline-flex items-center justify-center p-1.5;
 }
 
 /* fileManager.jsx:339 — handlePreview(file)} */

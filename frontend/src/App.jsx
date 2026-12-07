@@ -74,7 +74,11 @@ function App() {
     };
 
     // ปุ่ม Back / Forward ของเบราว์เซอร์
-    const handlePopState = () => setCurrentMenu(menuFromPath());
+    // เพิ่ม navKey ให้หน้าอ่าน query ใหม่ (เช่น /orders?type=spare ↔ ?type=door)
+    const handlePopState = () => {
+      setCurrentMenu(menuFromPath());
+      setNavKey((k) => k + 1);
+    };
 
     window.addEventListener("auth:expired", handleExpired);
     window.addEventListener("popstate", handlePopState);
