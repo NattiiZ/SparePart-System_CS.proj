@@ -59,27 +59,49 @@
   @apply bg-[#0C5CA8]/10 text-[#0C5CA8] group-hover:text-[#0C5CA8];
 }
 
-/* ชื่อเมนู + บรรทัดเล็กใต้ชื่อ (ประเภทของ Orders ที่เลือกอยู่) */
-.sidebar-nav-label-stack {
-  @apply flex flex-col leading-tight;
+/* เมนูแม่ที่มีเมนูย่อย: ตอนอยู่หน้านั้นแค่เน้นตัวหนังสือ ให้เมนูย่อยเป็นตัวไฮไลต์หลัก */
+.sidebar-nav-parent-active {
+  @apply text-white font-semibold;
 }
 
-.sidebar-nav-sublabel {
-  @apply mt-0.5 text-xs font-medium text-[#0C5CA8]/70;
+.sidebar-nav-parent-active .sidebar-nav-icon-wrap {
+  @apply text-white;
 }
 
-/* เมนูย่อย: เยื้องเข้า มีเส้นแนวตั้งด้านซ้าย */
+.sidebar-nav-chevron {
+  @apply w-4 h-4 shrink-0 text-blue-100/60 transition-transform duration-200;
+}
+
+.sidebar-nav-chevron-open {
+  @apply rotate-180;
+}
+
+/* เมนูย่อย: เยื้องตรงไอคอน มีเส้นแนวตั้งด้านซ้าย */
 .sidebar-subnav {
-  @apply ml-5 mt-1 pl-3 space-y-1 border-l border-white/20;
+  @apply mt-1 mb-1 space-y-1;
 }
 
+/* เต็มความกว้างเท่าเมนูหลัก จุดอยู่ตรงแนวไอคอน ข้อความตรงแนวชื่อเมนูหลัก */
 .sidebar-subnav-item {
-  @apply w-full px-3 py-2 rounded-lg text-left text-sm font-medium text-blue-50/80 cursor-pointer transition-colors duration-200 hover:bg-white/10 hover:text-white;
+  @apply w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-left text-sm font-medium text-blue-50/75 cursor-pointer transition-colors duration-200 hover:bg-white/10 hover:text-white;
+}
+
+.sidebar-subnav-dot {
+  @apply w-5 shrink-0 flex justify-center opacity-50;
+}
+
+.sidebar-subnav-dot::before {
+  content: "";
+  @apply block w-1.5 h-1.5 rounded-full bg-current;
 }
 
 /* ต้องอยู่หลัง .sidebar-subnav-item ไม่งั้นสีตัวอักษรขาวทับ กลายเป็นขาวบนขาว */
 .sidebar-subnav-item-active {
   @apply bg-white text-[#0C5CA8] font-semibold shadow-sm hover:bg-white hover:text-[#0C5CA8];
+}
+
+.sidebar-subnav-item-active .sidebar-subnav-dot {
+  @apply opacity-100;
 }
 
 /* Navbar.jsx:71 */

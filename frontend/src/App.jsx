@@ -202,7 +202,7 @@ function App() {
             <p className="mt-1 text-slate-500">
               {connectionError === "offline"
                 ? "กรุณาตรวจสอบเครือข่ายของคุณ แล้วลองใหม่อีกครั้ง"
-                : "กรุณาลองใหม่อีกครั้ง หรือติดต่อผู้ดูแลระบบ"}
+                : "กรุณาลองใหม่อีกครั้ง หรือติดต่อ Admin"}
             </p>            <button
               type="button"
               onClick={handleRetry}

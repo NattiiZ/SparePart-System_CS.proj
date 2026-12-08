@@ -22,10 +22,10 @@ import {
   Check,
 } from "lucide-react";
 
-// ชื่อตำแหน่งงานดึงจาก user_roles.name_th
+// ชื่อแผนกดึงจาก user_roles.name_th
 const roleLabel = (r) => r.name_th || r.name;
 
-// dropdown เลือกตำแหน่งงาน (แทน <select> เดิมที่ตกแต่งรายการไม่ได้)
+// dropdown เลือกแผนก (แทน <select> เดิมที่ตกแต่งรายการไม่ได้)
 function RoleSelect({ roles, value, onChange }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -56,14 +56,14 @@ function RoleSelect({ roles, value, onChange }) {
       >
         <Briefcase className="role-select-icon" />
         <span className={selected ? "role-select-value" : "role-select-placeholder"}>
-          {selected ? roleLabel(selected) : "เลือกตำแหน่งงาน"}
+          {selected ? roleLabel(selected) : "เลือกแผนก"}
         </span>
         <ChevronDown className={`role-select-chevron ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
         <ul role="listbox" className="role-select-menu">
-          {!roles.length && <li className="role-select-empty">ไม่มีรายการตำแหน่งงาน</li>}
+          {!roles.length && <li className="role-select-empty">ไม่มีรายการแผนก</li>}
           {roles.map((r) => {
             const active = r.name === value;
             return (
@@ -118,7 +118,7 @@ export default function LoginPage({ onLogin, notice }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // โหลดรายการตำแหน่งงานเมื่อเปิดฟอร์มสมัคร
+  // โหลดรายการแผนกเมื่อเปิดฟอร์มสมัคร
   useEffect(() => {
     if (!isRegister || roles.length) return;
     getRegisterRoles()
@@ -126,7 +126,7 @@ export default function LoginPage({ onLogin, notice }) {
         setRoles(list);
         setRegRole((current) => current || list[0]?.name || "");
       })
-      .catch((err) => setError(getErrorMessage(err, "ไม่สามารถโหลดรายการตำแหน่งงานได้")));
+      .catch((err) => setError(getErrorMessage(err, "ไม่สามารถโหลดรายการแผนกได้")));
   }, [isRegister, roles.length]);
 
 
@@ -201,7 +201,7 @@ export default function LoginPage({ onLogin, notice }) {
     if (!regFirstName.trim() || !regLastName.trim()) return setError("กรุณาระบุชื่อและนามสกุล");
     if (!regEmail.trim()) return setError("กรุณาระบุอีเมล");
     if (!isValidEmail(regEmail.trim())) return setError("รูปแบบอีเมลไม่ถูกต้อง");
-    if (!regRole) return setError("กรุณาเลือกตำแหน่งงาน");
+    if (!regRole) return setError("กรุณาเลือกแผนก");
 
     // ส่งแล้วส่งซ้ำไม่ได้ ให้ตรวจข้อมูลก่อน
     setConfirmOpen("register");
@@ -271,10 +271,10 @@ export default function LoginPage({ onLogin, notice }) {
           </p>
           <p className="login-subtitle">
             {isRegister
-              ? "กรอกข้อมูลเพื่อส่งคำขอให้ผู้ดูแลระบบอนุมัติ"
+              ? "กรอกข้อมูลเพื่อส่งคำขอให้ Admin อนุมัติ"
               : isForgot
-              ? "กรอกข้อมูลบัญชีเพื่อส่งคำขอให้ผู้ดูแลระบบอนุมัติ"
-              : "ระบบติดตามคำสั่งซื้ออะไหล่"}
+              ? "กรอกข้อมูลบัญชีเพื่อส่งคำขอให้ Admin อนุมัติ"
+              : "ระบบติดตาม Order อะไหล่"}
           </p>
         </div>
 
@@ -546,7 +546,7 @@ export default function LoginPage({ onLogin, notice }) {
             </div>
 
             <div>
-              <label className="register-field-label">ตำแหน่งงาน</label>
+              <label className="register-field-label">แผนก</label>
               <RoleSelect roles={roles} value={regRole} onChange={setRegRole} />
             </div>
 
@@ -654,7 +654,7 @@ export default function LoginPage({ onLogin, notice }) {
                 <dd>{regFirstName.trim()} {regLastName.trim()}</dd>
                 <dt>อีเมล</dt>
                 <dd>{regEmail.trim()}</dd>
-                <dt>ตำแหน่งงาน</dt>
+                <dt>แผนก</dt>
                 <dd>{selectedRole ? roleLabel(selectedRole) : regRole}</dd>
               </dl>
             )}
@@ -689,8 +689,8 @@ export default function LoginPage({ onLogin, notice }) {
             <h2 className="login-modal-title">ส่งคำขอเรียบร้อย</h2>
             <p className="login-modal-text">
               {doneOpen === "forgot"
-                ? "รอผู้ดูแลระบบอนุมัติ เพื่อรับลิงก์ตั้งรหัสผ่านใหม่"
-                : "รอผู้ดูแลระบบอนุมัติ เพื่อรับลิงก์ตั้งรหัสผ่าน"}
+                ? "รอ Admin อนุมัติ เพื่อรับลิงก์ตั้งรหัสผ่านใหม่"
+                : "รอ Admin อนุมัติ เพื่อรับลิงก์ตั้งรหัสผ่าน"}
             </p>
             <button type="button" onClick={backToLogin} className="login-modal-confirm w-full">
               กลับไปหน้าเข้าสู่ระบบ

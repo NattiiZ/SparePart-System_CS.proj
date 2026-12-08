@@ -93,8 +93,8 @@ function WeeklyChart({ weeks, selected, onSelect }) {
   );
 }
 
-// display = หน้าจอแสดงผล (/monitor): ไม่ต้อง login ใช้กุญแจของจอ แสดงเต็มจอและอัปเดตเอง
-// onKeyInvalid = เรียกเมื่อกุญแจของจอใช้ไม่ได้ (ให้หน้า /monitor ถามกุญแจใหม่)
+// display = หน้าจอแสดงผล (/monitor): ไม่ต้อง login ใช้ Key ของจอ แสดงเต็มจอและอัปเดตเอง
+// onKeyInvalid = เรียกเมื่อ Key ของจอใช้ไม่ได้ (ให้หน้า /monitor ถาม Key ใหม่)
 export default function DashboardPage({ onNavigate, display = false, onKeyInvalid }) {
   const [orders, setOrders] = useState([]);
   const [file, setFile] = useState(null);
@@ -119,7 +119,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
         })
         .catch((err) => {
           if (display && [401, 404].includes(err.response?.status)) onKeyInvalid?.();
-          else setError(getErrorMessage(err, "ไม่สามารถโหลดข้อมูลคำสั่งซื้อได้"));
+          else setError(getErrorMessage(err, "ไม่สามารถโหลดข้อมูล Order ได้"));
         })
         .finally(() => {
           setLoading(false);
@@ -270,7 +270,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
               <span>แพ็คแล้ว {show(sum.qtyDone)} / {show(sum.qty)} ชิ้น</span>
               {overdue > 0 && (
                 <button type="button" className="db-overdue" onClick={() => onNavigate?.("overview")} disabled={display}>
-                  <AlertTriangle className="w-3.5 h-3.5" /> เลยกำหนดส่ง {formatNumber(overdue)} งาน
+                  <AlertTriangle className="w-3.5 h-3.5" /> เกินกำหนด {formatNumber(overdue)} งาน
                 </button>
               )}
             </div>
@@ -384,7 +384,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
           <div>
             <h1>สรุปผลการทำงาน</h1>
             <p>
-              ความคืบหน้าของคำสั่งซื้อแต่ละสัปดาห์ เสร็จไปแล้วกี่งาน และเหลืองานค้างเท่าไหร่
+              ความคืบหน้าของ Order แต่ละสัปดาห์ เสร็จไปแล้วกี่งาน และเหลืองานค้างเท่าไหร่
               {file ? ` • ข้อมูลจากไฟล์ ${file.original_filename}` : ""}
             </p>
           </div>

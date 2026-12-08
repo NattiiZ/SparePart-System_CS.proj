@@ -10,7 +10,7 @@ function OrderPage() {
   const tableContainerRef = useRef(null);
 
   // หมวดหมู่เลือกจากเมนูย่อยใน Navbar (?type=spare|door) หน้าจะโหลดใหม่ทุกครั้งที่เปลี่ยน
-  // "normal" (Spare Part - ชีต Planning) | "job_door" (Door Foam - ชีต Door)
+  // "normal" (Spare Part - Sheet Planning) | "job_door" (Door Foam - Sheet Door)
   const [orderCategory] = useState(() =>
     getParam("type", ORDER_TYPES, ORDER_TYPES[0].id) === "door" ? "job_door" : "normal"
   );
@@ -39,8 +39,8 @@ function OrderPage() {
       // 2. ระบุไฟล์ล่าสุดในระบบ
       const latestFile = fileList[0];
 
-      // 3. ขอรายชื่อชีตทั้งหมดของไฟล์ล่าสุด
-      // จำรายชื่อชีตของไฟล์ไว้ สลับหมวดครั้งถัดไปไม่ต้องถาม Backend ซ้ำ
+      // 3. ขอรายชื่อ Sheet ทั้งหมดของไฟล์ล่าสุด
+      // จำรายชื่อ Sheet ของไฟล์ไว้ สลับหมวดครั้งถัดไปไม่ต้องถาม Backend ซ้ำ
       let sheets = sheetCache.get(latestFile.id);
       if (!sheets) {
         const info = await getFilePreview(latestFile.id, null, 0, 1);
@@ -66,7 +66,7 @@ function OrderPage() {
       }
     } catch (err) {
       console.error("Error fetching real orders:", err);
-      setError(getErrorMessage(err, "ไม่สามารถโหลดข้อมูลคำสั่งซื้อได้"));
+      setError(getErrorMessage(err, "ไม่สามารถโหลดข้อมูล Order ได้"));
       setOrders([]);
     } finally {
       setLoading(false);
@@ -133,7 +133,7 @@ function OrderPage() {
         <header className="topbar">
           <div>
             <h1 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
-              <span>รายการคำสั่งซื้อ</span>
+              <span>รายการ Order</span>
               <span
                 className={`text-sm leading-5 font-bold px-2.5 py-0.5 rounded-full border ${
                   orderCategory === "job_door"
@@ -145,8 +145,8 @@ function OrderPage() {
               </span>
             </h1>
             <p>
-              ดู ค้นหา และกรองรายการคำสั่งซื้อ {orderCategory === "job_door" ? "Door Foam" : "Spare Part"} ตามสัปดาห์
-              {activeSheetName ? ` • ชีต: ${activeSheetName}` : ""}
+              ดู ค้นหา และกรองรายการ Order {orderCategory === "job_door" ? "Door Foam" : "Spare Part"} ตามสัปดาห์
+              {activeSheetName ? ` • Sheet: ${activeSheetName}` : ""}
             </p>
           </div>
         </header>
@@ -155,7 +155,7 @@ function OrderPage() {
           <div className="section-header">
             <div>
               <h1 style={{ display: "flex", alignItems: "center" }}>
-                ตารางคำสั่งซื้อ
+                ตาราง Order
                 {selectedWeek && selectedWeek !== "all" && (
                   <span
                     style={{
@@ -260,7 +260,7 @@ function OrderPage() {
                 ) : filteredOrders.length === 0 ? (
                   <tr>
                     <td colSpan={orderCategory === "job_door" ? 17 : 16} className="empty-state">
-                      ไม่พบข้อมูลคำสั่งซื้อตามเงื่อนไขที่ค้นหา
+                      ไม่พบข้อมูล Order ตามเงื่อนไขที่ค้นหา
                     </td>
                   </tr>
                 ) : (
