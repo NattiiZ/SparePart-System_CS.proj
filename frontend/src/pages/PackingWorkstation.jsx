@@ -6,17 +6,18 @@ import {
   ClipboardList,
   Package,
   PackagePlus,
-  Printer,
   Trash2,
   X,
 } from "lucide-react";
 import { orderState } from "../services/orders";
+import { loadPackingRecord, savePackingRecord } from "../services/packingStorage";
+import PackingListModal from "./PackingListModal";
 
 function createBox(number) {
   return {
     id: `box-${Date.now()}-${number}`,
     boxNo: number,
-    items: [], // { itemKey, partNo, description, qty }
+    items: [], // { itemKey, itemPlan, poNo, partNo, customerPartNo, haierPartNo, description, qty }
     width: "",
     length: "",
     height: "",
@@ -26,11 +27,7 @@ function createBox(number) {
   };
 }
 
-function getStorageKey(group) {
-  return `sp_packing_v1_${group.key}`;
-}
-
-export default function PackingWorkstation({ group, categoryBadge, onBack }) {
+export default function PackingWorkstation({ group, categoryBadge, onBack, onSaved }) {
   // เตรียมรายการพาร์ทที่ต้องแพ็ค (ไม่เอาแถวที่ Cancel)
   const packableItems = useMemo(() => {
     return (group.items || [])
@@ -38,8 +35,11 @@ export default function PackingWorkstation({ group, categoryBadge, onBack }) {
       .map((row, idx) => ({
         itemKey: `${row.item ?? idx}-${row.haierPartNo || row.customerPartNo || idx}`,
         index: idx + 1,
+        itemPlan: row.item ?? idx + 1,
+        poNo: row.poNo || group.poNo || "-",
         partNo: row.haierPartNo && row.haierPartNo !== "-" ? row.haierPartNo : row.customerPartNo || "-",
         customerPartNo: row.customerPartNo || "-",
+        haierPartNo: row.haierPartNo || "-",
         description: row.partDescription || "-",
         qty: Math.max(Number(row.qty) || 0, 0),
         status: row.status || "",
@@ -47,18 +47,9 @@ export default function PackingWorkstation({ group, categoryBadge, onBack }) {
   }, [group]);
 
   // โหลดกล่องที่เคยบันทึกไว้ในเครื่อง (ถ้ามี) ไม่งั้นเริ่มที่กล่องที่ 1
-  const [boxes, setBoxes] = useState(() => {
-    try {
-      const saved = localStorage.getItem(getStorageKey(group));
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // ignore storage error
-    }
-    return [createBox(1)];
-  });
+  const initialRecord = useMemo(() => loadPackingRecord(group.key), [group.key]);
+  const [boxes, setBoxes] = useState(() => initialRecord?.boxes || [createBox(1)]);
+  const [savedAt, setSavedAt] = useState(() => initialRecord?.savedAt || null);
 
   const [activeBoxId, setActiveBoxId] = useState(() => boxes[0]?.id || "");
   const [checkedKeys, setCheckedKeys] = useState(() => new Set());
@@ -179,7 +170,11 @@ export default function PackingWorkstation({ group, categoryBadge, onBack }) {
             : Math.min(Math.max(parseInt(rawInput, 10) || 0, 1), r.remaining);
         return {
           itemKey: r.itemKey,
+          itemPlan: r.itemPlan,
+          poNo: r.poNo,
           partNo: r.partNo,
+          customerPartNo: r.customerPartNo,
+          haierPartNo: r.haierPartNo,
           description: r.description,
           qty,
         };
@@ -238,9 +233,30 @@ export default function PackingWorkstation({ group, categoryBadge, onBack }) {
 
   // บันทึกลงเครื่องและเปิดหน้าสรุป Packing List
   const handleSaveAndFinish = () => {
+    // เติมข้อมูล itemPlan/poNo/partNo ให้ครบสำหรับรายการที่อาจถูกบันทึกไว้ตั้งแต่เวอร์ชันก่อน
+    const itemByKey = new Map(packableItems.map((it) => [it.itemKey, it]));
+    const enrichedBoxes = boxes.map((box) => ({
+      ...box,
+      items: box.items.map((it) => {
+        const ref = itemByKey.get(it.itemKey);
+        return ref
+          ? {
+              ...it,
+              itemPlan: it.itemPlan ?? ref.itemPlan,
+              poNo: it.poNo || ref.poNo,
+              customerPartNo: it.customerPartNo || ref.customerPartNo,
+              haierPartNo: it.haierPartNo || ref.haierPartNo,
+            }
+          : it;
+      }),
+    }));
+
+    setBoxes(enrichedBoxes);
     try {
-      localStorage.setItem(getStorageKey(group), JSON.stringify(boxes));
-      setSavedNotice("บันทึกการจัดกล่องเรียบร้อยแล้ว");
+      const record = savePackingRecord(group.key, enrichedBoxes);
+      setSavedAt(record.savedAt);
+      setSavedNotice("บันทึก Packing List เรียบร้อยแล้ว");
+      if (onSaved) onSaved();
     } catch {
       // ignore
     }
@@ -626,114 +642,14 @@ export default function PackingWorkstation({ group, categoryBadge, onBack }) {
         </button>
       </footer>
 
-      {/* ==================== Modal พรีวิว Packing List ==================== */}
-      {showPackingList && (
-        <div className="modal-overlay" onClick={() => setShowPackingList(false)}>
-          <div className="packing-list-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <div>
-                <h2>Packing List</h2>
-                <p>
-                  {group.customer} • PO: {group.poNo} • SO: {group.so} ({group.week})
-                </p>
-              </div>
-              <button className="close-button" onClick={() => setShowPackingList(false)}>
-                ×
-              </button>
-            </div>
-
-            <div className="overflow-auto max-h-[60vh] border border-slate-200 rounded-lg">
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                <thead>
-                  <tr>
-                    <th style={{ textAlign: "center", padding: "10px 12px" }}>C/NO.</th>
-                    <th style={{ padding: "10px 12px" }}>Part No. / รายการสินค้า</th>
-                    <th style={{ textAlign: "right", padding: "10px 12px" }}>Q'TY</th>
-                    <th style={{ textAlign: "center", padding: "10px 12px" }}>ขนาดกล่อง (ซม.)</th>
-                    <th style={{ textAlign: "right", padding: "10px 12px" }}>Net (กก.)</th>
-                    <th style={{ textAlign: "right", padding: "10px 12px" }}>Gross (กก.)</th>
-                    <th style={{ textAlign: "center", padding: "10px 12px" }}>จำนวนกล่อง</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {boxes.every((b) => b.items.length === 0) ? (
-                    <tr>
-                      <td colSpan={7} className="empty-state">
-                        ยังไม่มีรายการสินค้าที่ถูกจัดลงกล่อง
-                      </td>
-                    </tr>
-                  ) : (
-                    boxes
-                      .filter((b) => b.items.length > 0)
-                      .map((box) => (
-                        <tr key={box.id}>
-                          <td style={{ textAlign: "center", fontWeight: "700", padding: "10px 12px" }}>
-                            C/NO. {box.boxNo}
-                          </td>
-                          <td style={{ padding: "10px 12px", whiteSpace: "normal" }}>
-                            {box.items.map((it) => (
-                              <div key={it.itemKey} className="text-xs py-0.5">
-                                <span className="font-mono text-slate-500 mr-1.5">{it.partNo}</span>
-                                <span className="font-medium text-slate-800">{it.description}</span>
-                              </div>
-                            ))}
-                          </td>
-                          <td style={{ textAlign: "right", fontWeight: "700", color: "#0C5CA8", padding: "10px 12px" }}>
-                            {box.items.map((it) => (
-                              <div key={it.itemKey} className="text-xs py-0.5">
-                                {it.qty.toLocaleString()}
-                              </div>
-                            ))}
-                          </td>
-                          <td style={{ textAlign: "center", padding: "10px 12px" }}>
-                            {box.width && box.length && box.height
-                              ? `${box.width} × ${box.length} × ${box.height}`
-                              : "-"}
-                          </td>
-                          <td style={{ textAlign: "right", padding: "10px 12px" }}>
-                            {box.netWeight ? Number(box.netWeight).toFixed(2) : "-"}
-                          </td>
-                          <td style={{ textAlign: "right", padding: "10px 12px" }}>
-                            {box.grossWeight ? Number(box.grossWeight).toFixed(2) : "-"}
-                          </td>
-                          <td style={{ textAlign: "center", fontWeight: "600", padding: "10px 12px" }}>
-                            {box.cartonCount}
-                          </td>
-                        </tr>
-                      ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 mt-4 border-t border-slate-200 text-xs text-slate-600">
-              <div>
-                รวมทั้งหมด <strong>{summary.totalCartons}</strong> กล่อง •{" "}
-                <strong>{summary.packedPieces.toLocaleString()}</strong> ชิ้น • Net{" "}
-                <strong>{summary.totalNet.toFixed(2)}</strong> กก. • Gross{" "}
-                <strong>{summary.totalGross.toFixed(2)}</strong> กก.
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0C5CA8] hover:bg-[#0a4d8c] text-white font-bold cursor-pointer"
-                >
-                  <Printer className="w-4 h-4" />
-                  <span>พิมพ์ Packing List</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowPackingList(false)}
-                  className="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold cursor-pointer"
-                >
-                  ปิด
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* ==================== Modal พรีวิว Packing List ตามแบบฟอร์ม ==================== */}
+      <PackingListModal
+        open={showPackingList}
+        group={group}
+        boxes={boxes}
+        savedAt={savedAt}
+        onClose={() => setShowPackingList(false)}
+      />
     </>
   );
 }

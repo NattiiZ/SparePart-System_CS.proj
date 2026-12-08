@@ -1,6 +1,6 @@
 import "../styles/PackingPage.css";
 import { useEffect, useMemo, useState } from "react";
-import { PackageCheck } from "lucide-react";
+import { FileText, PackageCheck } from "lucide-react";
 import { getErrorMessage, getFiles, getFilePreview } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import {
@@ -11,7 +11,9 @@ import {
   parseOrdersFromPreview,
   sheetCache,
 } from "../services/orders";
+import { hasSavedPackingList, loadPackingRecord } from "../services/packingStorage";
 import Dropdown from "./Dropdown";
+import PackingListModal from "./PackingListModal";
 import PackingWorkstation from "./PackingWorkstation";
 
 // รวมรายการอะไหล่เป็นกลุ่มตามใบสั่งซื้อ (1 แถว = 1 ลูกค้า / 1 PO ในสัปดาห์นั้น)
@@ -108,6 +110,14 @@ export default function PackingPage() {
   const [error, setError] = useState("");
   const [activeSheetName, setActiveSheetName] = useState("");
   const [selectedGroup, setSelectedGroup] = useState(null);
+  const [previewPacking, setPreviewPacking] = useState(null); // { group, boxes, savedAt }
+  const [, setSavedVersion] = useState(0);
+
+  const handleOpenSavedPackingList = (group) => {
+    const rec = loadPackingRecord(group.key);
+    if (!rec) return;
+    setPreviewPacking({ group, boxes: rec.boxes, savedAt: rec.savedAt });
+  };
 
   const fetchRealOrders = async (category) => {
     try {
@@ -429,16 +439,30 @@ export default function PackingPage() {
                             </span>
                           </td>
 
-                          {/* ปุ่มเข้าหน้า Pack */}
+                          {/* ปุ่มเข้าหน้า Pack + ดู Packing List ที่บันทึกไว้ */}
                           <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                            <button
-                              type="button"
-                              className="packing-pack-button"
-                              onClick={() => setSelectedGroup(group)}
-                            >
-                              <PackageCheck className="w-3.5 h-3.5" />
-                              <span>Pack</span>
-                            </button>
+                            <div className="inline-flex items-center justify-center gap-2">
+                              <button
+                                type="button"
+                                className="packing-pack-button"
+                                onClick={() => setSelectedGroup(group)}
+                              >
+                                <PackageCheck className="w-3.5 h-3.5" />
+                                <span>Pack</span>
+                              </button>
+
+                              {hasSavedPackingList(group.key) && (
+                                <button
+                                  type="button"
+                                  className="packing-list-view-button"
+                                  onClick={() => handleOpenSavedPackingList(group)}
+                                  title="เปิดดูใบ Packing List ที่บันทึกไว้"
+                                >
+                                  <FileText className="w-3.5 h-3.5" />
+                                  <span>Packing List</span>
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))
@@ -456,8 +480,18 @@ export default function PackingPage() {
             group={selectedGroup}
             categoryBadge={categoryBadge}
             onBack={() => setSelectedGroup(null)}
+            onSaved={() => setSavedVersion((v) => v + 1)}
           />
         )}
+
+        {/* Modal เปิดดูใบ Packing List ที่บันทึกไว้จากหน้าหลัก Packing */}
+        <PackingListModal
+          open={Boolean(previewPacking)}
+          group={previewPacking?.group}
+          boxes={previewPacking?.boxes}
+          savedAt={previewPacking?.savedAt}
+          onClose={() => setPreviewPacking(null)}
+        />
       </main>
     </div>
   );
