@@ -23,11 +23,12 @@ NO_STORE = {"Cache-Control": "no-store, private", "CDN-Cache-Control": "no-store
 # ต้องตรงกับ regex ใน frontend/src/services/orders.js (parseOrdersFromPreview)
 ALLOWED_HEADERS = [
     re.compile(r"^week$"),
-    re.compile(r"status\s*sent|status\s*packed|status_packed"),
+    re.compile(r"status[\s_]*sen[dt]|status[\s_]*pack|^pack(ed|ing)?$"),
     re.compile(r"^pending$|^q'?ty$|^order$|^job\s*qty$"),
     re.compile(r"target\s*delivery|req\.?\s*delivery|cf\.?\s*delivery|delivery\s*date"),
     re.compile(r"start\s*date"),
     re.compile(r"create\s*date|submit\s*date"),
+    re.compile(r"^fin(i)?shed$"),  # ใช้คำนวณ Status Packed
 ]
 
 MAX_ROWS = 20000

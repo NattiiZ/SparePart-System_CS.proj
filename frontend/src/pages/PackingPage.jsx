@@ -121,7 +121,7 @@ export default function PackingPage() {
                 </div>
               </div>
 
-              <div className="table-wrapper">
+              <div className="table-wrapper table-scroll">
                 <table>
                   <thead>
                     <tr>
