@@ -64,7 +64,7 @@ export default function UserManagementPage({ currentUser }) {
   // ลิงก์ล่าสุดที่สร้าง ให้แอดมินคัดลอกไปส่งให้ผู้ใช้
   const [link, setLink] = useState(null);
   const [copied, setCopied] = useState(false);
-  // แอดมินแก้ตำแหน่งงานก่อนอนุมัติได้
+  // แอดมินแก้แผนกก่อนอนุมัติได้
   const [edits, setEdits] = useState({});
 
   useEffect(() => {
@@ -259,7 +259,7 @@ export default function UserManagementPage({ currentUser }) {
               <th className="px-4 py-3">รหัสพนักงาน</th>
               <th className="px-4 py-3">ชื่อ - นามสกุล</th>
               <th className="px-4 py-3">อีเมล</th>
-              <th className="px-4 py-3">ตำแหน่งงาน</th>
+              <th className="px-4 py-3">แผนก</th>
               <th className="px-4 py-3">{tab === "approved" ? "สร้างบัญชีเมื่อ" : "วันที่ขอ"}</th>
               <th className="px-4 py-3 text-right"></th>
             </tr>
@@ -347,7 +347,7 @@ export default function UserManagementPage({ currentUser }) {
           </div>
           {confirmDel.kind === "approve" && (
             <div className="flex items-center justify-between px-4 py-2.5 mt-2 text-sm border rounded-xl bg-slate-50 border-slate-200">
-              <span className="text-slate-500">ตำแหน่งงาน</span>
+              <span className="text-slate-500">แผนก</span>
               <span className="font-semibold text-[#0C5CA8]">{roleLabel(edits[confirmDel.row.id]?.role ?? confirmDel.row.role)}</span>
             </div>
           )}

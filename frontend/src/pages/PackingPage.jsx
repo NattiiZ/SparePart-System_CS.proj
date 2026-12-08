@@ -77,7 +77,7 @@ export default function PackingPage() {
               <div className="packing-topbar-left">
                 <div>
                   <div className="packing-title-row">
-                    <h1>สถานีแพ็คสินค้า</h1>
+                    <h1>หน้าแพ็คสินค้า</h1>
 
                     {/* ดรอปดาวน์เลือก: Normal กับ Job door */}
                     <Dropdown
@@ -93,7 +93,7 @@ export default function PackingPage() {
                     />
                   </div>
 
-                  <p>เลือกไฟล์ Excel ประจำสัปดาห์เพื่อเปิดสถานีแพ็คสินค้า แยกตามประเภทไฟล์ปกติและ Job door</p>
+                  <p>เลือกไฟล์ Excel ประจำสัปดาห์เพื่อเปิดหน้าแพ็คสินค้า แยกตามประเภทไฟล์ปกติและ Job door</p>
                 </div>
               </div>
             </header>
@@ -244,7 +244,7 @@ export default function PackingPage() {
               <div className="packing-loading-box">
                 <Boxes className="packing-loading-icon" />
                 <h3 className="packing-loading-title">
-                  กำลังเตรียมสถานีแพ็คสินค้าสำหรับไฟล์นี้
+                  กำลังเตรียมหน้าแพ็คสินค้าสำหรับไฟล์นี้
                 </h3>
                 <p className="packing-loading-file">
                   ไฟล์: {selectedFile.original_filename || selectedFile.filename}
