@@ -370,7 +370,7 @@ function FileManager()
                         
                     </div>
 
-                    <div className="table-wrapper">
+                    <div className="table-wrapper table-scroll">
                         <table className="fm-table">
                         <colgroup>
                             <col />

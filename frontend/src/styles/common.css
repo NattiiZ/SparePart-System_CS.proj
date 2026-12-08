@@ -410,3 +410,18 @@ td {
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* ตารางแบบหน้า Order: กรอบสูงพอดีจอ เลื่อนในตาราง หัวตารางค้างด้านบน */
+.table-scroll {
+  max-height: calc(100vh - 290px);
+  overflow: auto;
+}
+
+/* :where ทำให้สีหัวตารางของแต่ละหน้า (ถ้ามี) ยังใช้ได้ */
+.table-scroll :where(thead th) {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #ffffff;
+  box-shadow: 0 1px 0 #e2e8f0;
+}

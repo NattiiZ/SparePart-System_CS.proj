@@ -252,7 +252,7 @@ export default function UserManagementPage({ currentUser }) {
       ) : section === "reset" ? (
         <ResetRequestsPanel key={panelKey} onLink={showLink} />
       ) : (
-      <div className="overflow-x-auto bg-white border border-slate-200 rounded-xl">
+      <div className="table-scroll bg-white border border-slate-200 rounded-xl">
         <table className="w-full text-xs">
           <thead className="text-left text-slate-500 bg-slate-50">
             <tr>

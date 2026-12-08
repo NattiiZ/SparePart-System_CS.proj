@@ -206,7 +206,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
               <span className="ov-count-pill">{show(urgent.length)} งาน</span>
             </div>
 
-            <div className="ov-table-wrap">
+            <div className="ov-table-wrap table-scroll">
               <table className="ov-table">
                 <thead>
                   <tr>

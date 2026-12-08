@@ -35,6 +35,22 @@ export function findSheetForCategory(sheets, category) {
   return matches.reduce((best, s) => ((sheetYear(s) || 0) > (sheetYear(best) || 0) ? s : best), matches[0]);
 }
 
+// ช่องว่าง = 0 เหมือน Excel
+function excelNum(v) {
+  if (v === null || v === undefined || String(v).trim() === "") return 0;
+  const n = Number(String(v).replace(/,/g, ""));
+  return Number.isNaN(n) ? NaN : n;
+}
+
+// Status Packed คำนวณเองตามสูตรในไฟล์ (ไฟล์ไม่มีค่าที่คำนวณไว้):
+// =IF(Pending=0,"Cancel",IF(Balance=0,"Finish","Pending")) โดย Balance = Pending - Finished
+function calcStatusPacked(pending, finished) {
+  const p = excelNum(pending);
+  if (p === 0) return "Cancel";
+  if (p - excelNum(finished) === 0) return "Finish";
+  return "Pending";
+}
+
 // ฟังก์ชันแปลงแถวข้อมูลดิบจาก Excel ให้เป็น Object สำหรับแสดงในตาราง
 export function parseOrdersFromPreview(previewData) {
   if (!previewData || !previewData.rows || previewData.rows.length === 0) {
@@ -46,9 +62,18 @@ export function parseOrdersFromPreview(previewData) {
 
   // สถานะ 2 คอลัมน์ท้ายตาราง: Status Sent / Status Packed (หาตามชื่อ ใช้คอลัมน์ขวาสุดที่ชื่อตรง
   // คอลัมน์ Status Packed เดิมด้านหน้าจึงไม่ถูกใช้)
-  const findLastCol = (pattern) => rawHeaders.findLastIndex((h) => pattern.test(cleanHeader(h)));
-  const sentCol = findLastCol(/status\s*sent/);
-  const packedCol = findLastCol(/status\s*packed|status_packed/);
+  // ถ้ามีหลายคอลัมน์ชื่อตรง เลือกคอลัมน์ขวาสุดที่มีข้อมูลจริง (กันคอลัมน์ว่างที่ชื่อซ้ำ)
+  const bodyRows = previewData.rows.slice(previewData.header_row || 1);
+  const findLastCol = (pattern) => {
+    const cols = rawHeaders.map((h, i) => (pattern.test(cleanHeader(h)) ? i : -1)).filter((i) => i !== -1);
+    if (cols.length === 0) return -1;
+    // เลือกคอลัมน์ที่มีข้อมูลมากที่สุด (เท่ากันเอาขวาสุด)
+    const filled = (c) => bodyRows.filter((r) => r && r[c] !== null && r[c] !== undefined && String(r[c]).trim() !== "").length;
+    return cols.reduce((best, c) => (filled(c) >= filled(best) ? c : best), cols[0]);
+  };
+  const sentCol = findLastCol(/status[\s_]*sen[dt]/);
+  const pendingCol = findCol(rawHeaders, /^pending$/);
+  const finishedCol = findCol(rawHeaders, /^fin(i)?shed$/);
   const itemCol = findCol(rawHeaders, /^item$|^no\.?$|so item/);
   const custIdCol = findCol(rawHeaders, /^customer\s*id$|^line$/);
   const custCol = findCol(rawHeaders, /^name$|^customer$|^customer name$/);
@@ -91,12 +116,20 @@ export function parseOrdersFromPreview(previewData) {
       const agingVal = agingCol !== -1 ? row[agingCol] : "";
       const jobVal = jobCol !== -1 ? row[jobCol] : "";
       const qtyVal = qtyCol !== -1 ? row[qtyCol] : 0;
-      const statusPackedVal = packedCol !== -1 ? row[packedCol] || "" : "";
+      const statusPackedVal =
+        pendingCol !== -1 ? calcStatusPacked(row[pendingCol], finishedCol !== -1 ? row[finishedCol] : 0) : "";
       const statusSentVal = sentCol !== -1 ? row[sentCol] || "" : "";
       const statusVal = statusSentVal || statusPackedVal;
       const agingInfo = calcAging(reqDelVal, statusVal, agingVal);
 
+      // ทุกคอลัมน์ที่มีค่าในแถวนี้ (ใช้ในหน้าต่างรายละเอียด)
+      const details = rawHeaders
+        .map((h, c) => [String(h || "").replace(/\s+/g, " ").trim(), row[c]])
+        .filter(([h, v]) => h && v !== null && v !== undefined && String(v).trim() !== "");
+      if (pendingCol !== -1) details.push(["Status Packed (คำนวณ)", statusPackedVal]);
+
       return {
+        details,
         item: itemVal !== null && itemVal !== undefined && itemVal !== "" ? itemVal : idx + 1,
         status: statusVal,
         statusPacked: statusPackedVal,
