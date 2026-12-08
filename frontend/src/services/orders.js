@@ -247,15 +247,15 @@ export function calcAging(targetDelivery, status, rawAging) {
     return { text: "-", daysLeft: null, level: "muted" };
   }
   if (days < 0) {
-    return { text: `เลย ${Math.abs(days)} วัน`, daysLeft: days, level: "overdue" };
+    return { text: `${Math.abs(days)}d late`, daysLeft: days, level: "overdue" };
   }
   if (days === 0) {
-    return { text: "ครบกำหนดวันนี้", daysLeft: 0, level: "urgent" };
+    return { text: "Today", daysLeft: 0, level: "urgent" };
   }
   if (days <= 3) {
-    return { text: `เหลือ ${days} วัน`, daysLeft: days, level: "urgent" };
+    return { text: `${days}d left`, daysLeft: days, level: "urgent" };
   }
-  return { text: `เหลือ ${days} วัน`, daysLeft: days, level: "ok" };
+  return { text: `${days}d left`, daysLeft: days, level: "ok" };
 }
 export const CATEGORIES = [
   { id: "normal", type: "spare", label: "Spare Part" },

@@ -4,6 +4,7 @@ import { CheckCircle2, Download, Eye, FileSpreadsheet, Trash2 } from "lucide-rea
 import { getFiles, uploadFile, getFilePreview, deleteFile, updateRowStatus, downloadFile, downloadTemplate, getErrorMessage } from "../services/api";
 import Dropdown from "./Dropdown";
 import ConfirmDialog from "./ConfirmDialog";
+import LoadingCenter from "./LoadingCenter";
 
 
 function formatFileSize(bytes) 
@@ -284,8 +285,8 @@ function FileManager()
 
 
     return (
-        <div className="app-container">
-            <main className="main-content">
+        <div className="app-container page-fit">
+            <main className="main-content fit-grow">
                 <header className="topbar">
                     <div>
                         <h1>จัดการไฟล์ Excel</h1>
@@ -326,17 +327,22 @@ function FileManager()
                     </div>
                 )}
 
-                <section className="file-section">
+                <section className="file-section fit-grow">
                     <div className="section-header">
                         <div>
                         <h1>รายการไฟล์</h1>
                         </div>
-                        {/* เรียงและหน้าตาเหมือนหน้า Orders: สัปดาห์ก่อน แล้วช่องค้นหา */}
+                        {/* เรียงและหน้าตาเหมือนหน้า Orders: ช่องค้นหาก่อน แล้วตัวกรองสัปดาห์ */}
                         <div className="filemanager-search-wrap">
+                            <input
+                                className="search-input"
+                                type="text"
+                                placeholder="ค้นหาชื่อไฟล์..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                            />
+
                             <div className="filemanager-week">
-                                <span className="filemanager-week-label">
-                                    สัปดาห์:
-                                </span>
                                 <Dropdown
                                     value={weekFilter}
                                     onChange={setWeekFilter}
@@ -353,14 +359,6 @@ function FileManager()
                                 />
                             </div>
 
-                            <input
-                                className="search-input"
-                                type="text"
-                                placeholder="ค้นหาชื่อไฟล์..."
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                            />
-
                             {hasFilter && (
                                 <button className="filemanager-clear" onClick={clearFilters}>
                                     ล้างตัวกรอง
@@ -370,6 +368,7 @@ function FileManager()
                         
                     </div>
 
+                    <div className="table-card">
                     <div className="table-wrapper table-scroll">
                         <table className="fm-table">
                         <colgroup>
@@ -395,7 +394,7 @@ function FileManager()
                             {loading ? (
                             <tr>
                                 <td colSpan="6" className="empty-state">
-                                <span className="loading-center"><span className="spinner" />กำลังโหลดข้อมูล...</span>
+                                <LoadingCenter>กำลังโหลดข้อมูล...</LoadingCenter>
                                 </td>
                             </tr>
                             ) : filteredFiles.length === 0 ? (
@@ -473,6 +472,7 @@ function FileManager()
                         แสดง {filteredFiles.length} จาก {files.length} ไฟล์
                         <button onClick={fetchFiles} className="refresh-button">↻ Refresh</button>
                     </div>
+                    </div>
                 </section>
 
                 {selectedFile && (
@@ -495,9 +495,10 @@ function FileManager()
                         )}
 
                         {!preview ? (
-                            <div className="empty-state"><span className="loading-center"><span className="spinner" />กำลังโหลดตัวอย่างข้อมูล...</span></div>
+                            <div className="empty-state preview-grid-frame preview-grid-loading"><LoadingCenter>กำลังโหลดตัวอย่างข้อมูล...</LoadingCenter></div>
                         ) : (
                             <>
+                            <div className="preview-grid-frame">
                             <div
                                 className="preview-table-wrapper sheet-grid"
                                 key={`${preview.active_sheet}-${preview.offset}`}
@@ -549,6 +550,8 @@ function FileManager()
                                         ))}
                                     </tbody>
                                 </table>
+                            </div>
+                            {sheetLoading && <LoadingCenter>กำลังโหลด Sheet...</LoadingCenter>}
                             </div>
 
                             <div className="sheet-tabs">

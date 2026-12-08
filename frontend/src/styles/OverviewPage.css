@@ -231,3 +231,12 @@
 .ov-side-arrow {
   @apply w-4 h-4 shrink-0 text-slate-300 group-hover:text-[#0C5CA8] group-hover:translate-x-0.5 transition-all;
 }
+
+/* ----- จอเล็ก ----- */
+@media (max-width: 767px) {
+  .ov-list-card,
+  .ov-side-card,
+  .ov-stat {
+    @apply p-4;
+  }
+}
