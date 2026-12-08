@@ -1,0 +1,108 @@
+﻿# Auto backup PostgreSQL -> Desktop\BackupServer\database\backup as one full .sql (keeps latest $Keep files)
+# The file is plain SQL that runs in one go from HeidiSQL (no psql \ commands, no $$ quoting):
+#   roles (create if missing + password hash), database owner/grants, DROP TABLE IF EXISTS + CREATE TABLE for every table,
+#   data (INSERT), owners and grants.
+# Restore: in HeidiSQL open a session as postgres on the target database (create it first if it does not exist),
+#   open the file and run it all (F9). Every table in the backup is dropped (if it exists) and recreated.
+#   psql also works: psql -U postgres -h localhost -d sp_system -v ON_ERROR_STOP=1 -f <file>.sql
+param([int]$Keep = 30)
+$ErrorActionPreference = 'Stop'
+$root    = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$outDir  = Join-Path ([Environment]::GetFolderPath('Desktop')) 'BackupServer\database\backup'
+$log     = Join-Path $outDir 'backup.log'
+New-Item -ItemType Directory -Force $outDir | Out-Null
+function Log($m) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $m" | Add-Content -Encoding utf8 $log }
+
+$tmpPre = $null; $tmpDump = $null
+try {
+    # Read DATABASE_URL from backend\.env
+    $line = Get-Content (Join-Path $root 'backend\.env') | Where-Object { $_ -match '^\s*DATABASE_URL\s*=' } | Select-Object -First 1
+    if (-not $line) { throw 'DATABASE_URL not found in backend\.env' }
+    $url = ($line -split '=', 2)[1].Trim().Trim('"')
+    if ($url -notmatch '^[^:]+://([^:]+):([^@]*)@([^:/]+):?(\d*)/(.+)$') { throw "Cannot parse DATABASE_URL" }
+    $user, $pass, $dbHost, $port, $db = $Matches[1], $Matches[2], $Matches[3], $Matches[4], $Matches[5]
+    if (-not $port) { $port = '5432' }
+
+    $pgDump = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin\pg_dump.exe' | Sort-Object FullName -Descending | Select-Object -First 1 -Expand FullName
+    $bin = Split-Path $pgDump
+    $psql = Join-Path $bin 'psql.exe'
+    $pgIsReady = Join-Path $bin 'pg_isready.exe'
+
+    # Wait up to ~3 minutes for PostgreSQL to come up after boot
+    for ($i = 0; $i -lt 36; $i++) {
+        & $pgIsReady -h $dbHost -p $port | Out-Null
+        if ($LASTEXITCODE -eq 0) { break }
+        Start-Sleep -Seconds 5
+    }
+
+    $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
+    $file = Join-Path $outDir ("{0}_{1}.sql" -f $db, $stamp)
+    $tmpPre = "$file.pre.part"; $tmpDump = "$file.dump.part"
+    $env:PGPASSWORD = $pass
+
+    # 1. Roles (every non-superuser, non-system role) + database owner/grants.
+    #    DO bodies use '...' quoting, not $$ - HeidiSQL splits $$ blocks at ';'.
+    #    Superuser reads password hashes from pg_authid; otherwise roles get no password (set it by hand after restore).
+    $isSuper = (& $psql -X -h $dbHost -p $port -U $user -d $db -tA -c "select rolsuper from pg_roles where rolname = current_user").Trim() -eq 't'
+    if ($LASTEXITCODE -ne 0) { throw "psql exit code $LASTEXITCODE" }
+    $pwExpr = if ($isSuper) { "format(' PASSWORD %L', rolpassword)" } else { "''" }
+    $src    = if ($isSuper) { 'pg_authid' } else { 'pg_roles' }
+    $rolesSql = @"
+select format(E'DO %L;\nALTER ROLE %I WITH %s %s %s %s%s;',
+              format('BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = %L) THEN CREATE ROLE %I; END IF; END', rolname, rolname),
+              rolname,
+              case when rolcanlogin then 'LOGIN' else 'NOLOGIN' end,
+              case when rolcreatedb then 'CREATEDB' else 'NOCREATEDB' end,
+              case when rolcreaterole then 'CREATEROLE' else 'NOCREATEROLE' end,
+              case when rolinherit then 'INHERIT' else 'NOINHERIT' end,
+              $pwExpr)
+from $src where rolname !~ '^pg_' and not rolsuper order by rolname
+"@
+    $dbOwnerSql = "select format('ALTER DATABASE %I OWNER TO %I;', datname, pg_get_userbyid(datdba)) from pg_database where datname = current_database()"
+    $dbAclSql = @"
+select format('REVOKE ALL ON DATABASE %I FROM PUBLIC;', d.datname) from pg_database d where d.datname = current_database() and d.datacl is not null
+union all
+select format('GRANT %s ON DATABASE %I TO %s;', a.privilege_type, d.datname,
+              case when a.grantee = 0 then 'PUBLIC' else quote_ident(pg_get_userbyid(a.grantee)) end)
+from pg_database d, aclexplode(d.datacl) a where d.datname = current_database() and a.grantee <> d.datdba
+"@
+    & $psql -X -h $dbHost -p $port -U $user -d $db -tA -v ON_ERROR_STOP=1 -c $rolesSql -c $dbOwnerSql -c $dbAclSql -o $tmpPre
+    if ($LASTEXITCODE -ne 0) { throw "psql (roles) exit code $LASTEXITCODE" }
+
+    # 2. DROP ... IF EXISTS for every object, then CREATE TABLE + data + owners/grants
+    & $pgDump -h $dbHost -p $port -U $user -F p -E UTF8 --clean --if-exists --column-inserts -f $tmpDump $db
+    if ($LASTEXITCODE -ne 0) { throw "pg_dump exit code $LASTEXITCODE" }
+
+    $utf8 = New-Object Text.UTF8Encoding $false
+    $pre  = [IO.File]::ReadAllText($tmpPre, $utf8).TrimEnd()
+    # strip psql-only meta commands (\restrict, \unrestrict ...) so HeidiSQL can run the file
+    $dump = ([IO.File]::ReadAllLines($tmpDump, $utf8) | Where-Object { $_ -notmatch '^\\' }) -join "`r`n"
+    $pwNote = if ($isSuper) { 'with their password hashes' } else { 'WITHOUT passwords (backup user is not superuser) - set them after restore' }
+
+    $header = @"
+--
+-- SP System - full backup of database "$db" (roles + tables + data + grants)
+-- Created: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+--
+-- Restore with HeidiSQL: open a session as postgres on database "$db" (create the database first if it is missing),
+-- open this file and run all of it (F9). Every table below is dropped (DROP TABLE IF EXISTS) and recreated with its data.
+-- Roles are recreated $pwNote.
+-- Keep this file private: it contains all data and the role password hashes.
+--
+
+-- ===== Roles =====
+$pre
+
+
+"@
+    $footer = "`r`n`r`n-- restore the normal search_path for this session (the dump cleared it)`r`nRESET search_path;`r`n"
+    [IO.File]::WriteAllText($file, ($header -replace "`r?`n", "`r`n") + $dump + $footer, $utf8)
+    Log "OK  $file ($([math]::Round((Get-Item $file).Length/1KB)) KB)"
+
+    Get-ChildItem $outDir -Filter "$db*.sql" | Sort-Object LastWriteTime -Descending | Select-Object -Skip $Keep | Remove-Item -Force
+}
+catch { Log "FAIL  $_"; exit 1 }
+finally {
+    Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+    foreach ($t in $tmpPre, $tmpDump) { if ($t) { Remove-Item $t -Force -ErrorAction SilentlyContinue } }
+}
