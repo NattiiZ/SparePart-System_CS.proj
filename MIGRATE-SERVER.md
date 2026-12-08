@@ -186,7 +186,7 @@ curl.exe -s -o NUL -w "%{http_code}" https://sp-tracking.natt-server.online/
 ```
 - [ ] login ได้, เห็นไฟล์ Excel เดิม (uploads ย้ายมาครบ), อัปโหลด/ดาวน์โหลดไฟล์ใหม่ได้
 - [ ] ลิงก์ตั้งรหัสผ่านในอีเมล/คำขอ ชี้ไปโดเมนที่ถูกต้อง
-- [ ] push commit ทดสอบเข้า main → ภายใน ~30 วิ auto-update ต้อง pull + restart (ดู `auto-update.log`)
+- [ ] push commit ทดสอบเข้า main → ภายใน ~30 วิ auto-update ต้อง pull + restart (ดูในหน้าต่าง **Auto Update**: `New version ...` → `Pulling ...` → `Code updated ...` → `Frontend/Backend restarted OK` → `Now running: <commit>` / ชื่อหน้าต่างบอก commit ที่รันอยู่ + เวลาเช็กล่าสุด)
 - [ ] รีบูตเครื่องหนึ่งครั้ง → ทุกอย่างขึ้นเองโดยไม่ต้องกดอะไร
 - [ ] เครื่อง dev ที่ใช้ `FILE_STORAGE=remote` ยังอัปโหลดผ่าน `/storage` ได้
 - [ ] จากเครื่องนอก: `Test-NetConnection mikar9987.thddns.net -Port 8980` ผ่าน และ login DB ด้วย `sp_dev` ได้ (ขั้นตอนที่ 3.1 ข้อ 7)

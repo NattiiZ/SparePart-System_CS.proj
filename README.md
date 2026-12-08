@@ -55,6 +55,7 @@ SparePart-System/
 ├── server/                   สคริปต์เครื่อง server: autostart, auto-update, backup (ไม่อยู่ใน git)
 ├── START-Local.bat           เปิดระบบแบบ local (backend 8000 + frontend 3000)
 ├── STOP-Local.bat            ปิดระบบแบบ local
+├── RESTART-Local.bat         รีสตาร์ทระบบแบบ local (ปิดแล้วเปิดใหม่)
 └── MIGRATE-SERVER.md         คู่มือติดตั้ง/ย้ายเครื่อง server แบบละเอียด
 ```
 
@@ -126,6 +127,7 @@ cd ..
 ดับเบิลคลิก `START-Local.bat` → เปิดหน้าต่าง backend และ frontend แล้วเปิดเว็บ http://localhost:3000 ให้เอง
 
 - ปิดระบบ: `STOP-Local.bat`
+- รีสตาร์ท: `RESTART-Local.bat` (ปิดแล้วเปิดใหม่ ไม่กระทบโหมด server)
 - ดู API ทั้งหมด: http://127.0.0.1:8000/docs
 
 ## โหมดการรัน
@@ -133,7 +135,7 @@ cd ..
 | โหมด | เปิดด้วย | Backend | Frontend | ใช้ตอนไหน |
 |---|---|---|---|---|
 | Local | `START-Local.bat` | `8000` | `3000` (vite dev, แก้โค้ดแล้วเห็นทันที) | พัฒนา / ทดสอบ |
-| Server | `server\START-Server.bat` / scheduled task | `8080` | `5173` (vite build + preview) | ใช้งานจริงผ่าน Cloudflare Tunnel |
+| Server | `server\START-Server.bat` / scheduled task (ปิด `STOP-Server.bat`, รีสตาร์ท `RESTART-Server.bat`) | `8080` | `5173` (vite build + preview) | ใช้งานจริงผ่าน Cloudflare Tunnel |
 
 สองโหมดใช้คนละพอร์ต รันพร้อมกันบนเครื่องเดียวได้ — การติดตั้งเครื่อง server, Cloudflare Tunnel, autostart, auto-update, backup และการเปิดให้เครื่อง dev ต่อ DB จากภายนอก ดูใน [MIGRATE-SERVER.md](MIGRATE-SERVER.md)
 
