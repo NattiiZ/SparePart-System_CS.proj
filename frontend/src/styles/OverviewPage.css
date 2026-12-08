@@ -135,7 +135,7 @@
 }
 
 .ov-table td {
-  @apply px-2 py-2.5 border-b border-slate-50 align-middle whitespace-nowrap;
+  @apply px-2 py-2 border-b border-slate-50 align-middle whitespace-nowrap;
 }
 
 .ov-row {

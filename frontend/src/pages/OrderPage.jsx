@@ -4,7 +4,35 @@ import { getErrorMessage, getFiles, getFilePreview } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import Dropdown from "./Dropdown";
 
-import { extractWeekNumber, findSheetForCategory, getMaxWeekFromOrders, parseOrdersFromPreview, sheetCache } from "../services/orders";
+import { extractWeekNumber, findSheetForCategory, getMaxWeekFromOrders, orderState, parseOrdersFromPreview, sheetCache } from "../services/orders";
+
+const BADGE_COLORS = {
+  done: ["#ecfdf5", "#047857", "#a7f3d0"],
+  cancel: ["#fef2f2", "#b91c1c", "#fecaca"],
+  progress: ["#eff6ff", "#1d4ed8", "#bfdbfe"],
+  pending: ["#fffbeb", "#b45309", "#fde68a"],
+};
+
+function StatusBadge({ value }) {
+  if (!value) return <span style={{ color: "#94a3b8" }}>-</span>;
+  const [background, color, border] = BADGE_COLORS[orderState(value)];
+  return (
+    <span
+      style={{
+        background,
+        color,
+        border: `1px solid ${border}`,
+        padding: "3px 8px",
+        borderRadius: "6px",
+        fontSize: "11px",
+        fontWeight: "600",
+        display: "inline-block",
+      }}
+    >
+      {value}
+    </span>
+  );
+}
 
 function OrderPage() {
   const tableContainerRef = useRef(null);
@@ -109,11 +137,13 @@ function OrderPage() {
 
       return (
         String(order.item || "").toLowerCase().includes(q) ||
-        String(order.status || "").toLowerCase().includes(q) ||
+        String(order.statusSent || "").toLowerCase().includes(q) ||
+        String(order.statusPacked || "").toLowerCase().includes(q) ||
         String(order.customerId || "").toLowerCase().includes(q) ||
         String(order.customer || "").toLowerCase().includes(q) ||
         String(order.poNo || "").toLowerCase().includes(q) ||
         String(order.orderType || "").toLowerCase().includes(q) ||
+        String(order.orderReceived || "").toLowerCase().includes(q) ||
         String(order.so || "").toLowerCase().includes(q) ||
         String(order.customerPartNo || "").toLowerCase().includes(q) ||
         String(order.haierPartNo || "").toLowerCase().includes(q) ||
@@ -224,115 +254,61 @@ function OrderPage() {
             <table style={{ width: "max-content", minWidth: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr>
-                  <th style={{ textAlign: "center", minWidth: "65px", padding: "12px 16px" }}>Item</th>
-                  <th style={{ textAlign: "center", minWidth: "120px", padding: "12px 16px" }}>Status Packed</th>
-                  <th style={{ minWidth: "260px", padding: "12px 16px" }}>Customer</th>
-                  <th style={{ minWidth: "260px", padding: "12px 16px" }}>PO. NO</th>
-                  <th style={{ textAlign: "center", minWidth: "140px", padding: "12px 16px" }}>Order Type</th>
-                  <th style={{ textAlign: "center", minWidth: "130px", padding: "12px 16px" }}>SO</th>
-                  <th style={{ minWidth: "180px", padding: "12px 16px" }}>Customer Part No.</th>
-                  <th style={{ minWidth: "180px", padding: "12px 16px" }}>Haier Part No.</th>
-                  <th style={{ minWidth: "350px", padding: "12px 16px" }}>Part Description</th>
-                  <th style={{ textAlign: "center", minWidth: "90px", padding: "12px 16px" }}>Week</th>
-                  <th style={{ textAlign: "center", minWidth: "120px", padding: "12px 16px" }}>Submit Date</th>
-                  <th style={{ textAlign: "center", minWidth: "120px", padding: "12px 16px" }}>Start Date</th>
-                  <th style={{ textAlign: "center", minWidth: "130px", padding: "12px 16px" }}>Target Delivery</th>
+                  <th style={{ textAlign: "center", minWidth: "65px", padding: "8px 12px" }}>Item</th>
+                  <th style={{ textAlign: "center", minWidth: "120px", padding: "8px 12px" }}>Order Type</th>
+                  <th style={{ textAlign: "center", minWidth: "120px", padding: "8px 12px" }}>Status Packed</th>
+                  <th style={{ textAlign: "center", minWidth: "120px", padding: "8px 12px" }}>Status Sent</th>
+                  <th style={{ textAlign: "center", minWidth: "130px", padding: "8px 12px" }}>Target Delivery</th>
+                  <th style={{ textAlign: "center", minWidth: "80px", padding: "8px 12px" }}>Aging</th>
+                  <th style={{ minWidth: "260px", padding: "8px 12px" }}>Part Description</th>
+                  <th style={{ minWidth: "140px", padding: "8px 12px" }}>Haier Part No.</th>
+                  <th style={{ minWidth: "140px", padding: "8px 12px" }}>Customer Part No.</th>
+                  <th style={{ textAlign: "right", minWidth: "90px", padding: "8px 12px" }}>Q'TY</th>
+                  <th style={{ textAlign: "center", minWidth: "130px", padding: "8px 12px" }}>SO</th>
                   {orderCategory === "job_door" && (
-                    <th style={{ textAlign: "center", minWidth: "130px", padding: "12px 16px" }}>Job no.</th>
+                    <th style={{ textAlign: "center", minWidth: "130px", padding: "8px 12px" }}>Job no.</th>
                   )}
-                  <th style={{ textAlign: "center", minWidth: "80px", padding: "12px 16px" }}>Aging</th>
-                  <th style={{ textAlign: "right", minWidth: "90px", padding: "12px 16px" }}>Q'TY</th>
+                  <th style={{ textAlign: "center", minWidth: "90px", padding: "8px 12px" }}>Week</th>
+                  <th style={{ textAlign: "center", minWidth: "120px", padding: "8px 12px" }}>Start Date</th>
+                  <th style={{ textAlign: "center", minWidth: "120px", padding: "8px 12px" }}>Submit Date</th>
+                  <th style={{ minWidth: "200px", padding: "8px 12px" }}>PO. NO</th>
+                  <th style={{ minWidth: "200px", padding: "8px 12px" }}>Customer</th>
+                  <th style={{ textAlign: "center", minWidth: "110px", padding: "8px 12px" }}>Customer ID</th>
+                  <th style={{ textAlign: "center", minWidth: "160px", padding: "8px 12px" }}>Order Received / Type</th>
                 </tr>
               </thead>
 
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={orderCategory === "job_door" ? 17 : 16} className="empty-state" style={{ padding: "40px 16px" }}>
-                      กำลังโหลดข้อมูลจริงจากไฟล์ Excel...
+                    <td colSpan={orderCategory === "job_door" ? 20 : 19} className="empty-state" style={{ padding: "32px 12px" }}>
+                      <span className="loading-center"><span className="spinner" />กำลังโหลดข้อมูลจากไฟล์...</span>
                     </td>
                   </tr>
                 ) : error ? (
                   <tr>
-                    <td colSpan={orderCategory === "job_door" ? 17 : 16} className="empty-state" style={{ color: "#ef4444" }}>
+                    <td colSpan={orderCategory === "job_door" ? 20 : 19} className="empty-state" style={{ color: "#ef4444" }}>
                       {error}
                     </td>
                   </tr>
                 ) : filteredOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={orderCategory === "job_door" ? 17 : 16} className="empty-state">
+                    <td colSpan={orderCategory === "job_door" ? 20 : 19} className="empty-state">
                       ไม่พบข้อมูล Order ตามเงื่อนไขที่ค้นหา
                     </td>
                   </tr>
                 ) : (
                   filteredOrders.map((order, idx) => (
                     <tr key={`${order.item}-${idx}`} className="order-row">
-                      <td style={{ textAlign: "center", fontWeight: "600", color: "#64748b", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                      <td style={{ textAlign: "center", fontWeight: "600", color: "#64748b", padding: "8px 12px", whiteSpace: "nowrap" }}>
                         {order.item}
                       </td>
-
-                      <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.status ? (
-                          <span
-                            style={{
-                              background:
-                                order.status.toLowerCase().includes("finish") || order.status.toLowerCase().includes("prepared")
-                                  ? "#ecfdf5"
-                                  : order.status.toLowerCase().includes("cancel")
-                                  ? "#fef2f2"
-                                  : "#fffbeb",
-                              color:
-                                order.status.toLowerCase().includes("finish") || order.status.toLowerCase().includes("prepared")
-                                  ? "#047857"
-                                  : order.status.toLowerCase().includes("cancel")
-                                  ? "#b91c1c"
-                                  : "#b45309",
-                              border: `1px solid ${
-                                order.status.toLowerCase().includes("finish") || order.status.toLowerCase().includes("prepared")
-                                  ? "#a7f3d0"
-                                  : order.status.toLowerCase().includes("cancel")
-                                  ? "#fecaca"
-                                  : "#fde68a"
-                              }`,
-                              padding: "3px 8px",
-                              borderRadius: "6px",
-                              fontSize: "11px",
-                              fontWeight: "600",
-                              display: "inline-block",
-                            }}
-                          >
-                            {order.status}
-                          </span>
-                        ) : (
-                          "-"
-                        )}
-                      </td>
-                      <td style={{ fontWeight: "500", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.customer}
-                      </td>
-                      <td style={{ color: "#334155", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.poNo}
-                      </td>
-                      <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                      <td style={{ textAlign: "center", padding: "8px 12px", whiteSpace: "nowrap" }}>
                         <span
                           style={{
-                            background: order.orderType.toLowerCase().includes("foc")
-                              ? "#ecfdf5"
-                              : order.orderType.toLowerCase().includes("urgent")
-                              ? "#fef2f2"
-                              : "#eff6ff",
-                            color: order.orderType.toLowerCase().includes("foc")
-                              ? "#047857"
-                              : order.orderType.toLowerCase().includes("urgent")
-                              ? "#b91c1c"
-                              : "#1d4ed8",
-                            border: `1px solid ${
-                              order.orderType.toLowerCase().includes("foc")
-                                ? "#a7f3d0"
-                                : order.orderType.toLowerCase().includes("urgent")
-                                ? "#fecaca"
-                                : "#bfdbfe"
-                            }`,
+                            ...(order.orderType.toLowerCase().includes("urgent")
+                              ? { background: "#fef2f2", color: "#b91c1c", border: "1px solid #fecaca" }
+                              : { background: "#eff6ff", color: "#1d4ed8", border: "1px solid #bfdbfe" }),
                             padding: "3px 8px",
                             borderRadius: "6px",
                             fontSize: "11px",
@@ -343,37 +319,16 @@ function OrderPage() {
                           {order.orderType}
                         </span>
                       </td>
-                      <td style={{ textAlign: "center", color: "#7030a0", fontWeight: "700", fontFamily: "monospace", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.so}
+                      <td style={{ textAlign: "center", padding: "8px 12px", whiteSpace: "nowrap" }}>
+                        <StatusBadge value={order.statusPacked} />
                       </td>
-                      <td style={{ fontFamily: "monospace", fontSize: "12px", color: "#1e293b", fontWeight: "600", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.customerPartNo}
+                      <td style={{ textAlign: "center", padding: "8px 12px", whiteSpace: "nowrap" }}>
+                        <StatusBadge value={order.statusSent} />
                       </td>
-                      <td style={{ fontFamily: "monospace", fontSize: "12px", color: "#475569", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.haierPartNo}
-                      </td>
-                      <td style={{ fontWeight: "500", color: "#0f172a", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.partDescription}
-                      </td>
-                      <td style={{ textAlign: "center", fontWeight: "600", color: "#0C5CA8", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.week}
-                      </td>
-                      <td style={{ textAlign: "center", color: "#64748b", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.submitDate}
-                      </td>
-                      <td style={{ textAlign: "center", color: "#dc2626", fontWeight: "600", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.startDate}
-                      </td>
-                      <td style={{ textAlign: "center", color: "#dc2626", fontWeight: "600", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                      <td style={{ textAlign: "center", color: "#dc2626", fontWeight: "600", padding: "8px 12px", whiteSpace: "nowrap" }}>
                         {order.targetDelivery}
                       </td>
-
-                      {orderCategory === "job_door" && (
-                        <td style={{ textAlign: "center", color: "#0369a1", fontWeight: "700", fontFamily: "monospace", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                          {order.jobNo || "-"}
-                        </td>
-                      )}
-                      <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                      <td style={{ textAlign: "center", padding: "8px 12px", whiteSpace: "nowrap" }}>
                         {order.agingLevel === "muted" || order.aging === "-" ? (
                           <span style={{ color: "#94a3b8" }}>-</span>
                         ) : (
@@ -409,8 +364,46 @@ function OrderPage() {
                           </span>
                         )}
                       </td>
-                      <td style={{ textAlign: "right", color: "#1d4ed8", fontWeight: "700", fontSize: "13px", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                      <td style={{ fontWeight: "500", color: "#0f172a", padding: "8px 12px", whiteSpace: "nowrap" }}>
+                        {order.partDescription}
+                      </td>
+                      <td style={{ fontFamily: "monospace", fontSize: "12px", color: "#475569", padding: "8px 12px", whiteSpace: "nowrap" }}>
+                        {order.haierPartNo}
+                      </td>
+                      <td style={{ fontFamily: "monospace", fontSize: "12px", color: "#1e293b", fontWeight: "600", padding: "8px 12px", whiteSpace: "nowrap" }}>
+                        {order.customerPartNo}
+                      </td>
+                      <td style={{ textAlign: "right", color: "#1d4ed8", fontWeight: "700", fontSize: "13px", padding: "8px 12px", whiteSpace: "nowrap" }}>
                         {order.qty?.toLocaleString()}
+                      </td>
+                      <td style={{ textAlign: "center", color: "#7030a0", fontWeight: "700", fontFamily: "monospace", padding: "8px 12px", whiteSpace: "nowrap" }}>
+                        {order.so}
+                      </td>
+                      {orderCategory === "job_door" && (
+                        <td style={{ textAlign: "center", color: "#0369a1", fontWeight: "700", fontFamily: "monospace", padding: "8px 12px", whiteSpace: "nowrap" }}>
+                          {order.jobNo || "-"}
+                        </td>
+                      )}
+                      <td style={{ textAlign: "center", fontWeight: "600", color: "#0C5CA8", padding: "8px 12px", whiteSpace: "nowrap" }}>
+                        {order.week}
+                      </td>
+                      <td style={{ textAlign: "center", color: "#dc2626", fontWeight: "600", padding: "8px 12px", whiteSpace: "nowrap" }}>
+                        {order.startDate}
+                      </td>
+                      <td style={{ textAlign: "center", color: "#64748b", padding: "8px 12px", whiteSpace: "nowrap" }}>
+                        {order.submitDate}
+                      </td>
+                      <td style={{ color: "#334155", padding: "8px 12px", whiteSpace: "nowrap" }}>
+                        {order.poNo}
+                      </td>
+                      <td style={{ fontWeight: "500", padding: "8px 12px", whiteSpace: "nowrap" }}>
+                        {order.customer}
+                      </td>
+                      <td style={{ textAlign: "center", color: "#334155", padding: "8px 12px", whiteSpace: "nowrap" }}>
+                        {order.customerId}
+                      </td>
+                      <td style={{ textAlign: "center", color: "#334155", padding: "8px 12px", whiteSpace: "nowrap" }}>
+                        {order.orderReceived}
                       </td>
                     </tr>
                   ))

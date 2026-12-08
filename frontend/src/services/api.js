@@ -293,11 +293,6 @@ export const updateRowStatus = async (fileId, sheet, row, status) => {
   return response.data;
 };
 
-export const addStatusColumn = async (fileId, sheet) => {
-  const response = await api.post(`/files/${fileId}/status-column`, { sheet });
-  return response.data;
-};
-
 // ลิงก์ธรรมดาแนบ token ไม่ได้ จึงโหลดผ่าน axios แล้วสั่ง browser บันทึก
 const saveBlob = (blob, filename) => {
   const url = URL.createObjectURL(blob);

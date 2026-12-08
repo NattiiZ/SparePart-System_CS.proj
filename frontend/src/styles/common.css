@@ -144,6 +144,7 @@
 .preview-table-wrapper {
   width: 100%;
   overflow-x: auto;
+  margin-top: 16px;
 }
 
 table {
@@ -162,7 +163,7 @@ th {
 
 th,
 td {
-  padding: 15px 13px;
+  padding: 8px 12px;
   border-bottom: 1px solid #e2e8f0;
   font-size: 13px;
 }
@@ -375,4 +376,37 @@ td {
 @keyframes app-fade-in {
   from { opacity: 0; }
   to   { opacity: 1; }
+}
+
+/* Loading spinner */
+.spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.5em;
+  vertical-align: -0.15em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.7;
+  animation: spinner-rotate 0.7s linear infinite;
+}
+@keyframes spinner-rotate { to { transform: rotate(360deg); } }
+
+/* Loading badge pinned to the center of the screen (for wide/long tables) */
+.loading-center {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.75rem 1.25rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #475569;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.15);
+  white-space: nowrap;
+  pointer-events: none;
 }

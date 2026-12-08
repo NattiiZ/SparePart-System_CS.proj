@@ -240,21 +240,21 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
         <table className="w-full text-xs">
           <thead className="text-left text-slate-500 bg-slate-50">
             <tr>
-              <th className="px-4 py-3">รหัสพนักงาน</th>
-              <th className="px-4 py-3">ชื่อ - นามสกุล</th>
-              <th className="px-4 py-3">อีเมล</th>
-              <th className="px-4 py-3">แผนก</th>
-              <th className="px-4 py-3">สถานะ</th>
-              <th className="px-4 py-3">สร้างเมื่อ</th>
-              <th className="px-4 py-3 text-right"></th>
+              <th className="px-3 py-2">รหัสพนักงาน</th>
+              <th className="px-3 py-2">ชื่อ - นามสกุล</th>
+              <th className="px-3 py-2">อีเมล</th>
+              <th className="px-3 py-2">แผนก</th>
+              <th className="px-3 py-2">สถานะ</th>
+              <th className="px-3 py-2">สร้างเมื่อ</th>
+              <th className="px-3 py-2 text-right"></th>
             </tr>
           </thead>
           <tbody>
             {loading && (
-              <tr><td colSpan={8} className="px-4 py-8 text-center text-slate-400">กำลังโหลด...</td></tr>
+              <tr><td colSpan={8} className="px-3 py-6 text-center text-slate-400"><span className="loading-center"><span className="spinner" />กำลังโหลด...</span></td></tr>
             )}
             {!loading && filtered.length === 0 && (
-              <tr><td colSpan={8} className="px-4 py-8 text-center text-slate-400">ไม่พบผู้ใช้</td></tr>
+              <tr><td colSpan={8} className="px-3 py-6 text-center text-slate-400">ไม่พบผู้ใช้</td></tr>
             )}
             {filtered.map((u) => {
               const busy = busyId === u.id;
@@ -262,8 +262,8 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
               const pending = pendingRoles[u.id];
               return (
                 <tr key={u.id} className={`border-t border-slate-100 ${u.is_active ? "" : "bg-slate-50 text-slate-400"}`}>
-                  <td className="px-4 py-3 font-mono">{u.id}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-2 font-mono">{u.id}</td>
+                  <td className="px-3 py-2">
                     {u.full_name}
                     {u.is_superadmin && (
                       <span className="inline-flex items-center gap-0.5 ml-1.5 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 bg-amber-50 rounded-full">
@@ -271,8 +271,8 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3">{u.email}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-2">{u.email}</td>
+                  <td className="px-3 py-2">
                     <div className="flex items-center gap-1.5">
                       <Dropdown
                         value={pending ?? u.role}
@@ -299,13 +299,13 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-2">
                     <span className={`px-2 py-0.5 font-bold rounded-full ${STATUS[statusOf(u)].cls}`}>
                       {STATUS[statusOf(u)].label}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-slate-500">{formatDate(u.created_at)}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-2 text-slate-500">{formatDate(u.created_at)}</td>
+                  <td className="px-3 py-2">
                     <div className="flex justify-end">
                       <button
                         type="button"

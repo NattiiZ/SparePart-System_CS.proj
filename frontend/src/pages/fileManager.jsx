@@ -1,8 +1,9 @@
 import "../styles/FileManagerPage.css";
 import { useEffect, useRef, useState } from "react";
-import { Download, Eye, Trash2 } from "lucide-react";
-import { getFiles, uploadFile, getFilePreview, deleteFile, updateRowStatus, addStatusColumn, downloadFile, downloadTemplate, getErrorMessage } from "../services/api";
+import { CheckCircle2, Download, Eye, FileSpreadsheet, Trash2 } from "lucide-react";
+import { getFiles, uploadFile, getFilePreview, deleteFile, updateRowStatus, downloadFile, downloadTemplate, getErrorMessage } from "../services/api";
 import Dropdown from "./Dropdown";
+import ConfirmDialog from "./ConfirmDialog";
 
 
 function formatFileSize(bytes) 
@@ -71,6 +72,9 @@ function FileManager()
     const [uploading, setUploading] = useState(false);
     const [sheetLoading, setSheetLoading] = useState(false);
     const [error, setError] = useState("");
+    const [pendingUpload, setPendingUpload] = useState(null);   // ไฟล์ที่รอยืนยันอัปโหลด
+    const [pendingDelete, setPendingDelete] = useState(null);   // ไฟล์ที่รอยืนยันลบ
+    const [deleting, setDeleting] = useState(false);
     const fileInputRef = useRef(null);
 
     const fetchFiles = async () => {
@@ -92,32 +96,39 @@ function FileManager()
         fetchFiles();
     }, []);
 
-    const handleUpload = async (event) => {
+    // เลือกไฟล์แล้วยังไม่อัปโหลด ให้ยืนยันก่อน
+    const handlePickFile = (event) => {
         const file = event.target.files?.[0];
+        event.target.value = "";
 
-        if (!file) 
+        if (!file)
             return;
 
-        if (!file.name.toLowerCase().endsWith(".xlsx")) 
+        if (!file.name.toLowerCase().endsWith(".xlsx"))
         {
             setError("รองรับเฉพาะไฟล์ .xlsx เท่านั้น");
-            event.target.value = "";
-            
             return;
         }
+
+        setPendingUpload(file);
+    };
+
+    const handleUpload = async () => {
+        const file = pendingUpload;
 
         try {
             setUploading(true);
             setError("");
             await uploadFile(file);
+            setPendingUpload(null);
             await fetchFiles();
-        } 
+        }
         catch (err) {
+            setPendingUpload(null);
             setError(err.response?.data?.detail || "อัปโหลดไฟล์ไม่สำเร็จ");
-        } 
+        }
         finally {
             setUploading(false);
-            event.target.value = "";
         }
     };
 
@@ -189,21 +200,6 @@ function FileManager()
         }
     };
 
-    const handleAddStatusColumn = async () => {
-        try {
-            setSheetLoading(true);
-            setError("");
-            await addStatusColumn(selectedFile.id, preview.active_sheet);
-            setPreview(await getFilePreview(selectedFile.id, preview.active_sheet, preview.offset));
-        }
-        catch (err) {
-            setError(err.response?.data?.detail || "เพิ่มคอลัมน์ Status ไม่สำเร็จ");
-        }
-        finally {
-            setSheetLoading(false);
-        }
-    };
-
     // version: "working" = ไฟล์ที่ทำงานผ่านระบบแล้ว, "original" = ไฟล์ตามที่อัปโหลดมา
     const handleDownload = async (file, version) => {
         try {
@@ -225,13 +221,11 @@ function FileManager()
         }
     };
 
-    const handleDelete = async (file) => {
-        const confirmed = window.confirm(`ต้องการลบไฟล์ "${file.original_filename}" ใช่หรือไม่?`);
-
-        if (!confirmed) 
-            return;
+    const handleDelete = async () => {
+        const file = pendingDelete;
 
         try {
+            setDeleting(true);
             setError("");
             await deleteFile(file.id);
 
@@ -240,12 +234,21 @@ function FileManager()
                 setPreview(null);
             }
 
+            setPendingDelete(null);
             await fetchFiles();
-        } 
+        }
         catch (err) {
+            setPendingDelete(null);
             setError(err.response?.data?.detail || "ลบไฟล์ไม่สำเร็จ");
         }
+        finally {
+            setDeleting(false);
+        }
     };
+
+    // ไฟล์ที่ระบบใช้แสดงข้อมูลอยู่ = ไฟล์ที่อัปโหลดล่าสุด (backend เรียงล่าสุดก่อน)
+    const activeFile = files[0] || null;
+    const nextActiveFile = files[1] || null;
 
     // ช่องค้นหา = ชื่อไฟล์อย่างเดียว ส่วนสัปดาห์เลือกจากดรอปดาวน์
     // ทุกคำที่พิมพ์ (คั่นด้วยเว้นวรรค) ต้องอยู่ในชื่อไฟล์
@@ -312,7 +315,7 @@ function FileManager()
                         type="file"
                         accept=".xlsx"
                         hidden
-                        onChange={handleUpload}
+                        onChange={handlePickFile}
                     />
                 </header>
 
@@ -368,14 +371,22 @@ function FileManager()
                     </div>
 
                     <div className="table-wrapper">
-                        <table>
+                        <table className="fm-table">
+                        <colgroup>
+                            <col />
+                            <col style={{ width: 114 }} />
+                            <col style={{ width: 110 }} />
+                            <col style={{ width: 70 }} />
+                            <col style={{ width: 90 }} />
+                            <col style={{ width: 350 }} />
+                        </colgroup>
                         <thead>
                             <tr>
-                            <th>ชื่อไฟล์</th>
-                            <th>สัปดาห์</th>
-                            <th>วันที่อัปโหลด</th>
-                            <th>เวลา</th>
-                            <th>ขนาด</th>
+                            <th className="fm-col-name">ชื่อไฟล์</th>
+                            <th className="fm-col-data fm-col-data-first">สัปดาห์</th>
+                            <th className="fm-col-data">วันที่อัปโหลด</th>
+                            <th className="fm-col-data">เวลา</th>
+                            <th className="fm-col-data">ขนาด</th>
                             <th className="filemanager-actions-col">จัดการ</th>
                             </tr>
                         </thead>
@@ -384,7 +395,7 @@ function FileManager()
                             {loading ? (
                             <tr>
                                 <td colSpan="6" className="empty-state">
-                                กำลังโหลดข้อมูล...
+                                <span className="loading-center"><span className="spinner" />กำลังโหลดข้อมูล...</span>
                                 </td>
                             </tr>
                             ) : filteredFiles.length === 0 ? (
@@ -396,17 +407,24 @@ function FileManager()
                             ) : (
                             filteredFiles.map((file) => (
                                 <tr key={file.id}>
-                                <td>
+                                <td className="fm-col-name">
                                     <div className="file-name">
                                     <div className="excel-icon">XLS</div>
-                                    <span>{file.original_filename}</span>
+                                    <div className="fm-name-wrap">
+                                        <span className="fm-name-text" title={file.original_filename}>{file.original_filename}</span>
+                                        {file.id === activeFile?.id && (
+                                            <span className="filemanager-active-badge" title="ระบบใช้ข้อมูลจากไฟล์นี้แสดงผลอยู่">
+                                                <CheckCircle2 className="w-3 h-3" /> ปัจจุบัน
+                                            </span>
+                                        )}
+                                    </div>
                                     </div>
                                 </td>
 
-                                <td>{weekLabel(weekKey(file))}</td>
-                                <td>{formatDate(file.uploaded_at)}</td>
-                                <td>{formatTime(file.uploaded_at)}</td>
-                                <td>{formatFileSize(file.file_size)}</td>
+                                <td className="fm-col-data fm-col-data-first">{weekLabel(weekKey(file))}</td>
+                                <td className="fm-col-data">{formatDate(file.uploaded_at)}</td>
+                                <td className="fm-col-data">{formatTime(file.uploaded_at)}</td>
+                                <td className="fm-col-data">{formatFileSize(file.file_size)}</td>
 
                                 <td className="filemanager-actions-col">
                                     <div className="action-buttons filemanager-actions">
@@ -436,7 +454,7 @@ function FileManager()
 
                                     <button
                                         className="action-button delete filemanager-icon-button"
-                                        onClick={() => handleDelete(file)}
+                                        onClick={() => setPendingDelete(file)}
                                         title="ลบไฟล์"
                                         aria-label="ลบไฟล์"
                                     >
@@ -477,7 +495,7 @@ function FileManager()
                         )}
 
                         {!preview ? (
-                            <div className="empty-state">กำลังโหลดตัวอย่างข้อมูล...</div>
+                            <div className="empty-state"><span className="loading-center"><span className="spinner" />กำลังโหลดตัวอย่างข้อมูล...</span></div>
                         ) : (
                             <>
                             <div
@@ -544,15 +562,6 @@ function FileManager()
                                     {name}
                                 </button>
                                 ))}
-                                {preview.status_col == null && preview.total_rows > 0 && (
-                                <button
-                                    className="sheet-tab add-status"
-                                    onClick={handleAddStatusColumn}
-                                    disabled={sheetLoading}
-                                >
-                                    + เพิ่มคอลัมน์ Status
-                                </button>
-                                )}
 
                                 <span className="sheet-info">
                                     <button
@@ -577,6 +586,57 @@ function FileManager()
                         </div>
                     </div>
                 )}
+                <ConfirmDialog
+                    open={!!pendingUpload}
+                    title="ยืนยันการอัปโหลดไฟล์"
+                    message="หลังอัปโหลด ระบบจะเปลี่ยนไปใช้ข้อมูลจากไฟล์นี้แสดงผลแทนไฟล์เดิมทันที"
+                    confirmLabel="อัปโหลด"
+                    busy={uploading}
+                    onConfirm={handleUpload}
+                    onCancel={() => setPendingUpload(null)}
+                >
+                    {pendingUpload && (
+                        <div className="filemanager-confirm-box">
+                            <div className="filemanager-confirm-row">
+                                <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
+                                <span className="filemanager-confirm-name">{pendingUpload.name}</span>
+                                <span className="filemanager-confirm-meta">{formatFileSize(pendingUpload.size)}</span>
+                            </div>
+                            {activeFile && (
+                                <p className="filemanager-confirm-note">
+                                    แทนที่ไฟล์ที่ใช้อยู่: <b>{activeFile.original_filename}</b>
+                                </p>
+                            )}
+                        </div>
+                    )}
+                </ConfirmDialog>
+
+                <ConfirmDialog
+                    open={!!pendingDelete}
+                    tone="danger"
+                    title="ยืนยันการลบไฟล์"
+                    message="ไฟล์จะถูกลบออกจากระบบถาวร ไม่สามารถกู้คืนได้"
+                    confirmLabel="ลบไฟล์"
+                    busy={deleting}
+                    onConfirm={handleDelete}
+                    onCancel={() => setPendingDelete(null)}
+                >
+                    {pendingDelete && (
+                        <div className="filemanager-confirm-box">
+                            <div className="filemanager-confirm-row">
+                                <FileSpreadsheet className="w-4 h-4 text-red-500 shrink-0" />
+                                <span className="filemanager-confirm-name">{pendingDelete.original_filename}</span>
+                            </div>
+                            {pendingDelete.id === activeFile?.id && (
+                                <p className="filemanager-confirm-warn">
+                                    ไฟล์นี้กำลังใช้แสดงข้อมูลอยู่ {nextActiveFile
+                                        ? <>หลังลบ ระบบจะเปลี่ยนไปใช้ <b>{nextActiveFile.original_filename}</b> แทน</>
+                                        : "หลังลบจะไม่มีข้อมูลแสดงในระบบ"}
+                                </p>
+                            )}
+                        </div>
+                    )}
+                </ConfirmDialog>
             </main>
         </div>
     );

@@ -44,12 +44,19 @@ export function parseOrdersFromPreview(previewData) {
   const headerRowIndex = (previewData.header_row || 1) - 1;
   const rawHeaders = previewData.rows[headerRowIndex] || [];
 
-  const statusCol = findCol(rawHeaders, /status.*packed|status_packed|^status$/);
+  // สถานะ 2 คอลัมน์ท้ายตาราง: Status Sent / Status Packed (หาตามชื่อ ใช้คอลัมน์ขวาสุดที่ชื่อตรง
+  // คอลัมน์ Status Packed เดิมด้านหน้าจึงไม่ถูกใช้)
+  const findLastCol = (pattern) => rawHeaders.findLastIndex((h) => pattern.test(cleanHeader(h)));
+  const sentCol = findLastCol(/status\s*sent/);
+  const packedCol = findLastCol(/status\s*packed|status_packed/);
   const itemCol = findCol(rawHeaders, /^item$|^no\.?$|so item/);
-  const lineCol = findCol(rawHeaders, /^line$/);
+  const custIdCol = findCol(rawHeaders, /^customer\s*id$|^line$/);
   const custCol = findCol(rawHeaders, /^name$|^customer$|^customer name$/);
   const poCol = findCol(rawHeaders, /customer.*purchase.*order|^po\.?\s*no|^po_number|^order\s*no/);
-  const typeCol = findCol(rawHeaders, /order\s*type|^type$/);
+  // "Order Received / Type" = ช่องทางรับ Order (เช่น Email / FOC)
+  const receivedCol = findCol(rawHeaders, /order\s*received/);
+  // "Order Type" = ความเร่งด่วน (Normal / Urgent) ถ้ามีคอลัมน์แยก
+  const typeCol = findCol(rawHeaders, /^order\s*type$|^type$|urgen|priority/);
   const soCol = findCol(rawHeaders, /sales\s*document|^so\s*no\.?|^so$/);
   const cPartCol = findCol(rawHeaders, /customer\s*part\s*no/);
   const hPartCol = findCol(rawHeaders, /material\s*code|^haier\s*part\s*no|^material\s*no/);
@@ -57,7 +64,7 @@ export function parseOrdersFromPreview(previewData) {
   const weekCol = findCol(rawHeaders, /^week$/);
   const createCol = findCol(rawHeaders, /create\s*date|submit\s*date/);
   const startCol = findCol(rawHeaders, /start\s*date/);
-  const reqDelCol = findCol(rawHeaders, /req\.?\s*delivery|cf\.?\s*delivery|delivery\s*date/);
+  const reqDelCol = findCol(rawHeaders, /target\s*delivery|req\.?\s*delivery|cf\.?\s*delivery|delivery\s*date/);
   const agingCol = findCol(rawHeaders, /^aging$/);
   const jobCol = findCol(rawHeaders, /^job$|^job\s*no\.?/);
   const qtyCol = findCol(rawHeaders, /^pending$|^q'?ty$|^order$|^job\s*qty$/);
@@ -68,7 +75,8 @@ export function parseOrdersFromPreview(previewData) {
     .filter((row) => row && row.some((cell) => cell !== null && cell !== ""))
     .map((row, idx) => {
       const itemVal = itemCol !== -1 ? row[itemCol] : null;
-      const lineVal = lineCol !== -1 ? row[lineCol] : "";
+      const custIdVal = custIdCol !== -1 ? row[custIdCol] : "";
+      const receivedVal = receivedCol !== -1 ? row[receivedCol] : "";
       const customerVal = custCol !== -1 ? row[custCol] : "";
       const poNoVal = poCol !== -1 ? row[poCol] : "";
       const typeVal = typeCol !== -1 ? row[typeCol] : "";
@@ -83,17 +91,21 @@ export function parseOrdersFromPreview(previewData) {
       const agingVal = agingCol !== -1 ? row[agingCol] : "";
       const jobVal = jobCol !== -1 ? row[jobCol] : "";
       const qtyVal = qtyCol !== -1 ? row[qtyCol] : 0;
-      const statusPackedVal = statusCol !== -1 ? row[statusCol] : "";
-      const agingInfo = calcAging(reqDelVal, statusPackedVal, agingVal);
+      const statusPackedVal = packedCol !== -1 ? row[packedCol] || "" : "";
+      const statusSentVal = sentCol !== -1 ? row[sentCol] || "" : "";
+      const statusVal = statusSentVal || statusPackedVal;
+      const agingInfo = calcAging(reqDelVal, statusVal, agingVal);
 
       return {
         item: itemVal !== null && itemVal !== undefined && itemVal !== "" ? itemVal : idx + 1,
-        status: statusPackedVal || "",
-        line: lineVal || "",
-        customerId: lineVal || "6560",
+        status: statusVal,
+        statusPacked: statusPackedVal,
+        statusSent: statusSentVal,
+        customerId: custIdVal || "-",
+        orderReceived: receivedVal || "-",
         customer: customerVal || "Haier Electrical Appliances (Thailand)",
         poNo: poNoVal || "-",
-        orderType: typeVal || "Normal",
+        orderType: typeVal || (/urgent|ด่วน/i.test(String(receivedVal)) ? "Urgent" : "Normal"),
         so: soVal || "-",
         customerPartNo: cPartVal || "-",
         haierPartNo: hPartVal || "-",
@@ -157,11 +169,17 @@ export const STATE_LABELS = {
   cancel: "ยกเลิก",
 };
 
-// วันที่จาก Excel มาเป็น "วว/ดด/ปปปป" (อาจมีเวลาต่อท้าย) คืนค่าเป็นวันที่เที่ยงคืน หรือ null
+const MONTH_ABBR = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+// วันที่จาก Excel: "วว/ดด/ปปปป" หรือข้อความแบบ "16-Dec-25" / "16/Dec/2025" (อาจมีเวลาต่อท้าย)
+// คืนค่าเป็นวันที่เที่ยงคืน หรือ null
 export function parseDate(value) {
-  const m = String(value || "").match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
+  const m = String(value || "").trim().match(/^(\d{1,2})[/.\s-]([a-z]{3}|\d{1,2})[a-z]*[/.\s-](\d{4}|\d{2})(?!\d)/i);
   if (!m) return null;
-  const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  const month = /\d/.test(m[2]) ? Number(m[2]) : MONTH_ABBR.indexOf(m[2].toLowerCase()) + 1;
+  if (month < 1) return null;
+  const year = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+  const d = new Date(year, month - 1, Number(m[1]));
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
@@ -251,25 +269,15 @@ function rowYear(o, yearOfSheet, yearOfFile) {
   return d ? d.getFullYear() : yearOfFile;
 }
 
-// โหลดคำสั่งซื้อ Spare Part และ Door Foam รองรับหลายปี
-// - ใช้ไฟล์ล่าสุดเป็นหลัก (อ่านทุกชีตของหมวด ทุกปีที่มีในไฟล์)
-// - ปีที่ไม่มีในไฟล์ล่าสุด อ่านจากไฟล์ล่าสุดของปีนั้น (ไฟล์ล่าสุดที่อัปโหลดในแต่ละปี)
+// โหลดคำสั่งซื้อ Spare Part และ Door Foam จากไฟล์ล่าสุดไฟล์เดียว (อ่านทุกชีตของหมวด ทุกปีที่มีในไฟล์)
+// ไฟล์ล่าสุดถูกลบ = รายการไฟล์ใหม่จะได้ไฟล์ที่เหลืออยู่ล่าสุดแทนโดยอัตโนมัติ
 // คืน { file, orders, years } แต่ละแถวมี category, state, year, weekNo, yw และ daysLeft เพิ่ม
 export async function loadAllOrders(getFiles, getFilePreview) {
   const list = await getFiles();
   if (!Array.isArray(list) || list.length === 0) return { file: null, orders: [], years: [] };
 
   const files = [...list].sort((a, b) => new Date(b.uploaded_at) - new Date(a.uploaded_at));
-  // ไฟล์ล่าสุด + ไฟล์ล่าสุดของแต่ละปีที่อัปโหลด
-  const seenYears = new Set();
-  const candidates = files.filter((f, i) => {
-    const y = fileYear(f);
-    if (i === 0 || !seenYears.has(y)) {
-      seenYears.add(y);
-      return true;
-    }
-    return false;
-  });
+  const candidates = [files[0]];
 
   const loaded = new Set(); // "หมวด|ปี" ที่โหลดแล้ว (ไฟล์ใหม่กว่ามาก่อน)
   const orders = [];
