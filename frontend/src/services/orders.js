@@ -84,6 +84,7 @@ export function parseOrdersFromPreview(previewData) {
       const jobVal = jobCol !== -1 ? row[jobCol] : "";
       const qtyVal = qtyCol !== -1 ? row[qtyCol] : 0;
       const statusPackedVal = statusCol !== -1 ? row[statusCol] : "";
+      const agingInfo = calcAging(reqDelVal, statusPackedVal, agingVal);
 
       return {
         item: itemVal !== null && itemVal !== undefined && itemVal !== "" ? itemVal : idx + 1,
@@ -101,7 +102,9 @@ export function parseOrdersFromPreview(previewData) {
         submitDate: createVal || "-",
         startDate: startVal || createVal || "-",
         targetDelivery: reqDelVal || "-",
-        aging: agingVal || "-",
+        aging: agingInfo.text,
+        agingDays: agingInfo.daysLeft,
+        agingLevel: agingInfo.level,
         jobNo: jobVal || "",
         qty: typeof qtyVal === "number" ? qtyVal : parseInt(String(qtyVal).replace(/,/g, ""), 10) || 0,
       };
@@ -174,7 +177,35 @@ export function daysUntil(value) {
   if (!d) return null;
   return Math.round((d - startOfToday()) / 86400000);
 }
+// คำนวณ Aging เทียบกับวันกำหนดส่ง (Target Delivery)
+// คืนค่า { text: ข้อความโชว์, daysLeft: ตัวเลขวัน (+เหลือ / -เลยกำหนด), level: ระดับสี }
+export function calcAging(targetDelivery, status, rawAging) {
+  // ถ้าในไฟล์ Excel มีคอลัมน์ Aging ใส่มาอยู่แล้ว ใช้ค่านั้นก่อน
+  if (rawAging !== null && rawAging !== undefined && String(rawAging).trim() !== "") {
+    return { text: String(rawAging).trim(), daysLeft: daysUntil(targetDelivery), level: "ok" };
+  }
 
+  // งานที่เสร็จแล้ว (Prepared/Finish/Done) หรือยกเลิก (Cancel) ไม่ต้องนับค้างแล้ว
+  const state = orderState(status);
+  if (state === "done" || state === "cancel") {
+    return { text: "-", daysLeft: null, level: "muted" };
+  }
+
+  const days = daysUntil(targetDelivery);
+  if (days === null) {
+    return { text: "-", daysLeft: null, level: "muted" };
+  }
+  if (days < 0) {
+    return { text: `เลย ${Math.abs(days)} วัน`, daysLeft: days, level: "overdue" };
+  }
+  if (days === 0) {
+    return { text: "ครบกำหนดวันนี้", daysLeft: 0, level: "urgent" };
+  }
+  if (days <= 3) {
+    return { text: `เหลือ ${days} วัน`, daysLeft: days, level: "urgent" };
+  }
+  return { text: `เหลือ ${days} วัน`, daysLeft: days, level: "ok" };
+}
 export const CATEGORIES = [
   { id: "normal", type: "spare", label: "Spare Part" },
   { id: "job_door", type: "door", label: "Door Foam" },

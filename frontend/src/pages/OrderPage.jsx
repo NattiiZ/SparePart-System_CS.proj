@@ -23,6 +23,7 @@ function OrderPage() {
   const [error, setError] = useState("");
   const [activeSheetName, setActiveSheetName] = useState("");
 
+
   const fetchRealOrders = async (category) => {
     try {
       setLoading(true);
@@ -372,9 +373,41 @@ function OrderPage() {
                           {order.jobNo || "-"}
                         </td>
                       )}
-
-                      <td style={{ textAlign: "center", color: "#94a3b8", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.aging}
+                      <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                        {order.agingLevel === "muted" || order.aging === "-" ? (
+                          <span style={{ color: "#94a3b8" }}>-</span>
+                        ) : (
+                          <span
+                            style={{
+                              background:
+                                order.agingLevel === "overdue"
+                                  ? "#fef2f2"
+                                  : order.agingLevel === "urgent"
+                                  ? "#fffbeb"
+                                  : "#ecfdf5",
+                              color:
+                                order.agingLevel === "overdue"
+                                  ? "#b91c1c"
+                                  : order.agingLevel === "urgent"
+                                  ? "#b45309"
+                                  : "#047857",
+                              border: `1px solid ${
+                                order.agingLevel === "overdue"
+                                  ? "#fecaca"
+                                  : order.agingLevel === "urgent"
+                                  ? "#fde68a"
+                                  : "#a7f3d0"
+                              }`,
+                              padding: "3px 8px",
+                              borderRadius: "6px",
+                              fontSize: "11px",
+                              fontWeight: "600",
+                              display: "inline-block",
+                            }}
+                          >
+                            {order.aging}
+                          </span>
+                        )}
                       </td>
                       <td style={{ textAlign: "right", color: "#1d4ed8", fontWeight: "700", fontSize: "13px", padding: "12px 16px", whiteSpace: "nowrap" }}>
                         {order.qty?.toLocaleString()}
