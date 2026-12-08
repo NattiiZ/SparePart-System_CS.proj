@@ -19,7 +19,7 @@
 | Frontend | `vite build` + `vite preview` พอร์ต `5173` (strictPort) proxy `/api` → `127.0.0.1:8080` |
 | พอร์ตใน `vite.config.js` | อ่านจาก env `SP_FRONTEND_PORT` / `SP_BACKEND_PORT` (ไม่ตั้ง = 5173 / 8080) — `server\core\run-frontend.bat` ตั้ง 5173 / 8080 ให้เอง |
 | โหมด local (`START-Local.bat`) | backend `8000` + frontend `3000` — คนละพอร์ตกับ server จึงรันพร้อมกันบนเครื่องเดียวได้ ปิดด้วย `STOP-Local.bat` (ไม่แตะ server) |
-| Public URL | `https://sp-system.natt-server.online` ผ่าน Cloudflare Tunnel |
+| Public URL | `https://sp-tracking.natt-server.online` ผ่าน Cloudflare Tunnel |
 | Cloudflared | `C:\Program Files (x86)\cloudflared\cloudflared.exe`, service `Cloudflared` (Automatic), token อยู่ที่ `C:\ProgramData\cloudflared\token` |
 | สคริปต์ server | โฟลเดอร์ `server\` (ไม่อยู่ใน git — ต้องคัดลอกจาก backup เอง) |
 | Scheduled tasks | `SP Tracking Server` (SYSTEM, ซ่อน), `SP Tracking Dev On Logon` (เปิดหน้าต่างตอน logon), งาน backup DB |
@@ -128,7 +128,7 @@ python -m venv .venv          # ต้องชื่อ .venv (สคริป�
 ```
 - [ ] เช็ค `backend\.env` มีครบ:
   - `DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/dbname`
-  - `FRONTEND_URL=https://sp-system.natt-server.online` (ใช้สร้างลิงก์ตั้งรหัสผ่าน)
+  - `FRONTEND_URL=https://sp-tracking.natt-server.online` (ใช้สร้างลิงก์ตั้งรหัสผ่าน)
   - `FILE_STORAGE=local` (บน server ต้องเป็น local)
   - `STORAGE_API_KEY=` ค่าเดิม (ถ้าเปลี่ยน ต้องไปแก้ `.env` ของเครื่อง dev ทุกเครื่องให้ตรง)
 - [ ] ทดสอบ: `.\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8080` แล้วเปิด `http://127.0.0.1:8080/status`
@@ -152,7 +152,7 @@ node node_modules\vite\bin\vite.js build
   cloudflared service install <TOKEN>
   ```
   หรือแบบเดิมคือใช้ `--token-file C:\ProgramData\cloudflared\token`
-- [ ] เช็คใน Cloudflare dashboard ว่า Public Hostname `sp-system.natt-server.online` ชี้ไป `http://localhost:5173`
+- [ ] เช็คใน Cloudflare dashboard ว่า Public Hostname `sp-tracking.natt-server.online` ชี้ไป `http://localhost:5173`
 - [ ] `Get-Service Cloudflared` = Running / Automatic, connector ขึ้นสถานะ Healthy
 
 ## ขั้นตอนที่ 7 — Autostart / Auto-update / Backup
@@ -182,7 +182,7 @@ Get-ScheduledTask -TaskName 'SP Tracking*'
 ```powershell
 curl.exe -s http://127.0.0.1:8080/status
 curl.exe -s -o NUL -w "%{http_code}" http://localhost:5173/
-curl.exe -s -o NUL -w "%{http_code}" https://sp-system.natt-server.online/
+curl.exe -s -o NUL -w "%{http_code}" https://sp-tracking.natt-server.online/
 ```
 - [ ] login ได้, เห็นไฟล์ Excel เดิม (uploads ย้ายมาครบ), อัปโหลด/ดาวน์โหลดไฟล์ใหม่ได้
 - [ ] ลิงก์ตั้งรหัสผ่านในอีเมล/คำขอ ชี้ไปโดเมนที่ถูกต้อง
@@ -220,7 +220,7 @@ npm install
 - [ ] `backend\.env` ของเครื่อง dev:
   - `DATABASE_URL=` ตามที่เลือกด้านบน
   - `FRONTEND_URL=http://localhost:3000` (`START-Local.bat` ตั้งให้อยู่แล้ว ใส่ไว้กันลืม)
-  - `FILE_STORAGE=remote` + `REMOTE_STORAGE_URL=https://sp-system.natt-server.online/api` + `STORAGE_API_KEY=` ค่าเดียวกับ server
+  - `FILE_STORAGE=remote` + `REMOTE_STORAGE_URL=https://sp-tracking.natt-server.online/api` + `STORAGE_API_KEY=` ค่าเดียวกับ server
     → ไฟล์ Excel ที่อ่าน/เขียน/**ลบ** จาก dev คือไฟล์จริงใน `uploads` ของ server ถ้าอยากแยกขาด ใช้ `FILE_STORAGE=local`
 - [ ] รัน `START-Local.bat` → เปิด `http://localhost:3000`, ปิดด้วย `STOP-Local.bat`
 
