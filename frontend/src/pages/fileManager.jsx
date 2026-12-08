@@ -2,6 +2,7 @@ import "../styles/FileManagerPage.css";
 import { useEffect, useRef, useState } from "react";
 import { Download, Eye, Trash2 } from "lucide-react";
 import { getFiles, uploadFile, getFilePreview, deleteFile, updateRowStatus, addStatusColumn, downloadFile, downloadTemplate, getErrorMessage } from "../services/api";
+import ConfirmDialog from "./ConfirmDialog";
 import Dropdown from "./Dropdown";
 
 
@@ -70,6 +71,8 @@ function FileManager()
     const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [sheetLoading, setSheetLoading] = useState(false);
+    const [fileToDelete, setFileToDelete] = useState(null);
+    const [deleting, setDeleting] = useState(false);
     const [error, setError] = useState("");
     const fileInputRef = useRef(null);
 
@@ -225,25 +228,33 @@ function FileManager()
         }
     };
 
-    const handleDelete = async (file) => {
-        const confirmed = window.confirm(`ต้องการลบไฟล์ "${file.original_filename}" ใช่หรือไม่?`);
+    const handleDelete = (file) => {
+        setFileToDelete(file);
+    };
 
-        if (!confirmed) 
+    const confirmDelete = async () => {
+        if (!fileToDelete)
             return;
 
         try {
+            setDeleting(true);
             setError("");
-            await deleteFile(file.id);
+            await deleteFile(fileToDelete.id);
 
-            if (selectedFile?.id === file.id) {
+            if (selectedFile?.id === fileToDelete.id) {
                 setSelectedFile(null);
                 setPreview(null);
             }
 
+            setFileToDelete(null);
             await fetchFiles();
         } 
         catch (err) {
-            setError(err.response?.data?.detail || "ลบไฟล์ไม่สำเร็จ");
+            setError(getErrorMessage(err, "ลบไฟล์ไม่สำเร็จ"));
+            setFileToDelete(null);
+        }
+        finally {
+            setDeleting(false);
         }
     };
 
@@ -577,6 +588,25 @@ function FileManager()
                         </div>
                     </div>
                 )}
+
+                <ConfirmDialog
+                    open={Boolean(fileToDelete)}
+                    tone="danger"
+                    title="ยืนยันการลบไฟล์?"
+                    message="ไฟล์ที่ลบแล้วจะไม่สามารถกู้คืนได้ ต้องการลบไฟล์นี้จริงหรือไม่?"
+                    confirmLabel="ลบไฟล์"
+                    cancelLabel="ยกเลิก"
+                    busy={deleting}
+                    onConfirm={confirmDelete}
+                    onCancel={() => setFileToDelete(null)}
+                >
+                    {fileToDelete && (
+                        <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm border rounded-xl bg-slate-50 border-slate-200">
+                            <span className="font-semibold text-slate-800 break-all">{fileToDelete.original_filename}</span>
+                            <span className="text-xs text-slate-500 whitespace-nowrap">{formatFileSize(fileToDelete.file_size)}</span>
+                        </div>
+                    )}
+                </ConfirmDialog>
             </main>
         </div>
     );

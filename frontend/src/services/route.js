@@ -8,7 +8,7 @@ export const MENU_PATHS = {
   accounts: "/users",
 };
 
-// เมนูย่อยของ Orders (/orders?type=...) — ตัวแรกคือค่าเริ่มต้น
+// เมนูย่อยของ Orders (/orders?type=...) และ Packing (/packing?type=...) — ตัวแรกคือค่าเริ่มต้น
 // spare = ชีต Planning (อะไหล่ทั่วไป), door = ชีต Door Foam
 export const ORDER_TYPES = [
   { id: "spare", label: "Spare Part" },

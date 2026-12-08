@@ -66,13 +66,18 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
     };
   }, [isBellOpen, isOpen]);
 
-  // เมนูย่อยของ Orders (Spare Part / Door Foam) กดแล้วกาง เลือกแล้วหุบ
-  const [isOrderOpen, setIsOrderOpen] = useState(currentMenu === "order");
-  // อยู่หน้า Orders ให้กางเมนูย่อยไว้ ไปเมนูอื่นแล้วหุบกลับ
+  // เมนูย่อยของ Orders และ Packing (Spare Part / Door Foam) กดแล้วกาง กดซ้ำแล้วหุบ
+  const [openSubmenu, setOpenSubmenu] = useState(
+    currentMenu === "order" || currentMenu === "packing" ? currentMenu : null
+  );
+  // อยู่หน้า Orders / Packing ให้กางเมนูย่อยของหน้านั้นไว้ ไปเมนูอื่นแล้วหุบกลับ
   useEffect(() => {
-    setIsOrderOpen(currentMenu === "order");
+    setOpenSubmenu(currentMenu === "order" || currentMenu === "packing" ? currentMenu : null);
   }, [currentMenu]);
-  const currentOrderType = currentMenu === "order" ? getParam("type", ORDER_TYPES, ORDER_TYPES[0].id) : null;
+  const currentSubType =
+    currentMenu === "order" || currentMenu === "packing"
+      ? getParam("type", ORDER_TYPES, ORDER_TYPES[0].id)
+      : null;
 
   // การแจ้งเตือน: คำขอที่รออนุมัติ (เฉพาะแอดมิน)
   const [counts, setCounts] = useState({ register: 0, reset: 0 });
@@ -104,7 +109,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
   const menuList = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "order", label: "Orders", icon: ShoppingBag, children: ORDER_TYPES },
-    { id: "packing", label: "Packing", icon: Boxes },
+    { id: "packing", label: "Packing", icon: Boxes, children: ORDER_TYPES },
     { id: "file", label: "Files", icon: FileSpreadsheet },
     { id: "dashboard", label: "Dashboard", icon: BarChart3 },
     // เฉพาะ superadmin / admin
@@ -143,13 +148,14 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
 
               // เมนูที่มีเมนูย่อย: กดแล้วกาง/หุบ เลือกหน้าจากเมนูย่อย
               if (item.children) {
+                const isSubOpen = openSubmenu === item.id;
                 return (
                   <div key={item.id}>
                     <button
                       type="button"
-                      onClick={() => setIsOrderOpen(!isOrderOpen)}
+                      onClick={() => setOpenSubmenu(isSubOpen ? null : item.id)}
                       className={`sidebar-nav-item group ${isActive ? "sidebar-nav-parent-active" : ""}`}
-                      aria-expanded={isOrderOpen}
+                      aria-expanded={isSubOpen}
                     >
                       <div className="navbar-flex-col">
                         <div className="sidebar-nav-icon-wrap">
@@ -157,12 +163,12 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                         </div>
                         <span>{item.label}</span>
                       </div>
-                                          </button>
+                    </button>
 
-                    {isOrderOpen && (
+                    {isSubOpen && (
                       <div className="sidebar-subnav">
                         {item.children.map((sub) => {
-                          const isSubActive = isActive && currentOrderType === sub.id;
+                          const isSubActive = isActive && currentSubType === sub.id;
                           return (
                             <button
                               key={sub.id}
@@ -257,11 +263,11 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
             <span className="topbar-breadcrumb-current">
               {menuList.find((m) => m.id === currentMenu)?.label || "Overview"}
             </span>
-            {currentOrderType && (
+            {currentSubType && (
               <>
                 <span className="topbar-breadcrumb-sep">/</span>
                 <span className="topbar-breadcrumb-current">
-                  {ORDER_TYPES.find((t) => t.id === currentOrderType)?.label}
+                  {ORDER_TYPES.find((t) => t.id === currentSubType)?.label}
                 </span>
               </>
             )}
