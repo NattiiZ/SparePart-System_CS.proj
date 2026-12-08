@@ -256,12 +256,12 @@ export default function UserManagementPage({ currentUser }) {
         <table className="w-full text-xs">
           <thead className="text-left text-slate-500 bg-slate-50">
             <tr>
-              <th className="px-4 py-3">รหัสพนักงาน</th>
-              <th className="px-4 py-3">ชื่อ - นามสกุล</th>
-              <th className="px-4 py-3">อีเมล</th>
-              <th className="px-4 py-3">แผนก</th>
-              <th className="px-4 py-3">{tab === "approved" ? "สร้างบัญชีเมื่อ" : "วันที่ขอ"}</th>
-              <th className="px-4 py-3 text-right"></th>
+              <th className="px-3 py-2">รหัสพนักงาน</th>
+              <th className="px-3 py-2">ชื่อ - นามสกุล</th>
+              <th className="px-3 py-2">อีเมล</th>
+              <th className="px-3 py-2">แผนก</th>
+              <th className="px-3 py-2">{tab === "approved" ? "สร้างบัญชีเมื่อ" : "วันที่ขอ"}</th>
+              <th className="px-3 py-2 text-right"></th>
             </tr>
           </thead>
           <tbody>
@@ -278,10 +278,10 @@ export default function UserManagementPage({ currentUser }) {
               const busy = busyId === row.id;
               return (
                 <tr key={row.id} className="border-t border-slate-100">
-                  <td className="px-4 py-3 font-mono">{row.employee_id}</td>
-                  <td className="px-4 py-3">{row.first_name} {row.last_name}</td>
-                  <td className="px-4 py-3">{row.email}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-2 font-mono">{row.employee_id}</td>
+                  <td className="px-3 py-2">{row.first_name} {row.last_name}</td>
+                  <td className="px-3 py-2">{row.email}</td>
+                  <td className="px-3 py-2">
                     {tab === "pending" ? (
                       <Dropdown
                         value={edit.role ?? row.role}
@@ -296,8 +296,8 @@ export default function UserManagementPage({ currentUser }) {
                       roleLabel(row.role)
                     )}
                   </td>
-                  <td className="px-4 py-3 text-slate-500">{formatDate(row.created_at)}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-2 text-slate-500">{formatDate(row.created_at)}</td>
+                  <td className="px-3 py-2">
                     <div className="flex justify-end gap-2">
                       {tab === "pending" && (
                         <>

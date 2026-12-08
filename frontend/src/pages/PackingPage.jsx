@@ -137,7 +137,7 @@ export default function PackingPage() {
                     {loading ? (
                       <tr>
                         <td colSpan="5" className="empty-state">
-                          กำลังโหลดข้อมูล...
+                          <span className="loading-center"><span className="spinner" />กำลังโหลดข้อมูล...</span>
                         </td>
                       </tr>
                     ) : filteredFiles.length === 0 ? (

@@ -220,7 +220,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                 <tbody>
                   {loading && (
                     <tr>
-                      <td colSpan="5" className="ov-empty">กำลังโหลดข้อมูล...</td>
+                      <td colSpan="5" className="ov-empty"><span className="loading-center"><span className="spinner" />กำลังโหลดข้อมูล...</span></td>
                     </tr>
                   )}
                   {!loading && urgent.length === 0 && (

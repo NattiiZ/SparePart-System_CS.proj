@@ -68,9 +68,34 @@
   @apply text-white;
 }
 
+/* ชื่อเมนู + ประเภทที่เลือกอยู่ (ตอนเมนูย่อยหุบ) */
+.sidebar-nav-label-stack {
+  @apply flex flex-col leading-tight;
+}
+
+.sidebar-nav-sublabel {
+  @apply mt-0.5 text-xs font-medium text-[#0C5CA8]/70;
+}
+
 /* เมนูย่อย */
+.sidebar-subnav-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  /* ใช้ตอนหุบ: ช้ากว่าตอนกาง */
+  transition: grid-template-rows 450ms ease-in-out, opacity 750ms ease-in-out;
+}
+
+.sidebar-subnav-wrap-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  /* ใช้ตอนกาง */
+  transition: grid-template-rows 450ms ease, opacity 750ms ease;
+}
+
+/* overflow-hidden ให้ซ่อนได้ตอน 0fr; ใช้ padding แทน margin เพื่อไม่ให้ล้นตอนหุบ */
 .sidebar-subnav {
-  @apply mt-1 mb-1 space-y-1;
+  @apply min-h-0 overflow-hidden pt-1 pb-1 space-y-1;
 }
 
 /* เต็มความกว้างเท่าเมนูหลัก จุดอยู่ตรงแนวไอคอน ข้อความตรงแนวชื่อเมนูหลัก */

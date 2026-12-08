@@ -67,10 +67,10 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
   }, [isBellOpen, isOpen]);
 
   // เมนูย่อยของ Orders (Spare Part / Door Foam) กดแล้วกาง เลือกแล้วหุบ
-  const [isOrderOpen, setIsOrderOpen] = useState(currentMenu === "order");
-  // อยู่หน้า Orders ให้กางเมนูย่อยไว้ ไปเมนูอื่นแล้วหุบกลับ
+  const [isOrderOpen, setIsOrderOpen] = useState(false);
+  // ไปเมนูอื่นแล้วหุบเมนูย่อยกลับ
   useEffect(() => {
-    setIsOrderOpen(currentMenu === "order");
+    if (currentMenu !== "order") setIsOrderOpen(false);
   }, [currentMenu]);
   const currentOrderType = currentMenu === "order" ? getParam("type", ORDER_TYPES, ORDER_TYPES[0].id) : null;
 
@@ -148,18 +148,27 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                     <button
                       type="button"
                       onClick={() => setIsOrderOpen(!isOrderOpen)}
-                      className={`sidebar-nav-item group ${isActive ? "sidebar-nav-parent-active" : ""}`}
+                      className={`sidebar-nav-item group ${isActive ? (isOrderOpen ? "sidebar-nav-parent-active" : "sidebar-nav-item-active") : ""}`}
                       aria-expanded={isOrderOpen}
                     >
                       <div className="navbar-flex-col">
-                        <div className="sidebar-nav-icon-wrap">
+                        <div className={`sidebar-nav-icon-wrap ${isActive && !isOrderOpen ? "sidebar-nav-icon-wrap-active" : ""}`}>
                           <Icon className="sidebar-nav-icon" />
                         </div>
-                        <span>{item.label}</span>
+                        {/* หุบอยู่: แสดงประเภทที่เลือกไว้ใต้ชื่อเมนู */}
+                        <div className="sidebar-nav-label-stack">
+                          <span>{item.label}</span>
+                          {isActive && !isOrderOpen && currentOrderType && (
+                            <span className="sidebar-nav-sublabel">
+                              {item.children.find((c) => c.id === currentOrderType)?.label}
+                            </span>
+                          )}
+                        </div>
                       </div>
                                           </button>
 
-                    {isOrderOpen && (
+                    {/* กาง/หุบแบบค่อยๆ เลื่อน (grid-rows 0fr ↔ 1fr) */}
+                    <div className={`sidebar-subnav-wrap ${isOrderOpen ? "sidebar-subnav-wrap-open" : ""}`} inert={!isOrderOpen}>
                       <div className="sidebar-subnav">
                         {item.children.map((sub) => {
                           const isSubActive = isActive && currentOrderType === sub.id;
@@ -168,6 +177,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                               key={sub.id}
                               type="button"
                               onClick={() => {
+                                setIsOrderOpen(false);
                                 onSelectMenu(item.id, `?type=${sub.id}`);
                               }}
                               className={`sidebar-subnav-item ${isSubActive ? "sidebar-subnav-item-active" : ""}`}
@@ -178,7 +188,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                           );
                         })}
                       </div>
-                    )}
+                    </div>
                   </div>
                 );
               }
