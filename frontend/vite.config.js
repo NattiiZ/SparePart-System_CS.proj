@@ -8,7 +8,7 @@ const backendPort = Number(process.env.SP_BACKEND_PORT) || 8080
 const shared = {
   port: frontendPort,
   strictPort: true,
-  allowedHosts: ['sp-system.natt-server.online'],
+  allowedHosts: ['sp-tracking.natt-server.online', 'sp-system.natt-server.online'],
   proxy: {
     '/api': {
       target: `http://127.0.0.1:${backendPort}`,
