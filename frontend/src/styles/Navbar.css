@@ -68,15 +68,7 @@
   @apply text-white;
 }
 
-.sidebar-nav-chevron {
-  @apply w-4 h-4 shrink-0 text-blue-100/60 transition-transform duration-200;
-}
-
-.sidebar-nav-chevron-open {
-  @apply rotate-180;
-}
-
-/* เมนูย่อย: เยื้องตรงไอคอน มีเส้นแนวตั้งด้านซ้าย */
+/* เมนูย่อย */
 .sidebar-subnav {
   @apply mt-1 mb-1 space-y-1;
 }

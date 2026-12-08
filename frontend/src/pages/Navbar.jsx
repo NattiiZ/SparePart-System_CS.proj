@@ -68,9 +68,9 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
 
   // เมนูย่อยของ Orders (Spare Part / Door Foam) กดแล้วกาง เลือกแล้วหุบ
   const [isOrderOpen, setIsOrderOpen] = useState(currentMenu === "order");
-  // อยู่หน้า Orders ให้กางเมนูย่อยไว้เสมอ เห็นว่าเลือกประเภทไหนอยู่
+  // อยู่หน้า Orders ให้กางเมนูย่อยไว้ ไปเมนูอื่นแล้วหุบกลับ
   useEffect(() => {
-    if (currentMenu === "order") setIsOrderOpen(true);
+    setIsOrderOpen(currentMenu === "order");
   }, [currentMenu]);
   const currentOrderType = currentMenu === "order" ? getParam("type", ORDER_TYPES, ORDER_TYPES[0].id) : null;
 
@@ -157,8 +157,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                         </div>
                         <span>{item.label}</span>
                       </div>
-                      <ChevronDown className={`sidebar-nav-chevron ${isOrderOpen ? "sidebar-nav-chevron-open" : ""}`} />
-                    </button>
+                                          </button>
 
                     {isOrderOpen && (
                       <div className="sidebar-subnav">
