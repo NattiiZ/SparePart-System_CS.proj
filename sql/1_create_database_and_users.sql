@@ -30,6 +30,10 @@
 DO 'BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = ''sp_admin'') THEN CREATE ROLE sp_admin WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT PASSWORD ''CHANGE_ME_ADMIN''; END IF; END';
 DO 'BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = ''sp_dev'') THEN CREATE ROLE sp_dev WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT PASSWORD ''CHANGE_ME_DEV''; END IF; END';
 
+-- sp_dev: close connections left idle for 3 hours (stops leaked dev connections from filling max_connections)
+ALTER ROLE sp_dev SET idle_session_timeout = '3h';
+ALTER ROLE sp_dev SET idle_in_transaction_session_timeout = '3h';
+
 -- ========== Create Database (Owner = sp_admin) ==========
 CREATE DATABASE sp_system WITH OWNER = sp_admin ENCODING = 'UTF8' TEMPLATE = template0;
 
