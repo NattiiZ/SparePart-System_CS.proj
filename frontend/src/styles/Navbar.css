@@ -6,7 +6,7 @@
 
 /* Navbar.jsx:35 */
 .sidebar-root {
-  @apply fixed top-0 left-0 h-screen w-[200px] bg-gradient-to-b from-[#0C5CA8] to-[#073f78] text-white px-4 py-6 flex flex-col justify-between z-40;
+  @apply fixed top-0 left-0 h-screen w-[200px] bg-gradient-to-b from-[#0C5CA8] to-[#073f78] text-white px-4 py-6 flex flex-col justify-between z-40 overflow-y-auto max-md:-translate-x-full max-md:invisible transition-[translate,visibility] duration-200;
 }
 
 /* Navbar.jsx:38 */
@@ -195,7 +195,7 @@
 
 /* Navbar.jsx:130 */
 .topbar-root {
-  @apply sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-100 ml-[200px] h-16 flex items-center justify-between px-8;
+  @apply sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-100 md:ml-[200px] h-16 flex items-center justify-between gap-2 px-3 md:px-8;
 }
 
 /* Navbar.jsx:133 */
@@ -398,4 +398,17 @@
 
 .notify-item-count {
   @apply min-w-5 h-5 px-1.5 rounded-full bg-rose-50 text-rose-600 font-bold text-[10px] leading-5 text-center;
+}
+
+/* จอเล็ก: ปุ่มเปิดเมนู ฉากหลัง และสถานะเปิดเมนู */
+.sidebar-root-open {
+  @apply max-md:translate-x-0 max-md:visible;
+}
+
+.sidebar-backdrop {
+  @apply fixed inset-0 z-[35] bg-slate-950/40 md:hidden;
+}
+
+.topbar-menu-button {
+  @apply md:hidden w-9 h-9 shrink-0 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer;
 }

@@ -3,9 +3,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getErrorMessage, getFiles, getFilePreview } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import Dropdown from "./Dropdown";
-import { Eye, X } from "lucide-react";
+import { Eye, X, Zap } from "lucide-react";
 
 import { extractWeekNumber, findSheetForCategory, getMaxWeekFromOrders, orderState, parseOrdersFromPreview, sheetCache } from "../services/orders";
+import LoadingCenter from "./LoadingCenter";
 
 const BADGE_COLORS = {
   done: ["#ecfdf5", "#047857", "#a7f3d0"],
@@ -31,39 +32,47 @@ function OrderDetailModal({ order, onClose }) {
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div role="dialog" aria-modal="true" className="flex flex-col w-full max-w-2xl max-h-[85vh] bg-white shadow-2xl rounded-2xl">
-        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-100">
+      <div role="dialog" aria-modal="true" className="flex flex-col w-full max-w-2xl max-h-[85vh] overflow-hidden bg-white shadow-2xl rounded-2xl">
+        <div className="flex items-start justify-between gap-3 px-6 py-4 border-b border-slate-200">
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-slate-800">รายละเอียด Order #{order.item}</h2>
-            <p className="mt-0.5 text-sm text-slate-500 truncate">PO: {order.poNo} · SO: {order.so}</p>
+            <div className="text-xs font-medium text-slate-500">Order #{order.item}</div>
+            <h2 className="flex items-center gap-2 mt-0.5 text-lg font-bold text-slate-900">
+              <span className="truncate">PO {order.poNo}</span>
+              {isUrgent(order) && (
+                <span className="flex items-center gap-1 text-xs font-semibold text-red-600">
+                  <Zap className="w-3.5 h-3.5 fill-current" /> Urgent
+                </span>
+              )}
+            </h2>
+            <p className="text-sm text-slate-600">SO {order.so}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="ปิด" className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="px-5 py-4 overflow-y-auto">
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-slate-50">
+        <div className="px-6 py-5 overflow-y-auto">
+          <p className="text-[15px] font-semibold leading-relaxed text-slate-900">{order.partDescription}</p>
+          <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-4 mt-4 p-4 border border-slate-200 rounded-xl">
             {[
               ["Status Packed", <StatusBadge key="p" value={order.statusPacked} />],
               ["Status Sent", <StatusBadge key="s" value={order.statusSent} />],
-              ["Target Delivery", order.targetDelivery],
-              ["Aging", order.aging],
+              ["Aging", <span key="a" style={{ color: AGING_COLORS[order.agingLevel] }}>{order.aging}</span>],
               ["Q'TY", order.qty?.toLocaleString()],
+              ["Target Delivery", order.targetDelivery],
               ["Order Type", order.orderType],
             ].map(([label, value]) => (
               <div key={label} className="min-w-0">
-                <div className="text-[11px] font-semibold text-slate-400">{label}</div>
-                <div className="text-sm font-semibold text-slate-800 truncate">{value || "-"}</div>
+                <dt className="mb-1 text-xs text-slate-500">{label}</dt>
+                <dd className="text-[15px] font-semibold text-slate-900 break-words">{value || "-"}</dd>
               </div>
             ))}
-          </div>
-          <div className="mt-3 text-sm font-medium text-slate-700">{order.partDescription}</div>
-          <h3 className="mt-5 mb-2 text-xs font-bold tracking-wide uppercase text-slate-400">ข้อมูลทั้งหมดในไฟล์</h3>
-          <dl className="divide-y divide-slate-100">
+          </dl>
+          <h3 className="mt-6 mb-2 text-sm font-bold text-slate-800">ข้อมูลทั้งหมดในไฟล์</h3>
+          <dl className="overflow-hidden border border-slate-200 rounded-xl">
             {(order.details || []).map(([label, value], i) => (
-              <div key={i} className="grid grid-cols-[160px_1fr] gap-3 py-1.5">
-                <dt className="text-xs text-slate-400 truncate" title={label}>{label}</dt>
-                <dd className="text-sm text-slate-700 break-words whitespace-pre-wrap">{String(value)}</dd>
+              <div key={i} className="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-0.5 sm:gap-4 px-4 py-2.5 even:bg-slate-50">
+                <dt className="text-[13px] text-slate-500 break-words">{label}</dt>
+                <dd className="text-sm font-medium text-slate-900 break-words whitespace-pre-wrap">{String(value)}</dd>
               </div>
             ))}
           </dl>
@@ -73,8 +82,10 @@ function OrderDetailModal({ order, onClose }) {
   );
 }
 
+const isUrgent = (order) => order.orderType.toLowerCase().includes("urgent");
+
 function StatusBadge({ value }) {
-  if (!value) return <span style={{ color: "#94a3b8" }}>-</span>;
+  if (!value) return <span style={{ color: "#cbd5e1" }}>-</span>;
   const [background, color, border] = BADGE_COLORS[orderState(value)];
   return (
     <span
@@ -104,6 +115,7 @@ function OrderPage() {
   );
   const [searchOrder, setSearchOrder] = useState("");
   const [selectedWeek, setSelectedWeek] = useState("");
+  const [urgentOnly, setUrgentOnly] = useState(false);
 
   // ข้อมูลจริงจาก Backend
   const [orders, setOrders] = useState([]);
@@ -112,7 +124,6 @@ function OrderPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [activeSheetName, setActiveSheetName] = useState("");
-
 
   const fetchRealOrders = async (category) => {
     try {
@@ -184,7 +195,7 @@ function OrderPage() {
       .map(([week, count]) => ({ week, count }));
   }, [orders]);
 
-  const filteredOrders = useMemo(() => {
+  const matchedOrders = useMemo(() => {
     return orders.filter((order) => {
       // 1. กรองตาม Week ที่เลือก
       if (selectedWeek && selectedWeek !== "all") {
@@ -220,9 +231,13 @@ function OrderPage() {
     });
   }, [orders, selectedWeek, searchOrder]);
 
+  // ปุ่ม Urgent: นับงานด่วนตามสัปดาห์/คำค้นที่เลือก กดเพื่อดูเฉพาะงานด่วน
+  const urgentOrders = matchedOrders.filter(isUrgent);
+  const filteredOrders = urgentOnly ? urgentOrders : matchedOrders;
+
   return (
-    <div className="app-container">
-      <main className="main-content">
+    <div className="app-container page-fit">
+      <main className="main-content fit-grow">
         <header className="topbar">
           <div>
             <h1 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
@@ -244,7 +259,7 @@ function OrderPage() {
           </div>
         </header>
 
-        <section className="file-section">
+        <section className="file-section fit-grow">
           <div className="section-header">
             <div>
               <h1 style={{ display: "flex", alignItems: "center" }}>
@@ -269,18 +284,19 @@ function OrderPage() {
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+              {/* ช่องค้นหา */}
+              <div className="order-flex-row">
+                <input
+                  className="search-input"
+                  type="text"
+                  placeholder="ค้นหา (Part No, SO, etc.)"
+                  value={searchOrder}
+                  onChange={(e) => setSearchOrder(e.target.value)}
+                />
+              </div>
+
               {/* Dropdown ตัวกรองเลือก Week */}
               <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                <span
-                  style={{
-                    fontSize: "13px",
-                    fontWeight: "600",
-                    color: "#334155",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  สัปดาห์:
-                </span>
                 <Dropdown
                   value={selectedWeek}
                   onChange={setSelectedWeek}
@@ -297,42 +313,44 @@ function OrderPage() {
                 />
               </div>
 
-              
-
-              {/* ช่องค้นหา */}
-              <div className="order-flex-row">
-                <input
-                  className="search-input"
-                  type="text"
-                  placeholder="ค้นหา (Part No, SO, etc.)"
-                  value={searchOrder}
-                  onChange={(e) => setSearchOrder(e.target.value)}
-                />
-              </div>
+              <button
+                type="button"
+                className={`order-urgent-filter ${urgentOnly ? "order-urgent-filter-on" : ""}`}
+                aria-pressed={urgentOnly}
+                title={urgentOnly ? "กดเพื่อดูทั้งหมด" : "กดเพื่อดูเฉพาะงานด่วน"}
+                onClick={() => setUrgentOnly((v) => !v)}
+              >
+                <span className="order-dot" />
+                Urgent
+                <strong>{urgentOrders.length.toLocaleString()}</strong>
+              </button>
             </div>
           </div>
 
           <OrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} />
+          <div className="table-card">
           <div ref={tableContainerRef} className="order-table-container">
             <table className="order-table" style={{ width: "max-content", minWidth: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr>
                   <th className="order-detail-col" aria-label="รายละเอียด" />
                   <th style={{ textAlign: "center" }}>Item</th>
-                  <th style={{ minWidth: "130px" }}>PO. NO</th>
+                  <th className="col-key" style={{ minWidth: "130px" }}>
+                    <span className="order-dot-slot" />PO. NO
+                  </th>
+                  <th className="col-key" style={{ textAlign: "center" }}>SO</th>
                   <th style={{ textAlign: "center" }}>Status Packed</th>
                   <th style={{ textAlign: "center" }}>Status Sent</th>
-                  <th style={{ textAlign: "center" }}>Target Delivery</th>
                   <th style={{ textAlign: "center" }}>Aging</th>
-                  <th style={{ width: "240px", maxWidth: "240px" }}>Part Description</th>
+                  <th style={{ width: "300px", maxWidth: "300px" }}>Part Description</th>
+                  <th className="col-key" style={{ textAlign: "right" }}>Q'TY</th>
                   <th>Haier Part No.</th>
                   <th>Customer Part No.</th>
-                  <th style={{ textAlign: "right" }}>Q'TY</th>
-                  <th style={{ textAlign: "center" }}>SO</th>
                   {orderCategory === "job_door" && <th style={{ textAlign: "center" }}>Job no.</th>}
                   <th style={{ textAlign: "center" }}>Week</th>
-                  <th style={{ textAlign: "center" }}>Start Date</th>
                   <th style={{ textAlign: "center" }}>Submit Date</th>
+                  <th style={{ textAlign: "center" }}>Start Date</th>
+                  <th className="col-key" style={{ textAlign: "center" }}>Target Delivery</th>
                   <th>Customer</th>
                   <th style={{ textAlign: "center" }}>Customer ID</th>
                   <th style={{ textAlign: "center" }}>Order Received / Type</th>
@@ -343,7 +361,7 @@ function OrderPage() {
                 {loading ? (
                   <tr>
                     <td colSpan={COLS} className="empty-state" style={{ padding: "32px 12px" }}>
-                      <span className="loading-center"><span className="spinner" />กำลังโหลดข้อมูลจากไฟล์...</span>
+                      <LoadingCenter>กำลังโหลดข้อมูลจากไฟล์...</LoadingCenter>
                     </td>
                   </tr>
                 ) : error ? (
@@ -360,7 +378,7 @@ function OrderPage() {
                   </tr>
                 ) : (
                   filteredOrders.map((order, idx) => (
-                    <tr key={`${order.item}-${idx}`} className={`order-row${order.orderType.toLowerCase().includes("urgent") ? " is-urgent" : ""}`} onDoubleClick={() => setDetailOrder(order)}>
+                    <tr key={`${order.item}-${idx}`} className="order-row" onDoubleClick={() => setDetailOrder(order)}>
                       <td className="order-detail-col">
                         <button
                           type="button"
@@ -373,15 +391,17 @@ function OrderPage() {
                         </button>
                       </td>
                       <td style={{ textAlign: "center", color: "#94a3b8" }}>{order.item}</td>
-                      <td style={{ fontWeight: 600 }}>
+                      <td className="col-key col-po" style={{ fontWeight: 600 }}>
                         <span className="order-po">
+                          <span className="order-dot-slot">
+                            {isUrgent(order) && <span className="order-dot" role="img" aria-label="Urgent" title="Urgent" />}
+                          </span>
                           <span>{order.poNo}</span>
-                          {order.orderType.toLowerCase().includes("urgent") && <span className="order-urgent">Urgent</span>}
                         </span>
                       </td>
+                      <td className="col-key col-so" style={{ textAlign: "center", fontFamily: "monospace" }}>{order.so}</td>
                       <td style={{ textAlign: "center" }}><StatusBadge value={order.statusPacked} /></td>
                       <td style={{ textAlign: "center" }}><StatusBadge value={order.statusSent} /></td>
-                      <td style={{ textAlign: "center" }}>{order.targetDelivery}</td>
                       <td style={{ textAlign: "center" }}>
                         {order.agingLevel === "muted" || order.aging === "-" ? (
                           <span style={{ color: "#cbd5e1" }}>-</span>
@@ -389,19 +409,19 @@ function OrderPage() {
                           <span style={{ fontWeight: 600, color: AGING_COLORS[order.agingLevel] || "#334155" }}>{order.aging}</span>
                         )}
                       </td>
-                      <td title={order.partDescription} style={{ maxWidth: "240px", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <td title={order.partDescription} style={{ maxWidth: "300px", overflow: "hidden", textOverflow: "ellipsis" }}>
                         {order.partDescription}
                       </td>
+                      <td className="col-key col-qty" style={{ textAlign: "right", fontWeight: 600 }}>{order.qty?.toLocaleString()}</td>
                       <td style={{ fontFamily: "monospace", color: "#64748b" }}>{order.haierPartNo}</td>
                       <td style={{ fontFamily: "monospace", color: "#64748b" }}>{order.customerPartNo}</td>
-                      <td style={{ textAlign: "right", fontWeight: 600 }}>{order.qty?.toLocaleString()}</td>
-                      <td style={{ textAlign: "center", fontFamily: "monospace" }}>{order.so}</td>
                       {orderCategory === "job_door" && (
                         <td style={{ textAlign: "center", fontFamily: "monospace" }}>{order.jobNo || "-"}</td>
                       )}
-                      <td style={{ textAlign: "center", color: "#64748b" }}>{order.week}</td>
-                      <td style={{ textAlign: "center", color: "#64748b" }}>{order.startDate}</td>
+                      <td style={{ textAlign: "center", color: "#64748b", fontWeight: 600 }}>{order.week}</td>
                       <td style={{ textAlign: "center", color: "#64748b" }}>{order.submitDate}</td>
+                      <td style={{ textAlign: "center", color: "#64748b" }}>{order.startDate}</td>
+                      <td className="col-key col-target" style={{ textAlign: "center", fontWeight: 600 }}>{order.targetDelivery}</td>
                       <td style={{ color: "#64748b" }}>{order.customer}</td>
                       <td style={{ textAlign: "center", color: "#64748b" }}>{order.customerId}</td>
                       <td style={{ textAlign: "center", color: "#64748b" }}>{order.orderReceived}</td>
@@ -410,6 +430,10 @@ function OrderPage() {
                 )}
               </tbody>
             </table>
+          </div>
+          <div className="table-footer">
+            <span>{loading || error ? "" : `แสดง ${filteredOrders.length.toLocaleString()} จาก ${orders.length.toLocaleString()} รายการ`}</span>
+          </div>
           </div>
         </section>
       </main>

@@ -166,13 +166,13 @@ export default function UserManagementPage({ currentUser }) {
     setEdits((prev) => ({ ...prev, [id]: { ...prev[id], [key]: value } }));
 
   return (
-    <div className="p-6 space-y-4">
+    <div className="p-3.5 md:p-6 space-y-4 page-fit">
       <div>
         <h1 className="text-[21px] font-bold text-slate-800">{current.title}</h1>
         <p className="text-[13.5px] text-slate-500">{current.desc}</p>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {SECTIONS.map((s) => (
           <button
             key={s.id}
@@ -252,7 +252,8 @@ export default function UserManagementPage({ currentUser }) {
       ) : section === "reset" ? (
         <ResetRequestsPanel key={panelKey} onLink={showLink} />
       ) : (
-      <div className="table-scroll bg-white border border-slate-200 rounded-xl">
+      <div className="table-card">
+      <div className="table-scroll">
         <table className="w-full text-xs">
           <thead className="text-left text-slate-500 bg-slate-50">
             <tr>
@@ -330,6 +331,8 @@ export default function UserManagementPage({ currentUser }) {
             })}
           </tbody>
         </table>
+      </div>
+      <div className="table-footer">{loading ? "" : `แสดง ${rows.length} จาก ${rows.length} รายการ`}</div>
       </div>
       )}
 

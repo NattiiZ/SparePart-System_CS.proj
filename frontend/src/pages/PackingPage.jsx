@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { getErrorMessage, getFiles } from "../services/api";
 import { Boxes } from "lucide-react";
 import Dropdown from "./Dropdown";
+import LoadingCenter from "./LoadingCenter";
 
 function formatFileSize(bytes) {
   if (!bytes) return "0 B";
@@ -66,8 +67,8 @@ export default function PackingPage() {
       (selectedFile.original_filename || "").toLowerCase().includes("door"));
 
   return (
-    <div className="app-container">
-      <main className="main-content">
+    <div className="app-container page-fit">
+      <main className="main-content fit-grow">
         {!selectedFile ? (
           /* ============================================================== */
           /* 1. หน้ารายการไฟล์ พร้อมดรอปดาวน์: Normal vs Job door (เหมือน Orders) */
@@ -105,7 +106,7 @@ export default function PackingPage() {
               </div>
             )}
 
-            <section className="file-section">
+            <section className="file-section fit-grow">
               <div className="section-header">
                 <div>
                   <h1>รายการไฟล์</h1>
@@ -121,6 +122,7 @@ export default function PackingPage() {
                 </div>
               </div>
 
+              <div className="table-card">
               <div className="table-wrapper table-scroll">
                 <table>
                   <thead>
@@ -137,7 +139,7 @@ export default function PackingPage() {
                     {loading ? (
                       <tr>
                         <td colSpan="5" className="empty-state">
-                          <span className="loading-center"><span className="spinner" />กำลังโหลดข้อมูล...</span>
+                          <LoadingCenter>กำลังโหลดข้อมูล...</LoadingCenter>
                         </td>
                       </tr>
                     ) : filteredFiles.length === 0 ? (
@@ -204,6 +206,7 @@ export default function PackingPage() {
                 <button onClick={fetchFiles} className="refresh-button">
                   ↻ Refresh
                 </button>
+              </div>
               </div>
             </section>
           </>

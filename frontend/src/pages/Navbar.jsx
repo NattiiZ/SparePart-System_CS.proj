@@ -18,6 +18,7 @@ import {
   Package,
   Home,
   X,
+  Menu,
   Mail,
   Clock,
   IdCard,
@@ -37,7 +38,13 @@ const ROLE_ICONS = {
   packer: Package,
 };
 
-export default function Navbar({ currentMenu = "overview", onSelectMenu, currentUser, onLogout }) {
+export default function Navbar({ currentMenu = "overview", onSelectMenu: selectMenu, currentUser, onLogout }) {
+  // จอเล็ก: เมนูซ้ายเป็นแผงเลื่อนออกมา เลือกหน้าแล้วปิดเอง
+  const [isNavOpen, setIsNavOpen] = useState(false);
+  const onSelectMenu = (...args) => {
+    setIsNavOpen(false);
+    selectMenu(...args);
+  };
   const [isOpen, setIsOpen] = useState(false);
   const [isBellOpen, setIsBellOpen] = useState(false);
   const isAdmin = isAdminRole(currentUser?.role);
@@ -116,7 +123,8 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
   return (
     <>
       {/* 1. เมนูแถบข้างสีน้ำเงิน Haier Brand Blue (#0C5CA8) ระดับ Enterprise พร้อม Gradient สง่างาม */}
-      <aside className="sidebar-root">
+      {isNavOpen && <div className="sidebar-backdrop" onClick={() => setIsNavOpen(false)} />}
+      <aside className={`sidebar-root ${isNavOpen ? "sidebar-root-open" : ""}`}>
         <div>
           {/* ส่วนหัวแบรนด์: โลโก้และชื่อระบบ Spare Part System */}
           <div className="sidebar-brand">
@@ -253,6 +261,9 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
       <header className="topbar-root">
         {/* ฝั่งซ้าย: Breadcrumbs & วันที่ปัจจุบัน */}
         <div className="navbar-flex-col">
+          <button type="button" onClick={() => setIsNavOpen(true)} className="topbar-menu-button" aria-label="เปิดเมนู" aria-expanded={isNavOpen}>
+            <Menu className="topbar-icon" />
+          </button>
           <div className="topbar-breadcrumb">
             <button
               type="button"

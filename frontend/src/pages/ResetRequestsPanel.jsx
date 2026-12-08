@@ -116,7 +116,7 @@ export default function ResetRequestsPanel({ onLink }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 fit-grow">
       <div className="flex gap-1 p-1 bg-slate-100 rounded-xl w-fit">
         {TABS.map((t) => (
           <button
@@ -148,6 +148,7 @@ export default function ResetRequestsPanel({ onLink }) {
         </div>
       )}
 
+      <div className="fit-list space-y-3">
       {rows.map((row) => {
         const busy = busyId === row.id;
         const allMatch = row.matches && FIELDS.every((f) => row.matches[f.key]);
@@ -164,9 +165,9 @@ export default function ResetRequestsPanel({ onLink }) {
 
         return (
           <div key={row.id} className="overflow-hidden bg-white border border-slate-200 rounded-xl">
-            <div className="flex items-center gap-3 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-3 px-4 py-3">
               <button type="button" onClick={() => expandable && toggle(row.id)} aria-expanded={expandable ? open : undefined}
-                className={`flex items-center flex-1 min-w-0 gap-3 text-left ${expandable ? "cursor-pointer" : "cursor-default"}`}>
+                className={`flex flex-wrap items-center flex-1 min-w-[220px] gap-3 text-left ${expandable ? "cursor-pointer" : "cursor-default"}`}>
                 {expandable && <ChevronDown className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />}
                 <div className="min-w-0">
                   <p className="text-sm truncate text-slate-800">
@@ -178,7 +179,7 @@ export default function ResetRequestsPanel({ onLink }) {
                 {badge && <span className={`shrink-0 px-2 py-0.5 text-[11px] font-bold rounded-full ${badge.cls}`}>{badge.label}</span>}
               </button>
 
-              <div className="flex justify-end gap-2 shrink-0">
+              <div className="flex justify-end gap-2 ml-auto shrink-0">
                 {tab === "pending" && (
                   <>
                     <button type="button" disabled={busy || !row.account} onClick={() => approve(row)}
@@ -233,6 +234,10 @@ export default function ResetRequestsPanel({ onLink }) {
           </div>
         );
       })}
+
+      </div>
+
+      {!loading && <div className="table-footer list-footer">แสดง {rows.length} จาก {rows.length} รายการ</div>}
 
       {confirmDel && (
         <ConfirmDialog
