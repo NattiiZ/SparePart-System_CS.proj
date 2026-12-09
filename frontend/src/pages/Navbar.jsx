@@ -352,7 +352,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
               key={sub.id}
               type="button"
               role="menuitem"
-              className={`sidebar-flyout-item ${currentSubType === sub.id ? "sidebar-flyout-item-active" : ""}`}
+              className={`sidebar-flyout-item ${currentMenu === flyout.item.id && currentSubType === sub.id ? "sidebar-flyout-item-active" : ""}`}
               onClick={() => {
                 closeFlyout();
                 onSelectMenu(flyout.item.id, `?type=${sub.id}`);

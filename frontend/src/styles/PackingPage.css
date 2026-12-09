@@ -73,6 +73,46 @@
 }
 
 /* ===== โต๊ะแพ็คสินค้า (Packing Workstation) ===== */
+.packing-ws-steps {
+  @apply grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3 p-0 list-none;
+}
+
+.packing-ws-step {
+  @apply flex items-center gap-2.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-500;
+}
+
+.packing-ws-step strong {
+  @apply block text-xs font-bold;
+}
+
+.packing-ws-step small {
+  @apply block text-[11px] font-normal text-slate-400;
+}
+
+.packing-ws-step-no {
+  @apply w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-bold bg-slate-100 text-slate-500;
+}
+
+.packing-ws-step-on {
+  @apply border-[#0C5CA8] bg-blue-50 text-[#0C5CA8];
+}
+
+.packing-ws-step-on small {
+  @apply text-[#0C5CA8]/70;
+}
+
+.packing-ws-step-on .packing-ws-step-no {
+  @apply bg-[#0C5CA8] text-[#ffffff];
+}
+
+.packing-ws-step-done {
+  @apply border-emerald-200 text-emerald-700;
+}
+
+.packing-ws-step-done .packing-ws-step-no {
+  @apply bg-emerald-500 text-[#ffffff];
+}
+
 .packing-ws-grid {
   @apply grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch;
 }
@@ -146,7 +186,7 @@
 }
 
 .packing-ws-add-box-btn {
-  @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold transition cursor-pointer;
+  @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0C5CA8] border border-blue-200 text-xs font-bold transition cursor-pointer;
 }
 
 .packing-ws-box-tabs {
