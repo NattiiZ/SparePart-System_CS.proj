@@ -91,7 +91,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
   }, [flyoutOpen]);
   const toggleNav = () => {
     setFlyout(null);
-    if (window.matchMedia("(min-width: 768px)").matches) setIsCollapsed((v) => !v);
+    if (window.matchMedia("(min-width: 1024px)").matches) setIsCollapsed((v) => !v);
     else setIsNavOpen((v) => !v);
   };
 
@@ -226,7 +226,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
                     <button
                       type="button"
                       onClick={(e) => {
-                        if (isCollapsed && window.matchMedia("(min-width: 768px)").matches) {
+                        if (isCollapsed && window.matchMedia("(min-width: 1024px)").matches) {
                           const { top } = e.currentTarget.getBoundingClientRect();
                           if (flyoutOpen && flyout.item.id === item.id) closeFlyout();
                           else {

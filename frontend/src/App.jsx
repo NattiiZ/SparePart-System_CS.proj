@@ -232,7 +232,7 @@ function App() {
       />
 
       {/* เนื้อหาหน้าเว็บ ขยับหลบเมนูซ้าย ml-[200px] ตามขนาดเมนูใหม่ */}
-      <main key={`${menu}-${navKey}`} className="app-page md:ml-[200px] min-h-[calc(100vh-64px)]">
+      <main key={`${menu}-${navKey}`} className="app-page lg:ml-[200px] min-h-[calc(100vh-64px)]">
         {menu === "overview" && (
           <OverviewPage onNavigate={navigate} currentUser={currentUser} />
         )}

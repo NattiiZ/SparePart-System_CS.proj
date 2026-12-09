@@ -6,7 +6,7 @@
 
 /* Navbar.jsx:35 */
 .sidebar-root {
-  @apply fixed top-0 left-0 h-screen w-[200px] bg-gradient-to-b from-[#0C5CA8] to-[#073f78] text-white px-4 py-5 flex flex-col justify-between z-40 overflow-y-auto max-md:-translate-x-full max-md:invisible transition-[translate,visibility] duration-200 cursor-pointer select-none;
+  @apply fixed top-0 left-0 h-screen w-[200px] bg-gradient-to-b from-[#0C5CA8] to-[#073f78] text-white px-4 py-5 flex flex-col justify-between z-40 overflow-y-auto max-lg:-translate-x-full max-lg:invisible transition-[translate,visibility] duration-200 cursor-pointer select-none;
 }
 
 /* Navbar.jsx:38 */
@@ -195,7 +195,7 @@
 
 /* Navbar.jsx:130 */
 .topbar-root {
-  @apply sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-100 md:ml-[200px] h-16 flex items-center justify-between gap-2 px-3 md:px-8;
+  @apply sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-100 lg:ml-[200px] h-16 flex items-center justify-between gap-2 px-3 md:px-8;
 }
 
 /* Navbar.jsx:133 */
@@ -415,11 +415,11 @@
 
 /* จอเล็ก: ปุ่มเปิดเมนู ฉากหลัง และสถานะเปิดเมนู */
 .sidebar-root-open {
-  @apply max-md:translate-x-0 max-md:visible;
+  @apply max-lg:translate-x-0 max-lg:visible;
 }
 
 .sidebar-backdrop {
-  @apply fixed inset-0 z-[35] bg-slate-950/40 md:hidden;
+  @apply fixed inset-0 z-[35] bg-slate-950/40 lg:hidden;
 }
 
 .topbar-menu-button {
@@ -427,7 +427,7 @@
 }
 
 /* จอคอม: ย่อเมนูซ้าย เนื้อหาขยายตาม */
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .topbar-menu-button {
     display: none;
   }
@@ -515,7 +515,7 @@
 /* เมนูย่อยที่เด้งออกข้างแถบไอคอน: น้ำเงินเข้มชุดเดียวกับเมนูซ้าย ตัดกับพื้นหน้าเว็บ */
 .sidebar-flyout {
   /* อยู่หลังแถบเมนู (z-40) แต่เหนือเนื้อหา: เฟดออกมาจากขอบแถบเมนูทางซ้าย */
-  @apply fixed left-[72px] z-[39] w-48 p-1.5 space-y-0.5 bg-[#0a4d8c] rounded-lg shadow-[0_10px_28px_-8px_rgba(7,40,80,0.55)] max-md:hidden;
+  @apply fixed left-[72px] z-[39] w-48 p-1.5 space-y-0.5 bg-[#0a4d8c] rounded-lg shadow-[0_10px_28px_-8px_rgba(7,40,80,0.55)] max-lg:hidden;
   animation: sidebar-flyout-in 180ms ease-out both;
 }
 
@@ -585,7 +585,7 @@
 }
 
 /* ตอนย่อ: ปุ่มไอคอนขนาดเท่ากัน จัดกลางแถบ ไอคอนใหญ่ขึ้นเล็กน้อย */
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .nav-collapsed .sidebar-subnav {
     padding-top: 0;
     padding-bottom: 0;
@@ -607,10 +607,64 @@
 
 /* ปุ่มย่อ/ขยายเมนู: วงกลมเกาะขอบขวาของเมนูซ้าย ลูกศรชี้ทิศที่เมนูจะไป (จอคอมเท่านั้น) */
 .sidebar-edge-toggle {
-  @apply max-md:hidden fixed z-50 top-[68px] left-[184px] w-6 h-6 rounded-full flex items-center justify-center cursor-pointer bg-[#ffffff] text-[#0C5CA8] border-[1.5px] border-[#0C5CA8] shadow-md hover:bg-[#0C5CA8] hover:text-[#ffffff] hover:border-[#0C5CA8];
+  @apply max-lg:hidden fixed z-50 top-[68px] left-[184px] w-6 h-6 rounded-full flex items-center justify-center cursor-pointer bg-[#ffffff] text-[#0C5CA8] border-[1.5px] border-[#0C5CA8] shadow-md hover:bg-[#0C5CA8] hover:text-[#ffffff] hover:border-[#0C5CA8];
   transition: left var(--nav-ease, 0.45s ease), background-color 0.15s, color 0.15s, border-color 0.15s;
 }
 
 .nav-collapsed .sidebar-edge-toggle {
   left: 48px;
+}
+
+/* จอมือถือ/แท็บเล็ต (เมนูเป็นแผงเลื่อน): แถบบนเหลือแค่ปุ่มเมนู ชื่อหน้า และปุ่มที่จำเป็น */
+@media (max-width: 1023px) {
+  .topbar-root {
+    height: 56px;
+  }
+
+  .topbar-breadcrumb {
+    min-width: 0;
+    gap: 6px;
+  }
+
+  /* ไม่ต้องมีปุ่มโฮม เส้นคั่น path และกรอบป้าย: เมนูซ้ายพาไปหน้าหลักได้อยู่แล้ว */
+  .topbar-breadcrumb-home,
+  .topbar-breadcrumb-sep,
+  .topbar-divider,
+  .profile-menu-icon {
+    display: none;
+  }
+
+  .topbar-breadcrumb-current {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  /* ประเภทย่อย (เช่น Spare / Door) เป็นตัวเล็กสีจางต่อท้าย */
+  .topbar-breadcrumb-current + .topbar-breadcrumb-sep + .topbar-breadcrumb-current {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-slate-500);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-right {
+    gap: 2px;
+  }
+
+  .profile-button {
+    padding: 2px;
+  }
+
+  /* dropdown ไม่ล้นจอแคบ */
+  .notify-dropdown,
+  .profile-dropdown {
+    position: fixed;
+    top: 56px;
+    right: 8px;
+    max-width: calc(100vw - 16px);
+  }
 }

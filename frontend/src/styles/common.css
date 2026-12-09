@@ -560,3 +560,64 @@ td {
     min-height: 260px;
   }
 }
+
+/* แท็บเล็ต: แถบบนสูง 56px */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .page-fit {
+    height: calc(100dvh - 56px);
+  }
+}
+
+/* ===== จอมือถือ/แท็บเล็ต: ลดของซ้ำ ลดขอบ ให้เนื้อหาได้พื้นที่มากที่สุด ===== */
+@media (max-width: 1023px) {
+  .main-content {
+    padding: 16px;
+  }
+
+  /* คำอธิบายใต้หัวข้อหน้าซ้ำกับชื่อหน้าบนแถบบน */
+  .topbar > div:first-child > p {
+    display: none;
+  }
+
+  .topbar {
+    margin-bottom: 12px;
+  }
+
+  .topbar h1 {
+    font-size: 18px;
+    margin-bottom: 0 !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .main-content {
+    padding: 10px;
+  }
+
+  .file-section {
+    padding: 12px;
+    border-radius: 10px;
+  }
+
+  .section-header {
+    margin-bottom: 10px;
+  }
+
+  /* ปุ่มในหัวหน้าเพจ/หัวตาราง กดง่าย เต็มบรรทัดได้ */
+  .topbar > :not(:first-child) {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .search-input {
+    width: 100%;
+    min-height: 40px;
+    font-size: 16px; /* iOS ไม่ซูมหน้าอัตโนมัติตอนพิมพ์ */
+  }
+
+  .table-card > .table-footer,
+  .list-footer {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+}
