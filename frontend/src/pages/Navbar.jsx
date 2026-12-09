@@ -473,16 +473,15 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
                       </div>
                     )}
                     {getLoginAt() > 0 && (
-                      <div className="profile-detail-row" title="เวลาที่เข้าสู่ระบบ">
-                        <Clock className="profile-detail-icon" />
-                        <span className="profile-detail-value">
-                          เข้าสู่ระบบ{" "}
-                          {new Date(getLoginAt()).toLocaleString("en-GB", {
-                            day: "2-digit",
-                            month: "2-digit",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
+                      <div className="profile-login" title="เวลาที่เข้าสู่ระบบ">
+                        <span className="profile-login-label">เข้าสู่ระบบเมื่อ</span>
+                        <span className="profile-login-chip">
+                          <Calendar className="profile-detail-icon" />
+                          {new Date(getLoginAt()).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit" })}
+                        </span>
+                        <span className="profile-login-chip">
+                          <Clock className="profile-detail-icon" />
+                          {new Date(getLoginAt()).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
                         </span>
                       </div>
                     )}

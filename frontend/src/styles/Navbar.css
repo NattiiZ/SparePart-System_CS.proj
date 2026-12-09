@@ -339,6 +339,19 @@
   @apply truncate text-[11px];
 }
 
+/* เวลาเข้าสู่ระบบ: ป้ายวันที่กับเวลาแยกกัน */
+.profile-login {
+  @apply flex items-center gap-1.5 pt-2 mt-2 border-t border-slate-200;
+}
+
+.profile-login-label {
+  @apply mr-1 text-[11px] text-slate-500;
+}
+
+.profile-login-chip {
+  @apply flex-1 inline-flex items-center justify-center gap-1 px-1.5 py-1 rounded-md bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 tabular-nums;
+}
+
 .profile-detail-mono {
   @apply font-mono;
 }
