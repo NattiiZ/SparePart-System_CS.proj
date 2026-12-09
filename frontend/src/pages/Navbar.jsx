@@ -34,6 +34,8 @@ import { getIsoWeek } from "../services/orders";
 
 // เช็คการแจ้งเตือนใหม่ทุก 1 นาที
 const NOTIFY_POLL_MS = 60 * 1000;
+// ต้องตรงกับเวลา animation ของ .sidebar-flyout ใน Navbar.css
+const FLYOUT_MS = 170;
 
 // ไอคอนในวงกลมโปรไฟล์ แยกตามบทบาท (role ไม่รู้จัก ใช้รูปคน)
 const ROLE_ICONS = {
@@ -65,12 +67,20 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
     document.body.classList.toggle("nav-collapsed", isCollapsed);
     return () => document.body.classList.remove("nav-collapsed");
   }, [isCollapsed]);
-  // ย่อเมนูอยู่: เมนูย่อยเด้งออกมาข้างแถบ (null = ปิด)
+  // ย่อเมนูอยู่: เมนูย่อยเฟดออกมาจากขอบแถบเมนู (null = ปิด, closing = กำลังเฟดกลับ)
   const [flyout, setFlyout] = useState(null);
+  const flyoutTimer = useRef(null);
+  const closeFlyout = () => {
+    setFlyout((f) => (f && !f.closing ? { ...f, closing: true } : f));
+    clearTimeout(flyoutTimer.current);
+    flyoutTimer.current = setTimeout(() => setFlyout(null), FLYOUT_MS);
+  };
+  useEffect(() => () => clearTimeout(flyoutTimer.current), []);
+  const flyoutOpen = Boolean(flyout && !flyout.closing);
   useEffect(() => {
-    if (!flyout) return;
+    if (!flyoutOpen) return;
     const close = (e) => {
-      if (e.type === "keydown" ? e.key === "Escape" : !e.target.closest?.(".sidebar-flyout, [aria-haspopup='menu']")) setFlyout(null);
+      if (e.type === "keydown" ? e.key === "Escape" : !e.target.closest?.(".sidebar-flyout, [aria-haspopup='menu']")) closeFlyout();
     };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", close);
@@ -78,7 +88,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
       document.removeEventListener("pointerdown", close);
       document.removeEventListener("keydown", close);
     };
-  }, [flyout]);
+  }, [flyoutOpen]);
   const toggleNav = () => {
     setFlyout(null);
     if (window.matchMedia("(min-width: 768px)").matches) setIsCollapsed((v) => !v);
@@ -199,12 +209,16 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
                       onClick={(e) => {
                         if (isCollapsed && window.matchMedia("(min-width: 768px)").matches) {
                           const { top } = e.currentTarget.getBoundingClientRect();
-                          setFlyout(flyout?.item.id === item.id ? null : { top, item });
+                          if (flyoutOpen && flyout.item.id === item.id) closeFlyout();
+                          else {
+                            clearTimeout(flyoutTimer.current);
+                            setFlyout({ top, item });
+                          }
                         } else setOpenSubmenu(isSubOpen ? null : item.id);
                       }}
                       title={isCollapsed && !flyout ? item.label : undefined}
                       aria-haspopup={isCollapsed ? "menu" : undefined}
-                      className={`sidebar-nav-item group ${isActive ? (isSubOpen ? "sidebar-nav-parent-active" : "sidebar-nav-item-active") : ""}`}
+                      className={`sidebar-nav-item group ${isActive ? (isSubOpen ? "sidebar-nav-parent-active" : "sidebar-nav-item-active") : ""} ${flyoutOpen && flyout.item.id === item.id ? "sidebar-nav-flyout-open" : ""}`}
                       aria-expanded={isSubOpen}
                     >
                       <div className="navbar-flex-col">
@@ -307,7 +321,12 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
       </aside>
 
       {isCollapsed && flyout && (
-        <div className="sidebar-flyout" role="menu" style={{ top: flyout.top }}>
+        <div
+          key={flyout.item.id}
+          className={`sidebar-flyout ${flyout.closing ? "sidebar-flyout-closing" : ""}`}
+          role="menu"
+          style={{ top: flyout.top }}
+        >
           <p className="sidebar-flyout-title">{flyout.item.label}</p>
           {flyout.item.children.map((sub) => (
             <button
@@ -316,7 +335,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
               role="menuitem"
               className={`sidebar-flyout-item ${currentSubType === sub.id ? "sidebar-flyout-item-active" : ""}`}
               onClick={() => {
-                setFlyout(null);
+                closeFlyout();
                 onSelectMenu(flyout.item.id, `?type=${sub.id}`);
               }}
             >

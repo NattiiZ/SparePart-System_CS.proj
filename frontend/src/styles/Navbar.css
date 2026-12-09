@@ -514,16 +514,51 @@
 
 /* เมนูย่อยที่เด้งออกข้างแถบไอคอน: น้ำเงินเข้มชุดเดียวกับเมนูซ้าย ตัดกับพื้นหน้าเว็บ */
 .sidebar-flyout {
-  @apply fixed left-[70px] z-50 w-48 p-1.5 space-y-0.5 bg-[#0a4d8c] rounded-lg shadow-[0_10px_28px_-8px_rgba(7,40,80,0.55)] max-md:hidden;
-  animation: sidebar-flyout-in 0.2s ease-in-out;
+  /* อยู่หลังแถบเมนู (z-40) แต่เหนือเนื้อหา: เฟดออกมาจากขอบแถบเมนูทางซ้าย */
+  @apply fixed left-[72px] z-[39] w-48 p-1.5 space-y-0.5 bg-[#0a4d8c] rounded-lg shadow-[0_10px_28px_-8px_rgba(7,40,80,0.55)] max-md:hidden;
+  animation: sidebar-flyout-in 180ms ease-out both;
 }
 
+/* ลูกศรชี้กลับไปที่ปุ่มเมนูที่กดอยู่ (ปุ่มสูง 50px กึ่งกลางที่ 25px จากบนสุดของกล่อง) */
+.sidebar-flyout::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 19px;
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  border-radius: 2px;
+  rotate: 45deg;
+}
+
+.sidebar-flyout-closing {
+  animation: sidebar-flyout-out 160ms ease-in both;
+}
+
+/* เฟดเข้า/ออกพร้อมขยับจากขอบแถบเมนูเล็กน้อย (สุภาพ ไม่เด้ง) */
 @keyframes sidebar-flyout-in {
-  from { opacity: 0; translate: -8px 0; }
+  from { opacity: 0; translate: -14px 0; }
+}
+
+@keyframes sidebar-flyout-out {
+  to { opacity: 0; translate: -14px 0; }
+}
+
+/* ปุ่มเมนูที่เปิดเมนูย่อยอยู่: ไฮไลต์ให้เห็นว่าเมนูย่อยมาจากปุ่มไหน */
+.sidebar-nav-flyout-open {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-flyout,
+  .sidebar-flyout-closing {
+    animation-duration: 1ms;
+  }
 }
 
 .sidebar-flyout-title {
-  @apply px-3 pt-1.5 pb-2 mb-1 text-xs font-semibold text-blue-200 border-b border-[#ffffff]/15;
+  @apply px-3 pt-0.5 pb-1 mb-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-blue-200/70 border-b border-[#ffffff]/10;
 }
 
 .sidebar-flyout-item {
