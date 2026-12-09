@@ -16,7 +16,7 @@
 
 /* LoginPage.jsx:107 */
 .login-glow-2 {
-  @apply absolute -bottom-32 -left-32 w-96 h-96 bg-sky-400/15 rounded-full blur-3xl pointer-events-none;
+  @apply absolute -bottom-32 -left-32 w-96 h-96 bg-blue-400/15 rounded-full blur-3xl pointer-events-none;
 }
 
 /* LoginPage.jsx:108 */
@@ -36,7 +36,7 @@
 
 /* LoginPage.jsx:114 — H */
 .login-logo {
-  @apply w-12 h-12 bg-gradient-to-tr from-[#0C5CA8] to-sky-400 text-[#ffffff] rounded-2xl flex items-center justify-center text-xl font-black shadow-lg shadow-blue-900/40 border border-sky-300/30 mx-auto mb-3.5;
+  @apply w-12 h-12 bg-gradient-to-tr from-[#0C5CA8] to-[#1472cb] text-[#ffffff] rounded-2xl flex items-center justify-center text-xl font-black shadow-lg shadow-blue-900/40 border border-blue-300/30 mx-auto mb-3.5;
 }
 
 /* LoginPage.jsx:117 */
@@ -61,12 +61,12 @@
 
 /* LoginPage.jsx:166 */
 .login-alert-error {
-  @apply mb-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2;
+  @apply mb-4 bg-red-50 border border-red-200 text-red-700 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2;
 }
 
 /* LoginPage.jsx:167 */
 .login-alert-icon {
-  @apply w-4 h-4 text-rose-500 shrink-0;
+  @apply w-4 h-4 text-red-500 shrink-0;
 }
 
 /* LoginPage.jsx:174 */

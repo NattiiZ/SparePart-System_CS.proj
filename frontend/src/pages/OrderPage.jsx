@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getErrorMessage, getFiles, getFilePreview } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import Dropdown from "./Dropdown";
-import { Eye, X, Zap } from "lucide-react";
+import { Eye, TriangleAlert, X } from "lucide-react";
 
 import { extractWeekNumber, findSheetForCategory, getMaxWeekFromOrders, orderState, parseOrdersFromPreview, sheetCache } from "../services/orders";
 import LoadingCenter from "./LoadingCenter";
@@ -41,7 +41,7 @@ function OrderDetailModal({ order, onClose }) {
               <span className="truncate">PO {order.poNo}</span>
               {isUrgent(order) && (
                 <span className="flex items-center gap-1 text-xs font-semibold text-red-600">
-                  <Zap className="w-3.5 h-3.5 fill-current" /> Urgent
+                  <TriangleAlert className="w-3.5 h-3.5" /> Urgent
                 </span>
               )}
             </h2>
@@ -244,11 +244,7 @@ function OrderPage() {
             <h1 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
               <span>รายการ Order</span>
               <span
-                className={`text-sm leading-5 font-bold px-2.5 py-0.5 rounded-full border ${
-                  orderCategory === "job_door"
-                    ? "bg-amber-100 text-amber-800 border-amber-300"
-                    : "bg-emerald-100 text-emerald-800 border-emerald-300"
-                }`}
+                className="text-sm leading-5 font-bold px-2.5 py-0.5 rounded-full border bg-blue-50 text-[#0C5CA8] border-blue-200"
               >
                 {orderCategory === "job_door" ? "Door Foam" : "Spare Part"}
               </span>
@@ -271,8 +267,8 @@ function OrderPage() {
                       marginLeft: "8px",
                       display: "inline-block",
                       padding: "2px 8px",
-                      backgroundColor: "var(--t-e0f2fe, #e0f2fe)",
-                      color: "var(--t-0369a1, #0369a1)",
+                      backgroundColor: "var(--t-eff6ff, #eff6ff)",
+                      color: "var(--t-0c5ca8, #0C5CA8)",
                       borderRadius: "6px",
                       fontSize: "12px",
                       fontWeight: "600",
@@ -321,7 +317,7 @@ function OrderPage() {
                 title={urgentOnly ? "กดเพื่อดูทั้งหมด" : "กดเพื่อดูเฉพาะงานด่วน"}
                 onClick={() => setUrgentOnly((v) => !v)}
               >
-                <span className="order-dot" />
+                <TriangleAlert className="order-urgent-icon" />
                 Urgent
                 <strong>{urgentOrders.length.toLocaleString()}</strong>
               </button>
@@ -395,7 +391,7 @@ function OrderPage() {
                       <td className="col-key col-po" style={{ fontWeight: 600 }}>
                         <span className="order-po">
                           <span className="order-dot-slot">
-                            {isUrgent(order) && <span className="order-dot" role="img" aria-label="Urgent" title="Urgent" />}
+                            {isUrgent(order) && <TriangleAlert className="order-urgent-mark" role="img" aria-label="Urgent" title="Urgent" />}
                           </span>
                           <span>{order.poNo}</span>
                         </span>

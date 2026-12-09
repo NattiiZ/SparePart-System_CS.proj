@@ -57,7 +57,7 @@
 }
 
 .db-bar-amber {
-  @apply bg-amber-500;
+  @apply bg-[#0C5CA8];
 }
 
 /* ----- จำนวนตามสถานะ ----- */

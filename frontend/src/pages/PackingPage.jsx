@@ -219,11 +219,7 @@ export default function PackingPage({ currentUser }) {
 
   const categoryBadge = (
     <span
-      className={`text-sm leading-5 font-bold px-2.5 py-0.5 rounded-full border ${
-        orderCategory === "job_door"
-          ? "bg-amber-100 text-amber-800 border-amber-300"
-          : "bg-emerald-100 text-emerald-800 border-emerald-300"
-      }`}
+      className="text-sm leading-5 font-bold px-2.5 py-0.5 rounded-full border bg-blue-50 text-[#0C5CA8] border-blue-200"
     >
       {orderCategory === "job_door" ? "Door Foam" : "Spare Part"}
     </span>
@@ -261,8 +257,8 @@ export default function PackingPage({ currentUser }) {
                           marginLeft: "8px",
                           display: "inline-block",
                           padding: "2px 8px",
-                          backgroundColor: "var(--t-e0f2fe, #e0f2fe)",
-                          color: "var(--t-0369a1, #0369a1)",
+                          backgroundColor: "var(--t-eff6ff, #eff6ff)",
+                          color: "var(--t-0c5ca8, #0C5CA8)",
                           borderRadius: "6px",
                           fontSize: "12px",
                           fontWeight: "600",
@@ -352,18 +348,18 @@ export default function PackingPage({ currentUser }) {
                         <tr key={group.key} className="packing-row">
                           {/* ชื่อผู้สั่ง + รายละเอียดใบสั่งซื้อย่อย (SO + PO) */}
                           <td style={{ padding: "12px 16px" }}>
-                            <div style={{ fontWeight: "600", color: "#0f172a" }}>{group.poNo}</div>
-                            <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
-                              <span style={{ color: "#7030a0", fontWeight: "700", fontFamily: "monospace" }}>
+                            <div style={{ fontWeight: "600", color: "var(--t-0f172a, #0f172a)" }}>{group.poNo}</div>
+                            <div style={{ fontSize: "11px", color: "var(--t-64748b, #64748b)", marginTop: "2px" }}>
+                              <span style={{ color: "var(--t-0c5ca8, #0C5CA8)", fontWeight: "700", fontFamily: "monospace" }}>
                                {group.customer}
                               </span>
                             </div>
                           </td>
                           
-                          <td style={{ textAlign: "center", fontWeight: "600", color: "#0f172a", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                          <td style={{ textAlign: "center", fontWeight: "600", color: "var(--t-0f172a, #0f172a)", padding: "12px 16px", whiteSpace: "nowrap" }}>
                             {group.itemCount.toLocaleString()}
                           </td>
-                          <td style={{ textAlign: "center", fontWeight: "600", color: "#64748b", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                          <td style={{ textAlign: "center", fontWeight: "600", color: "var(--t-64748b, #64748b)", padding: "12px 16px", whiteSpace: "nowrap" }}>
                             {group.totalQty.toLocaleString()}
                           </td>
                           {/* Week */}
