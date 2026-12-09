@@ -1,4 +1,3 @@
-import "../styles/OverviewPage.css";
 import { useEffect, useState } from "react";
 import {
   AlertTriangle,
@@ -22,14 +21,15 @@ import {
 import { getIsoWeek, isOpen, loadAllOrders, summarize } from "../services/orders";
 import LoadingCenter from "./LoadingCenter";
 
+import styles from "../styles/OverviewPage.module.css";
 const formatNumber = (n) => Number(n || 0).toLocaleString();
 
 // ป้ายบอกวันกำหนดส่ง เทียบกับวันนี้
 function DueBadge({ days }) {
-  if (days === null) return <span className="ov-due ov-due-none">ไม่ระบุ</span>;
-  if (days < 0) return <span className="ov-due ov-due-late">เลยกำหนด {-days} วัน</span>;
-  if (days === 0) return <span className="ov-due ov-due-today">ส่งวันนี้</span>;
-  return <span className="ov-due ov-due-soon">อีก {days} วัน</span>;
+  if (days === null) return <span className={`${styles.ovDue} ${styles.ovDueNone}`}>ไม่ระบุ</span>;
+  if (days < 0) return <span className={`${styles.ovDue} ${styles.ovDueLate}`}>เลยกำหนด {-days} วัน</span>;
+  if (days === 0) return <span className={`${styles.ovDue} ${styles.ovDueToday}`}>ส่งวันนี้</span>;
+  return <span className={`${styles.ovDue} ${styles.ovDueSoon}`}>อีก {days} วัน</span>;
 }
 
 // ข้อความหัวงาน และการ์ดสรุปของแต่ละแผนก
@@ -74,6 +74,9 @@ function buildView(role, d) {
     ],
   };
 }
+
+// สีของไอคอนการ์ดสรุป ตาม tone ที่ส่งมา (ชื่อ class ประกอบจากข้อความไม่ได้เพราะ CSS Modules เปลี่ยนชื่อ)
+const TONE = { blue: styles.ovToneBlue, green: styles.ovToneGreen, amber: styles.ovToneAmber, red: styles.ovToneRed, slate: styles.ovToneSlate };
 
 export default function OverviewPage({ onNavigate, currentUser }) {
   const role = currentUser?.role;
@@ -134,8 +137,8 @@ export default function OverviewPage({ onNavigate, currentUser }) {
     .sort((a, b) => a.daysLeft - b.daysLeft);
 
   const byCategory = [
-    { id: "normal", type: "spare", label: "Spare Part", tag: "ov-tag-blue" },
-    { id: "job_door", type: "door", label: "Door Foam", tag: "ov-tag-blue" },
+    { id: "normal", type: "spare", label: "Spare Part", tag: styles.ovTagBlue },
+    { id: "job_door", type: "door", label: "Door Foam", tag: styles.ovTagBlue },
   ].map((c) => {
     const rows = open.filter((o) => o.category === c.id);
     return { ...c, open: rows.length, late: rows.filter((o) => o.daysLeft !== null && o.daysLeft < 0).length };
@@ -147,7 +150,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
 
   return (
     <div className="app-container">
-      <main className="main-content ov-page">
+      <main className={`main-content ${styles.ovPage}`}>
         <header className="topbar">
           <div>
             <h1>สวัสดี {currentUser?.name || ""}</h1>
@@ -162,52 +165,52 @@ export default function OverviewPage({ onNavigate, currentUser }) {
 
         {/* แจ้งเตือนแอดมิน: ยังไม่มีไฟล์ของสัปดาห์นี้ */}
         {missingUpload && (
-          <button type="button" className="ov-alert" onClick={() => onNavigate("file")}>
-            <FileWarning className="ov-alert-icon" />
-            <span className="ov-alert-text">
+          <button type="button" className={styles.ovAlert} onClick={() => onNavigate("file")}>
+            <FileWarning className={styles.ovAlertIcon} />
+            <span className={styles.ovAlertText}>
               <strong>ยังไม่ได้อัปโหลดไฟล์ของสัปดาห์ W{currentWeek}</strong>
               <span>ไฟล์ล่าสุดในระบบเป็นของสัปดาห์ W{file?.week_no || "-"} กดเพื่อไปอัปโหลดไฟล์</span>
             </span>
-            <ArrowRight className="ov-alert-arrow" />
+            <ArrowRight className={styles.ovAlertArrow} />
           </button>
         )}
 
         {/* การ์ดสรุปตามแผนก */}
-        <div className="ov-stats-grid">
+        <div className={styles.ovStatsGrid}>
           {view.cards.map((c) => {
             const Icon = c.icon;
             return (
-              <button key={c.key} type="button" onClick={() => onNavigate(...c.go)} className="ov-card ov-stat group">
-                <div className="ov-row-between">
+              <button key={c.key} type="button" onClick={() => onNavigate(...c.go)} className={`ov-card ${styles.ovStat} group`}>
+                <div className={styles.ovRowBetween}>
                   <span className="ov-stat-title">{c.title}</span>
-                  <span className={`ov-icon-box ov-tone-${c.tone}`}>
-                    <Icon className="ov-icon" />
+                  <span className={`${styles.ovIconBox} ${TONE[c.tone]}`}>
+                    <Icon className={styles.ovIcon} />
                   </span>
                 </div>
-                <div className="ov-stat-value-row">
-                  <span className={`ov-stat-value ${c.tone === "red" && c.value > 0 ? "text-red-600" : ""}`}>
+                <div className={styles.ovStatValueRow}>
+                  <span className={`${styles.ovStatValue} ${c.tone === "red" && c.value > 0 ? "text-red-600" : ""}`}>
                     {show(c.value)}
                   </span>
-                  <span className="ov-stat-unit">{c.unit}</span>
+                  <span className={styles.ovStatUnit}>{c.unit}</span>
                 </div>
-                <p className="ov-stat-sub">{c.sub}</p>
+                <p className={styles.ovStatSub}>{c.sub}</p>
               </button>
             );
           })}
         </div>
 
-        <div className="ov-main-grid">
+        <div className={styles.ovMainGrid}>
           {/* รายการงานเร่งด่วน */}
-          <section className="ov-card ov-list-card">
-            <div className="ov-row-between">
+          <section className={`ov-card ${styles.ovListCard}`}>
+            <div className={styles.ovRowBetween}>
               <div>
                 <h2 className="ov-section-title">{view.listTitle}</h2>
-                <p className="ov-section-sub">งานที่ยังไม่เสร็จ และต้องส่งภายใน 3 วัน รวมงานที่เลยกำหนดแล้ว</p>
+                <p className={styles.ovSectionSub}>งานที่ยังไม่เสร็จ และต้องส่งภายใน 3 วัน รวมงานที่เลยกำหนดแล้ว</p>
               </div>
-              <span className="ov-count-pill">{show(urgent.length)} งาน</span>
+              <span className={styles.ovCountPill}>{show(urgent.length)} งาน</span>
             </div>
 
-            <div className="ov-table-wrap table-scroll">
+            <div className={`${styles.ovTableWrap} table-scroll`}>
               <table className="ov-table">
                 <thead>
                   <tr>
@@ -221,13 +224,13 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                 <tbody>
                   {loading && (
                     <tr>
-                      <td colSpan="5" className="ov-empty"><LoadingCenter>กำลังโหลดข้อมูล...</LoadingCenter></td>
+                      <td colSpan="5" className={styles.ovEmpty}><LoadingCenter>กำลังโหลดข้อมูล...</LoadingCenter></td>
                     </tr>
                   )}
                   {!loading && urgent.length === 0 && (
                     <tr>
-                      <td colSpan="5" className="ov-empty">
-                        <CheckCircle2 className="ov-empty-icon" />
+                      <td colSpan="5" className={styles.ovEmpty}>
+                        <CheckCircle2 className={styles.ovEmptyIcon} />
                         ไม่มีงานเร่งด่วนในตอนนี้
                       </td>
                     </tr>
@@ -236,22 +239,22 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                     <tr
                       key={`${o.category}-${o.item}-${idx}`}
                       onClick={() => onNavigate(role === "packer" ? "packing" : "order", role === "packer" ? "" : `?type=${o.category === "job_door" ? "door" : "spare"}`)}
-                      className="ov-row"
+                      className={styles.ovRow}
                     >
                       <td>
-                        <span className="ov-tag ov-tag-blue">
+                        <span className={`${styles.ovTag} ${styles.ovTagBlue}`}>
                           {o.categoryLabel}
                         </span>
                       </td>
-                      <td className="ov-part">
-                        <span className="ov-part-no">{o.haierPartNo}</span>
-                        <span className="ov-part-desc" title={o.partDescription}>{o.partDescription}</span>
+                      <td className={styles.ovPart}>
+                        <span className={styles.ovPartNo}>{o.haierPartNo}</span>
+                        <span className={styles.ovPartDesc} title={o.partDescription}>{o.partDescription}</span>
                       </td>
-                      <td className="ov-muted">{o.so}</td>
+                      <td className={styles.ovMuted}>{o.so}</td>
                       <td className="text-right font-semibold">{formatNumber(o.qty)}</td>
                       <td>
-                        <div className="ov-due-cell">
-                          <span className="ov-muted">{o.targetDelivery}</span>
+                        <div className={styles.ovDueCell}>
+                          <span className={styles.ovMuted}>{o.targetDelivery}</span>
                           <DueBadge days={o.daysLeft} />
                         </div>
                       </td>
@@ -264,7 +267,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
             <div className="table-footer">
               <span>{loading ? "" : `แสดง ${formatNumber(Math.min(urgent.length, 8))} จาก ${formatNumber(urgent.length)} งาน`}</span>
               {urgent.length > 8 && (
-                <button type="button" className="ov-link" onClick={() => onNavigate(role === "packer" ? "packing" : "order")}>
+                <button type="button" className={styles.ovLink} onClick={() => onNavigate(role === "packer" ? "packing" : "order")}>
                   ดูอีก {formatNumber(urgent.length - 8)} งาน <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               )}
@@ -272,28 +275,28 @@ export default function OverviewPage({ onNavigate, currentUser }) {
           </section>
 
           {/* ด้านขวา: งานค้างตามประเภท + คำขอ (แอดมิน) */}
-          <aside className="ov-side">
-            <section className="ov-card ov-side-card">
+          <aside className={styles.ovSide}>
+            <section className={`ov-card ${styles.ovSideCard}`}>
               <h2 className="ov-section-title">งานค้างตามประเภท</h2>
               {byCategory.map((c) => (
                 <button
                   key={c.id}
                   type="button"
-                  className="ov-side-row group"
+                  className={`${styles.ovSideRow} group`}
                   onClick={() => onNavigate("order", `?type=${c.type}`)}
                 >
-                  <span className={`ov-tag ${c.tag}`}>{c.label}</span>
-                  <span className="ov-side-value">
+                  <span className={`${styles.ovTag} ${c.tag}`}>{c.label}</span>
+                  <span className={styles.ovSideValue}>
                     <strong>{show(c.open)}</strong> งาน
-                    {c.late > 0 && <span className="ov-side-late">เลยกำหนด {formatNumber(c.late)}</span>}
+                    {c.late > 0 && <span className={styles.ovSideLate}>เลยกำหนด {formatNumber(c.late)}</span>}
                   </span>
-                  <ArrowRight className="ov-side-arrow" />
+                  <ArrowRight className={styles.ovSideArrow} />
                 </button>
               ))}
             </section>
 
             {isAdmin && (
-              <section className="ov-card ov-side-card">
+              <section className={`ov-card ${styles.ovSideCard}`}>
                 <h2 className="ov-section-title">คำขอรออนุมัติ</h2>
                 {[
                   { section: "register", label: "คำขอสร้างบัญชี", count: counts.register },
@@ -302,14 +305,14 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                   <button
                     key={r.section}
                     type="button"
-                    className="ov-side-row group"
+                    className={`${styles.ovSideRow} group`}
                     onClick={() => onNavigate("accounts", `?section=${r.section}`)}
                   >
-                    <span className="ov-side-label">{r.label}</span>
-                    <span className="ov-side-value">
+                    <span className={styles.ovSideLabel}>{r.label}</span>
+                    <span className={styles.ovSideValue}>
                       <strong className={r.count > 0 ? "text-[#0C5CA8]" : ""}>{formatNumber(r.count)}</strong> รายการ
                     </span>
-                    <ArrowRight className="ov-side-arrow" />
+                    <ArrowRight className={styles.ovSideArrow} />
                   </button>
                 ))}
               </section>

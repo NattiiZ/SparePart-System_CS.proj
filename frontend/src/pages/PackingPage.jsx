@@ -1,4 +1,3 @@
-import "../styles/PackingPage.css";
 import { useEffect, useMemo, useState } from "react";
 import { FileText, PackageCheck } from "lucide-react";
 import { getErrorMessage, getFiles, getFilePreview } from "../services/api";
@@ -17,6 +16,8 @@ import LoadingCenter from "./LoadingCenter";
 import PackingListModal from "./PackingListModal";
 import PackingWorkstation from "./PackingWorkstation";
 
+import dropdownStyles from "../styles/Dropdown.module.css";
+import packingPageStyles from "../styles/PackingPage.module.css";
 // รวมรายการอะไหล่เป็นกลุ่มตามใบสั่งซื้อ (1 แถว = 1 ลูกค้า / 1 SO / 1 PO ในสัปดาห์นั้น)
 function groupOrdersForPacking(ordersList) {
   const map = new Map();
@@ -272,7 +273,7 @@ export default function PackingPage({ currentUser }) {
 
                 <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
                   {/* ช่องค้นหา */}
-                  <div className="packing-file-search">
+                  <div className={packingPageStyles.packingFileSearch}>
                     <input
                       className="search-input"
                       type="text"
@@ -290,13 +291,13 @@ export default function PackingPage({ currentUser }) {
                       title="เลือกสัปดาห์"
                       className="min-w-44"
                       options={[
-                        { value: "all", label: <><span className="dropdown-mark" />ทุกสัปดาห์</> },
+                        { value: "all", label: <><span className={dropdownStyles.dropdownMark} />ทุกสัปดาห์</> },
                         ...availableWeeks.map((item, idx) => ({
                           value: item.week,
                           label: (
                             <>
                               <span
-                                className={`dropdown-mark ${idx === 0 ? "dropdown-mark-on" : ""}`}
+                                className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`}
                                 title={idx === 0 ? "สัปดาห์ล่าสุด" : undefined}
                               />
                               {item.week} · {item.count.toLocaleString()} รายการ
@@ -345,7 +346,7 @@ export default function PackingPage({ currentUser }) {
                       </tr>
                     ) : (
                       filteredGroups.map((group) => (
-                        <tr key={group.key} className="packing-row">
+                        <tr key={group.key} className={packingPageStyles.packingRow}>
                           {/* ชื่อผู้สั่ง + รายละเอียดใบสั่งซื้อย่อย (SO + PO) */}
                           <td style={{ padding: "12px 16px" }}>
                             <div style={{ fontWeight: "600", color: "var(--t-0f172a, #0f172a)" }}>{group.poNo}</div>
@@ -458,7 +459,7 @@ export default function PackingPage({ currentUser }) {
                                   <div className="inline-flex items-center justify-center gap-2">
                                     <button
                                       type="button"
-                                      className="packing-pack-button"
+                                      className={packingPageStyles.packingPackButton}
                                       onClick={() => setSelectedGroup(group)}
                                     >
                                       <PackageCheck className="w-3.5 h-3.5" />
@@ -468,7 +469,7 @@ export default function PackingPage({ currentUser }) {
                                     {hasSaved && (
                                       <button
                                         type="button"
-                                        className="packing-list-view-button"
+                                        className={packingPageStyles.packingListViewButton}
                                         onClick={() => handleOpenSavedPackingList(group)}
                                         title={editorLabel ? `แก้ไขล่าสุดโดย ${editorLabel}` : "เปิดดูใบ Packing List ที่บันทึกไว้"}
                                       >

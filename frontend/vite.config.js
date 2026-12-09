@@ -23,6 +23,13 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  css: {
+    modules: {
+      // ชื่อ class ใน .module.css เป็น kebab-case เรียกใน JSX เป็น camelCase เช่น styles.loginCard
+      localsConvention: 'camelCaseOnly',
+      generateScopedName: '[name]__[local]__[hash:base64:4]',
+    },
+  },
   server: shared,
   preview: shared,
 })

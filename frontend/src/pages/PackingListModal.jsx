@@ -4,6 +4,7 @@ import { FileSpreadsheet, UserPen, X } from "lucide-react";
 import { exportPackingListExcel, getErrorMessage } from "../services/api";
 import { formatEditorLabel } from "../services/packingStorage";
 
+import styles from "../styles/PackingPage.module.css";
 function formatDotDate(isoOrNow) {
   const d = isoOrNow ? new Date(isoOrNow) : new Date();
   if (Number.isNaN(d.getTime())) return "-";
@@ -174,10 +175,10 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
   };
 
   return createPortal(
-    <div className="pl-modal-overlay" onClick={onClose}>
-      <div className="pl-modal" onClick={(e) => e.stopPropagation()}>
+    <div className={styles.plModalOverlay} onClick={onClose}>
+      <div className={styles.plModal} onClick={(e) => e.stopPropagation()}>
         {/* แถบปุ่มจัดการด้านบน */}
-        <div className="pl-toolbar no-print">
+        <div className={`${styles.plToolbar} ${styles.noPrint}`}>
           <div>
             <h3 className="text-sm font-bold text-slate-800">ตัวอย่างใบ Packing List</h3>
             <p className="text-xs text-slate-500">
@@ -221,45 +222,45 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
         )}
 
         {/* ตัวเอกสาร PACKING LIST ตามแบบฟอร์ม */}
-        <div className="pl-sheet-scroll">
-          <div className="pl-sheet">
-            <table className="pl-table">
+        <div className={styles.plSheetScroll}>
+          <div className={styles.plSheet}>
+            <table className={styles.plTable}>
               <thead>
                 {/* แถวหัวใหญ่สุด: PACKING LIST */}
-                <tr className="pl-title-row">
+                <tr className={styles.plTitleRow}>
                   <th colSpan={20}>PACKING LIST</th>
                 </tr>
 
                 {/* แถวชื่อลูกค้า + ORDER No. */}
                 <tr className="pl-banner-row">
-                  <th colSpan={3} className="pl-banner-attn">ATTN</th>
-                  <th colSpan={10} className="pl-banner-customer">
+                  <th colSpan={3} className={styles.plBannerAttn}>ATTN</th>
+                  <th colSpan={10} className={styles.plBannerCustomer}>
                     {String(group.customer || "-").toUpperCase()}
                   </th>
-                  <th colSpan={7} className="pl-banner-order">
+                  <th colSpan={7} className={styles.plBannerOrder}>
                     ORDER No. {group.poNo || "-"}
                   </th>
                 </tr>
 
                 {/* แถวข้อมูลย่อย: Attn | K. | EXPORT | HEAD OFFICE | DATE */}
-                <tr className="pl-meta-row">
+                <tr className={styles.plMetaRow}>
                   <th className="pl-meta-cell">Attn</th>
                   <th className="pl-meta-cell">K.</th>
                   <th className="pl-meta-cell"></th>
-                  <th className="pl-meta-po-tint"></th>
-                  <th colSpan={9} className="pl-meta-center">EXPORT</th>
-                  <th colSpan={3} className="pl-meta-center">HEAD OFFICE</th>
+                  <th className={styles.plMetaPoTint}></th>
+                  <th colSpan={9} className={styles.plMetaCenter}>EXPORT</th>
+                  <th colSpan={3} className={styles.plMetaCenter}>HEAD OFFICE</th>
                   <th className="pl-meta-cell"></th>
-                  <th className="pl-meta-center">DATE</th>
-                  <th colSpan={2} className="pl-meta-date">{dateText}</th>
+                  <th className={styles.plMetaCenter}>DATE</th>
+                  <th colSpan={2} className={styles.plMetaDate}>{dateText}</th>
                 </tr>
 
                 {/* แถวหัวคอลัมน์ตาราง 16 คอลัมน์หลัก (รวมช่องย่อย W X L X H = 20 ช่อง) */}
-                <tr className="pl-col-header">
+                <tr className={styles.plColHeader}>
                   <th className="w-14">C / NO.</th>
                   <th className="w-12">ITEM NO.</th>
                   <th className="w-16">ITEM PLAN</th>
-                  <th className="pl-po-col min-w-[180px]">Customer PO</th>
+                  <th className={`${styles.plPoCol} min-w-[180px]`}>Customer PO</th>
                   <th className="min-w-[115px]">PART P/O</th>
                   <th className="min-w-[125px]">PART HTC</th>
                   <th className="min-w-[240px]">PART NAME</th>
@@ -288,21 +289,21 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
                 ) : (
                   <>
                     {rows.map((r) => (
-                      <tr key={r.key} className="pl-data-row">
+                      <tr key={r.key} className={styles.plDataRow}>
                         <td className="text-center font-bold">{r.cNo}</td>
                         <td className="text-center">{r.itemNo}</td>
                         <td className="text-center font-semibold">{r.itemPlan}</td>
-                        <td className="pl-po-col text-center">{r.customerPo}</td>
+                        <td className={`${styles.plPoCol} text-center`}>{r.customerPo}</td>
                         <td className="font-mono text-[11px]">{r.partPO}</td>
                         <td className="font-mono font-bold text-[12px]">{r.partHTC}</td>
                         <td className="text-left font-medium">{r.partName}</td>
                         <td className="text-center font-semibold">{r.qtyPerBox}</td>
                         <td className="text-center font-bold text-[13px]">{r.qty.toLocaleString()}</td>
-                        <td className="text-center pl-dim-cell">{r.w}</td>
-                        <td className="text-center pl-dim-x">{r.hasDims ? "X" : ""}</td>
-                        <td className="text-center pl-dim-cell">{r.l}</td>
-                        <td className="text-center pl-dim-x">{r.hasDims ? "X" : ""}</td>
-                        <td className="text-center pl-dim-cell">{r.h}</td>
+                        <td className={`text-center ${styles.plDimCell}`}>{r.w}</td>
+                        <td className={`text-center ${styles.plDimX}`}>{r.hasDims ? "X" : ""}</td>
+                        <td className={`text-center ${styles.plDimCell}`}>{r.l}</td>
+                        <td className={`text-center ${styles.plDimX}`}>{r.hasDims ? "X" : ""}</td>
+                        <td className={`text-center ${styles.plDimCell}`}>{r.h}</td>
                         <td className="text-right">{r.net}</td>
                         <td className="text-right">{r.gross}</td>
                         <td className="text-center font-bold">{r.qtyBox}</td>
@@ -313,7 +314,7 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
                     ))}
 
                     {/* แถวสรุปผลรวมด้านล่าง */}
-                    <tr className="pl-total-row">
+                    <tr className={styles.plTotalRow}>
                       <td colSpan={8} className="text-right font-bold">TOTAL</td>
                       <td className="text-center font-bold">{totals.qty.toLocaleString()}</td>
                       <td colSpan={7}></td>

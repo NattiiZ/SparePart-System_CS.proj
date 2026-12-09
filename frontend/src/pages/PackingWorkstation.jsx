@@ -14,6 +14,7 @@ import { orderState } from "../services/orders";
 import { formatEditorLabel, loadPackingRecord, savePackingRecord } from "../services/packingStorage";
 import PackingListModal from "./PackingListModal";
 
+import styles from "../styles/PackingPage.module.css";
 function createBox(number) {
   return {
     id: `box-${Date.now()}-${number}`,
@@ -286,24 +287,24 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
           </p>
         </div>
 
-        <button type="button" className="packing-back-button" onClick={onBack}>
+        <button type="button" className={styles.packingBackButton} onClick={onBack}>
           <ArrowLeft className="w-4 h-4" />
           <span>กลับหน้ารายการ</span>
         </button>
       </header>
 
       {/* ขั้นตอนการแพ็ค: ไฮไลต์ขั้นที่ควรทำตอนนี้ */}
-      <ol className="packing-ws-steps">
+      <ol className={styles.packingWsSteps}>
         {[
           ["เลือกของที่จะแพ็ค", "ติ๊กรายการทางซ้าย"],
           ["ใส่ลงกล่อง", "กดปุ่มสีน้ำเงินใต้รายการ"],
           ["กรอกขนาด/น้ำหนัก แล้วบันทึก", "กรอกทางขวา แล้วกดปุ่มด้านล่างสุด"],
         ].map(([title, hint], i) => {
           const step = remainingCount === 0 ? 3 : checkedKeys.size > 0 ? 2 : 1;
-          const state = step === i + 1 ? "packing-ws-step-on" : step > i + 1 ? "packing-ws-step-done" : "";
+          const state = step === i + 1 ? styles.packingWsStepOn : step > i + 1 ? styles.packingWsStepDone : "";
           return (
-            <li key={title} className={`packing-ws-step ${state}`}>
-              <span className="packing-ws-step-no">{step > i + 1 ? <Check className="w-3.5 h-3.5" /> : i + 1}</span>
+            <li key={title} className={`${styles.packingWsStep} ${state}`}>
+              <span className={styles.packingWsStepNo}>{step > i + 1 ? <Check className="w-3.5 h-3.5" /> : i + 1}</span>
               <span>
                 <strong>{title}</strong>
                 <small>{hint}</small>
@@ -314,15 +315,15 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
       </ol>
 
       {/* พื้นที่ทำงาน 2 ฝั่ง: ซ้าย (Pending Items) | ขวา (Carton Manager) */}
-      <div className="packing-ws-grid">
+      <div className={styles.packingWsGrid}>
         {/* ==================== ฝั่งซ้าย: รายการอะไหล่ที่รอแพ็ค ==================== */}
-        <section className="packing-ws-panel">
-          <div className="packing-ws-panel-head">
+        <section className={styles.packingWsPanel}>
+          <div className={styles.packingWsPanelHead}>
             <div className="flex items-center gap-2">
               <ClipboardList className="w-4 h-4 text-[#0C5CA8]" />
               <div>
-                <h2 className="packing-ws-panel-title">เลือกของที่จะแพ็ค</h2>
-                <p className="packing-ws-panel-sub">
+                <h2 className={styles.packingWsPanelTitle}>เลือกของที่จะแพ็ค</h2>
+                <p className={styles.packingWsPanelSub}>
                   ทั้งหมด {itemRows.length} พาร์ท • เหลือรอแพ็ค {remainingCount} พาร์ท
                 </p>
               </div>
@@ -332,7 +333,7 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
               <button
                 type="button"
                 onClick={toggleSelectAllRemaining}
-                className="packing-ws-select-all"
+                className={styles.packingWsSelectAll}
               >
                 {itemRows.filter((r) => !r.isFullyPacked).every((r) => checkedKeys.has(r.itemKey))
                   ? "ยกเลิกเลือกทั้งหมด"
@@ -341,7 +342,7 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
             )}
           </div>
 
-          <div className="packing-ws-item-list">
+          <div className={styles.packingWsItemList}>
             {itemRows.length === 0 ? (
               <div className="empty-state">ไม่มีรายการพาร์ทที่ต้องแพ็คในใบสั่งซื้อนี้</div>
             ) : (
@@ -351,11 +352,11 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
                   <div
                     key={item.itemKey}
                     onClick={() => !item.isFullyPacked && toggleCheck(item.itemKey)}
-                    className={`packing-ws-item ${
+                    className={`${styles.packingWsItem} ${
                       item.isFullyPacked
-                        ? "packing-ws-item-done"
+                        ? styles.packingWsItemDone
                         : isChecked
-                        ? "packing-ws-item-selected"
+                        ? styles.packingWsItemSelected
                         : ""
                     }`}
                   >
@@ -364,7 +365,7 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
                       checked={item.isFullyPacked || isChecked}
                       disabled={item.isFullyPacked}
                       onChange={() => {}}
-                      className="packing-ws-checkbox"
+                      className={styles.packingWsCheckbox}
                     />
 
                     <div className="min-w-0 flex-1">
@@ -411,7 +412,7 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
                           onChange={(e) =>
                             setMoveQtyMap((prev) => ({ ...prev, [item.itemKey]: e.target.value }))
                           }
-                          className="packing-ws-qty-input"
+                          className={styles.packingWsQtyInput}
                           title="จำนวนชิ้นที่จะย้ายลงกล่อง"
                         />
                         <span className="text-xs text-slate-500">ชิ้น</span>
@@ -423,12 +424,12 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
             )}
           </div>
 
-          <div className="packing-ws-panel-foot">
+          <div className={styles.packingWsPanelFoot}>
             <button
               type="button"
               disabled={checkedKeys.size === 0 || !activeBox}
               onClick={handleMoveCheckedToBox}
-              className="packing-ws-move-btn"
+              className={styles.packingWsMoveBtn}
             >
               <span>
                 {checkedKeys.size === 0
@@ -441,26 +442,26 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
         </section>
 
         {/* ==================== ฝั่งขวา: กล่องพัสดุ ==================== */}
-        <section className="packing-ws-panel">
-          <div className="packing-ws-panel-head">
+        <section className={styles.packingWsPanel}>
+          <div className={styles.packingWsPanelHead}>
             <div className="flex items-center gap-2">
               <Package className="w-4 h-4 text-[#0C5CA8]" />
               <div>
-                <h2 className="packing-ws-panel-title">จัดการกล่องพัสดุ (Carton Manager)</h2>
-                <p className="packing-ws-panel-sub">
+                <h2 className={styles.packingWsPanelTitle}>จัดการกล่องพัสดุ (Carton Manager)</h2>
+                <p className={styles.packingWsPanelSub}>
                   ตอนนี้มี {boxes.length} กล่อง • กดแท็บเพื่อสลับกล่อง
                 </p>
               </div>
             </div>
 
-            <button type="button" onClick={handleAddBox} className="packing-ws-add-box-btn">
+            <button type="button" onClick={handleAddBox} className={styles.packingWsAddBoxBtn}>
               <PackagePlus className="w-4 h-4" />
               <span>เพิ่มกล่อง</span>
             </button>
           </div>
 
           {/* แท็บสลับกล่อง */}
-          <div className="packing-ws-box-tabs">
+          <div className={styles.packingWsBoxTabs}>
             {boxes.map((box) => {
               const isSelected = activeBox?.id === box.id;
               return (
@@ -468,10 +469,10 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
                   key={box.id}
                   type="button"
                   onClick={() => setActiveBoxId(box.id)}
-                  className={`packing-ws-box-tab ${isSelected ? "packing-ws-box-tab-active" : ""}`}
+                  className={`${styles.packingWsBoxTab} ${isSelected ? styles.packingWsBoxTabActive : ""}`}
                 >
                   <span>กล่องที่ {box.boxNo}</span>
-                  <span className="packing-ws-box-tab-count">{box.items.length}</span>
+                  <span className={styles.packingWsBoxTabCount}>{box.items.length}</span>
                 </button>
               );
             })}
@@ -479,7 +480,7 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
 
           {/* รายละเอียดกล่องที่กำลังเลือก */}
           {activeBox && (
-            <div className="packing-ws-box-body">
+            <div className={styles.packingWsBoxBody}>
               <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                 <div className="flex items-center gap-2">
                   <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 text-[#0C5CA8] font-bold text-sm border border-blue-200">
@@ -499,7 +500,7 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
                 <button
                   type="button"
                   onClick={() => handleDeleteBox(activeBox.id)}
-                  className="packing-ws-delete-box-btn"
+                  className={styles.packingWsDeleteBoxBtn}
                   title={boxes.length > 1 ? "ลบกล่องนี้ (คืนของกลับฝั่งซ้าย)" : "ล้างรายการในกล่องนี้"}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -511,13 +512,13 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
               <div className="mt-3">
                 <p className="text-xs font-bold text-slate-600 mb-2">รายการในกล่องนี้:</p>
                 {activeBox.items.length === 0 ? (
-                  <div className="packing-ws-box-empty">
+                  <div className={styles.packingWsBoxEmpty}>
                     กล่องที่ {activeBox.boxNo} ยังว่าง — ติ๊กของทางซ้าย แล้วกดปุ่ม “ใส่ลงกล่อง”
                   </div>
                 ) : (
-                  <ul className="packing-ws-box-items">
+                  <ul className={styles.packingWsBoxItems}>
                     {activeBox.items.map((it) => (
-                      <li key={it.itemKey} className="packing-ws-box-item-row">
+                      <li key={it.itemKey} className={styles.packingWsBoxItemRow}>
                         <div className="min-w-0 flex-1">
                           <span className="text-sm font-medium text-slate-800 block truncate" title={it.description}>
                             • {it.description}
@@ -544,9 +545,9 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
               </div>
 
               {/* ขนาดกล่อง / น้ำหนัก / จำนวนกล่อง */}
-              <div className="packing-ws-box-form">
-                <div className="packing-ws-field-row">
-                  <label className="packing-ws-field-label">ขนาดกล่อง (กว้าง × ยาว × สูง)</label>
+              <div className={styles.packingWsBoxForm}>
+                <div className={styles.packingWsFieldRow}>
+                  <label className={styles.packingWsFieldLabel}>ขนาดกล่อง (กว้าง × ยาว × สูง)</label>
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <input
                       type="number"
@@ -555,7 +556,7 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
                       placeholder="กว้าง"
                       value={activeBox.width}
                       onChange={(e) => updateBoxField(activeBox.id, "width", e.target.value)}
-                      className="packing-ws-num-input w-20"
+                      className={`${styles.packingWsNumInput} w-20`}
                     />
                     <span className="text-slate-400 font-bold">×</span>
                     <input
@@ -565,7 +566,7 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
                       placeholder="ยาว"
                       value={activeBox.length}
                       onChange={(e) => updateBoxField(activeBox.id, "length", e.target.value)}
-                      className="packing-ws-num-input w-20"
+                      className={`${styles.packingWsNumInput} w-20`}
                     />
                     <span className="text-slate-400 font-bold">×</span>
                     <input
@@ -575,14 +576,14 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
                       placeholder="สูง"
                       value={activeBox.height}
                       onChange={(e) => updateBoxField(activeBox.id, "height", e.target.value)}
-                      className="packing-ws-num-input w-20"
+                      className={`${styles.packingWsNumInput} w-20`}
                     />
                     <span className="text-xs text-slate-500">ซม.</span>
                   </div>
                 </div>
 
-                <div className="packing-ws-field-row">
-                  <label className="packing-ws-field-label">น้ำหนัก (Net / Gross)</label>
+                <div className={styles.packingWsFieldRow}>
+                  <label className={styles.packingWsFieldLabel}>น้ำหนัก (Net / Gross)</label>
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs text-slate-500">Net:</span>
                     <input
@@ -592,7 +593,7 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
                       placeholder="0.00"
                       value={activeBox.netWeight}
                       onChange={(e) => updateBoxField(activeBox.id, "netWeight", e.target.value)}
-                      className="packing-ws-num-input w-24"
+                      className={`${styles.packingWsNumInput} w-24`}
                     />
                     <span className="text-xs text-slate-500">กก.</span>
 
@@ -604,14 +605,14 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
                       placeholder="0.00"
                       value={activeBox.grossWeight}
                       onChange={(e) => updateBoxField(activeBox.id, "grossWeight", e.target.value)}
-                      className="packing-ws-num-input w-24"
+                      className={`${styles.packingWsNumInput} w-24`}
                     />
                     <span className="text-xs text-slate-500">กก.</span>
                   </div>
                 </div>
 
-                <div className="packing-ws-field-row">
-                  <label className="packing-ws-field-label">จำนวนกล่อง:</label>
+                <div className={styles.packingWsFieldRow}>
+                  <label className={styles.packingWsFieldLabel}>จำนวนกล่อง:</label>
                   <div className="flex items-center gap-2">
                     <input
                       type="number"
@@ -620,7 +621,7 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
                       onChange={(e) =>
                         updateBoxField(activeBox.id, "cartonCount", Math.max(parseInt(e.target.value, 10) || 1, 1))
                       }
-                      className="packing-ws-num-input w-20"
+                      className={`${styles.packingWsNumInput} w-20`}
                     />
                     <span className="text-xs text-slate-500">กล่อง</span>
                   </div>
@@ -632,7 +633,7 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
       </div>
 
       {/* ==================== แถบสรุปรวมด้านล่าง ==================== */}
-      <footer className="packing-ws-summary">
+      <footer className={styles.packingWsSummary}>
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <span className="font-bold text-slate-800">
@@ -674,7 +675,7 @@ export default function PackingWorkstation({ group, categoryBadge, currentUser, 
         <button
           type="button"
           onClick={handleSaveAndFinish}
-          className="packing-ws-finish-btn"
+          className={styles.packingWsFinishBtn}
         >
           <CheckCircle2 className="w-4 h-4" />
           <span>บันทึกและออก Packing List</span>
