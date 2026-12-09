@@ -349,7 +349,7 @@ export default function PackingPage() {
                           </td>
 
                           {/* Week */}
-                          <td style={{ textAlign: "center", fontWeight: "600", color: "#0C5CA8", whiteSpace: "nowrap" }}>
+                          <td style={{ textAlign: "center", fontWeight: "600", color: "var(--t-brand, #0C5CA8)", whiteSpace: "nowrap" }}>
                             {group.week}
                           </td>
 
