@@ -238,7 +238,7 @@ function App() {
         )}
         {menu === "file" && <FileManager />}
         {menu === "order" && <OrderPage />}
-        {menu === "packing" && <PackingPage />}
+        {menu === "packing" && <PackingPage currentUser={currentUser} />}
         {menu === "dashboard" && <DashboardPage onNavigate={navigate} />}
         {menu === "accounts" && <UserManagementPage currentUser={currentUser} />}
       </main>

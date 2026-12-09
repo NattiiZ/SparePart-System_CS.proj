@@ -15,6 +15,7 @@ from app.models.uploaded_file import UploadedFile
 from app.schemas.uploaded_file import UploadedFileResponse
 from app.services.excel_service import (ExcelError, read_sheet, set_row_status)
 from app.services.file_service import (save_excel_file, open_stored_file, remove_stored_file)
+from app.services.packing_export import build_packing_list_xlsx, safe_packing_filename
 
 
 router = APIRouter(
@@ -92,6 +93,47 @@ def download_template():
         raise HTTPException(404, "ยังไม่มีไฟล์ template ในระบบ")
 
     return xlsx_response(TEMPLATE_FILE.read_bytes(), TEMPLATE_FILE.name)
+
+
+class PackingExportItem(BaseModel):
+    itemKey: str | None = None
+    itemPlan: str | int | None = None
+    poNo: str | None = None
+    partNo: str | None = None
+    customerPartNo: str | None = None
+    haierPartNo: str | None = None
+    description: str | None = None
+    qty: int | float = 0
+
+
+class PackingExportBox(BaseModel):
+    boxNo: int = 1
+    items: list[PackingExportItem] = Field(default_factory=list)
+    width: str | int | float | None = None
+    length: str | int | float | None = None
+    height: str | int | float | None = None
+    netWeight: str | int | float | None = None
+    grossWeight: str | int | float | None = None
+    cartonCount: int = 1
+
+
+class PackingExportRequest(BaseModel):
+    customer: str = "-"
+    po_no: str = "-"
+    so: str = "-"
+    week: str = "-"
+    saved_at: str | None = None
+    updated_by_name: str | None = None
+    updated_by_id: str | None = None
+    boxes: list[PackingExportBox] = Field(default_factory=list)
+
+
+# EXPORT PACKING LIST เป็นไฟล์ Excel (.xlsx)
+@router.post("/export-packing-list")
+def export_packing_list(body: PackingExportRequest):
+    content = build_packing_list_xlsx(body.model_dump())
+    filename = safe_packing_filename(body.po_no, body.week)
+    return xlsx_response(content, filename)
 
 
 # 3. GET FILE DETAIL

@@ -30,10 +30,10 @@ function OrderDetailModal({ order, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center px-4 pt-20 pb-8 bg-slate-950/50 backdrop-blur-sm"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div role="dialog" aria-modal="true" className="flex flex-col w-full max-w-2xl max-h-[85vh] overflow-hidden bg-white shadow-2xl rounded-2xl">
+      <div role="dialog" aria-modal="true" className="flex flex-col w-full max-w-2xl max-h-[76vh] overflow-hidden bg-white shadow-2xl rounded-2xl">
         <div className="flex items-start justify-between gap-3 px-6 py-4 border-b border-slate-200">
           <div className="min-w-0">
             <div className="text-xs font-medium text-slate-500">Order #{order.item}</div>

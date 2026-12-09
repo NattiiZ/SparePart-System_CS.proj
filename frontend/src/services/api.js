@@ -329,6 +329,23 @@ export const downloadTemplate = async () => {
   }
 };
 
+export const exportPackingListExcel = async (payload, fallbackFilename = "Packing_List.xlsx") => {
+  try {
+    const response = await api.post("/files/export-packing-list", payload, { responseType: "blob" });
+    const cd = response.headers?.["content-disposition"] || "";
+    const utf8Match = cd.match(/filename\*=UTF-8''([^;]+)/i);
+    const filename = utf8Match ? decodeURIComponent(utf8Match[1]) : fallbackFilename;
+    saveBlob(response.data, filename);
+  }
+  catch (error) {
+    const data = error.response?.data;
+    if (data instanceof Blob) {
+      try { error.response.data = JSON.parse(await data.text()); } catch { /* ไม่ใช่ JSON */ }
+    }
+    throw error;
+  }
+};
+
 export const deleteFile = async (fileId) => {
   const response = await api.delete(`/files/${fileId}`);
   return response.data;

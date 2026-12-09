@@ -92,7 +92,13 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
   const toggleNav = () => {
     setFlyout(null);
     if (window.matchMedia("(min-width: 768px)").matches) setIsCollapsed((v) => !v);
-    else setIsNavOpen(true);
+    else setIsNavOpen((v) => !v);
+  };
+
+  // กดตรงพื้นที่สีน้ำเงินว่างๆ ของแถบเมนูเพื่อเปิด/ปิด (ไม่รบกวนตอนกดปุ่มเมนู)
+  const handleSidebarClick = (e) => {
+    if (e.target.closest("button, a")) return;
+    toggleNav();
   };
   const [isOpen, setIsOpen] = useState(false);
   const [isBellOpen, setIsBellOpen] = useState(false);
@@ -178,7 +184,11 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
     <>
       {/* 1. เมนูแถบข้างสีน้ำเงิน Haier Brand Blue (#0C5CA8) ระดับ Enterprise พร้อม Gradient สง่างาม */}
       {isNavOpen && <div className="sidebar-backdrop" onClick={() => setIsNavOpen(false)} />}
-      <aside className={`sidebar-root ${isNavOpen ? "sidebar-root-open" : ""}`}>
+      <aside
+        className={`sidebar-root ${isNavOpen ? "sidebar-root-open" : ""}`}
+        onClick={handleSidebarClick}
+        title={isCollapsed ? "คลิกพื้นที่ว่างเพื่อเปิดเมนู" : "คลิกพื้นที่ว่างเพื่อย่อเมนู"}
+      >
         <div>
           {/* ส่วนหัวแบรนด์: โลโก้และชื่อระบบ Spare Part System */}
           <div className="sidebar-brand">
