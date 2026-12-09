@@ -13,6 +13,7 @@ import {
 } from "../services/orders";
 import { hasSavedPackingList, loadPackingRecord } from "../services/packingStorage";
 import Dropdown from "./Dropdown";
+import LoadingCenter from "./LoadingCenter";
 import PackingListModal from "./PackingListModal";
 import PackingWorkstation from "./PackingWorkstation";
 
@@ -221,8 +222,8 @@ export default function PackingPage() {
   );
 
   return (
-    <div className="app-container">
-      <main className="main-content">
+    <div className="app-container page-fit">
+      <main className="main-content fit-grow">
         {!selectedGroup ? (
           /* ============================================================== */
           /* 1. หน้ารายการ Packing (รูปทรงเหมือนหน้า Order — รวมตามใบสั่งซื้อ) */
@@ -241,7 +242,7 @@ export default function PackingPage() {
               </div>
             </header>
 
-            <section className="file-section">
+            <section className="file-section fit-grow">
               <div className="section-header">
                 <div>
                   <h1 style={{ display: "flex", alignItems: "center" }}>
@@ -266,18 +267,19 @@ export default function PackingPage() {
                 </div>
 
                 <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                  {/* ช่องค้นหา */}
+                  <div className="packing-file-search">
+                    <input
+                      className="search-input"
+                      type="text"
+                      placeholder="ค้นหาชื่อลูกค้า, PO, SO..."
+                      value={searchText}
+                      onChange={(e) => setSearchText(e.target.value)}
+                    />
+                  </div>
+
                   {/* Dropdown ตัวกรองเลือก Week (เหมือนหน้า Orders) */}
                   <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                    <span
-                      style={{
-                        fontSize: "13px",
-                        fontWeight: "600",
-                        color: "#334155",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      สัปดาห์:
-                    </span>
                     <Dropdown
                       value={selectedWeek}
                       onChange={setSelectedWeek}
@@ -300,37 +302,27 @@ export default function PackingPage() {
                       ]}
                     />
                   </div>
-
-                  {/* ช่องค้นหา */}
-                  <div className="packing-file-search">
-                    <input
-                      className="search-input"
-                      type="text"
-                      placeholder="ค้นหาชื่อลูกค้า, PO, SO..."
-                      value={searchText}
-                      onChange={(e) => setSearchText(e.target.value)}
-                    />
-                  </div>
                 </div>
               </div>
 
-              <div className="packing-table-container">
-                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <div className="table-card">
+              <div className="table-scroll">
+                <table>
                   <thead>
                     <tr>
-                      <th style={{ minWidth: "300px", padding: "12px 16px" }}>ชื่อผู้สั่ง (Customer)</th>
-                      <th style={{ textAlign: "center", minWidth: "90px", padding: "12px 16px" }}>Week</th>
-                      <th style={{ textAlign: "center", minWidth: "130px", padding: "12px 16px" }}>Aging</th>
-                      <th style={{ textAlign: "center", minWidth: "160px", padding: "12px 16px" }}>สถานะ</th>
-                      <th style={{ textAlign: "center", minWidth: "120px", padding: "12px 16px" }}>จัดการ</th>
+                      <th style={{ minWidth: "300px" }}>ชื่อผู้สั่ง (Customer)</th>
+                      <th style={{ textAlign: "center", minWidth: "90px" }}>Week</th>
+                      <th style={{ textAlign: "center", minWidth: "130px" }}>Aging</th>
+                      <th style={{ textAlign: "center", minWidth: "160px" }}>สถานะ</th>
+                      <th style={{ textAlign: "center", minWidth: "120px" }}>จัดการ</th>
                     </tr>
                   </thead>
 
                   <tbody>
                     {loading ? (
                       <tr>
-                        <td colSpan={5} className="empty-state" style={{ padding: "40px 16px" }}>
-                          กำลังโหลดข้อมูล Packing...
+                        <td colSpan={5} className="empty-state" style={{ padding: "32px 12px" }}>
+                          <LoadingCenter>กำลังโหลดข้อมูล Packing...</LoadingCenter>
                         </td>
                       </tr>
                     ) : error ? (
@@ -349,7 +341,7 @@ export default function PackingPage() {
                       filteredGroups.map((group) => (
                         <tr key={group.key} className="packing-row">
                           {/* ชื่อผู้สั่ง + รายละเอียดใบสั่งซื้อย่อย */}
-                          <td style={{ padding: "12px 16px" }}>
+                          <td>
                             <div style={{ fontWeight: "600", color: "#0f172a" }}>{group.customer}</div>
                             <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
                               PO: {group.poNo} • {group.itemCount.toLocaleString()} พาร์ท ({group.totalQty.toLocaleString()} ชิ้น)
@@ -357,12 +349,12 @@ export default function PackingPage() {
                           </td>
 
                           {/* Week */}
-                          <td style={{ textAlign: "center", fontWeight: "600", color: "#0C5CA8", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                          <td style={{ textAlign: "center", fontWeight: "600", color: "#0C5CA8", whiteSpace: "nowrap" }}>
                             {group.week}
                           </td>
 
                           {/* Aging */}
-                          <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                          <td style={{ textAlign: "center", whiteSpace: "nowrap" }}>
                             {group.agingLevel === "muted" || group.aging === "-" ? (
                               <span style={{ color: "#94a3b8" }}>-</span>
                             ) : (
@@ -400,7 +392,7 @@ export default function PackingPage() {
                           </td>
 
                           {/* สถานะ */}
-                          <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                          <td style={{ textAlign: "center", whiteSpace: "nowrap" }}>
                             <span
                               style={{
                                 background:
@@ -440,7 +432,7 @@ export default function PackingPage() {
                           </td>
 
                           {/* ปุ่มเข้าหน้า Pack + ดู Packing List ที่บันทึกไว้ */}
-                          <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                          <td style={{ textAlign: "center", whiteSpace: "nowrap" }}>
                             <div className="inline-flex items-center justify-center gap-2">
                               <button
                                 type="button"
@@ -469,6 +461,10 @@ export default function PackingPage() {
                     )}
                   </tbody>
                 </table>
+              </div>
+              <div className="table-footer">
+                <span>{loading || error ? "" : `แสดง ${filteredGroups.length.toLocaleString()} จาก ${groupedOrders.length.toLocaleString()} รายการ`}</span>
+              </div>
               </div>
             </section>
           </>

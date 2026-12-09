@@ -64,45 +64,6 @@
   @apply px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer;
 }
 
-/* ===== กรอบตาราง Packing (เหมือนหน้า Order) ===== */
-.packing-table-container {
-  width: 100%;
-  max-height: calc(100vh - 290px);
-  min-height: 360px;
-  overflow: auto;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: white;
-  position: relative;
-}
-
-.packing-table-container thead th {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background: #f8fafc;
-  box-shadow: 0 1px 0 #cbd5e1;
-}
-
-.packing-table-container::-webkit-scrollbar {
-  height: 11px;
-  width: 8px;
-}
-
-.packing-table-container::-webkit-scrollbar-track {
-  background: #f1f5f9;
-  border-radius: 6px;
-}
-
-.packing-table-container::-webkit-scrollbar-thumb {
-  background: #94a3b8;
-  border-radius: 6px;
-}
-
-.packing-table-container::-webkit-scrollbar-thumb:hover {
-  background: #0C5CA8;
-}
-
 .packing-row {
   @apply hover:bg-slate-50/80 transition-colors;
 }
@@ -120,6 +81,20 @@
   @apply bg-white border border-slate-200 rounded-xl flex flex-col overflow-hidden;
   min-height: 460px;
   max-height: calc(100vh - 290px);
+}
+
+/* จอคอม: โต๊ะแพ็คสูงพอดีจอ เลื่อนเฉพาะในแต่ละฝั่ง */
+@media (min-width: 1024px) {
+  .main-content > .packing-ws-grid {
+    flex: 0 1 auto;
+    min-height: 320px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .packing-ws-grid > .packing-ws-panel {
+    min-height: 0;
+    max-height: none;
+  }
 }
 
 .packing-ws-panel-head {
