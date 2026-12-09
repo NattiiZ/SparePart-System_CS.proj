@@ -102,12 +102,14 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
     };
   }, [isBellOpen, isOpen]);
 
-  // เมนูย่อยของ Orders (Spare Part / Door Foam) กดแล้วกาง เลือกแล้วหุบ
-  const [isOrderOpen, setIsOrderOpen] = useState(false);
+  // เมนูย่อยของ Orders / Packing กางได้ทีละเมนู เก็บ id เมนูที่กางอยู่
+  const [openSubmenu, setOpenSubmenu] = useState(null);
   // ไปเมนูอื่นแล้วหุบเมนูย่อยกลับ
-  useEffect(() => {
-    if (currentMenu !== "order") setIsOrderOpen(false);
-  }, [currentMenu]);
+  const [lastMenu, setLastMenu] = useState(currentMenu);
+  if (lastMenu !== currentMenu) {
+    setLastMenu(currentMenu);
+    setOpenSubmenu(null);
+  }
   const currentSubType =
     currentMenu === "order" || currentMenu === "packing"
       ? getParam("type", ORDER_TYPES, ORDER_TYPES[0].id)
@@ -187,24 +189,24 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
                       onClick={(e) => {
                         if (isCollapsed && window.matchMedia("(min-width: 768px)").matches) {
                           const { top } = e.currentTarget.getBoundingClientRect();
-                          setFlyout(flyout ? null : { top, item });
-                        } else setIsOrderOpen(!isOrderOpen);
+                          setFlyout(flyout?.item.id === item.id ? null : { top, item });
+                        } else setOpenSubmenu(isSubOpen ? null : item.id);
                       }}
                       title={isCollapsed && !flyout ? item.label : undefined}
                       aria-haspopup={isCollapsed ? "menu" : undefined}
-                      className={`sidebar-nav-item group ${isActive ? (isOrderOpen ? "sidebar-nav-parent-active" : "sidebar-nav-item-active") : ""}`}
-                      aria-expanded={isOrderOpen}
+                      className={`sidebar-nav-item group ${isActive ? (isSubOpen ? "sidebar-nav-parent-active" : "sidebar-nav-item-active") : ""}`}
+                      aria-expanded={isSubOpen}
                     >
                       <div className="navbar-flex-col">
-                        <div className={`sidebar-nav-icon-wrap ${isActive && !isOrderOpen ? "sidebar-nav-icon-wrap-active" : ""}`}>
+                        <div className={`sidebar-nav-icon-wrap ${isActive && !isSubOpen ? "sidebar-nav-icon-wrap-active" : ""}`}>
                           <Icon className="sidebar-nav-icon" />
                         </div>
                         {/* หุบอยู่: แสดงประเภทที่เลือกไว้ใต้ชื่อเมนู */}
                         <div className="sidebar-nav-label-stack">
                           <span>{item.label}</span>
-                          {isActive && !isOrderOpen && currentOrderType && (
+                          {isActive && !isSubOpen && currentSubType && (
                             <span className="sidebar-nav-sublabel">
-                              {item.children.find((c) => c.id === currentOrderType)?.label}
+                              {item.children.find((c) => c.id === currentSubType)?.label}
                             </span>
                           )}
                         </div>
@@ -212,7 +214,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
                     </button>
 
                     {/* กาง/หุบแบบค่อยๆ เลื่อน (grid-rows 0fr ↔ 1fr) */}
-                    <div className={`sidebar-subnav-wrap ${isOrderOpen ? "sidebar-subnav-wrap-open" : ""}`} inert={!isOrderOpen}>
+                    <div className={`sidebar-subnav-wrap ${isSubOpen ? "sidebar-subnav-wrap-open" : ""}`} inert={!isSubOpen}>
                       <div className="sidebar-subnav">
                         {item.children.map((sub) => {
                           const isSubActive = isActive && currentSubType === sub.id;
@@ -221,7 +223,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
                               key={sub.id}
                               type="button"
                               onClick={() => {
-                                setIsOrderOpen(false);
+                                setOpenSubmenu(null);
                                 onSelectMenu(item.id, `?type=${sub.id}`);
                               }}
                               className={`sidebar-subnav-item ${isSubActive ? "sidebar-subnav-item-active" : ""}`}
@@ -302,7 +304,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
               key={sub.id}
               type="button"
               role="menuitem"
-              className={`sidebar-flyout-item ${currentOrderType === sub.id ? "sidebar-flyout-item-active" : ""}`}
+              className={`sidebar-flyout-item ${currentSubType === sub.id ? "sidebar-flyout-item-active" : ""}`}
               onClick={() => {
                 setFlyout(null);
                 onSelectMenu(flyout.item.id, `?type=${sub.id}`);
