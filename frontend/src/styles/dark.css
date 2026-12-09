@@ -340,7 +340,7 @@ html[data-theme="dark"] .sidebar-flyout-item-active:hover {
   font-weight: 700;
 }
 html[data-theme="dark"] .sidebar-flyout-item { color: #e8f2fc; }
-html[data-theme="dark"] .sidebar-flyout-title { color: #d6e8fa; }
+html[data-theme="dark"] .sidebar-flyout-title { color: rgba(214, 232, 250, 0.7); }
 html[data-theme="dark"] .nav-collapsed .sidebar-nav-parent-active {
   background: #04203a;
 }
