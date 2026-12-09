@@ -10,7 +10,7 @@ class Role(Base):
     __tablename__ = "user_roles"
 
     id = Column(Integer, primary_key=True)
-    # คอลัมน์ role: ใช้ตรวจสิทธิ์ในโค้ด (superadmin / admin / saler / packer) ห้ามเปลี่ยน
+    # คอลัมน์ role: ใช้ตรวจสิทธิ์ในโค้ด (superadmin / admin / sales / packer) ห้ามเปลี่ยน
     code = Column("role", String(30), unique=True, nullable=False)
     # ชื่อตำแหน่งงานที่แสดงบนเว็บ แก้ได้
     name = Column(String(100), nullable=False)

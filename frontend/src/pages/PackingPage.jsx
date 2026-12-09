@@ -230,8 +230,8 @@ export default function PackingPage({ currentUser }) {
   );
 
   return (
-    <div className="app-container">
-      <main className="main-content">
+    <div className="app-container page-fit">
+      <main className="main-content fit-grow">
         {!selectedGroup ? (
           /* ============================================================== */
           /* 1. หน้ารายการ Packing (รูปทรงเหมือนหน้า Order — รวมตามใบสั่งซื้อ) */
@@ -250,7 +250,7 @@ export default function PackingPage({ currentUser }) {
               </div>
             </header>
 
-            <section className="file-section">
+            <section className="file-section fit-grow">
               <div className="section-header">
                 <div>
                   <h1 style={{ display: "flex", alignItems: "center" }}>
@@ -261,8 +261,8 @@ export default function PackingPage({ currentUser }) {
                           marginLeft: "8px",
                           display: "inline-block",
                           padding: "2px 8px",
-                          backgroundColor: "#e0f2fe",
-                          color: "#0369a1",
+                          backgroundColor: "var(--t-e0f2fe, #e0f2fe)",
+                          color: "var(--t-0369a1, #0369a1)",
                           borderRadius: "6px",
                           fontSize: "12px",
                           fontWeight: "600",
@@ -275,18 +275,19 @@ export default function PackingPage({ currentUser }) {
                 </div>
 
                 <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                  {/* ช่องค้นหา */}
+                  <div className="packing-file-search">
+                    <input
+                      className="search-input"
+                      type="text"
+                      placeholder="ค้นหาชื่อลูกค้า, PO, SO..."
+                      value={searchText}
+                      onChange={(e) => setSearchText(e.target.value)}
+                    />
+                  </div>
+
                   {/* Dropdown ตัวกรองเลือก Week (เหมือนหน้า Orders) */}
                   <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                    <span
-                      style={{
-                        fontSize: "13px",
-                        fontWeight: "600",
-                        color: "#334155",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      สัปดาห์:
-                    </span>
                     <Dropdown
                       value={selectedWeek}
                       onChange={setSelectedWeek}
@@ -309,22 +310,12 @@ export default function PackingPage({ currentUser }) {
                       ]}
                     />
                   </div>
-
-                  {/* ช่องค้นหา */}
-                  <div className="packing-file-search">
-                    <input
-                      className="search-input"
-                      type="text"
-                      placeholder="ค้นหาชื่อลูกค้า, PO, SO..."
-                      value={searchText}
-                      onChange={(e) => setSearchText(e.target.value)}
-                    />
-                  </div>
                 </div>
               </div>
 
-              <div className="packing-table-container">
-                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <div className="table-card">
+              <div className="table-scroll">
+                <table>
                   <thead>
                     <tr>
                       <th style={{ minWidth: "300px", padding: "12px 16px" }}>Customer</th>
@@ -346,7 +337,7 @@ export default function PackingPage({ currentUser }) {
                       </tr>
                     ) : error ? (
                       <tr>
-                        <td colSpan={7} className="empty-state" style={{ color: "#ef4444" }}>
+                        <td colSpan={5} className="empty-state" style={{ color: "var(--t-ef4444, #ef4444)" }}>
                           {error}
                         </td>
                       </tr>
@@ -376,35 +367,35 @@ export default function PackingPage({ currentUser }) {
                             {group.totalQty.toLocaleString()}
                           </td>
                           {/* Week */}
-                          <td style={{ textAlign: "center", fontWeight: "600", color: "#0C5CA8", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                          <td style={{ textAlign: "center", fontWeight: "600", color: "var(--t-brand, #0C5CA8)", whiteSpace: "nowrap" }}>
                             {group.week}
                           </td>
 
                           {/* Aging */}
-                          <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                          <td style={{ textAlign: "center", whiteSpace: "nowrap" }}>
                             {group.agingLevel === "muted" || group.aging === "-" ? (
-                              <span style={{ color: "#94a3b8" }}>-</span>
+                              <span style={{ color: "var(--color-slate-400)" }}>-</span>
                             ) : (
                               <span
                                 style={{
                                   background:
                                     group.agingLevel === "overdue"
-                                      ? "#fef2f2"
+                                      ? "var(--t-fef2f2, #fef2f2)"
                                       : group.agingLevel === "urgent"
-                                      ? "#fffbeb"
-                                      : "#ecfdf5",
+                                      ? "var(--t-fffbeb, #fffbeb)"
+                                      : "var(--t-ecfdf5, #ecfdf5)",
                                   color:
                                     group.agingLevel === "overdue"
-                                      ? "#b91c1c"
+                                      ? "var(--t-b91c1c, #b91c1c)"
                                       : group.agingLevel === "urgent"
-                                      ? "#b45309"
-                                      : "#047857",
+                                      ? "var(--t-b45309, #b45309)"
+                                      : "var(--t-047857, #047857)",
                                   border: `1px solid ${
                                     group.agingLevel === "overdue"
-                                      ? "#fecaca"
+                                      ? "var(--t-fecaca, #fecaca)"
                                       : group.agingLevel === "urgent"
-                                      ? "#fde68a"
-                                      : "#a7f3d0"
+                                      ? "var(--t-fde68a, #fde68a)"
+                                      : "var(--t-a7f3d0, #a7f3d0)"
                                   }`,
                                   padding: "3px 8px",
                                   borderRadius: "6px",
@@ -419,33 +410,33 @@ export default function PackingPage({ currentUser }) {
                           </td>
 
                           {/* สถานะ */}
-                          <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                          <td style={{ textAlign: "center", whiteSpace: "nowrap" }}>
                             <span
                               style={{
                                 background:
                                   group.statusTone === "done"
-                                    ? "#ecfdf5"
+                                    ? "var(--t-ecfdf5, #ecfdf5)"
                                     : group.statusTone === "cancel"
-                                    ? "#fef2f2"
+                                    ? "var(--t-fef2f2, #fef2f2)"
                                     : group.statusTone === "progress"
-                                    ? "#eff6ff"
-                                    : "#fffbeb",
+                                    ? "var(--t-eff6ff, #eff6ff)"
+                                    : "var(--t-fffbeb, #fffbeb)",
                                 color:
                                   group.statusTone === "done"
-                                    ? "#047857"
+                                    ? "var(--t-047857, #047857)"
                                     : group.statusTone === "cancel"
-                                    ? "#b91c1c"
+                                    ? "var(--t-b91c1c, #b91c1c)"
                                     : group.statusTone === "progress"
-                                    ? "#1d4ed8"
-                                    : "#b45309",
+                                    ? "var(--t-1d4ed8, #1d4ed8)"
+                                    : "var(--t-b45309, #b45309)",
                                 border: `1px solid ${
                                   group.statusTone === "done"
-                                    ? "#a7f3d0"
+                                    ? "var(--t-a7f3d0, #a7f3d0)"
                                     : group.statusTone === "cancel"
-                                    ? "#fecaca"
+                                    ? "var(--t-fecaca, #fecaca)"
                                     : group.statusTone === "progress"
-                                    ? "#bfdbfe"
-                                    : "#fde68a"
+                                    ? "var(--t-bfdbfe, #bfdbfe)"
+                                    : "var(--t-fde68a, #fde68a)"
                                 }`,
                                 padding: "3px 8px",
                                 borderRadius: "6px",
@@ -504,6 +495,10 @@ export default function PackingPage({ currentUser }) {
                     )}
                   </tbody>
                 </table>
+              </div>
+              <div className="table-footer">
+                <span>{loading || error ? "" : `แสดง ${filteredGroups.length.toLocaleString()} จาก ${groupedOrders.length.toLocaleString()} รายการ`}</span>
+              </div>
               </div>
             </section>
           </>

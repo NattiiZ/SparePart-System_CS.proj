@@ -8,14 +8,15 @@ import { Eye, X, Zap } from "lucide-react";
 import { extractWeekNumber, findSheetForCategory, getMaxWeekFromOrders, orderState, parseOrdersFromPreview, sheetCache } from "../services/orders";
 import LoadingCenter from "./LoadingCenter";
 
+// [พื้น, ตัวอักษร, ขอบ] ผ่านตัวแปรสี เพื่อให้ธีมมืดใช้โทนที่ไม่จ้า (ดู dark.css)
 const BADGE_COLORS = {
-  done: ["#ecfdf5", "#047857", "#a7f3d0"],
-  cancel: ["#fef2f2", "#b91c1c", "#fecaca"],
-  progress: ["#eff6ff", "#1d4ed8", "#bfdbfe"],
-  pending: ["#fffbeb", "#b45309", "#fde68a"],
+  done: ["var(--badge-done-bg, #ecfdf5)", "var(--badge-done-fg, #047857)", "var(--badge-done-bd, #a7f3d0)"],
+  cancel: ["var(--badge-cancel-bg, #fef2f2)", "var(--badge-cancel-fg, #b91c1c)", "var(--badge-cancel-bd, #fecaca)"],
+  progress: ["var(--badge-progress-bg, #eff6ff)", "var(--badge-progress-fg, #1d4ed8)", "var(--badge-progress-bd, #bfdbfe)"],
+  pending: ["var(--badge-pending-bg, #fffbeb)", "var(--badge-pending-fg, #b45309)", "var(--badge-pending-bd, #fde68a)"],
 };
 
-const AGING_COLORS = { overdue: "#dc2626", urgent: "#d97706", ok: "#059669" };
+const AGING_COLORS = { overdue: "var(--aging-overdue, #dc2626)", urgent: "var(--aging-urgent, #d97706)", ok: "var(--aging-ok, #059669)" };
 
 function OrderDetailModal({ order, onClose }) {
   useEffect(() => {
@@ -85,7 +86,7 @@ function OrderDetailModal({ order, onClose }) {
 const isUrgent = (order) => order.orderType.toLowerCase().includes("urgent");
 
 function StatusBadge({ value }) {
-  if (!value) return <span style={{ color: "#cbd5e1" }}>-</span>;
+  if (!value) return <span style={{ color: "var(--color-slate-300)" }}>-</span>;
   const [background, color, border] = BADGE_COLORS[orderState(value)];
   return (
     <span
@@ -270,8 +271,8 @@ function OrderPage() {
                       marginLeft: "8px",
                       display: "inline-block",
                       padding: "2px 8px",
-                      backgroundColor: "#e0f2fe",
-                      color: "#0369a1",
+                      backgroundColor: "var(--t-e0f2fe, #e0f2fe)",
+                      color: "var(--t-0369a1, #0369a1)",
                       borderRadius: "6px",
                       fontSize: "12px",
                       fontWeight: "600",
@@ -366,7 +367,7 @@ function OrderPage() {
                   </tr>
                 ) : error ? (
                   <tr>
-                    <td colSpan={COLS} className="empty-state" style={{ color: "#ef4444" }}>
+                    <td colSpan={COLS} className="empty-state" style={{ color: "var(--t-ef4444, #ef4444)" }}>
                       {error}
                     </td>
                   </tr>
@@ -390,7 +391,7 @@ function OrderPage() {
                           <Eye className="w-4 h-4" />
                         </button>
                       </td>
-                      <td style={{ textAlign: "center", color: "#94a3b8" }}>{order.item}</td>
+                      <td style={{ textAlign: "center", color: "var(--color-slate-400)" }}>{order.item}</td>
                       <td className="col-key col-po" style={{ fontWeight: 600 }}>
                         <span className="order-po">
                           <span className="order-dot-slot">
@@ -404,27 +405,27 @@ function OrderPage() {
                       <td style={{ textAlign: "center" }}><StatusBadge value={order.statusSent} /></td>
                       <td style={{ textAlign: "center" }}>
                         {order.agingLevel === "muted" || order.aging === "-" ? (
-                          <span style={{ color: "#cbd5e1" }}>-</span>
+                          <span style={{ color: "var(--color-slate-300)" }}>-</span>
                         ) : (
-                          <span style={{ fontWeight: 600, color: AGING_COLORS[order.agingLevel] || "#334155" }}>{order.aging}</span>
+                          <span style={{ fontWeight: 600, color: AGING_COLORS[order.agingLevel] || "var(--color-slate-700)" }}>{order.aging}</span>
                         )}
                       </td>
                       <td title={order.partDescription} style={{ maxWidth: "300px", overflow: "hidden", textOverflow: "ellipsis" }}>
                         {order.partDescription}
                       </td>
                       <td className="col-key col-qty" style={{ textAlign: "right", fontWeight: 600 }}>{order.qty?.toLocaleString()}</td>
-                      <td style={{ fontFamily: "monospace", color: "#64748b" }}>{order.haierPartNo}</td>
-                      <td style={{ fontFamily: "monospace", color: "#64748b" }}>{order.customerPartNo}</td>
+                      <td style={{ fontFamily: "monospace", color: "var(--color-slate-500)" }}>{order.haierPartNo}</td>
+                      <td style={{ fontFamily: "monospace", color: "var(--color-slate-500)" }}>{order.customerPartNo}</td>
                       {orderCategory === "job_door" && (
                         <td style={{ textAlign: "center", fontFamily: "monospace" }}>{order.jobNo || "-"}</td>
                       )}
-                      <td style={{ textAlign: "center", color: "#0C5CA8", fontWeight: 600 }}>{order.week}</td>
-                      <td style={{ textAlign: "center", color: "#64748b" }}>{order.submitDate}</td>
-                      <td style={{ textAlign: "center", color: "#64748b" }}>{order.startDate}</td>
+                      <td style={{ textAlign: "center", color: "var(--color-slate-500)", fontWeight: 600 }}>{order.week}</td>
+                      <td style={{ textAlign: "center", color: "var(--color-slate-500)" }}>{order.submitDate}</td>
+                      <td style={{ textAlign: "center", color: "var(--color-slate-500)" }}>{order.startDate}</td>
                       <td className="col-key col-target" style={{ textAlign: "center", fontWeight: 600 }}>{order.targetDelivery}</td>
-                      <td style={{ color: "#64748b" }}>{order.customer}</td>
-                      <td style={{ textAlign: "center", color: "#64748b" }}>{order.customerId}</td>
-                      <td style={{ textAlign: "center", color: "#64748b" }}>{order.orderReceived}</td>
+                      <td style={{ color: "var(--color-slate-500)" }}>{order.customer}</td>
+                      <td style={{ textAlign: "center", color: "var(--color-slate-500)" }}>{order.customerId}</td>
+                      <td style={{ textAlign: "center", color: "var(--color-slate-500)" }}>{order.orderReceived}</td>
                     </tr>
                   ))
                 )}

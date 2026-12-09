@@ -206,7 +206,7 @@ function App() {
             </p>            <button
               type="button"
               onClick={handleRetry}
-              className="w-full px-4 py-2 mt-5 bg-[#0C5CA8] hover:bg-[#0a4d8c] text-white font-bold rounded-lg cursor-pointer"
+              className="w-full px-4 py-2 mt-5 bg-[#0C5CA8] hover:bg-[#0a4d8c] text-[#ffffff] font-bold rounded-lg cursor-pointer"
             >
               ลองใหม่
             </button>

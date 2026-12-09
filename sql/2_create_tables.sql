@@ -22,7 +22,7 @@
 --
 -- WHAT THIS FILE CREATES:
 --   - Tables, PK, FK, indexes
---   - Default roles: 1 superadmin / 2 admin / 3 saler / 4 packer (no users: see dev_seed_users.sql)
+--   - Default roles: 1 superadmin / 2 admin / 3 sales / 4 packer (no users: see dev_seed_users.sql)
 --   - Table owner = sp_admin
 --   - Permissions for sp_dev
 --
@@ -278,10 +278,10 @@ ALTER TABLE ONLY public.users
 --   name             = display name. **can be changed**
 --   superadmin       = the first admin, created by: python -m app.create_admin
 INSERT INTO public.user_roles (id, role, name) VALUES
-    (1, 'superadmin', 'ผู้ดูแลระบบสูงสุด'),
-    (2, 'admin',      'ผู้ดูแลระบบ'),
-    (3, 'saler',      'พนักงานฝ่ายขาย'),
-    (4, 'packer',     'พนักงานแพ็คสินค้า');
+    (1, 'superadmin', 'System Administrator'),
+    (2, 'admin',      'Administrator'),
+    (3, 'sales',      'Sales Officer'),
+    (4, 'packer',     'Packing Officer');
 SELECT pg_catalog.setval('public.user_roles_id_seq', 4, true);
 
 -- ========== Permissions for sp_dev ==========

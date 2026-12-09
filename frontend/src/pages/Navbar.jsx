@@ -24,19 +24,24 @@ import {
   Mail,
   Clock,
   IdCard,
+  Sun,
+  Moon,
 } from "lucide-react";
+import { applyTheme, getTheme } from "../services/theme";
 import { getLoginAt, getPasswordResetRequests, getRegisterRequests, isAdminRole } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import { getIsoWeek } from "../services/orders";
 
 // เช็คการแจ้งเตือนใหม่ทุก 1 นาที
 const NOTIFY_POLL_MS = 60 * 1000;
+// ต้องตรงกับเวลา animation ของ .sidebar-flyout ใน Navbar.css
+const FLYOUT_MS = 170;
 
 // ไอคอนในวงกลมโปรไฟล์ แยกตามบทบาท (role ไม่รู้จัก ใช้รูปคน)
 const ROLE_ICONS = {
   superadmin: Crown,
   admin: ShieldCheck,
-  saler: Store,
+  sales: Store,
   packer: Package,
 };
 
@@ -49,18 +54,33 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
   };
 
   // จอคอม: ย่อเมนูซ้ายเก็บได้ จำค่าไว้ในเครื่อง
+  const [theme, setTheme] = useState(getTheme);
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+  const toggleTheme = () => {
+    setTheme(theme === "dark" ? "light" : "dark");
+  };
   const [isCollapsed, setIsCollapsed] = useState(() => localStorage.getItem("navCollapsed") === "1");
   useEffect(() => {
     localStorage.setItem("navCollapsed", isCollapsed ? "1" : "0");
     document.body.classList.toggle("nav-collapsed", isCollapsed);
     return () => document.body.classList.remove("nav-collapsed");
   }, [isCollapsed]);
-  // ย่อเมนูอยู่: เมนูย่อยเด้งออกมาข้างแถบ (null = ปิด)
+  // ย่อเมนูอยู่: เมนูย่อยเฟดออกมาจากขอบแถบเมนู (null = ปิด, closing = กำลังเฟดกลับ)
   const [flyout, setFlyout] = useState(null);
+  const flyoutTimer = useRef(null);
+  const closeFlyout = () => {
+    setFlyout((f) => (f && !f.closing ? { ...f, closing: true } : f));
+    clearTimeout(flyoutTimer.current);
+    flyoutTimer.current = setTimeout(() => setFlyout(null), FLYOUT_MS);
+  };
+  useEffect(() => () => clearTimeout(flyoutTimer.current), []);
+  const flyoutOpen = Boolean(flyout && !flyout.closing);
   useEffect(() => {
-    if (!flyout) return;
+    if (!flyoutOpen) return;
     const close = (e) => {
-      if (e.type === "keydown" ? e.key === "Escape" : !e.target.closest?.(".sidebar-flyout, [aria-haspopup='menu']")) setFlyout(null);
+      if (e.type === "keydown" ? e.key === "Escape" : !e.target.closest?.(".sidebar-flyout, [aria-haspopup='menu']")) closeFlyout();
     };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", close);
@@ -68,7 +88,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
       document.removeEventListener("pointerdown", close);
       document.removeEventListener("keydown", close);
     };
-  }, [flyout]);
+  }, [flyoutOpen]);
   const toggleNav = () => {
     setFlyout(null);
     if (window.matchMedia("(min-width: 768px)").matches) setIsCollapsed((v) => !v);
@@ -199,12 +219,16 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
                       onClick={(e) => {
                         if (isCollapsed && window.matchMedia("(min-width: 768px)").matches) {
                           const { top } = e.currentTarget.getBoundingClientRect();
-                          setFlyout(flyout?.item.id === item.id ? null : { top, item });
+                          if (flyoutOpen && flyout.item.id === item.id) closeFlyout();
+                          else {
+                            clearTimeout(flyoutTimer.current);
+                            setFlyout({ top, item });
+                          }
                         } else setOpenSubmenu(isSubOpen ? null : item.id);
                       }}
                       title={isCollapsed && !flyout ? item.label : undefined}
                       aria-haspopup={isCollapsed ? "menu" : undefined}
-                      className={`sidebar-nav-item group ${isActive ? (isSubOpen ? "sidebar-nav-parent-active" : "sidebar-nav-item-active") : ""}`}
+                      className={`sidebar-nav-item group ${isActive ? (isSubOpen ? "sidebar-nav-parent-active" : "sidebar-nav-item-active") : ""} ${flyoutOpen && flyout.item.id === item.id ? "sidebar-nav-flyout-open" : ""}`}
                       aria-expanded={isSubOpen}
                     >
                       <div className="navbar-flex-col">
@@ -307,7 +331,12 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
       </aside>
 
       {isCollapsed && flyout && (
-        <div className="sidebar-flyout" role="menu" style={{ top: flyout.top }}>
+        <div
+          key={flyout.item.id}
+          className={`sidebar-flyout ${flyout.closing ? "sidebar-flyout-closing" : ""}`}
+          role="menu"
+          style={{ top: flyout.top }}
+        >
           <p className="sidebar-flyout-title">{flyout.item.label}</p>
           {flyout.item.children.map((sub) => (
             <button
@@ -316,7 +345,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
               role="menuitem"
               className={`sidebar-flyout-item ${currentSubType === sub.id ? "sidebar-flyout-item-active" : ""}`}
               onClick={() => {
-                setFlyout(null);
+                closeFlyout();
                 onSelectMenu(flyout.item.id, `?type=${sub.id}`);
               }}
             >
@@ -373,6 +402,17 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
               })}
             </span>
           </div>
+
+          {/* ปุ่มสลับธีมสว่าง / มืด */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="topbar-icon-button"
+            title={theme === "dark" ? "ธีมสว่าง" : "ธีมมืด"}
+            aria-label={theme === "dark" ? "เปลี่ยนเป็นธีมสว่าง" : "เปลี่ยนเป็นธีมมืด"}
+          >
+            {theme === "dark" ? <Sun className="topbar-icon" /> : <Moon className="topbar-icon" />}
+          </button>
 
           {/* กระดิ่งแจ้งเตือน */}
           <div className="navbar-relative" ref={bellRef}>
@@ -483,16 +523,15 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
                       </div>
                     )}
                     {getLoginAt() > 0 && (
-                      <div className="profile-detail-row" title="เวลาที่เข้าสู่ระบบ">
-                        <Clock className="profile-detail-icon" />
-                        <span className="profile-detail-value">
-                          เข้าสู่ระบบ{" "}
-                          {new Date(getLoginAt()).toLocaleString("en-GB", {
-                            day: "2-digit",
-                            month: "2-digit",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
+                      <div className="profile-login" title="เวลาที่เข้าสู่ระบบ">
+                        <span className="profile-login-label">เข้าสู่ระบบเมื่อ</span>
+                        <span className="profile-login-chip">
+                          <Calendar className="profile-detail-icon" />
+                          {new Date(getLoginAt()).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit" })}
+                        </span>
+                        <span className="profile-login-chip">
+                          <Clock className="profile-detail-icon" />
+                          {new Date(getLoginAt()).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
                         </span>
                       </div>
                     )}
