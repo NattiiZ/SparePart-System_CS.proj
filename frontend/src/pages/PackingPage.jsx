@@ -11,8 +11,9 @@ import {
   parseOrdersFromPreview,
   sheetCache,
 } from "../services/orders";
-import { hasSavedPackingList, loadPackingRecord } from "../services/packingStorage";
+import { formatEditorLabel, loadPackingRecord } from "../services/packingStorage";
 import Dropdown from "./Dropdown";
+import LoadingCenter from "./LoadingCenter";
 import PackingListModal from "./PackingListModal";
 import PackingWorkstation from "./PackingWorkstation";
 
@@ -98,7 +99,7 @@ function groupOrdersForPacking(ordersList) {
   });
 }
 
-export default function PackingPage() {
+export default function PackingPage({ currentUser }) {
   // หมวดหมู่เลือกจากเมนูย่อยใน Navbar (?type=spare|door) หน้าจะโหลดใหม่ทุกครั้งที่เปลี่ยน
   // "normal" (Spare Part - Sheet Planning) | "job_door" (Door Foam - Sheet Door)
   const [orderCategory] = useState(() =>
@@ -113,13 +114,18 @@ export default function PackingPage() {
   const [error, setError] = useState("");
   const [activeSheetName, setActiveSheetName] = useState("");
   const [selectedGroup, setSelectedGroup] = useState(null);
-  const [previewPacking, setPreviewPacking] = useState(null); // { group, boxes, savedAt }
+  const [previewPacking, setPreviewPacking] = useState(null); // { group, boxes, savedAt, updatedBy }
   const [, setSavedVersion] = useState(0);
 
   const handleOpenSavedPackingList = (group) => {
     const rec = loadPackingRecord(group.key);
     if (!rec) return;
-    setPreviewPacking({ group, boxes: rec.boxes, savedAt: rec.savedAt });
+    setPreviewPacking({
+      group,
+      boxes: rec.boxes,
+      savedAt: rec.savedAt,
+      updatedBy: rec.updatedBy || null,
+    });
   };
 
   const fetchRealOrders = async (category) => {
@@ -321,10 +327,12 @@ export default function PackingPage() {
                 <table style={{ width: "100%", borderCollapse: "collapse" }}>
                   <thead>
                     <tr>
-                      <th style={{ minWidth: "300px", padding: "12px 16px" }}>ชื่อผู้สั่ง (Customer)</th>
+                      <th style={{ minWidth: "300px", padding: "12px 16px" }}>Customer</th>
+                      <th style={{ textAlign: "center", minWidth: "90px", padding: "12px 16px" }}>Part</th>
+                      <th style={{ textAlign: "center", minWidth: "90px", padding: "12px 16px" }}>Q'TY</th>
                       <th style={{ textAlign: "center", minWidth: "90px", padding: "12px 16px" }}>Week</th>
                       <th style={{ textAlign: "center", minWidth: "130px", padding: "12px 16px" }}>Aging</th>
-                      <th style={{ textAlign: "center", minWidth: "160px", padding: "12px 16px" }}>สถานะ</th>
+                      <th style={{ textAlign: "center", minWidth: "160px", padding: "12px 16px" }}>Status Packed</th>
                       <th style={{ textAlign: "center", minWidth: "120px", padding: "12px 16px" }}>จัดการ</th>
                     </tr>
                   </thead>
@@ -332,19 +340,19 @@ export default function PackingPage() {
                   <tbody>
                     {loading ? (
                       <tr>
-                        <td colSpan={5} className="empty-state" style={{ padding: "40px 16px" }}>
-                          กำลังโหลดข้อมูล Packing...
+                        <td colSpan={7} className="empty-state" style={{ padding: "32px 12px" }}>
+                          <LoadingCenter>กำลังโหลดข้อมูลจากไฟล์...</LoadingCenter>
                         </td>
                       </tr>
                     ) : error ? (
                       <tr>
-                        <td colSpan={5} className="empty-state" style={{ color: "#ef4444" }}>
+                        <td colSpan={7} className="empty-state" style={{ color: "#ef4444" }}>
                           {error}
                         </td>
                       </tr>
                     ) : filteredGroups.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="empty-state">
+                        <td colSpan={7} className="empty-state">
                           ไม่พบรายการใบสั่งซื้อตามเงื่อนไขที่ค้นหา
                         </td>
                       </tr>
@@ -353,15 +361,20 @@ export default function PackingPage() {
                         <tr key={group.key} className="packing-row">
                           {/* ชื่อผู้สั่ง + รายละเอียดใบสั่งซื้อย่อย (SO + PO) */}
                           <td style={{ padding: "12px 16px" }}>
-                            <div style={{ fontWeight: "600", color: "#0f172a" }}>{group.customer}</div>
+                            <div style={{ fontWeight: "600", color: "#0f172a" }}>{group.poNo}</div>
                             <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
                               <span style={{ color: "#7030a0", fontWeight: "700", fontFamily: "monospace" }}>
-                                SO: {group.so}
+                               {group.customer}
                               </span>
-                              {" • "}PO: {group.poNo} • {group.itemCount.toLocaleString()} พาร์ท ({group.totalQty.toLocaleString()} ชิ้น)
                             </div>
                           </td>
-
+                          
+                          <td style={{ textAlign: "center", fontWeight: "600", color: "#0f172a", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {group.itemCount.toLocaleString()}
+                          </td>
+                          <td style={{ textAlign: "center", fontWeight: "600", color: "#64748b", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {group.totalQty.toLocaleString()}
+                          </td>
                           {/* Week */}
                           <td style={{ textAlign: "center", fontWeight: "600", color: "#0C5CA8", padding: "12px 16px", whiteSpace: "nowrap" }}>
                             {group.week}
@@ -445,30 +458,46 @@ export default function PackingPage() {
                             </span>
                           </td>
 
-                          {/* ปุ่มเข้าหน้า Pack + ดู Packing List ที่บันทึกไว้ */}
+                          {/* ปุ่มเข้าหน้า Pack + ดู Packing List ที่บันทึกไว้ + ชื่อผู้แก้ไขล่าสุด */}
                           <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                            <div className="inline-flex items-center justify-center gap-2">
-                              <button
-                                type="button"
-                                className="packing-pack-button"
-                                onClick={() => setSelectedGroup(group)}
-                              >
-                                <PackageCheck className="w-3.5 h-3.5" />
-                                <span>Pack</span>
-                              </button>
+                            {(() => {
+                              const savedRec = loadPackingRecord(group.key);
+                              const hasSaved = Boolean(
+                                savedRec?.boxes?.some((b) => Array.isArray(b.items) && b.items.length > 0)
+                              );
+                              const editorLabel = formatEditorLabel(savedRec?.updatedBy);
+                              return (
+                                <div className="inline-flex flex-col items-center gap-1">
+                                  <div className="inline-flex items-center justify-center gap-2">
+                                    <button
+                                      type="button"
+                                      className="packing-pack-button"
+                                      onClick={() => setSelectedGroup(group)}
+                                    >
+                                      <PackageCheck className="w-3.5 h-3.5" />
+                                      <span>Pack</span>
+                                    </button>
 
-                              {hasSavedPackingList(group.key) && (
-                                <button
-                                  type="button"
-                                  className="packing-list-view-button"
-                                  onClick={() => handleOpenSavedPackingList(group)}
-                                  title="เปิดดูใบ Packing List ที่บันทึกไว้"
-                                >
-                                  <FileText className="w-3.5 h-3.5" />
-                                  <span>Packing List</span>
-                                </button>
-                              )}
-                            </div>
+                                    {hasSaved && (
+                                      <button
+                                        type="button"
+                                        className="packing-list-view-button"
+                                        onClick={() => handleOpenSavedPackingList(group)}
+                                        title={editorLabel ? `แก้ไขล่าสุดโดย ${editorLabel}` : "เปิดดูใบ Packing List ที่บันทึกไว้"}
+                                      >
+                                        <FileText className="w-3.5 h-3.5" />
+                                        <span>Packing List</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                  {hasSaved && editorLabel && (
+                                    <span className="text-[11px] text-slate-500">
+                                      แก้ไขโดย: <strong className="text-slate-700">{editorLabel}</strong>
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </td>
                         </tr>
                       ))
@@ -485,6 +514,7 @@ export default function PackingPage() {
           <PackingWorkstation
             group={selectedGroup}
             categoryBadge={categoryBadge}
+            currentUser={currentUser}
             onBack={() => setSelectedGroup(null)}
             onSaved={() => setSavedVersion((v) => v + 1)}
           />
@@ -496,6 +526,7 @@ export default function PackingPage() {
           group={previewPacking?.group}
           boxes={previewPacking?.boxes}
           savedAt={previewPacking?.savedAt}
+          updatedBy={previewPacking?.updatedBy}
           onClose={() => setPreviewPacking(null)}
         />
       </main>

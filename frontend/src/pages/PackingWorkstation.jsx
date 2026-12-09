@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { orderState } from "../services/orders";
-import { loadPackingRecord, savePackingRecord } from "../services/packingStorage";
+import { formatEditorLabel, loadPackingRecord, savePackingRecord } from "../services/packingStorage";
 import PackingListModal from "./PackingListModal";
 
 function createBox(number) {
@@ -27,7 +27,7 @@ function createBox(number) {
   };
 }
 
-export default function PackingWorkstation({ group, categoryBadge, onBack, onSaved }) {
+export default function PackingWorkstation({ group, categoryBadge, currentUser, onBack, onSaved }) {
   // เตรียมรายการพาร์ทที่ต้องแพ็ค (ไม่เอาแถวที่ Cancel)
   const packableItems = useMemo(() => {
     return (group.items || [])
@@ -50,6 +50,7 @@ export default function PackingWorkstation({ group, categoryBadge, onBack, onSav
   const initialRecord = useMemo(() => loadPackingRecord(group.key), [group.key]);
   const [boxes, setBoxes] = useState(() => initialRecord?.boxes || [createBox(1)]);
   const [savedAt, setSavedAt] = useState(() => initialRecord?.savedAt || null);
+  const [updatedBy, setUpdatedBy] = useState(() => initialRecord?.updatedBy || null);
 
   const [activeBoxId, setActiveBoxId] = useState(() => boxes[0]?.id || "");
   const [checkedKeys, setCheckedKeys] = useState(() => new Set());
@@ -253,8 +254,12 @@ export default function PackingWorkstation({ group, categoryBadge, onBack, onSav
 
     setBoxes(enrichedBoxes);
     try {
-      const record = savePackingRecord(group.key, enrichedBoxes);
+      const editor = currentUser
+        ? { name: currentUser.name || "", id: currentUser.id || "" }
+        : null;
+      const record = savePackingRecord(group.key, enrichedBoxes, editor);
       setSavedAt(record.savedAt);
+      setUpdatedBy(record.updatedBy);
       setSavedNotice("บันทึก Packing List เรียบร้อยแล้ว");
       if (onSaved) onSaved();
     } catch {
@@ -616,6 +621,11 @@ export default function PackingWorkstation({ group, categoryBadge, onBack, onSav
               • {summary.packedPieces.toLocaleString()}/{summary.totalPieces.toLocaleString()} ชิ้น •{" "}
               {summary.totalCartons} กล่อง
             </span>
+            {updatedBy && (
+              <span className="text-xs text-slate-500">
+                • แก้ไขล่าสุดโดย <strong className="text-slate-700">{formatEditorLabel(updatedBy)}</strong>
+              </span>
+            )}
             {savedNotice && (
               <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
                 {savedNotice}
@@ -648,6 +658,7 @@ export default function PackingWorkstation({ group, categoryBadge, onBack, onSav
         group={group}
         boxes={boxes}
         savedAt={savedAt}
+        updatedBy={updatedBy}
         onClose={() => setShowPackingList(false)}
       />
     </>

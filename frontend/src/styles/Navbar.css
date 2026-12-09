@@ -6,7 +6,7 @@
 
 /* Navbar.jsx:35 */
 .sidebar-root {
-  @apply fixed top-0 left-0 h-screen w-[200px] bg-gradient-to-b from-[#0C5CA8] to-[#073f78] text-white px-4 py-5 flex flex-col justify-between z-40 overflow-y-auto max-md:-translate-x-full max-md:invisible transition-[translate,visibility] duration-200;
+  @apply fixed top-0 left-0 h-screen w-[200px] bg-gradient-to-b from-[#0C5CA8] to-[#073f78] text-white px-4 py-5 flex flex-col justify-between z-40 overflow-y-auto max-md:-translate-x-full max-md:invisible transition-[translate,visibility] duration-200 cursor-pointer select-none;
 }
 
 /* Navbar.jsx:38 */

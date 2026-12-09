@@ -1,6 +1,8 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Printer, X } from "lucide-react";
+import { FileSpreadsheet, UserPen, X } from "lucide-react";
+import { exportPackingListExcel, getErrorMessage } from "../services/api";
+import { formatEditorLabel } from "../services/packingStorage";
 
 function formatDotDate(isoOrNow) {
   const d = isoOrNow ? new Date(isoOrNow) : new Date();
@@ -9,6 +11,19 @@ function formatDotDate(isoOrNow) {
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const yyyy = d.getFullYear();
   return `${dd}.${mm}.${yyyy}`;
+}
+
+function formatSavedDateTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function fmt2(n) {
@@ -104,9 +119,15 @@ function buildPackingRows(boxes, group) {
   };
 }
 
-export default function PackingListModal({ open, group, boxes, savedAt, onClose }) {
+export default function PackingListModal({ open, group, boxes, savedAt, updatedBy, onClose }) {
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setExportError("");
+      return;
+    }
     const onKey = (e) => {
       if (e.key === "Escape") onClose();
     };
@@ -119,26 +140,68 @@ export default function PackingListModal({ open, group, boxes, savedAt, onClose 
   if (!open || !group) return null;
 
   const dateText = formatDotDate(savedAt);
+  const editorText = formatEditorLabel(updatedBy);
+  const savedTimeText = formatSavedDateTime(savedAt);
+
+  const handleExportExcel = async () => {
+    try {
+      setExporting(true);
+      setExportError("");
+      await exportPackingListExcel({
+        customer: group.customer || "-",
+        po_no: group.poNo || "-",
+        so: group.so || "-",
+        week: group.week || "-",
+        saved_at: savedAt || new Date().toISOString(),
+        updated_by_name: updatedBy?.name || "",
+        updated_by_id: updatedBy?.id || "",
+        boxes: (boxes || []).map((b) => ({
+          boxNo: b.boxNo,
+          items: b.items || [],
+          width: b.width,
+          length: b.length,
+          height: b.height,
+          netWeight: b.netWeight,
+          grossWeight: b.grossWeight,
+          cartonCount: b.cartonCount || 1,
+        })),
+      });
+    } catch (err) {
+      setExportError(getErrorMessage(err, "Export ไฟล์ Excel ไม่สำเร็จ"));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return createPortal(
     <div className="pl-modal-overlay" onClick={onClose}>
       <div className="pl-modal" onClick={(e) => e.stopPropagation()}>
-        {/* แถบปุ่มจัดการด้านบน (ซ่อนตอนพิมพ์) */}
+        {/* แถบปุ่มจัดการด้านบน */}
         <div className="pl-toolbar no-print">
           <div>
             <h3 className="text-sm font-bold text-slate-800">ตัวอย่างใบ Packing List</h3>
             <p className="text-xs text-slate-500">
               {group.customer} • {group.week} • PO: {group.poNo}
             </p>
+            {(editorText || savedTimeText) && (
+              <p className="inline-flex items-center gap-1.5 mt-1 text-xs font-medium text-[#0C5CA8]">
+                <UserPen className="w-3.5 h-3.5" />
+                <span>
+                  แก้ไขล่าสุดโดย: <strong>{editorText || "-"}</strong>
+                  {savedTimeText ? ` • ${savedTimeText}` : ""}
+                </span>
+              </p>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0C5CA8] hover:bg-[#0a4d8c] text-white text-xs font-bold cursor-pointer"
+              disabled={exporting || rows.length === 0}
+              onClick={handleExportExcel}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold cursor-pointer transition-colors"
             >
-              <Printer className="w-4 h-4" />
-              <span>พิมพ์ / Save PDF</span>
+              <FileSpreadsheet className="w-4 h-4" />
+              <span>{exporting ? "กำลังสร้างไฟล์ Excel..." : "Export Excel (.xlsx)"}</span>
             </button>
             <button
               type="button"
@@ -150,6 +213,12 @@ export default function PackingListModal({ open, group, boxes, savedAt, onClose 
             </button>
           </div>
         </div>
+
+        {exportError && (
+          <div className="px-5 py-2 text-xs font-semibold text-red-700 bg-red-50 border-b border-red-200">
+            {exportError}
+          </div>
+        )}
 
         {/* ตัวเอกสาร PACKING LIST ตามแบบฟอร์ม */}
         <div className="pl-sheet-scroll">
@@ -257,6 +326,15 @@ export default function PackingListModal({ open, group, boxes, savedAt, onClose 
                 )}
               </tbody>
             </table>
+
+            {(editorText || savedTimeText) && (
+              <div className="px-3 py-2 text-[11px] text-slate-600 bg-slate-50 border-t border-slate-300 flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  แก้ไขล่าสุดโดย: <strong className="text-slate-800">{editorText || "-"}</strong>
+                </span>
+                {savedTimeText && <span>บันทึกเมื่อ: {savedTimeText}</span>}
+              </div>
+            )}
           </div>
         </div>
       </div>
