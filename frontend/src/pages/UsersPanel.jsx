@@ -188,7 +188,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
           ใช้งาน {counts.active} บัญชี
         </span>
         <button type="button" onClick={toggleForm}
-          className="flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold text-white bg-[#0C5CA8] rounded-xl hover:bg-[#0a4d8c] cursor-pointer">
+          className="flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold text-[#ffffff] bg-[#0C5CA8] rounded-xl hover:bg-[#0a4d8c] cursor-pointer">
           <UserPlus className="w-4 h-4" /> สร้างผู้ใช้
         </button>
       </div>
@@ -230,7 +230,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
           )}
           <div className="flex justify-end">
             <button type="submit" disabled={saving}
-              className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 cursor-pointer">
+              className="px-4 py-2 text-xs font-bold text-[#ffffff] bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 cursor-pointer">
               {saving ? "กำลังสร้าง..." : creatingAdmin ? "สร้างแอดมิน" : "สร้างผู้ใช้"}
             </button>
           </div>
@@ -289,7 +289,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
                         <>
                           <button type="button" onClick={() => confirmRole(u)} disabled={busy}
                             title="ยืนยันเปลี่ยนแผนก"
-                            className="flex items-center gap-1 px-2.5 py-1.5 font-bold text-white bg-[#0C5CA8] rounded-lg hover:bg-[#0a4d8c] disabled:opacity-50 cursor-pointer">
+                            className="flex items-center gap-1 px-2.5 py-1.5 font-bold text-[#ffffff] bg-[#0C5CA8] rounded-lg hover:bg-[#0a4d8c] disabled:opacity-50 cursor-pointer">
                             <Check className="w-3.5 h-3.5" /> {busy ? "กำลังบันทึก" : "ยืนยัน"}
                           </button>
                           <button type="button" onClick={() => cancelRole(u)} disabled={busy}
@@ -382,7 +382,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
                 {roleLabel(dialog.user.role)}
               </span>
               <ArrowRight className="w-4 h-4 text-slate-400" />
-              <span className="px-3 py-1.5 text-xs font-bold rounded-lg bg-[#0C5CA8] text-white">
+              <span className="px-3 py-1.5 text-xs font-bold rounded-lg bg-[#0C5CA8] text-[#ffffff]">
                 {roleLabel(pendingRoles[dialog.user.id])}
               </span>
             </div>

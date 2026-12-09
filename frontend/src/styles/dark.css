@@ -1,0 +1,393 @@
+/* ===== ธีมมืด: ใช้เมื่อ <html data-theme="dark"> =====
+   Tailwind v4 อ้างสีผ่านตัวแปร --color-* จึงกลับสเกลสีเทา/ขาวตรงนี้ที่เดียว
+   ทุก class (bg-white, text-slate-800 ฯลฯ) ก็เปลี่ยนตามทั้งเว็บ
+   ลบไฟล์นี้และบรรทัด import ใน main.jsx = ไม่มีธีมมืด */
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-white: #0f2f52;
+  --color-slate-50: #0a2542;
+  --color-slate-100: #153d68;
+  --color-slate-200: #1f4f80;
+  --color-slate-300: #2f6599;
+  --color-slate-400: #8fb0d3;
+  --color-slate-500: #aac4e0;
+  --color-slate-600: #c4d8ec;
+  --color-slate-700: #d9e7f4;
+  --color-slate-800: #ebf3fb;
+  --color-slate-900: #f6fafe;
+
+  /* สีแบรนด์ที่ใช้ในไฟล์ theme.css */
+  --brand-ink: #e6f0fa;
+  --brand-tint: #153d68;
+  --brand-line: #1f4f80;
+
+  /* แท็กสีอ่อน (bg-*-50/100) ให้เป็นพื้นเข้มโทนเดียวกัน ไม่จ้า */
+  --color-red-50: rgba(248, 113, 113, 0.14); --color-red-100: rgba(248, 113, 113, 0.22); --color-red-200: rgba(248, 113, 113, 0.5);
+  --color-rose-50: rgba(248, 113, 113, 0.16); --color-rose-100: rgba(248, 113, 113, 0.24); --color-rose-200: rgba(248, 113, 113, 0.5);
+  --color-emerald-50: rgba(52, 211, 153, 0.18); --color-emerald-100: rgba(52, 211, 153, 0.26); --color-emerald-200: rgba(52, 211, 153, 0.5);
+  --color-amber-50: rgba(251, 191, 36, 0.14); --color-amber-100: rgba(251, 191, 36, 0.22); --color-amber-200: rgba(251, 191, 36, 0.5); --color-amber-300: rgba(251, 191, 36, 0.6);
+  --color-sky-50: #12365a;    --color-sky-100: #174470;    --color-sky-200: #235a8c;
+  --color-blue-50: #12365a;
+  /* แท็กทึบ (bg-*-500/600/700) ลดความสด */
+  --color-emerald-400: #4ade9f; --color-emerald-500: #34d399; --color-emerald-600: #0d9f6e; --color-emerald-700: #0b8a60;
+  --color-red-500: #b4505e;     --color-red-600: #a1424f;     --color-red-700: #8a3945;
+  --color-sky-400: #5b9bd0;
+}
+
+html[data-theme="dark"] body {
+  background-color: #0a2542;
+  color: #ebf3fb;
+}
+
+/* ตัวอักษรสีน้ำเงินแบรนด์ อ่านยากบนพื้นมืด ให้สว่างขึ้น */
+html[data-theme="dark"] .text-\[\#0C5CA8\],
+html[data-theme="dark"] .profile-card-role,
+html[data-theme="dark"] .profile-card-avatar {
+  color: #7db7ee;
+}
+
+html[data-theme="dark"] .profile-card-role,
+html[data-theme="dark"] .profile-card-avatar {
+  background: rgba(125, 183, 238, 0.14);
+}
+
+/* วงกลมโปรไฟล์ในเมนูซ้าย: คงพื้นขาวไอคอนน้ำเงิน */
+html[data-theme="dark"] .sidebar-user-avatar {
+  background: #e2e8f0;
+  color: #0c5ca8;
+}
+
+html[data-theme="dark"] .topbar-root {
+  background-color: rgba(10, 37, 66, 0.88);
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] ::placeholder {
+  color: #8fb0d3;
+}
+
+/* พื้นหลังหลักของแอป (เขียนเป็นสีตรงๆ ไว้ใน App.jsx / DashboardPage) */
+html[data-theme="dark"] .bg-\[\#f4f6fa\] {
+  background-color: #081f38;
+}
+
+/* เมนูซ้ายเป็นสีน้ำเงินเข้มอยู่แล้ว: คืนค่าสีขาวเดิมให้องค์ประกอบในเมนู (โลโก้ ปุ่มที่เลือก วงกลมโปรไฟล์) */
+html[data-theme="dark"] .sidebar-root {
+  --color-white: #ffffff;
+  --color-blue-50: #eff6ff;
+  --color-sky-400: #38bdf8;
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+}
+
+/* ตัวอักษรสีสถานะ: ใช้สีสว่างอ่านง่ายบนพื้นเข้ม (สีเดิมเข้มเกินไป) */
+html[data-theme="dark"] .text-red-500,
+html[data-theme="dark"] .text-red-600,
+html[data-theme="dark"] .text-red-700 { color: #ffaab4; }
+html[data-theme="dark"] .text-emerald-600,
+html[data-theme="dark"] .text-emerald-700,
+html[data-theme="dark"] .text-emerald-800 { color: #6ff0bd; }
+html[data-theme="dark"] .text-amber-600,
+html[data-theme="dark"] .text-amber-700,
+html[data-theme="dark"] .text-amber-800 { color: #f2cd8a; }
+html[data-theme="dark"] .text-sky-800 { color: #9bd0f5; }
+
+/* ตารางออเดอร์: คอลัมน์ที่ใช้สีเข้มตายตัว */
+html[data-theme="dark"] .order-table .col-po,
+html[data-theme="dark"] .order-table .col-qty { color: #bcd9f3; }
+html[data-theme="dark"] .order-table .col-target { color: #f2cd8a; }
+
+/* ป้าย/ปุ่มที่เป็นสีอ่อนตายตัวใน CSS: ใช้พื้นเข้มโทนเดียวกัน ตัวอักษรสว่าง */
+html[data-theme="dark"] .excel-icon,
+html[data-theme="dark"] .download,
+html[data-theme="dark"] .fm-name-wrap .filemanager-active-badge {
+  background: rgba(52, 211, 153, 0.2);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #6ff0bd;
+}
+html[data-theme="dark"] .preview { background: #174470; color: #9bd0f5; }
+html[data-theme="dark"] .delete,
+html[data-theme="dark"] .error-message,
+html[data-theme="dark"] .order-urgent-filter-on,
+html[data-theme="dark"] .order-urgent-filter-on:hover {
+  background: #46303f;
+  border-color: #6b3a48;
+  color: #ffaab4;
+}
+html[data-theme="dark"] .order-urgent-filter-on strong { background: #a1424f; }
+html[data-theme="dark"] .filemanager-confirm-warn { color: #f2cd8a; }
+
+/* ใบ Packing List จำลองหน้ากระดาษ Excel: คงพื้นขาวตัวหนังสือเข้มตามเดิม */
+html[data-theme="dark"] .pl-table {
+  --color-white: #ffffff;
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+}
+
+/* สี Aging ในตารางออเดอร์ (ใช้ผ่านตัวแปรใน OrderPage.jsx) */
+html[data-theme="dark"] {
+  --aging-overdue: #ffaab4;
+  --aging-urgent: #f2cd8a;
+  --aging-ok: #6ff0bd;
+}
+
+/* แท็กสถานะในตารางออเดอร์: พื้นเข้มโปร่ง ตัวอักษรสีอ่อน ไม่เด่นเกินตาราง */
+html[data-theme="dark"] {
+  --badge-done-bg: rgba(52, 211, 153, 0.2);   --badge-done-fg: #6ff0bd;   --badge-done-bd: rgba(52, 211, 153, 0.55);
+  --badge-cancel-bg: rgba(248, 113, 113, 0.14); --badge-cancel-fg: #ffb0b8; --badge-cancel-bd: rgba(248, 113, 113, 0.32);
+  --badge-progress-bg: rgba(96, 165, 250, 0.16); --badge-progress-fg: #a9d1fa; --badge-progress-bd: rgba(96, 165, 250, 0.34);
+  --badge-pending-bg: rgba(251, 191, 36, 0.12); --badge-pending-fg: #f2cd8a; --badge-pending-bd: rgba(251, 191, 36, 0.3);
+}
+
+/* ป้าย breadcrumb ด้านบน: ตัวอักษรน้ำเงินเดิมอ่านยากบนพื้นเข้ม */
+html[data-theme="dark"] .topbar-breadcrumb-current {
+  color: #cfe3f7;
+  background: rgba(96, 165, 250, 0.14);
+  border-color: rgba(96, 165, 250, 0.3);
+}
+
+/* เมนูซ้าย: รายการที่เลือกอยู่ใช้หน้าตาเดิม (ปุ่มมนมีเงา) แต่เปลี่ยนสีพื้นเป็นน้ำเงินเข้ม ตัวอักษรขาว */
+html[data-theme="dark"] .sidebar-nav-item-active,
+html[data-theme="dark"] .sidebar-nav-item-active:hover,
+html[data-theme="dark"] .sidebar-subnav-item-active,
+html[data-theme="dark"] .sidebar-subnav-item-active:hover {
+  background: #04203a;
+  color: #ffffff;
+}
+
+/* หน้าล็อกอิน: การ์ดทึบกว่าเดิม ตัวหนังสือสว่าง ช่องกรอกมีขอบชัด อ่านง่าย */
+html[data-theme="dark"] .login-card {
+  background-color: #0d2d50;
+  border-color: rgba(125, 190, 250, 0.45);
+  box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.6);
+}
+html[data-theme="dark"] .login-title { color: #ffffff; }
+html[data-theme="dark"] .login-brand-name { color: #8cc6f7; }
+html[data-theme="dark"] .login-subtitle { color: #c4d8ec; }
+html[data-theme="dark"] .login-field-label,
+html[data-theme="dark"] .register-field-label { color: #eaf3fc; }
+html[data-theme="dark"] .login-card input,
+html[data-theme="dark"] .login-card select,
+html[data-theme="dark"] .login-card textarea {
+  background-color: #0a2542;
+  border-color: #3a6a9e;
+  color: #f4f9ff;
+}
+html[data-theme="dark"] .login-card input:focus,
+html[data-theme="dark"] .login-card select:focus {
+  border-color: #6bb7f5;
+  background-color: #0c2d52;
+}
+html[data-theme="dark"] .login-card ::placeholder { color: #9fbbd8; }
+html[data-theme="dark"] .login-input-icon-wrap { color: #a9c4e0; }
+html[data-theme="dark"] .login-tabs {
+  background-color: #0a2542;
+  border-color: #2f5f93;
+}
+html[data-theme="dark"] .login-card label,
+html[data-theme="dark"] .login-card dt,
+html[data-theme="dark"] .login-card dd { color: #dbe8f6; }
+html[data-theme="dark"] .login-forgot-button,
+html[data-theme="dark"] .login-switch-button { color: #8cc6f7; }
+html[data-theme="dark"] .login-alert-success,
+html[data-theme="dark"] .login-alert-success-icon { color: #9fd0f8; }
+html[data-theme="dark"] .login-alert-success {
+  background: rgba(96, 165, 250, 0.18);
+  border-color: rgba(96, 165, 250, 0.4);
+}
+html[data-theme="dark"] .login-alert-error {
+  background: rgba(248, 113, 113, 0.16);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #ffc2c8;
+}
+html[data-theme="dark"] .login-alert-icon { color: #ffc2c8; }
+
+/* สีแท็ก/ตัวอักษรที่เขียนในไฟล์ jsx ผ่านตัวแปร --t-<hex> : ธีมมืดใช้โทนโปร่งไม่จ้า */
+html[data-theme="dark"] {
+  --t-ecfdf5: rgba(52, 211, 153, 0.2);
+  --t-047857: #6ff0bd;
+  --t-a7f3d0: rgba(52, 211, 153, 0.55);
+  --t-fef2f2: rgba(248, 113, 113, 0.14);
+  --t-b91c1c: #ffb0b8;
+  --t-fecaca: rgba(248, 113, 113, 0.32);
+  --t-eff6ff: rgba(96, 165, 250, 0.16);
+  --t-1d4ed8: #a9d1fa;
+  --t-bfdbfe: rgba(96, 165, 250, 0.34);
+  --t-fffbeb: rgba(251, 191, 36, 0.12);
+  --t-b45309: #f2cd8a;
+  --t-fde68a: rgba(251, 191, 36, 0.3);
+  --t-e0f2fe: rgba(56, 189, 248, 0.16);
+  --t-0369a1: #8fd0f5;
+  --t-ef4444: #ff9aa5;
+}
+
+/* เมนูซ้าย: ตัวหนังสือในรายการที่เลือกต้องเป็นสีขาวทุกชั้น (เดิมเป็นสีน้ำเงินสำหรับปุ่มขาว) */
+html[data-theme="dark"] .sidebar-nav-item-active *,
+html[data-theme="dark"] .sidebar-subnav-item-active * {
+  color: #ffffff;
+}
+
+/* แถบเลื่อนของตาราง: ใช้โทนเข้ม ไม่ให้เป็นแถบขาว */
+html[data-theme="dark"] * {
+  scrollbar-color: #2f6599 transparent;
+}
+html[data-theme="dark"] .order-table-container::-webkit-scrollbar-track,
+html[data-theme="dark"] .table-scroll::-webkit-scrollbar-track {
+  background: #0a2542;
+}
+html[data-theme="dark"] .order-table-container::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .table-scroll::-webkit-scrollbar-thumb {
+  background: #2f6599;
+}
+
+/* ข้อความ/ไอคอนสีน้ำเงินแบรนด์ที่ฝังอยู่ในคลาส (อ่านยากบนพื้นเข้ม) ให้สว่างขึ้น */
+html[data-theme="dark"] .db-axis-selected,
+html[data-theme="dark"] .db-icon-btn,
+html[data-theme="dark"] .dropdown-option-active,
+html[data-theme="dark"] .filemanager-clear,
+html[data-theme="dark"] .sheet-tab.active,
+html[data-theme="dark"] .order-category-arrow,
+html[data-theme="dark"] .order-open-button,
+html[data-theme="dark"] .ov-link,
+html[data-theme="dark"] .ov-side-arrow,
+html[data-theme="dark"] .ov-due-soon,
+html[data-theme="dark"] .ov-tone-blue,
+html[data-theme="dark"] .packing-open-button,
+html[data-theme="dark"] .packing-ws-select-all,
+html[data-theme="dark"] .topbar-icon-button,
+html[data-theme="dark"] .topbar-breadcrumb-home,
+html[data-theme="dark"] .profile-avatar {
+  color: #8cc6f7;
+}
+
+html[data-theme="dark"] .login-forgot-button,
+html[data-theme="dark"] .login-switch-button,
+html[data-theme="dark"] .login-footer-icon,
+html[data-theme="dark"] .role-select-option-active {
+  color: #8cc6f7;
+}
+
+/* แท็บ เข้าสู่ระบบ / ขอสิทธิ์ใช้งาน: แท็บที่เลือกเป็นพื้นฟ้าเข้ม ตัวอักษรขาว เห็นต่างจากแท็บที่ไม่ได้เลือกชัด */
+html[data-theme="dark"] .login-tabs button.bg-white {
+  background-color: #1f5c96;
+  color: #ffffff;
+  border-color: #4f8fc9;
+}
+
+/* ไอคอนในการ์ดสรุป (Overview / Dashboard): พื้นเข้มขึ้น ไอคอนสว่าง มองเห็นชัด */
+html[data-theme="dark"] .ov-tone-blue  { background: rgba(96, 165, 250, 0.24); color: #9fd0fa; }
+html[data-theme="dark"] .ov-tone-green { background: rgba(52, 211, 153, 0.24); color: #6ff0bd; }
+html[data-theme="dark"] .ov-tone-amber { background: rgba(251, 191, 36, 0.22); color: #ffd98a; }
+html[data-theme="dark"] .ov-tone-red   { background: rgba(248, 113, 113, 0.24); color: #ffb0b8; }
+html[data-theme="dark"] .ov-tone-slate { background: rgba(148, 163, 184, 0.24); color: #d6e2f0; }
+
+/* ป้ายประเภท (Spare Part / Door Foam): พื้นและขอบเข้มชัด ตัวอักษรสว่าง */
+html[data-theme="dark"] .ov-tag-green {
+  background: rgba(52, 211, 153, 0.22);
+  border-color: rgba(52, 211, 153, 0.6);
+  color: #6ff0bd;
+}
+html[data-theme="dark"] .ov-tag-amber {
+  background: rgba(251, 191, 36, 0.2);
+  border-color: rgba(251, 191, 36, 0.6);
+  color: #ffd98a;
+}
+
+/* ปุ่มไอคอน (รีเฟรช / โหลดไฟล์ล่าสุด ฯลฯ): ขอบและไอคอนสว่าง เห็นว่าเป็นปุ่ม */
+html[data-theme="dark"] .db-icon-btn,
+html[data-theme="dark"] .refresh-button,
+html[data-theme="dark"] .topbar-icon-button {
+  background-color: #123a63;
+  border-color: #4b80b8;
+  color: #a9d4fa;
+}
+html[data-theme="dark"] .db-icon-btn:hover,
+html[data-theme="dark"] .refresh-button:hover,
+html[data-theme="dark"] .topbar-icon-button:hover {
+  background-color: #1a4b7d;
+  border-color: #6bb0ee;
+  color: #ffffff;
+}
+
+/* เมนูย่อยที่เด้งออกมาตอนย่อเมนู: รายการที่เลือกเป็นพื้นเข้ม ตัวอักษรขาวหนา เหมือนตอนกางเมนู */
+html[data-theme="dark"] .sidebar-flyout-item-active,
+html[data-theme="dark"] .sidebar-flyout-item-active:hover {
+  background: #04203a;
+  color: #ffffff;
+  font-weight: 700;
+}
+html[data-theme="dark"] .sidebar-flyout-item { color: #e8f2fc; }
+html[data-theme="dark"] .sidebar-flyout-title { color: #d6e8fa; }
+html[data-theme="dark"] .nav-collapsed .sidebar-nav-parent-active {
+  background: #04203a;
+}
+
+/* ปุ่มเข้าสู่ระบบ / ส่งคำขอ: ฟ้าสว่างทึบ มีขอบและแสงเรือง เด่นกว่าการ์ด */
+html[data-theme="dark"] .login-submit-button {
+  background-image: linear-gradient(to bottom, #3d9cf0, #1b6fc9);
+  border: 1px solid #8ccaff;
+  color: #ffffff;
+  font-weight: 800;
+  box-shadow: 0 6px 22px -4px rgba(61, 156, 240, 0.65);
+}
+html[data-theme="dark"] .login-submit-button:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+/* ปุ่มเขียว: "โหลดไฟล์ล่าสุด" (หน้า Files) และ "ดู Packing List" (หน้า Packing) พื้นเขียวโปร่ง ขอบและตัวอักษรสว่าง */
+html[data-theme="dark"] .filemanager-btn-latest,
+html[data-theme="dark"] .packing-list-view-button {
+  background-color: rgba(52, 211, 153, 0.2);
+  border-color: rgba(52, 211, 153, 0.65);
+  color: #6ff0bd;
+}
+html[data-theme="dark"] .filemanager-btn-latest:hover,
+html[data-theme="dark"] .packing-list-view-button:hover {
+  background-color: rgba(52, 211, 153, 0.32);
+  color: #ffffff;
+}
+html[data-theme="dark"] .filemanager-btn-original {
+  background-color: #123a63;
+  border-color: #4b80b8;
+  color: #cfe3f7;
+}
+
+/* ตัวอักษรสีเข้มที่ฝังในคลาส (แดง/เหลือง) ให้เป็นสีสว่างบนพื้นเข้ม */
+html[data-theme="dark"] .db-overdue,
+html[data-theme="dark"] .ov-side-late,
+html[data-theme="dark"] .profile-logout-button,
+html[data-theme="dark"] .profile-logout-icon,
+html[data-theme="dark"] .notify-item-count,
+html[data-theme="dark"] .packing-ws-delete-box-btn { color: #ffb0b8; }
+html[data-theme="dark"] .ov-due-late { color: #ffb0b8; background: rgba(248, 113, 113, 0.2); border-color: rgba(248, 113, 113, 0.55); }
+html[data-theme="dark"] .ov-due-today { color: #ffd98a; background: rgba(251, 191, 36, 0.18); border-color: rgba(251, 191, 36, 0.55); }
+html[data-theme="dark"] .ov-alert-icon,
+html[data-theme="dark"] .ov-alert-arrow,
+html[data-theme="dark"] .ov-alert-text,
+html[data-theme="dark"] .ov-alert-text strong,
+html[data-theme="dark"] .packing-ws-add-box-btn { color: #ffd98a; }
+html[data-theme="dark"] .login-modal-icon-warn { background: rgba(251, 191, 36, 0.2); color: #ffd98a; }
+html[data-theme="dark"] .login-modal-icon-success { background: rgba(52, 211, 153, 0.22); color: #6ff0bd; }

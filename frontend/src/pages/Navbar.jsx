@@ -24,7 +24,10 @@ import {
   Mail,
   Clock,
   IdCard,
+  Sun,
+  Moon,
 } from "lucide-react";
+import { applyTheme, getTheme } from "../services/theme";
 import { getLoginAt, getPasswordResetRequests, getRegisterRequests, isAdminRole } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import { getIsoWeek } from "../services/orders";
@@ -49,6 +52,13 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
   };
 
   // จอคอม: ย่อเมนูซ้ายเก็บได้ จำค่าไว้ในเครื่อง
+  const [theme, setTheme] = useState(getTheme);
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+  const toggleTheme = () => {
+    setTheme(theme === "dark" ? "light" : "dark");
+  };
   const [isCollapsed, setIsCollapsed] = useState(() => localStorage.getItem("navCollapsed") === "1");
   useEffect(() => {
     localStorage.setItem("navCollapsed", isCollapsed ? "1" : "0");
@@ -363,6 +373,17 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
               })}
             </span>
           </div>
+
+          {/* ปุ่มสลับธีมสว่าง / มืด */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="topbar-icon-button"
+            title={theme === "dark" ? "ธีมสว่าง" : "ธีมมืด"}
+            aria-label={theme === "dark" ? "เปลี่ยนเป็นธีมสว่าง" : "เปลี่ยนเป็นธีมมืด"}
+          >
+            {theme === "dark" ? <Sun className="topbar-icon" /> : <Moon className="topbar-icon" />}
+          </button>
 
           {/* กระดิ่งแจ้งเตือน */}
           <div className="navbar-relative" ref={bellRef}>

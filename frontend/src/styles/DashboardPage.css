@@ -139,7 +139,7 @@
 }
 
 .db-tooltip {
-  @apply absolute bottom-full mb-2 left-1/2 -translate-x-1/2 z-10 w-max flex flex-col gap-1 px-3 py-2 rounded-lg bg-slate-800 text-white text-[11px] shadow-lg pointer-events-none;
+  @apply absolute bottom-full mb-2 left-1/2 -translate-x-1/2 z-10 w-max flex flex-col gap-1 px-3 py-2 rounded-lg bg-slate-800 text-[#ffffff] text-[11px] shadow-lg pointer-events-none;
 }
 
 .db-tooltip strong {
@@ -168,7 +168,7 @@
 
 /* ----- ปุ่มเปิดโหมดจอแสดงผล ----- */
 .db-monitor-btn {
-  @apply flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-white bg-[#0C5CA8] hover:bg-[#0a4d8c] cursor-pointer transition whitespace-nowrap;
+  @apply flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[#ffffff] bg-[#0C5CA8] hover:bg-[#0a4d8c] cursor-pointer transition whitespace-nowrap;
 }
 
 /* ===== โหมดจอแสดงผล (ขึ้นจอมอนิเตอร์) =====
