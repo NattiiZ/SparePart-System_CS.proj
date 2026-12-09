@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { Printer, X } from "lucide-react";
 
 function formatDotDate(isoOrNow) {
@@ -119,8 +120,8 @@ export default function PackingListModal({ open, group, boxes, savedAt, onClose 
 
   const dateText = formatDotDate(savedAt);
 
-  return (
-    <div className="modal-overlay pl-modal-overlay" onClick={onClose}>
+  return createPortal(
+    <div className="pl-modal-overlay" onClick={onClose}>
       <div className="pl-modal" onClick={(e) => e.stopPropagation()}>
         {/* แถบปุ่มจัดการด้านบน (ซ่อนตอนพิมพ์) */}
         <div className="pl-toolbar no-print">
@@ -259,6 +260,7 @@ export default function PackingListModal({ open, group, boxes, savedAt, onClose 
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
