@@ -1,10 +1,9 @@
 import "../styles/FileManagerPage.css";
 import { useEffect, useRef, useState } from "react";
-import { Download, Eye, Trash2 } from "lucide-react";
-import { getFiles, uploadFile, getFilePreview, deleteFile, updateRowStatus, addStatusColumn, downloadFile, downloadTemplate, getErrorMessage } from "../services/api";
-import ConfirmDialog from "./ConfirmDialog";
 import { CheckCircle2, Download, Eye, FileSpreadsheet, Trash2 } from "lucide-react";
+import { getFiles, uploadFile, getFilePreview, deleteFile, updateRowStatus, downloadFile, downloadTemplate, getErrorMessage } from "../services/api";
 import Dropdown from "./Dropdown";
+import ConfirmDialog from "./ConfirmDialog";
 import LoadingCenter from "./LoadingCenter";
 
 
@@ -73,8 +72,6 @@ function FileManager()
     const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [sheetLoading, setSheetLoading] = useState(false);
-    const [fileToDelete, setFileToDelete] = useState(null);
-    const [deleting, setDeleting] = useState(false);
     const [error, setError] = useState("");
     const [pendingUpload, setPendingUpload] = useState(null);   // ไฟล์ที่รอยืนยันอัปโหลด
     const [pendingDelete, setPendingDelete] = useState(null);   // ไฟล์ที่รอยืนยันลบ
@@ -225,33 +222,25 @@ function FileManager()
         }
     };
 
-    const handleDelete = (file) => {
-        setFileToDelete(file);
-    };
-
-    const confirmDelete = async () => {
-        if (!fileToDelete)
-            return;
+    const handleDelete = async () => {
+        const file = pendingDelete;
 
         try {
             setDeleting(true);
             setError("");
-            await deleteFile(fileToDelete.id);
+            await deleteFile(file.id);
 
-            if (selectedFile?.id === fileToDelete.id) {
+            if (selectedFile?.id === file.id) {
                 setSelectedFile(null);
                 setPreview(null);
             }
 
-            setFileToDelete(null);
+            setPendingDelete(null);
             await fetchFiles();
         }
         catch (err) {
-            setError(getErrorMessage(err, "ลบไฟล์ไม่สำเร็จ"));
-            setFileToDelete(null);
-        }
-        finally {
-            setDeleting(false);
+            setPendingDelete(null);
+            setError(err.response?.data?.detail || "ลบไฟล์ไม่สำเร็จ");
         }
         finally {
             setDeleting(false);
