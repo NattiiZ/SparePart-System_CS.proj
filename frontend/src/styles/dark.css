@@ -122,14 +122,11 @@ html[data-theme="dark"] .fm-name-wrap .filemanager-active-badge {
 }
 html[data-theme="dark"] .preview { background: #174470; color: #9bd0f5; }
 html[data-theme="dark"] .delete,
-html[data-theme="dark"] .error-message,
-html[data-theme="dark"] .order-urgent-filter-on,
-html[data-theme="dark"] .order-urgent-filter-on:hover {
+html[data-theme="dark"] .error-message {
   background: #46303f;
   border-color: #6b3a48;
   color: #ffaab4;
 }
-html[data-theme="dark"] .order-urgent-filter-on strong { background: #a1424f; }
 html[data-theme="dark"] .filemanager-confirm-warn { color: #f2cd8a; }
 
 /* ใบ Packing List จำลองหน้ากระดาษ Excel: คงพื้นขาวตัวหนังสือเข้มตามเดิม */
@@ -152,6 +149,7 @@ html[data-theme="dark"] {
   --aging-overdue: #ffaab4;
   --aging-urgent: #f2cd8a;
   --aging-ok: #6ff0bd;
+  --chart-open: #4a7fb3;
 }
 
 /* แท็กสถานะในตารางออเดอร์: พื้นเข้มโปร่ง ตัวอักษรสีอ่อน ไม่เด่นเกินตาราง */
@@ -236,6 +234,9 @@ html[data-theme="dark"] {
   --t-eff6ff: rgba(96, 165, 250, 0.16);
   --t-1d4ed8: #a9d1fa;
   --t-bfdbfe: rgba(96, 165, 250, 0.34);
+  --t-0f172a: #ebf3fb;
+  --t-64748b: #aac4e0;
+  --t-0c5ca8: #8cc6f7;
   --t-fffbeb: rgba(251, 191, 36, 0.12);
   --t-b45309: #f2cd8a;
   --t-fde68a: rgba(251, 191, 36, 0.3);
@@ -299,21 +300,16 @@ html[data-theme="dark"] .login-tabs button.bg-white {
 
 /* ไอคอนในการ์ดสรุป (Overview / Dashboard): พื้นเข้มขึ้น ไอคอนสว่าง มองเห็นชัด */
 html[data-theme="dark"] .ov-tone-blue  { background: rgba(96, 165, 250, 0.24); color: #9fd0fa; }
-html[data-theme="dark"] .ov-tone-green { background: rgba(52, 211, 153, 0.24); color: #6ff0bd; }
-html[data-theme="dark"] .ov-tone-amber { background: rgba(251, 191, 36, 0.22); color: #ffd98a; }
+html[data-theme="dark"] .ov-tone-green { background: rgba(96, 165, 250, 0.24); color: #9fd0fa; }
+html[data-theme="dark"] .ov-tone-amber { background: rgba(96, 165, 250, 0.24); color: #9fd0fa; }
 html[data-theme="dark"] .ov-tone-red   { background: rgba(248, 113, 113, 0.24); color: #ffb0b8; }
 html[data-theme="dark"] .ov-tone-slate { background: rgba(148, 163, 184, 0.24); color: #d6e2f0; }
 
 /* ป้ายประเภท (Spare Part / Door Foam): พื้นและขอบเข้มชัด ตัวอักษรสว่าง */
-html[data-theme="dark"] .ov-tag-green {
-  background: rgba(52, 211, 153, 0.22);
-  border-color: rgba(52, 211, 153, 0.6);
-  color: #6ff0bd;
-}
-html[data-theme="dark"] .ov-tag-amber {
-  background: rgba(251, 191, 36, 0.2);
-  border-color: rgba(251, 191, 36, 0.6);
-  color: #ffd98a;
+html[data-theme="dark"] .ov-tag-blue {
+  background: rgba(96, 165, 250, 0.2);
+  border-color: rgba(96, 165, 250, 0.55);
+  color: #9fd0fa;
 }
 
 /* ปุ่มไอคอน (รีเฟรช / โหลดไฟล์ล่าสุด ฯลฯ): ขอบและไอคอนสว่าง เห็นว่าเป็นปุ่ม */
@@ -396,3 +392,34 @@ html[data-theme="dark"] .login-modal-icon-success { background: rgba(52, 211, 15
 html[data-theme="dark"] {
   --t-brand: #8cc6f7;
 }
+html[data-theme="dark"] .border-blue-200 { border-color: rgba(96, 165, 250, 0.45); }
+
+/* ปุ่มย่อ/ขยายเมนูที่ขอบเมนูซ้าย */
+html[data-theme="dark"] .sidebar-edge-toggle {
+  background: #0f2f52;
+  color: #8cc6f7;
+  border-color: #5b9bd0;
+}
+html[data-theme="dark"] .sidebar-edge-toggle:hover {
+  background: #1f5c96;
+  color: #ffffff;
+}
+
+/* ปุ่มกรอง Urgent: ปกติพื้นแดงโปร่ง ขอบชัด / ตอนเลือกหรือชี้เต็มสีแดง */
+html[data-theme="dark"] .order-urgent-filter {
+  background: rgba(248, 113, 113, 0.16);
+  border-color: rgba(248, 113, 113, 0.6);
+  color: #ffb0b8;
+  box-shadow: none;
+}
+html[data-theme="dark"] .order-urgent-filter strong { background: rgba(248, 113, 113, 0.28); }
+html[data-theme="dark"] .order-urgent-filter:hover,
+html[data-theme="dark"] .order-urgent-filter-on,
+html[data-theme="dark"] .order-urgent-filter-on:hover {
+  background: #c4495a;
+  border-color: #e07585;
+  color: #ffffff;
+}
+html[data-theme="dark"] .order-urgent-filter:hover strong,
+html[data-theme="dark"] .order-urgent-filter-on strong { background: #ffffff; color: #a1324a; }
+html[data-theme="dark"] .order-urgent-mark { color: #ff8f9d; }

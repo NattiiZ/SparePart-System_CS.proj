@@ -134,8 +134,8 @@ export default function OverviewPage({ onNavigate, currentUser }) {
     .sort((a, b) => a.daysLeft - b.daysLeft);
 
   const byCategory = [
-    { id: "normal", type: "spare", label: "Spare Part", tag: "ov-tag-green" },
-    { id: "job_door", type: "door", label: "Door Foam", tag: "ov-tag-amber" },
+    { id: "normal", type: "spare", label: "Spare Part", tag: "ov-tag-blue" },
+    { id: "job_door", type: "door", label: "Door Foam", tag: "ov-tag-blue" },
   ].map((c) => {
     const rows = open.filter((o) => o.category === c.id);
     return { ...c, open: rows.length, late: rows.filter((o) => o.daysLeft !== null && o.daysLeft < 0).length };
@@ -239,7 +239,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                       className="ov-row"
                     >
                       <td>
-                        <span className={`ov-tag ${o.category === "job_door" ? "ov-tag-amber" : "ov-tag-green"}`}>
+                        <span className="ov-tag ov-tag-blue">
                           {o.categoryLabel}
                         </span>
                       </td>

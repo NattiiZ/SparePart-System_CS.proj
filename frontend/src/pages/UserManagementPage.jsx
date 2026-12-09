@@ -215,7 +215,7 @@ export default function UserManagementPage({ currentUser }) {
       )}
 
       {section === "register" && tab === "approved" && (
-        <p className="px-3 py-2 text-xs text-sky-800 bg-sky-50 border-l-4 border-sky-400 rounded-r-lg">อนุมัติแล้ว รอผู้ใช้ตั้งรหัสผ่านผ่านลิงก์เพื่อเปิดใช้งานบัญชี</p>
+        <p className="px-3 py-2 text-xs text-[#0C5CA8] bg-blue-50 border-l-4 border-[#0C5CA8] rounded-r-lg">อนุมัติแล้ว รอผู้ใช้ตั้งรหัสผ่านผ่านลิงก์เพื่อเปิดใช้งานบัญชี</p>
       )}
 
       {error && <div className="px-4 py-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl">{error}</div>}
@@ -314,7 +314,7 @@ export default function UserManagementPage({ currentUser }) {
                       )}
                       {tab === "approved" && (
                         <button type="button" disabled={busy} onClick={() => reissue(row)}
-                          className="flex items-center gap-1 px-3 py-1.5 font-bold text-[#0C5CA8] bg-sky-50 border border-sky-200 rounded-lg hover:bg-sky-100 disabled:opacity-50 cursor-pointer">
+                          className="flex items-center gap-1 px-3 py-1.5 font-bold text-[#0C5CA8] bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 disabled:opacity-50 cursor-pointer">
                           <Link2 className="w-3.5 h-3.5" /> สร้างลิงก์ใหม่
                         </button>
                       )}

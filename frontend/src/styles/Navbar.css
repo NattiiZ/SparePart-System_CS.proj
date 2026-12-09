@@ -363,12 +363,12 @@
 
 /* Navbar.jsx:193 */
 .profile-logout-button {
-  @apply w-full text-left px-4 py-2 border-t border-slate-100 text-rose-600 hover:bg-rose-50 transition font-semibold flex items-center gap-2 cursor-pointer;
+  @apply w-full text-left px-4 py-2 border-t border-slate-100 text-red-600 hover:bg-red-50 transition font-semibold flex items-center gap-2 cursor-pointer;
 }
 
 /* Navbar.jsx:195 — ออกจากระบบ */
 .profile-logout-icon {
-  @apply w-3.5 h-3.5 text-rose-500;
+  @apply w-3.5 h-3.5 text-red-500;
 }
 
 /* ปุ่มไอคอนบน Top Bar: แจ้งเตือน */
@@ -382,7 +382,7 @@
 
 /* จำนวนแจ้งเตือนบนกระดิ่ง */
 .notify-badge {
-  @apply absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-[#ffffff] text-[10px] font-bold leading-4 text-center;
+  @apply absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-[#ffffff] text-[10px] font-bold leading-4 text-center;
 }
 
 .notify-dropdown {
@@ -410,7 +410,7 @@
 }
 
 .notify-item-count {
-  @apply min-w-5 h-5 px-1.5 rounded-full bg-rose-50 text-rose-600 font-bold text-[10px] leading-5 text-center;
+  @apply min-w-5 h-5 px-1.5 rounded-full bg-red-50 text-red-600 font-bold text-[10px] leading-5 text-center;
 }
 
 /* จอเล็ก: ปุ่มเปิดเมนู ฉากหลัง และสถานะเปิดเมนู */
@@ -429,7 +429,7 @@
 /* จอคอม: ย่อเมนูซ้าย เนื้อหาขยายตาม */
 @media (min-width: 768px) {
   .topbar-menu-button {
-    margin-left: -12px;
+    display: none;
   }
 
   /* ทุกส่วนเลื่อนด้วยจังหวะเดียวกัน: ค่อยๆ เริ่ม ค่อยๆ หยุด */
@@ -603,4 +603,14 @@
   .nav-collapsed .sidebar-nav-parent-active {
     box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.35);
   }
+}
+
+/* ปุ่มย่อ/ขยายเมนู: วงกลมเกาะขอบขวาของเมนูซ้าย ลูกศรชี้ทิศที่เมนูจะไป (จอคอมเท่านั้น) */
+.sidebar-edge-toggle {
+  @apply max-md:hidden fixed z-50 top-[68px] left-[184px] w-6 h-6 rounded-full flex items-center justify-center cursor-pointer bg-[#ffffff] text-[#0C5CA8] border-[1.5px] border-[#0C5CA8] shadow-md hover:bg-[#0C5CA8] hover:text-[#ffffff] hover:border-[#0C5CA8];
+  transition: left var(--nav-ease, 0.45s ease), background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.nav-collapsed .sidebar-edge-toggle {
+  left: 48px;
 }

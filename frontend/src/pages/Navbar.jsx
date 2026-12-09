@@ -18,8 +18,8 @@ import {
   Package,
   Home,
   X,
-  PanelLeftClose,
-  PanelLeftOpen,
+  ChevronLeft,
+  ChevronRight,
   Menu,
   Mail,
   Clock,
@@ -183,6 +183,15 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
   return (
     <>
       {/* 1. เมนูแถบข้างสีน้ำเงิน Haier Brand Blue (#0C5CA8) ระดับ Enterprise พร้อม Gradient สง่างาม */}
+      <button
+        type="button"
+        onClick={toggleNav}
+        className="sidebar-edge-toggle"
+        title={isCollapsed ? "ขยายเมนู" : "ย่อเมนู"}
+        aria-label={isCollapsed ? "ขยายเมนู" : "ย่อเมนู"}
+      >
+        {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+      </button>
       {isNavOpen && <div className="sidebar-backdrop" onClick={() => setIsNavOpen(false)} />}
       <aside
         className={`sidebar-root ${isNavOpen ? "sidebar-root-open" : ""}`}
@@ -293,7 +302,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
                     <span
                       className={`text-[10px] px-2 py-0.5 rounded-full font-semibold transition ${
                         isActive
-                          ? "bg-sky-400 text-[#031b34] font-bold"
+                          ? "bg-[#ffffff] text-[#0C5CA8] font-bold"
                           : "bg-blue-900/60 text-blue-300 border border-blue-700/40"
                       }`}
                     >
@@ -359,9 +368,8 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
       <header className="topbar-root">
         {/* ฝั่งซ้าย: Breadcrumbs & วันที่ปัจจุบัน */}
         <div className="navbar-flex-col">
-          <button type="button" onClick={toggleNav} className="topbar-menu-button" title={isCollapsed ? "แสดงเมนู" : "ซ่อนเมนู"} aria-label="เปิด/ปิดเมนู">
-            <Menu className="topbar-icon md:hidden" />
-            {isCollapsed ? <PanelLeftOpen className="topbar-icon max-md:hidden" /> : <PanelLeftClose className="topbar-icon max-md:hidden" />}
+          <button type="button" onClick={toggleNav} className="topbar-menu-button" title="เปิดเมนู" aria-label="เปิดเมนู">
+            <Menu className="topbar-icon" />
           </button>
           <div className="topbar-breadcrumb">
             <button

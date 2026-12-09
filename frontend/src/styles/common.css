@@ -38,7 +38,7 @@
 }
 
 .brand span {
-  color: #a5b4fc;
+  color: rgba(255, 255, 255, 0.7);
   font-size: 11px;
 }
 
@@ -176,8 +176,8 @@ td {
 }
 
 .excel-icon {
-  background: #dcfce7;
-  color: #15803d;
+  background: #ecfdf5;
+  color: #047857;
   border-radius: 6px;
   padding: 8px;
   font-size: 10px;
@@ -206,8 +206,8 @@ td {
 }
 
 .download {
-  background: #f0fdf4;
-  color: #15803d;
+  background: #ecfdf5;
+  color: #047857;
 }
 
 .delete {

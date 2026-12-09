@@ -17,7 +17,7 @@ const dateText = (d) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "
 
 // สีกราฟ (ผ่านตัวตรวจสีแล้ว: แยกออกชัดทั้งคนตาปกติและตาบอดสี) ส้มตัดกับพื้นขาวน้อย จึงมีตัวเลขกำกับใต้แท่งทุกแท่ง
 const COLOR_DONE = "#0C5CA8";
-const COLOR_OPEN = "#F59E0B";
+const COLOR_OPEN = "var(--chart-open, #a9c9ea)";
 
 function ProgressBar({ percent, tone = "blue" }) {
   return (
@@ -309,10 +309,10 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
                   title={`ดูเฉพาะ ${c.label}`}
                 >
                   <div className="ov-row-between">
-                    <span className={`ov-tag ${c.id === "job_door" ? "ov-tag-amber" : "ov-tag-green"}`}>{c.label}</span>
+                    <span className="ov-tag ov-tag-blue">{c.label}</span>
                     <span className="db-cat-percent">{loading ? "…" : `${s.percent}%`}</span>
                   </div>
-                  <ProgressBar percent={s.percent} tone={c.id === "job_door" ? "amber" : "green"} />
+                  <ProgressBar percent={s.percent} tone="blue" />
                   <p className="ov-stat-sub">
                     เสร็จแล้ว {show(s.done)} / {show(s.active)} งาน • ค้าง {show(s.pending + s.progress)} งาน
                   </p>
