@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.models.user import Role, User, UserSession
 
 
-REGISTER_ROLES = ("saler", "packer")  # สมัครเป็น admin เองไม่ได้
+REGISTER_ROLES = ("sales", "packer")  # สมัครเป็น admin เองไม่ได้
 # role ที่ตั้งผ่านเว็บได้ (superadmin สร้างได้จาก python -m app.create_admin เท่านั้น)
 ROLES = ("admin", *REGISTER_ROLES)
 # role ที่เข้าหน้าจัดการผู้ใช้ได้

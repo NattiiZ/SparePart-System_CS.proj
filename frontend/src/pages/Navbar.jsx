@@ -36,7 +36,7 @@ const NOTIFY_POLL_MS = 60 * 1000;
 const ROLE_ICONS = {
   superadmin: Crown,
   admin: ShieldCheck,
-  saler: Store,
+  sales: Store,
   packer: Package,
 };
 
