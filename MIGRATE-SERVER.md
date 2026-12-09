@@ -58,7 +58,7 @@ git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\SparePar
 ไฟล์ backup (`sp_system_data_*.sql` จาก backup-db.ps1) เก็บ**ข้อมูลอย่างเดียว** (INSERT ทุกแถว + ค่า sequence) ไม่มี role / ตาราง / สิทธิ์ — โครงสร้างสร้างจากไฟล์ในโฟลเดอร์ `sql\` ที่ root
 
 - [ ] `sql\1_create_database_and_users.sql` — แก้ `CHANGE_ME_ADMIN` / `CHANGE_ME_DEV` เป็นรหัสผ่านจริงก่อน แล้วรันด้วย `postgres` ที่ DB `postgres` → สร้าง role `sp_admin` / `sp_dev`, DB `sp_system` และสิทธิ์ระดับ DB
-- [ ] `sql\2_create_tables.sql` — รันด้วย `postgres` ที่ DB `sp_system` → ตารางทั้งหมด + index + แผนกตั้งต้น 4 แถว (1 superadmin / 2 admin / 3 saler / 4 packer) + สิทธิ์ของ `sp_dev` (ไม่มี DROP: ถ้ามีตารางอยู่แล้วจะหยุดเองโดยไม่แก้อะไร)
+- [ ] `sql\2_create_tables.sql` — รันด้วย `postgres` ที่ DB `sp_system` → ตารางทั้งหมด + index + แผนกตั้งต้น 4 แถว (1 superadmin / 2 admin / 3 sales / 4 packer) + สิทธิ์ของ `sp_dev` (ไม่มี DROP: ถ้ามีตารางอยู่แล้วจะหยุดเองโดยไม่แก้อะไร)
 - [ ] ข้อมูล:
   - **มีไฟล์ backup** → รันไฟล์ `sp_system_data_*.sql` ล่าสุดด้วย `postgres` (ต้องเป็น superuser) ที่ DB `sp_system`
     - HeidiSQL: เปิด session เป็น `postgres` ที่ DB `sp_system` → เปิดไฟล์ → F9
