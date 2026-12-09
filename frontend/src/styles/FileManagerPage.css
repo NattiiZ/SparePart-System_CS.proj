@@ -252,10 +252,6 @@
   @apply bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100;
 }
 
-.filemanager-btn-original {
-  @apply bg-white border-slate-200 text-slate-600 hover:bg-slate-50;
-}
-
 .filemanager-icon-button {
   @apply inline-flex items-center justify-center p-1 ml-1;
 }

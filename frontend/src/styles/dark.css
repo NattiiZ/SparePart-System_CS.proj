@@ -365,11 +365,6 @@ html[data-theme="dark"] .packing-list-view-button:hover {
   background-color: rgba(52, 211, 153, 0.32);
   color: #ffffff;
 }
-html[data-theme="dark"] .filemanager-btn-original {
-  background-color: #123a63;
-  border-color: #4b80b8;
-  color: #cfe3f7;
-}
 
 /* ตัวอักษรสีเข้มที่ฝังในคลาส (แดง/เหลือง) ให้เป็นสีสว่างบนพื้นเข้ม */
 html[data-theme="dark"] .db-overdue,
@@ -384,7 +379,7 @@ html[data-theme="dark"] .ov-alert-icon,
 html[data-theme="dark"] .ov-alert-arrow,
 html[data-theme="dark"] .ov-alert-text,
 html[data-theme="dark"] .ov-alert-text strong,
-html[data-theme="dark"] .packing-ws-add-box-btn { color: #ffd98a; }
+html[data-theme="dark"] .packing-ws-add-box-btn { color: #8cc6f7; }
 html[data-theme="dark"] .login-modal-icon-warn { background: rgba(251, 191, 36, 0.2); color: #ffd98a; }
 html[data-theme="dark"] .login-modal-icon-success { background: rgba(52, 211, 153, 0.22); color: #6ff0bd; }
 
@@ -423,3 +418,10 @@ html[data-theme="dark"] .order-urgent-filter-on:hover {
 html[data-theme="dark"] .order-urgent-filter:hover strong,
 html[data-theme="dark"] .order-urgent-filter-on strong { background: #ffffff; color: #a1324a; }
 html[data-theme="dark"] .order-urgent-mark { color: #ff8f9d; }
+
+/* ขั้นตอนบนโต๊ะแพ็ค */
+html[data-theme="dark"] .packing-ws-step-on { color: #8cc6f7; border-color: #5b9bd0; }
+html[data-theme="dark"] .packing-ws-step-on small { color: #8cc6f7; }
+html[data-theme="dark"] .packing-ws-step-on .packing-ws-step-no { background: #1f5c96; color: #ffffff; }
+html[data-theme="dark"] .packing-ws-step-done { color: #6ff0bd; border-color: rgba(52, 211, 153, 0.45); }
+html[data-theme="dark"] .packing-ws-step-done .packing-ws-step-no { background: #0d9f6e; }

@@ -438,17 +438,9 @@ function FileManager()
                                     <button
                                         className="filemanager-btn filemanager-btn-latest"
                                         onClick={() => handleDownload(file, "working")}
-                                        title="ดาวน์โหลดไฟล์ที่ผ่านการอัปเดตและทำงานในระบบแล้ว"
+                                        title="ดาวน์โหลดไฟล์ (เวอร์ชันล่าสุดที่อัปเดตในระบบแล้ว)"
                                     >
-                                        <Download className="w-3.5 h-3.5" /> ล่าสุด
-                                    </button>
-
-                                    <button
-                                        className="filemanager-btn filemanager-btn-original"
-                                        onClick={() => handleDownload(file, "original")}
-                                        title="ดาวน์โหลดไฟล์ต้นฉบับ ตามที่อัปโหลดเข้าระบบ ไม่ผ่านการแก้ไข"
-                                    >
-                                        <Download className="w-3.5 h-3.5" /> ต้นฉบับ
+                                        <Download className="w-3.5 h-3.5" /> ดาวน์โหลด
                                     </button>
 
                                     <button
