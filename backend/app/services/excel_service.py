@@ -421,29 +421,3 @@ def set_row_status(path: Path, sheet: str, row: int, status: str):
             "xl/workbook.xml": _recalc_on_open(workbook_xml),
         })
 
-
-def add_status_column(path: Path, sheet: str):
-    with _write_lock:
-        part, xml, workbook_xml, rows, header_row, header = _load_for_edit(path, sheet)
-
-        if not rows:
-            raise ExcelError("sheet นี้ไม่มีข้อมูล")
-
-        if _find_status_col(header):
-            raise ExcelError("มีคอลัมน์ Status อยู่แล้ว")
-
-        last_header_col = max(
-            (i for i, v in enumerate(header, 1) if not _is_blank(v)), default=0
-        )
-
-        # ใช้รูปแบบเดียวกับหัวตารางช่องสุดท้าย
-        style = None
-        if last_header_col:
-            ref = f"{get_column_letter(last_header_col)}{header_row}".encode()
-            match = re.search(rb'<c\s(?:[^>]*?\s)?r="' + ref + rb'"[^>]*>', xml)
-            style = _attr(match.group(), b"s") if match else None
-
-        _write_parts(path, {
-            part: set_cell(xml, header_row, _max_col(rows) + 1, "Status", style),
-            "xl/workbook.xml": workbook_xml,
-        })

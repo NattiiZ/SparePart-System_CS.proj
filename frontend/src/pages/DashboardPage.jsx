@@ -334,7 +334,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
             </p>
           </div>
           {loading ? (
-            <p className="ov-empty">กำลังโหลดข้อมูล...</p>
+            <p className="ov-empty"><span className="spinner" />กำลังโหลดข้อมูล...</p>
           ) : (
             <WeeklyChart weeks={chartItems} selected={selectedKey} onSelect={isYearView ? null : pickChartItem} />
           )}

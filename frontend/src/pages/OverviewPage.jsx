@@ -20,6 +20,7 @@ import {
   isAdminRole,
 } from "../services/api";
 import { getIsoWeek, isOpen, loadAllOrders, summarize } from "../services/orders";
+import LoadingCenter from "./LoadingCenter";
 
 const formatNumber = (n) => Number(n || 0).toLocaleString();
 
@@ -206,7 +207,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
               <span className="ov-count-pill">{show(urgent.length)} งาน</span>
             </div>
 
-            <div className="ov-table-wrap">
+            <div className="ov-table-wrap table-scroll">
               <table className="ov-table">
                 <thead>
                   <tr>
@@ -220,7 +221,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                 <tbody>
                   {loading && (
                     <tr>
-                      <td colSpan="5" className="ov-empty">กำลังโหลดข้อมูล...</td>
+                      <td colSpan="5" className="ov-empty"><LoadingCenter>กำลังโหลดข้อมูล...</LoadingCenter></td>
                     </tr>
                   )}
                   {!loading && urgent.length === 0 && (
@@ -260,11 +261,14 @@ export default function OverviewPage({ onNavigate, currentUser }) {
               </table>
             </div>
 
-            {urgent.length > 8 && (
-              <button type="button" className="ov-link" onClick={() => onNavigate(role === "packer" ? "packing" : "order")}>
-                ดูอีก {formatNumber(urgent.length - 8)} งาน <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            )}
+            <div className="table-footer">
+              <span>{loading ? "" : `แสดง ${formatNumber(Math.min(urgent.length, 8))} จาก ${formatNumber(urgent.length)} งาน`}</span>
+              {urgent.length > 8 && (
+                <button type="button" className="ov-link" onClick={() => onNavigate(role === "packer" ? "packing" : "order")}>
+                  ดูอีก {formatNumber(urgent.length - 8)} งาน <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </section>
 
           {/* ด้านขวา: งานค้างตามประเภท + คำขอ (แอดมิน) */}

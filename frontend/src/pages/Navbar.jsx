@@ -18,6 +18,9 @@ import {
   Package,
   Home,
   X,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Menu,
   Mail,
   Clock,
   IdCard,
@@ -37,7 +40,40 @@ const ROLE_ICONS = {
   packer: Package,
 };
 
-export default function Navbar({ currentMenu = "overview", onSelectMenu, currentUser, onLogout }) {
+export default function Navbar({ currentMenu = "overview", onSelectMenu: selectMenu, currentUser, onLogout }) {
+  // จอเล็ก: เมนูซ้ายเป็นแผงเลื่อนออกมา เลือกหน้าแล้วปิดเอง
+  const [isNavOpen, setIsNavOpen] = useState(false);
+  const onSelectMenu = (...args) => {
+    setIsNavOpen(false);
+    selectMenu(...args);
+  };
+
+  // จอคอม: ย่อเมนูซ้ายเก็บได้ จำค่าไว้ในเครื่อง
+  const [isCollapsed, setIsCollapsed] = useState(() => localStorage.getItem("navCollapsed") === "1");
+  useEffect(() => {
+    localStorage.setItem("navCollapsed", isCollapsed ? "1" : "0");
+    document.body.classList.toggle("nav-collapsed", isCollapsed);
+    return () => document.body.classList.remove("nav-collapsed");
+  }, [isCollapsed]);
+  // ย่อเมนูอยู่: เมนูย่อยเด้งออกมาข้างแถบ (null = ปิด)
+  const [flyout, setFlyout] = useState(null);
+  useEffect(() => {
+    if (!flyout) return;
+    const close = (e) => {
+      if (e.type === "keydown" ? e.key === "Escape" : !e.target.closest?.(".sidebar-flyout, [aria-haspopup='menu']")) setFlyout(null);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [flyout]);
+  const toggleNav = () => {
+    setFlyout(null);
+    if (window.matchMedia("(min-width: 768px)").matches) setIsCollapsed((v) => !v);
+    else setIsNavOpen(true);
+  };
   const [isOpen, setIsOpen] = useState(false);
   const [isBellOpen, setIsBellOpen] = useState(false);
   const isAdmin = isAdminRole(currentUser?.role);
@@ -66,13 +102,11 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
     };
   }, [isBellOpen, isOpen]);
 
-  // เมนูย่อยของ Orders และ Packing (Spare Part / Door Foam) กดแล้วกาง กดซ้ำแล้วหุบ
-  const [openSubmenu, setOpenSubmenu] = useState(
-    currentMenu === "order" || currentMenu === "packing" ? currentMenu : null
-  );
-  // อยู่หน้า Orders / Packing ให้กางเมนูย่อยของหน้านั้นไว้ ไปเมนูอื่นแล้วหุบกลับ
+  // เมนูย่อยของ Orders (Spare Part / Door Foam) กดแล้วกาง เลือกแล้วหุบ
+  const [isOrderOpen, setIsOrderOpen] = useState(false);
+  // ไปเมนูอื่นแล้วหุบเมนูย่อยกลับ
   useEffect(() => {
-    setOpenSubmenu(currentMenu === "order" || currentMenu === "packing" ? currentMenu : null);
+    if (currentMenu !== "order") setIsOrderOpen(false);
   }, [currentMenu]);
   const currentSubType =
     currentMenu === "order" || currentMenu === "packing"
@@ -121,7 +155,8 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
   return (
     <>
       {/* 1. เมนูแถบข้างสีน้ำเงิน Haier Brand Blue (#0C5CA8) ระดับ Enterprise พร้อม Gradient สง่างาม */}
-      <aside className="sidebar-root">
+      {isNavOpen && <div className="sidebar-backdrop" onClick={() => setIsNavOpen(false)} />}
+      <aside className={`sidebar-root ${isNavOpen ? "sidebar-root-open" : ""}`}>
         <div>
           {/* ส่วนหัวแบรนด์: โลโก้และชื่อระบบ Spare Part System */}
           <div className="sidebar-brand">
@@ -129,12 +164,8 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
               SP
             </div>
             <div>
-              <div className="sidebar-brand-text">
-                <h2 className="sidebar-brand-title">
-                  Spare Part System
-                </h2>
-              </div>
-              {/* <p className="sidebar-brand-subtitle">Haier Thailand</p> */}
+              <h2 className="sidebar-brand-title">Spare Part</h2>
+              <p className="sidebar-brand-subtitle">System</p>
             </div>
           </div>
 
@@ -153,19 +184,35 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                   <div key={item.id}>
                     <button
                       type="button"
-                      onClick={() => setOpenSubmenu(isSubOpen ? null : item.id)}
-                      className={`sidebar-nav-item group ${isActive ? "sidebar-nav-parent-active" : ""}`}
-                      aria-expanded={isSubOpen}
+                      onClick={(e) => {
+                        if (isCollapsed && window.matchMedia("(min-width: 768px)").matches) {
+                          const { top } = e.currentTarget.getBoundingClientRect();
+                          setFlyout(flyout ? null : { top, item });
+                        } else setIsOrderOpen(!isOrderOpen);
+                      }}
+                      title={isCollapsed && !flyout ? item.label : undefined}
+                      aria-haspopup={isCollapsed ? "menu" : undefined}
+                      className={`sidebar-nav-item group ${isActive ? (isOrderOpen ? "sidebar-nav-parent-active" : "sidebar-nav-item-active") : ""}`}
+                      aria-expanded={isOrderOpen}
                     >
                       <div className="navbar-flex-col">
-                        <div className="sidebar-nav-icon-wrap">
+                        <div className={`sidebar-nav-icon-wrap ${isActive && !isOrderOpen ? "sidebar-nav-icon-wrap-active" : ""}`}>
                           <Icon className="sidebar-nav-icon" />
                         </div>
-                        <span>{item.label}</span>
+                        {/* หุบอยู่: แสดงประเภทที่เลือกไว้ใต้ชื่อเมนู */}
+                        <div className="sidebar-nav-label-stack">
+                          <span>{item.label}</span>
+                          {isActive && !isOrderOpen && currentOrderType && (
+                            <span className="sidebar-nav-sublabel">
+                              {item.children.find((c) => c.id === currentOrderType)?.label}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </button>
 
-                    {isSubOpen && (
+                    {/* กาง/หุบแบบค่อยๆ เลื่อน (grid-rows 0fr ↔ 1fr) */}
+                    <div className={`sidebar-subnav-wrap ${isOrderOpen ? "sidebar-subnav-wrap-open" : ""}`} inert={!isOrderOpen}>
                       <div className="sidebar-subnav">
                         {item.children.map((sub) => {
                           const isSubActive = isActive && currentSubType === sub.id;
@@ -174,6 +221,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                               key={sub.id}
                               type="button"
                               onClick={() => {
+                                setIsOrderOpen(false);
                                 onSelectMenu(item.id, `?type=${sub.id}`);
                               }}
                               className={`sidebar-subnav-item ${isSubActive ? "sidebar-subnav-item-active" : ""}`}
@@ -184,7 +232,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                           );
                         })}
                       </div>
-                    )}
+                    </div>
                   </div>
                 );
               }
@@ -193,6 +241,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
                 <button
                   key={item.id}
                   onClick={() => onSelectMenu(item.id)}
+                  title={isCollapsed ? item.label : undefined}
                   className={`sidebar-nav-item group ${isActive ? "sidebar-nav-item-active" : ""}`}
                 >
                   <div className="navbar-flex-col">
@@ -245,10 +294,34 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu, current
         </div>
       </aside>
 
+      {isCollapsed && flyout && (
+        <div className="sidebar-flyout" role="menu" style={{ top: flyout.top }}>
+          <p className="sidebar-flyout-title">{flyout.item.label}</p>
+          {flyout.item.children.map((sub) => (
+            <button
+              key={sub.id}
+              type="button"
+              role="menuitem"
+              className={`sidebar-flyout-item ${currentOrderType === sub.id ? "sidebar-flyout-item-active" : ""}`}
+              onClick={() => {
+                setFlyout(null);
+                onSelectMenu(flyout.item.id, `?type=${sub.id}`);
+              }}
+            >
+              {sub.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* 2. แถบสีขาวด้านบน (Glassmorphism Top Bar) */}
       <header className="topbar-root">
         {/* ฝั่งซ้าย: Breadcrumbs & วันที่ปัจจุบัน */}
         <div className="navbar-flex-col">
+          <button type="button" onClick={toggleNav} className="topbar-menu-button" title={isCollapsed ? "แสดงเมนู" : "ซ่อนเมนู"} aria-label="เปิด/ปิดเมนู">
+            <Menu className="topbar-icon md:hidden" />
+            {isCollapsed ? <PanelLeftOpen className="topbar-icon max-md:hidden" /> : <PanelLeftClose className="topbar-icon max-md:hidden" />}
+          </button>
           <div className="topbar-breadcrumb">
             <button
               type="button"

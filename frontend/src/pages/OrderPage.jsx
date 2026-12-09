@@ -3,8 +3,107 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getErrorMessage, getFiles, getFilePreview } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import Dropdown from "./Dropdown";
+import { Eye, X, Zap } from "lucide-react";
 
-import { extractWeekNumber, findSheetForCategory, getMaxWeekFromOrders, parseOrdersFromPreview, sheetCache } from "../services/orders";
+import { extractWeekNumber, findSheetForCategory, getMaxWeekFromOrders, orderState, parseOrdersFromPreview, sheetCache } from "../services/orders";
+import LoadingCenter from "./LoadingCenter";
+
+const BADGE_COLORS = {
+  done: ["#ecfdf5", "#047857", "#a7f3d0"],
+  cancel: ["#fef2f2", "#b91c1c", "#fecaca"],
+  progress: ["#eff6ff", "#1d4ed8", "#bfdbfe"],
+  pending: ["#fffbeb", "#b45309", "#fde68a"],
+};
+
+const AGING_COLORS = { overdue: "#dc2626", urgent: "#d97706", ok: "#059669" };
+
+function OrderDetailModal({ order, onClose }) {
+  useEffect(() => {
+    if (!order) return;
+    const onKey = (e) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [order, onClose]);
+
+  if (!order) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div role="dialog" aria-modal="true" className="flex flex-col w-full max-w-2xl max-h-[85vh] overflow-hidden bg-white shadow-2xl rounded-2xl">
+        <div className="flex items-start justify-between gap-3 px-6 py-4 border-b border-slate-200">
+          <div className="min-w-0">
+            <div className="text-xs font-medium text-slate-500">Order #{order.item}</div>
+            <h2 className="flex items-center gap-2 mt-0.5 text-lg font-bold text-slate-900">
+              <span className="truncate">PO {order.poNo}</span>
+              {isUrgent(order) && (
+                <span className="flex items-center gap-1 text-xs font-semibold text-red-600">
+                  <Zap className="w-3.5 h-3.5 fill-current" /> Urgent
+                </span>
+              )}
+            </h2>
+            <p className="text-sm text-slate-600">SO {order.so}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="ปิด" className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="px-6 py-5 overflow-y-auto">
+          <p className="text-[15px] font-semibold leading-relaxed text-slate-900">{order.partDescription}</p>
+          <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-4 mt-4 p-4 border border-slate-200 rounded-xl">
+            {[
+              ["Status Packed", <StatusBadge key="p" value={order.statusPacked} />],
+              ["Status Sent", <StatusBadge key="s" value={order.statusSent} />],
+              ["Aging", <span key="a" style={{ color: AGING_COLORS[order.agingLevel] }}>{order.aging}</span>],
+              ["Q'TY", order.qty?.toLocaleString()],
+              ["Target Delivery", order.targetDelivery],
+              ["Order Type", order.orderType],
+            ].map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <dt className="mb-1 text-xs text-slate-500">{label}</dt>
+                <dd className="text-[15px] font-semibold text-slate-900 break-words">{value || "-"}</dd>
+              </div>
+            ))}
+          </dl>
+          <h3 className="mt-6 mb-2 text-sm font-bold text-slate-800">ข้อมูลทั้งหมดในไฟล์</h3>
+          <dl className="overflow-hidden border border-slate-200 rounded-xl">
+            {(order.details || []).map(([label, value], i) => (
+              <div key={i} className="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-0.5 sm:gap-4 px-4 py-2.5 even:bg-slate-50">
+                <dt className="text-[13px] text-slate-500 break-words">{label}</dt>
+                <dd className="text-sm font-medium text-slate-900 break-words whitespace-pre-wrap">{String(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const isUrgent = (order) => order.orderType.toLowerCase().includes("urgent");
+
+function StatusBadge({ value }) {
+  if (!value) return <span style={{ color: "#cbd5e1" }}>-</span>;
+  const [background, color, border] = BADGE_COLORS[orderState(value)];
+  return (
+    <span
+      style={{
+        background,
+        color,
+        border: `1px solid ${border}`,
+        padding: "3px 8px",
+        borderRadius: "6px",
+        fontSize: "11px",
+        fontWeight: "600",
+        display: "inline-block",
+      }}
+    >
+      {value}
+    </span>
+  );
+}
 
 function OrderPage() {
   const tableContainerRef = useRef(null);
@@ -16,13 +115,15 @@ function OrderPage() {
   );
   const [searchOrder, setSearchOrder] = useState("");
   const [selectedWeek, setSelectedWeek] = useState("");
+  const [urgentOnly, setUrgentOnly] = useState(false);
 
   // ข้อมูลจริงจาก Backend
   const [orders, setOrders] = useState([]);
+  const [detailOrder, setDetailOrder] = useState(null);
+  const COLS = orderCategory === "job_door" ? 20 : 19;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [activeSheetName, setActiveSheetName] = useState("");
-
 
   const fetchRealOrders = async (category) => {
     try {
@@ -94,7 +195,7 @@ function OrderPage() {
       .map(([week, count]) => ({ week, count }));
   }, [orders]);
 
-  const filteredOrders = useMemo(() => {
+  const matchedOrders = useMemo(() => {
     return orders.filter((order) => {
       // 1. กรองตาม Week ที่เลือก
       if (selectedWeek && selectedWeek !== "all") {
@@ -109,11 +210,13 @@ function OrderPage() {
 
       return (
         String(order.item || "").toLowerCase().includes(q) ||
-        String(order.status || "").toLowerCase().includes(q) ||
+        String(order.statusSent || "").toLowerCase().includes(q) ||
+        String(order.statusPacked || "").toLowerCase().includes(q) ||
         String(order.customerId || "").toLowerCase().includes(q) ||
         String(order.customer || "").toLowerCase().includes(q) ||
         String(order.poNo || "").toLowerCase().includes(q) ||
         String(order.orderType || "").toLowerCase().includes(q) ||
+        String(order.orderReceived || "").toLowerCase().includes(q) ||
         String(order.so || "").toLowerCase().includes(q) ||
         String(order.customerPartNo || "").toLowerCase().includes(q) ||
         String(order.haierPartNo || "").toLowerCase().includes(q) ||
@@ -128,9 +231,13 @@ function OrderPage() {
     });
   }, [orders, selectedWeek, searchOrder]);
 
+  // ปุ่ม Urgent: นับงานด่วนตามสัปดาห์/คำค้นที่เลือก กดเพื่อดูเฉพาะงานด่วน
+  const urgentOrders = matchedOrders.filter(isUrgent);
+  const filteredOrders = urgentOnly ? urgentOrders : matchedOrders;
+
   return (
-    <div className="app-container">
-      <main className="main-content">
+    <div className="app-container page-fit">
+      <main className="main-content fit-grow">
         <header className="topbar">
           <div>
             <h1 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
@@ -152,7 +259,7 @@ function OrderPage() {
           </div>
         </header>
 
-        <section className="file-section">
+        <section className="file-section fit-grow">
           <div className="section-header">
             <div>
               <h1 style={{ display: "flex", alignItems: "center" }}>
@@ -177,18 +284,19 @@ function OrderPage() {
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+              {/* ช่องค้นหา */}
+              <div className="order-flex-row">
+                <input
+                  className="search-input"
+                  type="text"
+                  placeholder="ค้นหา (Part No, SO, etc.)"
+                  value={searchOrder}
+                  onChange={(e) => setSearchOrder(e.target.value)}
+                />
+              </div>
+
               {/* Dropdown ตัวกรองเลือก Week */}
               <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                <span
-                  style={{
-                    fontSize: "13px",
-                    fontWeight: "600",
-                    color: "#334155",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  สัปดาห์:
-                </span>
                 <Dropdown
                   value={selectedWeek}
                   onChange={setSelectedWeek}
@@ -205,218 +313,127 @@ function OrderPage() {
                 />
               </div>
 
-              
-
-              {/* ช่องค้นหา */}
-              <div className="order-flex-row">
-                <input
-                  className="search-input"
-                  type="text"
-                  placeholder="ค้นหา (Part No, SO, etc.)"
-                  value={searchOrder}
-                  onChange={(e) => setSearchOrder(e.target.value)}
-                />
-              </div>
+              <button
+                type="button"
+                className={`order-urgent-filter ${urgentOnly ? "order-urgent-filter-on" : ""}`}
+                aria-pressed={urgentOnly}
+                title={urgentOnly ? "กดเพื่อดูทั้งหมด" : "กดเพื่อดูเฉพาะงานด่วน"}
+                onClick={() => setUrgentOnly((v) => !v)}
+              >
+                <span className="order-dot" />
+                Urgent
+                <strong>{urgentOrders.length.toLocaleString()}</strong>
+              </button>
             </div>
           </div>
 
+          <OrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} />
+          <div className="table-card">
           <div ref={tableContainerRef} className="order-table-container">
-            <table style={{ width: "max-content", minWidth: "100%", borderCollapse: "collapse" }}>
+            <table className="order-table" style={{ width: "max-content", minWidth: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr>
-                  <th style={{ textAlign: "center", minWidth: "65px", padding: "12px 16px" }}>Item</th>
-                  <th style={{ textAlign: "center", minWidth: "120px", padding: "12px 16px" }}>Status Packed</th>
-                  <th style={{ minWidth: "260px", padding: "12px 16px" }}>Customer</th>
-                  <th style={{ minWidth: "260px", padding: "12px 16px" }}>PO. NO</th>
-                  <th style={{ textAlign: "center", minWidth: "140px", padding: "12px 16px" }}>Order Type</th>
-                  <th style={{ textAlign: "center", minWidth: "130px", padding: "12px 16px" }}>SO</th>
-                  <th style={{ minWidth: "180px", padding: "12px 16px" }}>Customer Part No.</th>
-                  <th style={{ minWidth: "180px", padding: "12px 16px" }}>Haier Part No.</th>
-                  <th style={{ minWidth: "350px", padding: "12px 16px" }}>Part Description</th>
-                  <th style={{ textAlign: "center", minWidth: "90px", padding: "12px 16px" }}>Week</th>
-                  <th style={{ textAlign: "center", minWidth: "120px", padding: "12px 16px" }}>Submit Date</th>
-                  <th style={{ textAlign: "center", minWidth: "120px", padding: "12px 16px" }}>Start Date</th>
-                  <th style={{ textAlign: "center", minWidth: "130px", padding: "12px 16px" }}>Target Delivery</th>
-                  {orderCategory === "job_door" && (
-                    <th style={{ textAlign: "center", minWidth: "130px", padding: "12px 16px" }}>Job no.</th>
-                  )}
-                  <th style={{ textAlign: "center", minWidth: "80px", padding: "12px 16px" }}>Aging</th>
-                  <th style={{ textAlign: "right", minWidth: "90px", padding: "12px 16px" }}>Q'TY</th>
+                  <th className="order-detail-col" aria-label="รายละเอียด" />
+                  <th style={{ textAlign: "center" }}>Item</th>
+                  <th className="col-key" style={{ minWidth: "130px" }}>
+                    <span className="order-dot-slot" />PO. NO
+                  </th>
+                  <th className="col-key" style={{ textAlign: "center" }}>SO</th>
+                  <th style={{ textAlign: "center" }}>Status Packed</th>
+                  <th style={{ textAlign: "center" }}>Status Sent</th>
+                  <th style={{ textAlign: "center" }}>Aging</th>
+                  <th style={{ width: "300px", maxWidth: "300px" }}>Part Description</th>
+                  <th className="col-key" style={{ textAlign: "right" }}>Q'TY</th>
+                  <th>Haier Part No.</th>
+                  <th>Customer Part No.</th>
+                  {orderCategory === "job_door" && <th style={{ textAlign: "center" }}>Job no.</th>}
+                  <th style={{ textAlign: "center" }}>Week</th>
+                  <th style={{ textAlign: "center" }}>Submit Date</th>
+                  <th style={{ textAlign: "center" }}>Start Date</th>
+                  <th className="col-key" style={{ textAlign: "center" }}>Target Delivery</th>
+                  <th>Customer</th>
+                  <th style={{ textAlign: "center" }}>Customer ID</th>
+                  <th style={{ textAlign: "center" }}>Order Received / Type</th>
                 </tr>
               </thead>
 
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={orderCategory === "job_door" ? 17 : 16} className="empty-state" style={{ padding: "40px 16px" }}>
-                      กำลังโหลดข้อมูลจริงจากไฟล์ Excel...
+                    <td colSpan={COLS} className="empty-state" style={{ padding: "32px 12px" }}>
+                      <LoadingCenter>กำลังโหลดข้อมูลจากไฟล์...</LoadingCenter>
                     </td>
                   </tr>
                 ) : error ? (
                   <tr>
-                    <td colSpan={orderCategory === "job_door" ? 17 : 16} className="empty-state" style={{ color: "#ef4444" }}>
+                    <td colSpan={COLS} className="empty-state" style={{ color: "#ef4444" }}>
                       {error}
                     </td>
                   </tr>
                 ) : filteredOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={orderCategory === "job_door" ? 17 : 16} className="empty-state">
+                    <td colSpan={COLS} className="empty-state">
                       ไม่พบข้อมูล Order ตามเงื่อนไขที่ค้นหา
                     </td>
                   </tr>
                 ) : (
                   filteredOrders.map((order, idx) => (
-                    <tr key={`${order.item}-${idx}`} className="order-row">
-                      <td style={{ textAlign: "center", fontWeight: "600", color: "#64748b", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.item}
-                      </td>
-
-                      <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.status ? (
-                          <span
-                            style={{
-                              background:
-                                order.status.toLowerCase().includes("finish") || order.status.toLowerCase().includes("prepared")
-                                  ? "#ecfdf5"
-                                  : order.status.toLowerCase().includes("cancel")
-                                  ? "#fef2f2"
-                                  : "#fffbeb",
-                              color:
-                                order.status.toLowerCase().includes("finish") || order.status.toLowerCase().includes("prepared")
-                                  ? "#047857"
-                                  : order.status.toLowerCase().includes("cancel")
-                                  ? "#b91c1c"
-                                  : "#b45309",
-                              border: `1px solid ${
-                                order.status.toLowerCase().includes("finish") || order.status.toLowerCase().includes("prepared")
-                                  ? "#a7f3d0"
-                                  : order.status.toLowerCase().includes("cancel")
-                                  ? "#fecaca"
-                                  : "#fde68a"
-                              }`,
-                              padding: "3px 8px",
-                              borderRadius: "6px",
-                              fontSize: "11px",
-                              fontWeight: "600",
-                              display: "inline-block",
-                            }}
-                          >
-                            {order.status}
-                          </span>
-                        ) : (
-                          "-"
-                        )}
-                      </td>
-                      <td style={{ fontWeight: "500", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.customer}
-                      </td>
-                      <td style={{ color: "#334155", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.poNo}
-                      </td>
-                      <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        <span
-                          style={{
-                            background: order.orderType.toLowerCase().includes("foc")
-                              ? "#ecfdf5"
-                              : order.orderType.toLowerCase().includes("urgent")
-                              ? "#fef2f2"
-                              : "#eff6ff",
-                            color: order.orderType.toLowerCase().includes("foc")
-                              ? "#047857"
-                              : order.orderType.toLowerCase().includes("urgent")
-                              ? "#b91c1c"
-                              : "#1d4ed8",
-                            border: `1px solid ${
-                              order.orderType.toLowerCase().includes("foc")
-                                ? "#a7f3d0"
-                                : order.orderType.toLowerCase().includes("urgent")
-                                ? "#fecaca"
-                                : "#bfdbfe"
-                            }`,
-                            padding: "3px 8px",
-                            borderRadius: "6px",
-                            fontSize: "11px",
-                            fontWeight: "600",
-                            display: "inline-block",
-                          }}
+                    <tr key={`${order.item}-${idx}`} className="order-row" onDoubleClick={() => setDetailOrder(order)}>
+                      <td className="order-detail-col">
+                        <button
+                          type="button"
+                          onClick={() => setDetailOrder(order)}
+                          title="ดูรายละเอียด"
+                          aria-label="ดูรายละเอียด"
+                          className="order-detail-btn p-1 rounded-md text-[#0C5CA8] hover:bg-[#0C5CA8]/10 cursor-pointer"
                         >
-                          {order.orderType}
+                          <Eye className="w-4 h-4" />
+                        </button>
+                      </td>
+                      <td style={{ textAlign: "center", color: "#94a3b8" }}>{order.item}</td>
+                      <td className="col-key col-po" style={{ fontWeight: 600 }}>
+                        <span className="order-po">
+                          <span className="order-dot-slot">
+                            {isUrgent(order) && <span className="order-dot" role="img" aria-label="Urgent" title="Urgent" />}
+                          </span>
+                          <span>{order.poNo}</span>
                         </span>
                       </td>
-                      <td style={{ textAlign: "center", color: "#7030a0", fontWeight: "700", fontFamily: "monospace", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.so}
-                      </td>
-                      <td style={{ fontFamily: "monospace", fontSize: "12px", color: "#1e293b", fontWeight: "600", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.customerPartNo}
-                      </td>
-                      <td style={{ fontFamily: "monospace", fontSize: "12px", color: "#475569", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.haierPartNo}
-                      </td>
-                      <td style={{ fontWeight: "500", color: "#0f172a", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.partDescription}
-                      </td>
-                      <td style={{ textAlign: "center", fontWeight: "600", color: "#0C5CA8", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.week}
-                      </td>
-                      <td style={{ textAlign: "center", color: "#64748b", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.submitDate}
-                      </td>
-                      <td style={{ textAlign: "center", color: "#dc2626", fontWeight: "600", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.startDate}
-                      </td>
-                      <td style={{ textAlign: "center", color: "#dc2626", fontWeight: "600", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.targetDelivery}
-                      </td>
-
-                      {orderCategory === "job_door" && (
-                        <td style={{ textAlign: "center", color: "#0369a1", fontWeight: "700", fontFamily: "monospace", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                          {order.jobNo || "-"}
-                        </td>
-                      )}
-                      <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                      <td className="col-key col-so" style={{ textAlign: "center", fontFamily: "monospace" }}>{order.so}</td>
+                      <td style={{ textAlign: "center" }}><StatusBadge value={order.statusPacked} /></td>
+                      <td style={{ textAlign: "center" }}><StatusBadge value={order.statusSent} /></td>
+                      <td style={{ textAlign: "center" }}>
                         {order.agingLevel === "muted" || order.aging === "-" ? (
-                          <span style={{ color: "#94a3b8" }}>-</span>
+                          <span style={{ color: "#cbd5e1" }}>-</span>
                         ) : (
-                          <span
-                            style={{
-                              background:
-                                order.agingLevel === "overdue"
-                                  ? "#fef2f2"
-                                  : order.agingLevel === "urgent"
-                                  ? "#fffbeb"
-                                  : "#ecfdf5",
-                              color:
-                                order.agingLevel === "overdue"
-                                  ? "#b91c1c"
-                                  : order.agingLevel === "urgent"
-                                  ? "#b45309"
-                                  : "#047857",
-                              border: `1px solid ${
-                                order.agingLevel === "overdue"
-                                  ? "#fecaca"
-                                  : order.agingLevel === "urgent"
-                                  ? "#fde68a"
-                                  : "#a7f3d0"
-                              }`,
-                              padding: "3px 8px",
-                              borderRadius: "6px",
-                              fontSize: "11px",
-                              fontWeight: "600",
-                              display: "inline-block",
-                            }}
-                          >
-                            {order.aging}
-                          </span>
+                          <span style={{ fontWeight: 600, color: AGING_COLORS[order.agingLevel] || "#334155" }}>{order.aging}</span>
                         )}
                       </td>
-                      <td style={{ textAlign: "right", color: "#1d4ed8", fontWeight: "700", fontSize: "13px", padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        {order.qty?.toLocaleString()}
+                      <td title={order.partDescription} style={{ maxWidth: "300px", overflow: "hidden", textOverflow: "ellipsis" }}>
+                        {order.partDescription}
                       </td>
+                      <td className="col-key col-qty" style={{ textAlign: "right", fontWeight: 600 }}>{order.qty?.toLocaleString()}</td>
+                      <td style={{ fontFamily: "monospace", color: "#64748b" }}>{order.haierPartNo}</td>
+                      <td style={{ fontFamily: "monospace", color: "#64748b" }}>{order.customerPartNo}</td>
+                      {orderCategory === "job_door" && (
+                        <td style={{ textAlign: "center", fontFamily: "monospace" }}>{order.jobNo || "-"}</td>
+                      )}
+                      <td style={{ textAlign: "center", color: "#64748b", fontWeight: 600 }}>{order.week}</td>
+                      <td style={{ textAlign: "center", color: "#64748b" }}>{order.submitDate}</td>
+                      <td style={{ textAlign: "center", color: "#64748b" }}>{order.startDate}</td>
+                      <td className="col-key col-target" style={{ textAlign: "center", fontWeight: 600 }}>{order.targetDelivery}</td>
+                      <td style={{ color: "#64748b" }}>{order.customer}</td>
+                      <td style={{ textAlign: "center", color: "#64748b" }}>{order.customerId}</td>
+                      <td style={{ textAlign: "center", color: "#64748b" }}>{order.orderReceived}</td>
                     </tr>
                   ))
                 )}
               </tbody>
             </table>
+          </div>
+          <div className="table-footer">
+            <span>{loading || error ? "" : `แสดง ${filteredOrders.length.toLocaleString()} จาก ${orders.length.toLocaleString()} รายการ`}</span>
+          </div>
           </div>
         </section>
       </main>

@@ -13,7 +13,7 @@ from app.core.config import TEMPLATE_FILE
 from app.database.connection import get_db
 from app.models.uploaded_file import UploadedFile
 from app.schemas.uploaded_file import UploadedFileResponse
-from app.services.excel_service import (ExcelError, add_status_column, read_sheet, set_row_status)
+from app.services.excel_service import (ExcelError, read_sheet, set_row_status)
 from app.services.file_service import (save_excel_file, open_stored_file, remove_stored_file)
 
 
@@ -206,19 +206,7 @@ def edit_file(db, file_id, action):
         raise HTTPException(500, "Unable to update file")
 
 
-# 6. ADD STATUS COLUMN (ถ้า sheet ยังไม่มี)
-@router.post("/{file_id}/status-column")
-def create_status_column(
-    file_id: int,
-    body: SheetRef,
-    db: Session = Depends(get_db)
-):
-    edit_file(db, file_id, lambda path: add_status_column(path, body.sheet))
-
-    return {"message": "Status column added"}
-
-
-# 7. UPDATE ROW STATUS
+# 6. UPDATE ROW STATUS
 @router.patch("/{file_id}/status")
 def update_row_status(
     file_id: int,
@@ -234,7 +222,7 @@ def update_row_status(
     return {"row": body.row, "status": body.status}
 
 
-# 8. DELETE FILE
+# 7. DELETE FILE
 @router.delete("/{file_id}")
 def delete_file(
     file_id: int,

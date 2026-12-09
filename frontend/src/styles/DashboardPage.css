@@ -282,3 +282,37 @@
 .db-monitor .db-legend {
   @apply text-sm;
 }
+
+/* ----- จอเล็ก ----- */
+@media (max-width: 767px) {
+  .db-filters {
+    @apply flex-wrap shrink w-full;
+  }
+
+  .db-legend {
+    @apply flex-wrap;
+  }
+
+  .db-plot,
+  .db-axis {
+    @apply gap-1;
+  }
+
+  .db-axis-label {
+    @apply min-w-0 overflow-hidden text-[10px];
+  }
+
+  .db-chart-card,
+  .db-cat,
+  .db-hero {
+    @apply p-4;
+  }
+
+  .db-monitor-inner {
+    @apply p-3;
+  }
+
+  .db-monitor-right {
+    @apply flex-wrap gap-3;
+  }
+}

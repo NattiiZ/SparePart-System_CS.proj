@@ -144,6 +144,7 @@
 .preview-table-wrapper {
   width: 100%;
   overflow-x: auto;
+  margin-top: 16px;
 }
 
 table {
@@ -162,7 +163,7 @@ th {
 
 th,
 td {
-  padding: 15px 13px;
+  padding: 8px 12px;
   border-bottom: 1px solid #e2e8f0;
   font-size: 13px;
 }
@@ -218,7 +219,9 @@ td {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: 16px;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
   color: #64748b;
   font-size: 12px;
 }
@@ -283,7 +286,7 @@ td {
   }
 
   .main-content {
-    padding: 20px;
+    padding: 14px;
   }
 
   .section-header {
@@ -375,4 +378,185 @@ td {
 @keyframes app-fade-in {
   from { opacity: 0; }
   to   { opacity: 1; }
+}
+
+/* Loading spinner */
+.spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.5em;
+  vertical-align: -0.15em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.7;
+  animation: spinner-rotate 0.7s linear infinite;
+}
+@keyframes spinner-rotate { to { transform: rotate(360deg); } }
+
+/* ตัวโหลด: ฉากจางทับพื้นที่เนื้อหา + การ์ดกลางพื้นที่ ค่อยๆ ปรากฏ */
+.loading-overlay {
+  /* ทับเฉพาะกรอบข้อมูล หัวตาราง (sticky, z-index สูงกว่า) ยังชัดอยู่ */
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+  background: rgba(248, 250, 252, 0.55);
+  backdrop-filter: blur(3px);
+  animation: loading-fade 0.2s ease-out;
+  pointer-events: none;
+}
+
+.loading-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 28px;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15);
+  white-space: nowrap;
+  animation: loading-pop 0.25s ease-out;
+}
+
+.loading-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid #dbe7f5;
+  border-top-color: #0C5CA8;
+  border-radius: 50%;
+  animation: spinner-rotate 0.8s linear infinite;
+}
+
+@keyframes loading-fade { from { opacity: 0; } }
+@keyframes loading-pop { from { opacity: 0; transform: scale(0.92); } }
+
+/* ตารางแบบหน้า Order: กรอบสูงพอดีจอ เลื่อนในตาราง หัวตารางค้างด้านบน */
+.table-scroll {
+  max-height: calc(100vh - 290px);
+  overflow: auto;
+}
+
+/* :where ทำให้สีหัวตารางของแต่ละหน้า (ถ้ามี) ยังใช้ได้ */
+.table-scroll :where(thead th) {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #ffffff;
+  box-shadow: 0 1px 0 #e2e8f0;
+}
+
+/* กรอบตารางเป็นฐานให้ตัวโหลด และสูงพอให้เห็นการ์ดตอนกำลังโหลด */
+.table-scroll {
+  position: relative;
+}
+
+.table-scroll:has(.loading-overlay) {
+  min-height: 320px;
+}
+
+/* จอเล็ก: ตารางไม่บีบจนตัดคำ เลื่อนซ้ายขวาแทน หัวหน้าเพจขึ้นบรรทัดใหม่ได้ */
+@media (max-width: 767px) {
+  .table-scroll th,
+  .table-scroll td {
+    white-space: nowrap;
+  }
+
+  .topbar {
+    flex-wrap: wrap;
+  }
+}
+
+/* กรอบตาราง + แถบสรุปจำนวนด้านล่างเป็นชิ้นเดียวกัน */
+.table-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.table-card > .table-scroll,
+.table-card > .order-table-container {
+  margin-top: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.table-card > .table-footer,
+.list-footer {
+  min-height: 44px;
+  padding: 8px 16px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+}
+
+.list-footer {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+/* จอคอม: หน้าที่มีตารางสูงพอดีจอ เลื่อนเฉพาะในตาราง (จอเตี้ยมากจึงจะเลื่อนทั้งหน้าได้) */
+@media (min-width: 768px) {
+  .page-fit {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 64px);
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .fit-grow {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .page-fit > *,
+  .fit-grow > * {
+    flex: 0 0 auto;
+  }
+
+  .page-fit > .fit-grow,
+  .page-fit > .table-card,
+  .fit-grow > .fit-grow,
+  .fit-grow > .table-card,
+  .fit-grow > .fit-list {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+
+  .page-fit > .table-card,
+  .fit-grow > .table-card {
+    min-height: 180px;
+  }
+
+  .fit-list {
+    overflow-y: auto;
+  }
+
+  .table-card > .table-scroll,
+  .table-card > .order-table-container {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .table-card > .table-footer {
+    flex-shrink: 0;
+  }
+
+  .table-card > .table-scroll:has(.loading-overlay),
+  .table-card > .order-table-container:has(.loading-overlay) {
+    min-height: 260px;
+  }
 }

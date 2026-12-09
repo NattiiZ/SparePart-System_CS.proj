@@ -62,7 +62,8 @@
 /* ===== กรอบตารางและ Scrollbar แนวนอน (แบบที่ 1) ===== */
 .order-table-container {
   width: 100%;
-  max-height: calc(100vh - 290px);
+  margin-top: 16px;
+  max-height: calc(100vh - 322px);
   min-height: 400px;
   overflow: auto;
   border: 1px solid #e2e8f0;
@@ -97,4 +98,147 @@
 
 .order-table-container::-webkit-scrollbar-thumb:hover {
   background: #0C5CA8;
+}
+
+/* ตาราง Order: สไตล์ช่องรวมไว้ที่เดียว */
+.order-table th,
+.order-table td {
+  padding: 10px 12px;
+  white-space: nowrap;
+  font-size: 13px;
+  color: #1e293b;
+}
+
+.order-table th {
+  padding-top: 11px;
+  padding-bottom: 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.order-table tbody tr + tr td {
+  border-top: 1px solid #f1f5f9;
+}
+
+/* ปุ่มดูรายละเอียดขึ้นชัดเมื่อชี้ที่แถว */
+.order-detail-btn {
+  opacity: 0.25;
+  transition: opacity 0.15s;
+}
+
+.order-row:hover .order-detail-btn,
+.order-detail-btn:focus-visible {
+  opacity: 1;
+}
+
+/* งานด่วน = จุดแดงหน้าเลข PO และมีคำอธิบายที่หัวคอลัมน์ */
+.order-po {
+  display: flex;
+  align-items: center;
+}
+
+.order-dot-slot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 14px;
+}
+
+.order-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 3px #fee2e2;
+}
+
+/* ปุ่มกรองงานด่วน: หน้าตาเดียวกับตัวกรองข้างๆ มีจำนวนเป็นป้ายเล็ก */
+.order-urgent-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 8px 0 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  font-size: 12px;
+  color: #334155;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.order-urgent-filter .order-dot {
+  width: 7px;
+  height: 7px;
+  box-shadow: none;
+}
+
+.order-urgent-filter strong {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+
+.order-urgent-filter:hover {
+  background: #f8fafc;
+}
+
+.order-urgent-filter-on,
+.order-urgent-filter-on:hover {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.order-urgent-filter-on strong {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+/* ช่องปุ่มดูรายละเอียด: แคบสุด */
+.order-table .order-detail-col {
+  width: 1px;
+  padding-left: 6px;
+  padding-right: 0;
+  text-align: center;
+}
+
+/* คอลัมน์ที่ดูบ่อย: ตัวหนังสือสีเข้มกว่าคอลัมน์อื่นเล็กน้อย */
+.order-table thead .col-key {
+  color: #475569;
+}
+
+.order-table .col-po,
+.order-table .col-qty { color: #1e3a5f; }
+.order-table .col-so { color: #334155; }
+.order-table .col-target { color: #92400e; }
+
+/* จอเล็ก */
+@media (max-width: 767px) {
+  .order-table-container {
+    max-height: 70vh;
+    min-height: 320px;
+  }
+
+  .order-table th,
+  .order-table td {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+
+  .order-flex-row {
+    flex: 1 1 100%;
+  }
+
+  .order-flex-row .search-input {
+    width: 100%;
+  }
 }
