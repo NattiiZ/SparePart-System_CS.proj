@@ -391,3 +391,8 @@ html[data-theme="dark"] .ov-alert-text strong,
 html[data-theme="dark"] .packing-ws-add-box-btn { color: #ffd98a; }
 html[data-theme="dark"] .login-modal-icon-warn { background: rgba(251, 191, 36, 0.2); color: #ffd98a; }
 html[data-theme="dark"] .login-modal-icon-success { background: rgba(52, 211, 153, 0.22); color: #6ff0bd; }
+
+/* ตัวอักษรสีน้ำเงินแบรนด์ที่เขียนใน jsx (เช่น คอลัมน์ Week) */
+html[data-theme="dark"] {
+  --t-brand: #8cc6f7;
+}
