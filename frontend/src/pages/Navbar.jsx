@@ -108,7 +108,10 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
   useEffect(() => {
     if (currentMenu !== "order") setIsOrderOpen(false);
   }, [currentMenu]);
-  const currentOrderType = currentMenu === "order" ? getParam("type", ORDER_TYPES, ORDER_TYPES[0].id) : null;
+  const currentSubType =
+    currentMenu === "order" || currentMenu === "packing"
+      ? getParam("type", ORDER_TYPES, ORDER_TYPES[0].id)
+      : null;
 
   // การแจ้งเตือน: คำขอที่รออนุมัติ (เฉพาะแอดมิน)
   const [counts, setCounts] = useState({ register: 0, reset: 0 });
@@ -140,7 +143,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
   const menuList = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "order", label: "Orders", icon: ShoppingBag, children: ORDER_TYPES },
-    { id: "packing", label: "Packing", icon: Boxes },
+    { id: "packing", label: "Packing", icon: Boxes, children: ORDER_TYPES },
     { id: "file", label: "Files", icon: FileSpreadsheet },
     { id: "dashboard", label: "Dashboard", icon: BarChart3 },
     // เฉพาะ superadmin / admin
@@ -176,6 +179,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
 
               // เมนูที่มีเมนูย่อย: กดแล้วกาง/หุบ เลือกหน้าจากเมนูย่อย
               if (item.children) {
+                const isSubOpen = openSubmenu === item.id;
                 return (
                   <div key={item.id}>
                     <button
@@ -205,13 +209,13 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
                           )}
                         </div>
                       </div>
-                                          </button>
+                    </button>
 
                     {/* กาง/หุบแบบค่อยๆ เลื่อน (grid-rows 0fr ↔ 1fr) */}
                     <div className={`sidebar-subnav-wrap ${isOrderOpen ? "sidebar-subnav-wrap-open" : ""}`} inert={!isOrderOpen}>
                       <div className="sidebar-subnav">
                         {item.children.map((sub) => {
-                          const isSubActive = isActive && currentOrderType === sub.id;
+                          const isSubActive = isActive && currentSubType === sub.id;
                           return (
                             <button
                               key={sub.id}
@@ -332,11 +336,11 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
             <span className="topbar-breadcrumb-current">
               {menuList.find((m) => m.id === currentMenu)?.label || "Overview"}
             </span>
-            {currentOrderType && (
+            {currentSubType && (
               <>
                 <span className="topbar-breadcrumb-sep">/</span>
                 <span className="topbar-breadcrumb-current">
-                  {ORDER_TYPES.find((t) => t.id === currentOrderType)?.label}
+                  {ORDER_TYPES.find((t) => t.id === currentSubType)?.label}
                 </span>
               </>
             )}

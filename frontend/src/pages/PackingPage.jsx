@@ -1,269 +1,497 @@
 import "../styles/PackingPage.css";
-import { useEffect, useState } from "react";
-import { getErrorMessage, getFiles } from "../services/api";
-import { Boxes } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { FileText, PackageCheck } from "lucide-react";
+import { getErrorMessage, getFiles, getFilePreview } from "../services/api";
+import { ORDER_TYPES, getParam } from "../services/route";
+import {
+  extractWeekNumber,
+  findSheetForCategory,
+  getMaxWeekFromOrders,
+  orderState,
+  parseOrdersFromPreview,
+  sheetCache,
+} from "../services/orders";
+import { hasSavedPackingList, loadPackingRecord } from "../services/packingStorage";
 import Dropdown from "./Dropdown";
-import LoadingCenter from "./LoadingCenter";
+import PackingListModal from "./PackingListModal";
+import PackingWorkstation from "./PackingWorkstation";
 
-function formatFileSize(bytes) {
-  if (!bytes) return "0 B";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
+// รวมรายการอะไหล่เป็นกลุ่มตามใบสั่งซื้อ (1 แถว = 1 ลูกค้า / 1 PO ในสัปดาห์นั้น)
+function groupOrdersForPacking(ordersList) {
+  const map = new Map();
 
-function formatDate(value) {
-  if (!value) return "-";
-  return new Date(value).toLocaleString("th-TH");
+  ordersList.forEach((row) => {
+    const weekNum = extractWeekNumber(row.week);
+    const weekLabel = weekNum > 0 ? `W${String(weekNum).padStart(2, "0")}` : row.week || "-";
+    const key = `${weekLabel}__${row.poNo || "-"}__${row.so || "-"}__${row.customer || "-"}`;
+
+    if (!map.has(key)) {
+      map.set(key, {
+        key,
+        customer: row.customer || "-",
+        poNo: row.poNo || "-",
+        so: row.so || "-",
+        week: weekLabel,
+        weekNum,
+        items: [],
+      });
+    }
+    map.get(key).items.push(row);
+  });
+
+  return Array.from(map.values()).map((group) => {
+    let done = 0;
+    let progress = 0;
+    let cancel = 0;
+    let totalQty = 0;
+    let urgentItem = null;
+
+    group.items.forEach((item) => {
+      const st = orderState(item.status);
+      if (st === "done") done += 1;
+      else if (st === "progress") progress += 1;
+      else if (st === "cancel") cancel += 1;
+
+      if (st !== "cancel") {
+        totalQty += Number(item.qty) || 0;
+      }
+
+      // หา Aging ที่เร่งด่วนที่สุดในใบสั่งซื้อนี้ (เฉพาะงานที่ยังไม่เสร็จ/ไม่ยกเลิก)
+      if (st !== "done" && st !== "cancel" && item.agingDays !== null && item.agingDays !== undefined) {
+        if (!urgentItem || item.agingDays < urgentItem.agingDays) {
+          urgentItem = item;
+        }
+      }
+    });
+
+    const total = group.items.length;
+    const active = total - cancel;
+
+    let statusLabel = "รอดำเนินการ";
+    let statusTone = "pending";
+    if (active === 0) {
+      statusLabel = "ยกเลิก";
+      statusTone = "cancel";
+    } else if (done === active) {
+      statusLabel = "เสร็จแล้ว";
+      statusTone = "done";
+    } else if (done > 0 || progress > 0) {
+      statusLabel = `กำลังดำเนินการ (${done}/${active})`;
+      statusTone = "progress";
+    }
+
+    return {
+      ...group,
+      itemCount: total,
+      activeCount: active,
+      doneCount: done,
+      totalQty,
+      aging: urgentItem ? urgentItem.aging : "-",
+      agingLevel: urgentItem ? urgentItem.agingLevel : "muted",
+      agingDays: urgentItem ? urgentItem.agingDays : null,
+      statusLabel,
+      statusTone,
+    };
+  });
 }
 
 export default function PackingPage() {
-  const [files, setFiles] = useState([]);
-  const [search, setSearch] = useState("");
+  // หมวดหมู่เลือกจากเมนูย่อยใน Navbar (?type=spare|door) หน้าจะโหลดใหม่ทุกครั้งที่เปลี่ยน
+  // "normal" (Spare Part - Sheet Planning) | "job_door" (Door Foam - Sheet Door)
+  const [orderCategory] = useState(() =>
+    getParam("type", ORDER_TYPES, ORDER_TYPES[0].id) === "door" ? "job_door" : "normal"
+  );
+  const [searchText, setSearchText] = useState("");
+  const [selectedWeek, setSelectedWeek] = useState("");
+
+  // ข้อมูลจริงจาก Backend (เหมือนหน้า Orders)
+  const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [selectedFile, setSelectedFile] = useState(null);
+  const [activeSheetName, setActiveSheetName] = useState("");
+  const [selectedGroup, setSelectedGroup] = useState(null);
+  const [previewPacking, setPreviewPacking] = useState(null); // { group, boxes, savedAt }
+  const [, setSavedVersion] = useState(0);
 
-  // ดรอปดาวน์เลือกประเภท: "normal" (Normal) | "job_door" (Job door) | "all" (All)
-  const [orderCategory, setOrderCategory] = useState("normal");
+  const handleOpenSavedPackingList = (group) => {
+    const rec = loadPackingRecord(group.key);
+    if (!rec) return;
+    setPreviewPacking({ group, boxes: rec.boxes, savedAt: rec.savedAt });
+  };
 
-  const fetchFiles = async () => {
+  const fetchRealOrders = async (category) => {
     try {
       setLoading(true);
       setError("");
-      const data = await getFiles();
-      setFiles(Array.isArray(data) ? data : []);
+
+      // 1. ดึงรายการไฟล์ทั้งหมดจาก Backend
+      const fileList = await getFiles();
+      if (!Array.isArray(fileList) || fileList.length === 0) {
+        setError("ยังไม่มีไฟล์ Excel ถูกบันทึกในระบบ กรุณาอัปโหลดไฟล์ที่หน้า Files ก่อน");
+        setOrders([]);
+        return;
+      }
+
+      // 2. ใช้ไฟล์ล่าสุดในระบบ
+      const latestFile = fileList[0];
+
+      // 3. ขอรายชื่อ Sheet ทั้งหมดของไฟล์ล่าสุด (ใช้ cache ร่วมกับหน้า Orders)
+      let sheets = sheetCache.get(latestFile.id);
+      if (!sheets) {
+        const info = await getFilePreview(latestFile.id, null, 0, 1);
+        sheets = info.sheets;
+        sheetCache.set(latestFile.id, sheets);
+      }
+      const targetSheet = findSheetForCategory(sheets, category);
+      setActiveSheetName(targetSheet || "");
+
+      // 4. ดึงข้อมูลจริงทั้งหมดจากไฟล์ล่าสุด
+      const sheetData = await getFilePreview(latestFile.id, targetSheet, 0, 10000);
+      const parsed = parseOrdersFromPreview(sheetData);
+      setOrders(parsed);
+
+      // 5. ตั้งค่าเริ่มต้นตัวกรองให้เป็นสัปดาห์ล่าสุด (Max Week) โดยอัตโนมัติ
+      const maxWeek = getMaxWeekFromOrders(parsed);
+      if (maxWeek > 0) {
+        setSelectedWeek(`W${String(maxWeek).padStart(2, "0")}`);
+      } else {
+        setSelectedWeek("all");
+      }
     } catch (err) {
-      setFiles([]);
-      setError(getErrorMessage(err, "ไม่สามารถโหลดรายการไฟล์ได้"));
+      console.error("Error fetching packing orders:", err);
+      setError(getErrorMessage(err, "ไม่สามารถโหลดข้อมูล Packing ได้"));
+      setOrders([]);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchFiles();
-  }, []);
+    fetchRealOrders(orderCategory);
+  }, [orderCategory]);
 
-  // กรองไฟล์ตามคำค้นหาและดรอปดาวน์ประเภทไฟล์
-  const filteredFiles = files.filter((file) => {
-    const filename = (file.original_filename || file.filename || "").toLowerCase();
-    const matchesSearch = filename.includes(search.toLowerCase());
-    if (!matchesSearch) return false;
+  // รวมรายการเป็น 1 แถวต่อ 1 ใบสั่งซื้อ (ลูกค้า + PO)
+  const groupedOrders = useMemo(() => groupOrdersForPacking(orders), [orders]);
 
-    if (orderCategory === "all") return true;
-    if (orderCategory === "job_door") {
-      return file.category === "job_door" || filename.includes("door");
-    }
-    if (orderCategory === "normal") {
-      return file.category === "normal" || (!filename.includes("door") && file.category !== "job_door");
-    }
-    return true;
-  });
+  // รายการ Week ทั้งหมดที่มีในไฟล์ เรียงจากสัปดาห์ล่าสุด (มากไปน้อย)
+  const availableWeeks = useMemo(() => {
+    const weekMap = new Map();
+    groupedOrders.forEach((group) => {
+      if (group.weekNum > 0) {
+        weekMap.set(group.week, (weekMap.get(group.week) || 0) + 1);
+      }
+    });
 
-  const selectedIsJobDoor =
-    !!selectedFile &&
-    (selectedFile.category === "job_door" ||
-      (selectedFile.original_filename || "").toLowerCase().includes("door"));
+    return Array.from(weekMap.entries())
+      .sort((a, b) => extractWeekNumber(b[0]) - extractWeekNumber(a[0]))
+      .map(([week, count]) => ({ week, count }));
+  }, [groupedOrders]);
+
+  // กรองตาม Week และคำค้นหา
+  const filteredGroups = useMemo(() => {
+    return groupedOrders.filter((group) => {
+      if (selectedWeek && selectedWeek !== "all") {
+        if (group.weekNum !== extractWeekNumber(selectedWeek)) return false;
+      }
+
+      const q = searchText.toLowerCase().trim();
+      if (!q) return true;
+
+      return (
+        String(group.customer || "").toLowerCase().includes(q) ||
+        String(group.poNo || "").toLowerCase().includes(q) ||
+        String(group.so || "").toLowerCase().includes(q) ||
+        String(group.week || "").toLowerCase().includes(q) ||
+        String(group.statusLabel || "").toLowerCase().includes(q) ||
+        String(group.aging || "").toLowerCase().includes(q)
+      );
+    });
+  }, [groupedOrders, selectedWeek, searchText]);
+
+  const categoryBadge = (
+    <span
+      className={`text-sm leading-5 font-bold px-2.5 py-0.5 rounded-full border ${
+        orderCategory === "job_door"
+          ? "bg-amber-100 text-amber-800 border-amber-300"
+          : "bg-emerald-100 text-emerald-800 border-emerald-300"
+      }`}
+    >
+      {orderCategory === "job_door" ? "Door Foam" : "Spare Part"}
+    </span>
+  );
 
   return (
-    <div className="app-container page-fit">
-      <main className="main-content fit-grow">
-        {!selectedFile ? (
+    <div className="app-container">
+      <main className="main-content">
+        {!selectedGroup ? (
           /* ============================================================== */
-          /* 1. หน้ารายการไฟล์ พร้อมดรอปดาวน์: Normal vs Job door (เหมือน Orders) */
+          /* 1. หน้ารายการ Packing (รูปทรงเหมือนหน้า Order — รวมตามใบสั่งซื้อ) */
           /* ============================================================== */
           <>
             <header className="topbar">
-              <div className="packing-topbar-left">
-                <div>
-                  <div className="packing-title-row">
-                    <h1>หน้าแพ็คสินค้า</h1>
+              <div>
+                <h1 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
+                  <span>รายการ Packing</span>
+                  {categoryBadge}
+                </h1>
+                <p>
+                  เลือกใบสั่งซื้อ {orderCategory === "job_door" ? "Door Foam" : "Spare Part"} เพื่อเข้าสู่หน้าแพ็คสินค้า
+                  {activeSheetName ? ` • Sheet: ${activeSheetName}` : ""}
+                </p>
+              </div>
+            </header>
 
-                    {/* ดรอปดาวน์เลือก: Normal กับ Job door */}
+            <section className="file-section">
+              <div className="section-header">
+                <div>
+                  <h1 style={{ display: "flex", alignItems: "center" }}>
+                    ตาราง Packing
+                    {selectedWeek && selectedWeek !== "all" && (
+                      <span
+                        style={{
+                          marginLeft: "8px",
+                          display: "inline-block",
+                          padding: "2px 8px",
+                          backgroundColor: "#e0f2fe",
+                          color: "#0369a1",
+                          borderRadius: "6px",
+                          fontSize: "12px",
+                          fontWeight: "600",
+                        }}
+                      >
+                        สัปดาห์ {selectedWeek}
+                      </span>
+                    )}
+                  </h1>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                  {/* Dropdown ตัวกรองเลือก Week (เหมือนหน้า Orders) */}
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                    <span
+                      style={{
+                        fontSize: "13px",
+                        fontWeight: "600",
+                        color: "#334155",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      สัปดาห์:
+                    </span>
                     <Dropdown
-                      value={orderCategory}
-                      onChange={setOrderCategory}
-                      title="เลือกประเภทไฟล์"
-                      className="w-32"
+                      value={selectedWeek}
+                      onChange={setSelectedWeek}
+                      title="เลือกสัปดาห์"
+                      className="min-w-44"
                       options={[
-                        { value: "normal", label: "Normal" },
-                        { value: "job_door", label: "Job door" },
-                        { value: "all", label: "All" },
+                        { value: "all", label: <><span className="dropdown-mark" />ทุกสัปดาห์</> },
+                        ...availableWeeks.map((item, idx) => ({
+                          value: item.week,
+                          label: (
+                            <>
+                              <span
+                                className={`dropdown-mark ${idx === 0 ? "dropdown-mark-on" : ""}`}
+                                title={idx === 0 ? "สัปดาห์ล่าสุด" : undefined}
+                              />
+                              {item.week} · {item.count.toLocaleString()} รายการ
+                            </>
+                          ),
+                        })),
                       ]}
                     />
                   </div>
 
-                  <p>เลือกไฟล์ Excel ประจำสัปดาห์เพื่อเปิดหน้าแพ็คสินค้า แยกตามประเภทไฟล์ปกติและ Job door</p>
-                </div>
-              </div>
-            </header>
-
-            {error && (
-              <div className="error-message">
-                {error}
-                <button onClick={() => setError("")}>×</button>
-              </div>
-            )}
-
-            <section className="file-section fit-grow">
-              <div className="section-header">
-                <div>
-                  <h1>รายการไฟล์</h1>
-                </div>
-                <div className="packing-file-search">
-                  <input
-                    className="search-input"
-                    type="text"
-                    placeholder="ค้นหาชื่อไฟล์..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
+                  {/* ช่องค้นหา */}
+                  <div className="packing-file-search">
+                    <input
+                      className="search-input"
+                      type="text"
+                      placeholder="ค้นหาชื่อลูกค้า, PO, SO..."
+                      value={searchText}
+                      onChange={(e) => setSearchText(e.target.value)}
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div className="table-card">
-              <div className="table-wrapper table-scroll">
-                <table>
+              <div className="packing-table-container">
+                <table style={{ width: "100%", borderCollapse: "collapse" }}>
                   <thead>
                     <tr>
-                      <th>ชื่อไฟล์</th>
-                      <th style={{ textAlign: "center", width: "120px" }}>ประเภท</th>
-                      <th>ขนาด</th>
-                      <th>วันที่อัปโหลด</th>
-                      <th>การจัดการ</th>
+                      <th style={{ minWidth: "300px", padding: "12px 16px" }}>ชื่อผู้สั่ง (Customer)</th>
+                      <th style={{ textAlign: "center", minWidth: "90px", padding: "12px 16px" }}>Week</th>
+                      <th style={{ textAlign: "center", minWidth: "130px", padding: "12px 16px" }}>Aging</th>
+                      <th style={{ textAlign: "center", minWidth: "160px", padding: "12px 16px" }}>สถานะ</th>
+                      <th style={{ textAlign: "center", minWidth: "120px", padding: "12px 16px" }}>จัดการ</th>
                     </tr>
                   </thead>
 
                   <tbody>
                     {loading ? (
                       <tr>
-                        <td colSpan="5" className="empty-state">
-                          <LoadingCenter>กำลังโหลดข้อมูล...</LoadingCenter>
+                        <td colSpan={5} className="empty-state" style={{ padding: "40px 16px" }}>
+                          กำลังโหลดข้อมูล Packing...
                         </td>
                       </tr>
-                    ) : filteredFiles.length === 0 ? (
+                    ) : error ? (
                       <tr>
-                        <td colSpan="5" className="empty-state">
-                          {orderCategory === "job_door"
-                            ? "ยังไม่มีไฟล์ Excel ในหมวด Job door"
-                            : "ยังไม่มีไฟล์ Excel ในหมวดนี้"}
+                        <td colSpan={5} className="empty-state" style={{ color: "#ef4444" }}>
+                          {error}
+                        </td>
+                      </tr>
+                    ) : filteredGroups.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="empty-state">
+                          ไม่พบรายการใบสั่งซื้อตามเงื่อนไขที่ค้นหา
                         </td>
                       </tr>
                     ) : (
-                      filteredFiles.map((file) => {
-                        const isJobDoor =
-                          file.category === "job_door" ||
-                          (file.original_filename || file.filename || "").toLowerCase().includes("door");
-                        return (
-                          <tr key={file.id}>
-                            <td>
-                              <div className="file-name">
-                                <div className={`excel-icon ${isJobDoor ? "!bg-amber-100 !text-amber-800" : ""}`}>
-                                  {isJobDoor ? "DOOR" : "XLS"}
-                                </div>
-                                <span className="packing-file-name">
-                                  {file.original_filename || file.filename}
-                                </span>
-                              </div>
-                            </td>
+                      filteredGroups.map((group) => (
+                        <tr key={group.key} className="packing-row">
+                          {/* ชื่อผู้สั่ง + รายละเอียดใบสั่งซื้อย่อย */}
+                          <td style={{ padding: "12px 16px" }}>
+                            <div style={{ fontWeight: "600", color: "#0f172a" }}>{group.customer}</div>
+                            <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
+                              PO: {group.poNo} • {group.itemCount.toLocaleString()} พาร์ท ({group.totalQty.toLocaleString()} ชิ้น)
+                            </div>
+                          </td>
 
-                            <td style={{ textAlign: "center" }}>
+                          {/* Week */}
+                          <td style={{ textAlign: "center", fontWeight: "600", color: "#0C5CA8", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {group.week}
+                          </td>
+
+                          {/* Aging */}
+                          <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            {group.agingLevel === "muted" || group.aging === "-" ? (
+                              <span style={{ color: "#94a3b8" }}>-</span>
+                            ) : (
                               <span
-                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${
-                                  isJobDoor
-                                    ? "bg-amber-50 text-amber-800 border border-amber-200"
-                                    : "bg-blue-50 text-[#0C5CA8] border border-blue-200"
-                                }`}
+                                style={{
+                                  background:
+                                    group.agingLevel === "overdue"
+                                      ? "#fef2f2"
+                                      : group.agingLevel === "urgent"
+                                      ? "#fffbeb"
+                                      : "#ecfdf5",
+                                  color:
+                                    group.agingLevel === "overdue"
+                                      ? "#b91c1c"
+                                      : group.agingLevel === "urgent"
+                                      ? "#b45309"
+                                      : "#047857",
+                                  border: `1px solid ${
+                                    group.agingLevel === "overdue"
+                                      ? "#fecaca"
+                                      : group.agingLevel === "urgent"
+                                      ? "#fde68a"
+                                      : "#a7f3d0"
+                                  }`,
+                                  padding: "3px 8px",
+                                  borderRadius: "6px",
+                                  fontSize: "11px",
+                                  fontWeight: "600",
+                                  display: "inline-block",
+                                }}
                               >
-                                {isJobDoor ? " Job door" : " Normal"}
+                                {group.aging}
                               </span>
-                            </td>
+                            )}
+                          </td>
 
-                            <td>{formatFileSize(file.file_size || file.size)}</td>
-                            <td>{formatDate(file.uploaded_at || file.uploadDate)}</td>
+                          {/* สถานะ */}
+                          <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            <span
+                              style={{
+                                background:
+                                  group.statusTone === "done"
+                                    ? "#ecfdf5"
+                                    : group.statusTone === "cancel"
+                                    ? "#fef2f2"
+                                    : group.statusTone === "progress"
+                                    ? "#eff6ff"
+                                    : "#fffbeb",
+                                color:
+                                  group.statusTone === "done"
+                                    ? "#047857"
+                                    : group.statusTone === "cancel"
+                                    ? "#b91c1c"
+                                    : group.statusTone === "progress"
+                                    ? "#1d4ed8"
+                                    : "#b45309",
+                                border: `1px solid ${
+                                  group.statusTone === "done"
+                                    ? "#a7f3d0"
+                                    : group.statusTone === "cancel"
+                                    ? "#fecaca"
+                                    : group.statusTone === "progress"
+                                    ? "#bfdbfe"
+                                    : "#fde68a"
+                                }`,
+                                padding: "3px 8px",
+                                borderRadius: "6px",
+                                fontSize: "11px",
+                                fontWeight: "600",
+                                display: "inline-block",
+                              }}
+                            >
+                              {group.statusLabel}
+                            </span>
+                          </td>
 
-                            <td>
-                              <div className="action-buttons">
+                          {/* ปุ่มเข้าหน้า Pack + ดู Packing List ที่บันทึกไว้ */}
+                          <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
+                            <div className="inline-flex items-center justify-center gap-2">
+                              <button
+                                type="button"
+                                className="packing-pack-button"
+                                onClick={() => setSelectedGroup(group)}
+                              >
+                                <PackageCheck className="w-3.5 h-3.5" />
+                                <span>Pack</span>
+                              </button>
+
+                              {hasSavedPackingList(group.key) && (
                                 <button
-                                  className="packing-open-button action-button preview"
-                                  onClick={() => setSelectedFile(file)}
+                                  type="button"
+                                  className="packing-list-view-button"
+                                  onClick={() => handleOpenSavedPackingList(group)}
+                                  title="เปิดดูใบ Packing List ที่บันทึกไว้"
                                 >
-                                  Open
+                                  <FileText className="w-3.5 h-3.5" />
+                                  <span>Packing List</span>
                                 </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))
                     )}
                   </tbody>
                 </table>
-              </div>
-
-              <div className="table-footer">
-                แสดง {filteredFiles.length} จาก {files.length} ไฟล์
-                <button onClick={fetchFiles} className="refresh-button">
-                  ↻ Refresh
-                </button>
-              </div>
               </div>
             </section>
           </>
         ) : (
           /* ============================================================== */
-          /* 2. เมื่อคลิก Open (ด้านในยังไม่ต้องทำ ตามที่ผู้ใช้สั่ง)         */
+          /* 2. โต๊ะแพ็คสินค้า (Pending Items ฝั่งซ้าย | Carton Manager ฝั่งขวา) */
           /* ============================================================== */
-          <>
-            <header className="topbar">
-              <div>
-                <h1 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
-                  <span>{selectedFile.original_filename || selectedFile.filename}</span>
-                  <span
-                    className={`text-sm leading-5 font-bold px-2.5 py-0.5 rounded-full border ${
-                      selectedIsJobDoor
-                        ? "bg-amber-100 text-amber-800 border-amber-300"
-                        : "bg-emerald-100 text-emerald-800 border-emerald-300"
-                    }`}
-                  >
-                    {selectedIsJobDoor ? "Job door" : "Normal"}
-                  </span>
-                </h1>
-                <p>
-                  แพ็คสินค้าตามรายการในไฟล์นี้ • อัปโหลดเมื่อ{" "}
-                  {formatDate(selectedFile.uploaded_at || selectedFile.uploadDate)}
-                </p>
-              </div>
-
-              <button
-                className="packing-back-button"
-                onClick={() => setSelectedFile(null)}
-              >
-                ← Back
-              </button>
-            </header>
-
-            <section className="file-section">
-              <div className="packing-loading-box">
-                <Boxes className="packing-loading-icon" />
-                <h3 className="packing-loading-title">
-                  กำลังเตรียมหน้าแพ็คสินค้าสำหรับไฟล์นี้
-                </h3>
-                <p className="packing-loading-file">
-                  ไฟล์: {selectedFile.original_filename || selectedFile.filename}
-                </p>
-                <div className="packing-loading-actions">
-                  <button
-                    onClick={() => setSelectedFile(null)}
-                    className="packing-back-to-list-button"
-                  >
-                    ← กลับหน้ารายการไฟล์
-                  </button>
-                </div>
-              </div>
-            </section>
-          </>
+          <PackingWorkstation
+            group={selectedGroup}
+            categoryBadge={categoryBadge}
+            onBack={() => setSelectedGroup(null)}
+            onSaved={() => setSavedVersion((v) => v + 1)}
+          />
         )}
+
+        {/* Modal เปิดดูใบ Packing List ที่บันทึกไว้จากหน้าหลัก Packing */}
+        <PackingListModal
+          open={Boolean(previewPacking)}
+          group={previewPacking?.group}
+          boxes={previewPacking?.boxes}
+          savedAt={previewPacking?.savedAt}
+          onClose={() => setPreviewPacking(null)}
+        />
       </main>
     </div>
   );
