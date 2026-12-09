@@ -20,6 +20,7 @@ import {
   X,
   PanelLeftClose,
   PanelLeftOpen,
+  Menu,
   Mail,
   Clock,
   IdCard,
@@ -314,7 +315,8 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
         {/* ฝั่งซ้าย: Breadcrumbs & วันที่ปัจจุบัน */}
         <div className="navbar-flex-col">
           <button type="button" onClick={toggleNav} className="topbar-menu-button" title={isCollapsed ? "แสดงเมนู" : "ซ่อนเมนู"} aria-label="เปิด/ปิดเมนู">
-            {isCollapsed ? <PanelLeftOpen className="topbar-icon" /> : <PanelLeftClose className="topbar-icon" />}
+            <Menu className="topbar-icon md:hidden" />
+            {isCollapsed ? <PanelLeftOpen className="topbar-icon max-md:hidden" /> : <PanelLeftClose className="topbar-icon max-md:hidden" />}
           </button>
           <div className="topbar-breadcrumb">
             <button
