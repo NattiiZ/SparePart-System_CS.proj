@@ -135,7 +135,7 @@ export default function PackingListModal({ open, group, boxes, savedAt, onClose 
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0C5CA8] hover:bg-[#0a4d8c] text-white text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0C5CA8] hover:bg-[#0a4d8c] text-[#ffffff] text-xs font-bold cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>พิมพ์ / Save PDF</span>

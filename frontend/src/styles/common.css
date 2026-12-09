@@ -47,7 +47,7 @@
 }
 
 .menu-label {
-  color: #94a3b8;
+  color: var(--color-slate-400);
   font-size: 11px;
   margin-bottom: 15px;
 }
@@ -55,7 +55,7 @@
 .menu-item {
   padding: 13px;
   border-radius: 8px;
-  color: #cbd5e1;
+  color: var(--color-slate-300);
   display: flex;
   gap: 12px;
 }
@@ -67,7 +67,7 @@
 
 .sidebar-footer {
   margin-top: auto;
-  color: #94a3b8;
+  color: var(--color-slate-400);
   font-size: 12px;
   line-height: 1.8;
 }
@@ -90,12 +90,12 @@
 .topbar h1 {
   font-size: 21px;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-slate-800);
 }
 
 .topbar p,
 .section-header p {
-  color: #64748b;
+  color: var(--color-slate-500);
   font-size: 12px;
 }
 
@@ -105,8 +105,8 @@
 
 /* File table */
 .file-section {
-  background: white;
-  border: 1px solid #e2e8f0;
+  background: var(--color-white);
+  border: 1px solid var(--color-slate-200);
   border-radius: 12px;
   padding: 16px;
 }
@@ -123,16 +123,16 @@
 .section-header h2 {
   font-size: 14px;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-slate-800);
 }
 
 .search-input {
   width: 256px;
   padding: 8px 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-slate-200);
   border-radius: 12px;
   font-size: 12px;
-  background: white;
+  background: var(--color-white);
   outline: none;
 }
 
@@ -155,8 +155,8 @@ table {
 }
 
 th {
-  background: #f8fafc;
-  color: #64748b;
+  background: var(--color-slate-50);
+  color: var(--color-slate-500);
   font-size: 12px;
   font-weight: 600;
 }
@@ -164,7 +164,7 @@ th {
 th,
 td {
   padding: 8px 12px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--color-slate-200);
   font-size: 13px;
 }
 
@@ -222,16 +222,16 @@ td {
   flex-wrap: wrap;
   gap: 8px;
   padding-top: 12px;
-  color: #64748b;
+  color: var(--color-slate-500);
   font-size: 12px;
 }
 
 .refresh-button {
-  background: white;
-  border: 1px solid #e2e8f0;
+  background: var(--color-white);
+  border: 1px solid var(--color-slate-200);
   border-radius: 12px;
   padding: 9px 16px;
-  color: #475569;
+  color: var(--color-slate-600);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -241,12 +241,12 @@ td {
 }
 
 .refresh-button:hover {
-  background: #f8fafc;
+  background: var(--color-slate-50);
 }
 
 .empty-state {
   text-align: center;
-  color: #94a3b8;
+  color: var(--color-slate-400);
   padding: 35px;
 }
 
@@ -418,8 +418,8 @@ td {
   gap: 12px;
   padding: 20px 28px;
   border-radius: 16px;
-  background: #ffffff;
-  color: #334155;
+  background: var(--color-white);
+  color: var(--color-slate-700);
   font-size: 14px;
   font-weight: 600;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15);
@@ -450,8 +450,8 @@ td {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: #ffffff;
-  box-shadow: 0 1px 0 #e2e8f0;
+  background: var(--color-white);
+  box-shadow: 0 1px 0 var(--color-slate-200);
 }
 
 /* กรอบตารางเป็นฐานให้ตัวโหลด และสูงพอให้เห็นการ์ดตอนกำลังโหลด */
@@ -480,8 +480,8 @@ td {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--color-white);
+  border: 1px solid var(--color-slate-200);
   border-radius: 12px;
 }
 
@@ -496,12 +496,12 @@ td {
 .list-footer {
   min-height: 44px;
   padding: 8px 16px;
-  background: #f8fafc;
-  border-top: 1px solid #e2e8f0;
+  background: var(--color-slate-50);
+  border-top: 1px solid var(--color-slate-200);
 }
 
 .list-footer {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-slate-200);
   border-radius: 12px;
 }
 

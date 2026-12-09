@@ -180,7 +180,7 @@ export default function UserManagementPage({ currentUser }) {
             onClick={() => changeSection(s.id)}
             className={`px-4 py-2.5 text-sm font-bold rounded-xl border cursor-pointer ${
               section === s.id
-                ? "bg-[#0C5CA8] text-white border-[#0C5CA8]"
+                ? "bg-[#0C5CA8] text-[#ffffff] border-[#0C5CA8]"
                 : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
             }`}
           >
@@ -236,7 +236,7 @@ export default function UserManagementPage({ currentUser }) {
             <input readOnly value={link.url} onFocus={(e) => e.target.select()}
               className="flex-1 min-w-0 px-3 py-2 font-mono text-xs bg-white border rounded-xl border-slate-200" />
             <button type="button" onClick={copyLink}
-              className={`flex items-center gap-1 px-3 py-2 text-xs font-bold text-white rounded-xl cursor-pointer ${copied ? "bg-emerald-600" : "bg-[#0C5CA8] hover:bg-[#0a4d8c]"}`}>
+              className={`flex items-center gap-1 px-3 py-2 text-xs font-bold text-[#ffffff] rounded-xl cursor-pointer ${copied ? "bg-emerald-600" : "bg-[#0C5CA8] hover:bg-[#0a4d8c]"}`}>
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} {copied ? "คัดลอกแล้ว" : "คัดลอก"}
             </button>
           </div>
@@ -303,7 +303,7 @@ export default function UserManagementPage({ currentUser }) {
                       {tab === "pending" && (
                         <>
                           <button type="button" disabled={busy} onClick={() => approve(row)}
-                            className="flex items-center gap-1 px-3 py-1.5 font-bold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 cursor-pointer">
+                            className="flex items-center gap-1 px-3 py-1.5 font-bold text-[#ffffff] bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 cursor-pointer">
                             <Check className="w-3.5 h-3.5" /> อนุมัติ
                           </button>
                           <button type="button" disabled={busy} onClick={() => reject(row)}

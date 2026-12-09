@@ -54,7 +54,7 @@ export default function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className={`py-2 text-sm font-bold text-white rounded-xl disabled:opacity-60 cursor-pointer ${
+            className={`py-2 text-sm font-bold text-[#ffffff] rounded-xl disabled:opacity-60 cursor-pointer ${
               danger ? "bg-red-600 hover:bg-red-700" : "bg-[#0C5CA8] hover:bg-[#0a4d8c]"
             }`}
           >

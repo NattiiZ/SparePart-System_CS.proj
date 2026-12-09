@@ -75,7 +75,7 @@ export default function MonitorPage() {
         <button
           type="submit"
           disabled={!input.trim()}
-          className="w-full px-4 py-2.5 text-sm font-bold text-white bg-[#0C5CA8] rounded-lg hover:bg-[#0a4d8c] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full px-4 py-2.5 text-sm font-bold text-[#ffffff] bg-[#0C5CA8] rounded-lg hover:bg-[#0a4d8c] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           เริ่มแสดงผล
         </button>

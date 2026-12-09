@@ -1,4 +1,5 @@
 import "../styles/LoginPage.css";
+import ThemeToggle from "./ThemeToggle";
 import { useEffect, useRef, useState } from "react";
 import {
   MAX_NAME,
@@ -255,6 +256,7 @@ export default function LoginPage({ onLogin, notice }) {
       <div className="login-glow-1"></div>
       <div className="login-glow-2"></div>
       <div className="login-glow-3"></div>
+      <ThemeToggle className="login-theme-toggle" />
 
       {/* 2. การ์ดหน้าต่างล็อกอิน */}
       <div className="login-card animate-in fade-in">

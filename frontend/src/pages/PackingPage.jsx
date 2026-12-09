@@ -253,8 +253,8 @@ export default function PackingPage() {
                           marginLeft: "8px",
                           display: "inline-block",
                           padding: "2px 8px",
-                          backgroundColor: "#e0f2fe",
-                          color: "#0369a1",
+                          backgroundColor: "var(--t-e0f2fe, #e0f2fe)",
+                          color: "var(--t-0369a1, #0369a1)",
                           borderRadius: "6px",
                           fontSize: "12px",
                           fontWeight: "600",
@@ -327,7 +327,7 @@ export default function PackingPage() {
                       </tr>
                     ) : error ? (
                       <tr>
-                        <td colSpan={5} className="empty-state" style={{ color: "#ef4444" }}>
+                        <td colSpan={5} className="empty-state" style={{ color: "var(--t-ef4444, #ef4444)" }}>
                           {error}
                         </td>
                       </tr>
@@ -342,8 +342,8 @@ export default function PackingPage() {
                         <tr key={group.key} className="packing-row">
                           {/* ชื่อผู้สั่ง + รายละเอียดใบสั่งซื้อย่อย */}
                           <td>
-                            <div style={{ fontWeight: "600", color: "#0f172a" }}>{group.customer}</div>
-                            <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
+                            <div style={{ fontWeight: "600", color: "var(--color-slate-900)" }}>{group.customer}</div>
+                            <div style={{ fontSize: "11px", color: "var(--color-slate-500)", marginTop: "2px" }}>
                               PO: {group.poNo} • {group.itemCount.toLocaleString()} พาร์ท ({group.totalQty.toLocaleString()} ชิ้น)
                             </div>
                           </td>
@@ -356,28 +356,28 @@ export default function PackingPage() {
                           {/* Aging */}
                           <td style={{ textAlign: "center", whiteSpace: "nowrap" }}>
                             {group.agingLevel === "muted" || group.aging === "-" ? (
-                              <span style={{ color: "#94a3b8" }}>-</span>
+                              <span style={{ color: "var(--color-slate-400)" }}>-</span>
                             ) : (
                               <span
                                 style={{
                                   background:
                                     group.agingLevel === "overdue"
-                                      ? "#fef2f2"
+                                      ? "var(--t-fef2f2, #fef2f2)"
                                       : group.agingLevel === "urgent"
-                                      ? "#fffbeb"
-                                      : "#ecfdf5",
+                                      ? "var(--t-fffbeb, #fffbeb)"
+                                      : "var(--t-ecfdf5, #ecfdf5)",
                                   color:
                                     group.agingLevel === "overdue"
-                                      ? "#b91c1c"
+                                      ? "var(--t-b91c1c, #b91c1c)"
                                       : group.agingLevel === "urgent"
-                                      ? "#b45309"
-                                      : "#047857",
+                                      ? "var(--t-b45309, #b45309)"
+                                      : "var(--t-047857, #047857)",
                                   border: `1px solid ${
                                     group.agingLevel === "overdue"
-                                      ? "#fecaca"
+                                      ? "var(--t-fecaca, #fecaca)"
                                       : group.agingLevel === "urgent"
-                                      ? "#fde68a"
-                                      : "#a7f3d0"
+                                      ? "var(--t-fde68a, #fde68a)"
+                                      : "var(--t-a7f3d0, #a7f3d0)"
                                   }`,
                                   padding: "3px 8px",
                                   borderRadius: "6px",
@@ -397,28 +397,28 @@ export default function PackingPage() {
                               style={{
                                 background:
                                   group.statusTone === "done"
-                                    ? "#ecfdf5"
+                                    ? "var(--t-ecfdf5, #ecfdf5)"
                                     : group.statusTone === "cancel"
-                                    ? "#fef2f2"
+                                    ? "var(--t-fef2f2, #fef2f2)"
                                     : group.statusTone === "progress"
-                                    ? "#eff6ff"
-                                    : "#fffbeb",
+                                    ? "var(--t-eff6ff, #eff6ff)"
+                                    : "var(--t-fffbeb, #fffbeb)",
                                 color:
                                   group.statusTone === "done"
-                                    ? "#047857"
+                                    ? "var(--t-047857, #047857)"
                                     : group.statusTone === "cancel"
-                                    ? "#b91c1c"
+                                    ? "var(--t-b91c1c, #b91c1c)"
                                     : group.statusTone === "progress"
-                                    ? "#1d4ed8"
-                                    : "#b45309",
+                                    ? "var(--t-1d4ed8, #1d4ed8)"
+                                    : "var(--t-b45309, #b45309)",
                                 border: `1px solid ${
                                   group.statusTone === "done"
-                                    ? "#a7f3d0"
+                                    ? "var(--t-a7f3d0, #a7f3d0)"
                                     : group.statusTone === "cancel"
-                                    ? "#fecaca"
+                                    ? "var(--t-fecaca, #fecaca)"
                                     : group.statusTone === "progress"
-                                    ? "#bfdbfe"
-                                    : "#fde68a"
+                                    ? "var(--t-bfdbfe, #bfdbfe)"
+                                    : "var(--t-fde68a, #fde68a)"
                                 }`,
                                 padding: "3px 8px",
                                 borderRadius: "6px",

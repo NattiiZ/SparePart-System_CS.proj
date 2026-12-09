@@ -36,7 +36,7 @@
 
 /* LoginPage.jsx:114 — H */
 .login-logo {
-  @apply w-12 h-12 bg-gradient-to-tr from-[#0C5CA8] to-sky-400 text-white rounded-2xl flex items-center justify-center text-xl font-black shadow-lg shadow-blue-900/40 border border-sky-300/30 mx-auto mb-3.5;
+  @apply w-12 h-12 bg-gradient-to-tr from-[#0C5CA8] to-sky-400 text-[#ffffff] rounded-2xl flex items-center justify-center text-xl font-black shadow-lg shadow-blue-900/40 border border-sky-300/30 mx-auto mb-3.5;
 }
 
 /* LoginPage.jsx:117 */
@@ -146,7 +146,7 @@
 
 /* LoginPage.jsx:271 */
 .login-submit-button {
-  @apply w-full mt-10! py-3 bg-gradient-to-r from-[#0C5CA8] via-[#0a4d8c] to-[#083b6f] hover:from-[#1472cb] hover:to-[#0C5CA8] text-white font-bold rounded-xl shadow-lg shadow-blue-900/30 flex items-center justify-center gap-2 text-sm transition-all duration-200 cursor-pointer disabled:opacity-75 active:scale-[0.99];
+  @apply w-full mt-10! py-3 bg-gradient-to-r from-[#0C5CA8] via-[#0a4d8c] to-[#083b6f] hover:from-[#1472cb] hover:to-[#0C5CA8] text-[#ffffff] font-bold rounded-xl shadow-lg shadow-blue-900/30 flex items-center justify-center gap-2 text-sm transition-all duration-200 cursor-pointer disabled:opacity-75 active:scale-[0.99];
 }
 
 /* LoginPage.jsx:274 */
@@ -156,7 +156,7 @@
 
 /* LoginPage.jsx:275 */
 .login-spinner {
-  @apply animate-spin h-4 w-4 text-white;
+  @apply animate-spin h-4 w-4 text-[#ffffff];
 }
 
 /* LoginPage.jsx:276 */
@@ -333,5 +333,10 @@
 }
 
 .login-modal-confirm {
-  @apply py-2.5 rounded-xl bg-[#0C5CA8] hover:bg-[#0a4d8c] text-sm font-bold text-white transition cursor-pointer disabled:opacity-60;
+  @apply py-2.5 rounded-xl bg-[#0C5CA8] hover:bg-[#0a4d8c] text-sm font-bold text-[#ffffff] transition cursor-pointer disabled:opacity-60;
+}
+
+/* ปุ่มสลับธีมมุมขวาบนของหน้าล็อกอิน */
+.login-theme-toggle {
+  @apply absolute top-4 right-4 z-20 w-9 h-9 flex items-center justify-center rounded-xl bg-[#ffffff]/10 text-[#ffffff]/90 border border-[#ffffff]/20 hover:bg-[#ffffff]/20 cursor-pointer transition;
 }
