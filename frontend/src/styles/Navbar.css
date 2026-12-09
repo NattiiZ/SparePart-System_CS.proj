@@ -83,14 +83,14 @@
   grid-template-rows: 0fr;
   opacity: 0;
   /* ใช้ตอนหุบ: ช้ากว่าตอนกาง */
-  transition: grid-template-rows 450ms ease-in-out, opacity 750ms ease-in-out;
+  transition: grid-template-rows 350ms ease-in-out, opacity 500ms ease-in-out;
 }
 
 .sidebar-subnav-wrap-open {
   grid-template-rows: 1fr;
   opacity: 1;
   /* ใช้ตอนกาง */
-  transition: grid-template-rows 450ms ease, opacity 750ms ease;
+  transition: grid-template-rows 350ms ease, opacity 500ms ease;
 }
 
 /* overflow-hidden ให้ซ่อนได้ตอน 0fr; ใช้ padding แทน margin เพื่อไม่ให้ล้นตอนหุบ */
