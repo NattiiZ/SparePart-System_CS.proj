@@ -16,21 +16,24 @@ import Dropdown from "./Dropdown";
 import PackingListModal from "./PackingListModal";
 import PackingWorkstation from "./PackingWorkstation";
 
-// รวมรายการอะไหล่เป็นกลุ่มตามใบสั่งซื้อ (1 แถว = 1 ลูกค้า / 1 PO ในสัปดาห์นั้น)
+// รวมรายการอะไหล่เป็นกลุ่มตามใบสั่งซื้อ (1 แถว = 1 ลูกค้า / 1 SO / 1 PO ในสัปดาห์นั้น)
 function groupOrdersForPacking(ordersList) {
   const map = new Map();
 
   ordersList.forEach((row) => {
     const weekNum = extractWeekNumber(row.week);
-    const weekLabel = weekNum > 0 ? `W${String(weekNum).padStart(2, "0")}` : row.week || "-";
-    const key = `${weekLabel}__${row.poNo || "-"}__${row.so || "-"}__${row.customer || "-"}`;
+    const weekLabel = weekNum > 0 ? `W${String(weekNum).padStart(2, "0")}` : String(row.week || "-").trim();
+    const customer = String(row.customer || "-").trim() || "-";
+    const poNo = String(row.poNo || "-").trim() || "-";
+    const so = String(row.so || "-").trim() || "-";
+    const key = `${weekLabel}__${poNo}__${so}__${customer}`;
 
     if (!map.has(key)) {
       map.set(key, {
         key,
-        customer: row.customer || "-",
-        poNo: row.poNo || "-",
-        so: row.so || "-",
+        customer,
+        poNo,
+        so,
         week: weekLabel,
         weekNum,
         items: [],
@@ -348,11 +351,14 @@ export default function PackingPage() {
                     ) : (
                       filteredGroups.map((group) => (
                         <tr key={group.key} className="packing-row">
-                          {/* ชื่อผู้สั่ง + รายละเอียดใบสั่งซื้อย่อย */}
+                          {/* ชื่อผู้สั่ง + รายละเอียดใบสั่งซื้อย่อย (SO + PO) */}
                           <td style={{ padding: "12px 16px" }}>
                             <div style={{ fontWeight: "600", color: "#0f172a" }}>{group.customer}</div>
                             <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
-                              PO: {group.poNo} • {group.itemCount.toLocaleString()} พาร์ท ({group.totalQty.toLocaleString()} ชิ้น)
+                              <span style={{ color: "#7030a0", fontWeight: "700", fontFamily: "monospace" }}>
+                                SO: {group.so}
+                              </span>
+                              {" • "}PO: {group.poNo} • {group.itemCount.toLocaleString()} พาร์ท ({group.totalQty.toLocaleString()} ชิ้น)
                             </div>
                           </td>
 
