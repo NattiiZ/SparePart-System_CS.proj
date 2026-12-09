@@ -26,7 +26,7 @@
 
 /* LoginPage.jsx:111 */
 .login-card {
-  @apply w-full max-w-md bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl shadow-blue-950/70 border border-blue-400/30 p-7 sm:p-9 relative z-10 duration-300;
+  @apply w-full max-w-md bg-white backdrop-blur-xl rounded-3xl shadow-2xl shadow-blue-950/70 border border-blue-400/30 p-7 sm:p-9 relative z-10 duration-300;
 }
 
 /* LoginPage.jsx:113 */
@@ -56,7 +56,7 @@
 
 /* LoginPage.jsx:131 */
 .login-tabs {
-  @apply grid grid-cols-2 p-1 bg-slate-100 rounded-2xl mb-5 border border-slate-200/80;
+  @apply grid grid-cols-2 p-1 bg-slate-200 rounded-2xl mb-5 border border-slate-300;
 }
 
 /* LoginPage.jsx:166 */
@@ -106,12 +106,12 @@
 
 /* LoginPage.jsx:199 */
 .login-input-username {
-  @apply w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20;
+  @apply w-full pl-10 pr-4 py-2.5 bg-slate-100 border border-slate-300 shadow-inner shadow-slate-900/5 hover:border-slate-400 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20;
 }
 
 /* LoginPage.jsx:218 */
 .login-input-password {
-  @apply w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20 font-mono;
+  @apply w-full pl-10 pr-10 py-2.5 bg-slate-100 border border-slate-300 shadow-inner shadow-slate-900/5 hover:border-slate-400 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20 font-mono;
 }
 
 /* LoginPage.jsx:223 */
@@ -121,7 +121,7 @@
 
 /* LoginPage.jsx:238 */
 .login-select {
-  @apply w-full px-3 py-2 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs text-slate-700 outline-none cursor-pointer font-medium;
+  @apply w-full px-3 py-2 bg-slate-100 border border-slate-300 shadow-inner shadow-slate-900/5 hover:border-slate-400 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs text-slate-700 outline-none cursor-pointer font-medium;
 }
 
 /* LoginPage.jsx:247 */
@@ -136,7 +136,7 @@
 
 /* LoginPage.jsx:253 */
 .login-checkbox {
-  @apply w-3.5 h-3.5 rounded text-[#0C5CA8] focus:ring-[#0C5CA8] border-slate-300;
+  @apply w-3.5 h-3.5 rounded text-[#0C5CA8] focus:ring-[#0C5CA8] border-slate-400;
 }
 
 /* LoginPage.jsx:261 — ลืมรหัสผ่าน? */
@@ -181,12 +181,12 @@
 
 /* LoginPage.jsx:303 */
 .register-input-fullname {
-  @apply w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20;
+  @apply w-full px-3.5 py-2.5 bg-slate-100 border border-slate-300 shadow-inner shadow-slate-900/5 hover:border-slate-400 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20;
 }
 
 /* LoginPage.jsx:316 */
 .register-input-username {
-  @apply w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20 font-mono;
+  @apply w-full px-3.5 py-2.5 bg-slate-100 border border-slate-300 shadow-inner shadow-slate-900/5 hover:border-slate-400 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs sm:text-sm text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20 font-mono;
 }
 
 /* LoginPage.jsx:335 */
@@ -196,7 +196,7 @@
 
 /* LoginPage.jsx:345 */
 .register-input-password {
-  @apply w-full px-3 py-2 bg-slate-50 border border-slate-200 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20 font-mono;
+  @apply w-full px-3 py-2 bg-slate-100 border border-slate-300 shadow-inner shadow-slate-900/5 hover:border-slate-400 focus:border-[#0C5CA8] focus:bg-white rounded-xl text-xs text-slate-800 outline-none transition focus:ring-2 focus:ring-[#0C5CA8]/20 font-mono;
 }
 
 /* LoginPage.jsx:363 */
@@ -240,7 +240,7 @@
 }
 
 .role-select-trigger {
-  @apply w-full flex items-center gap-2.5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-left outline-none transition cursor-pointer hover:border-slate-300 focus-visible:border-[#0C5CA8] focus-visible:ring-2 focus-visible:ring-[#0C5CA8]/20;
+  @apply w-full flex items-center gap-2.5 px-3.5 py-2.5 bg-slate-100 border border-slate-300 shadow-inner shadow-slate-900/5 rounded-xl text-xs sm:text-sm text-left outline-none transition cursor-pointer hover:border-slate-400 focus-visible:border-[#0C5CA8] focus-visible:ring-2 focus-visible:ring-[#0C5CA8]/20;
 }
 
 .role-select-trigger-open {
@@ -329,7 +329,7 @@
 }
 
 .login-modal-cancel {
-  @apply py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer disabled:opacity-60;
+  @apply py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer disabled:opacity-60;
 }
 
 .login-modal-confirm {
