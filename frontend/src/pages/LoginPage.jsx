@@ -1,6 +1,6 @@
-import "../styles/LoginPage.css";
 import ThemeToggle from "./ThemeToggle";
 import { useEffect, useRef, useState } from "react";
+import styles from "../styles/LoginPage.module.css";
 import {
   MAX_NAME,
   getErrorMessage,
@@ -47,24 +47,24 @@ function RoleSelect({ roles, value, onChange }) {
   }, [open]);
 
   return (
-    <div ref={ref} className="role-select">
+    <div ref={ref} className={styles.roleSelect}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`role-select-trigger ${open ? "role-select-trigger-open" : ""}`}
+        className={`${styles.roleSelectTrigger} ${open ? styles.roleSelectTriggerOpen : ""}`}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <Briefcase className="role-select-icon" />
-        <span className={selected ? "role-select-value" : "role-select-placeholder"}>
+        <Briefcase className={styles.roleSelectIcon} />
+        <span className={selected ? styles.roleSelectValue : styles.roleSelectPlaceholder}>
           {selected ? roleLabel(selected) : "เลือกแผนก"}
         </span>
-        <ChevronDown className={`role-select-chevron ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`${styles.roleSelectChevron} ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <ul role="listbox" className="role-select-menu">
-          {!roles.length && <li className="role-select-empty">ไม่มีรายการแผนก</li>}
+        <ul role="listbox" className={styles.roleSelectMenu}>
+          {!roles.length && <li className={styles.roleSelectEmpty}>ไม่มีรายการแผนก</li>}
           {roles.map((r) => {
             const active = r.name === value;
             return (
@@ -77,10 +77,10 @@ function RoleSelect({ roles, value, onChange }) {
                     onChange(r.name);
                     setOpen(false);
                   }}
-                  className={`role-select-option ${active ? "role-select-option-active" : ""}`}
+                  className={`${styles.roleSelectOption} ${active ? styles.roleSelectOptionActive : ""}`}
                 >
                   <span>{roleLabel(r)}</span>
-                  {active && <Check className="role-select-check" />}
+                  {active && <Check className={styles.roleSelectCheck} />}
                 </button>
               </li>
             );
@@ -251,27 +251,27 @@ export default function LoginPage({ onLogin, notice }) {
   const selectedRole = roles.find((r) => r.name === regRole);
 
   return (
-    <div className="login-page">
+    <div className={styles.loginPage}>
       {/* 1. วงแสงออร่าฟ้า Haier Brand Blue (#0C5CA8) เรืองแสงพื้นหลัง */}
-      <div className="login-glow-1"></div>
-      <div className="login-glow-2"></div>
-      <div className="login-glow-3"></div>
-      <ThemeToggle className="login-theme-toggle" />
+      <div className={styles.loginGlow1}></div>
+      <div className={styles.loginGlow2}></div>
+      <div className={styles.loginGlow3}></div>
+      <ThemeToggle className={styles.loginThemeToggle} />
 
       {/* 2. การ์ดหน้าต่างล็อกอิน */}
-      <div className="login-card animate-in fade-in">
+      <div className={`${styles.loginCard} animate-in fade-in`}>
         {/* โลโก้และชื่อระบบ Spare Part System */}
-        <div className="login-header">
-          <div className="login-logo">
+        <div className={styles.loginHeader}>
+          <div className={styles.loginLogo}>
             SP
           </div>
-          <h1 className="login-title">
+          <h1 className={styles.loginTitle}>
             {isRegister ? "ขอสิทธิ์ใช้งาน" : isForgot ? "ลืมรหัสผ่าน" : "เข้าสู่ระบบ"}
           </h1>
-          <p className="login-brand-name">
+          <p className={styles.loginBrandName}>
             Spare Part System
           </p>
-          <p className="login-subtitle">
+          <p className={styles.loginSubtitle}>
             {isRegister
               ? "กรอกข้อมูลเพื่อส่งคำขอให้ Admin อนุมัติ"
               : isForgot
@@ -281,7 +281,7 @@ export default function LoginPage({ onLogin, notice }) {
         </div>
 
         {/* แถบสลับแท็บ เข้าสู่ระบบ / สมัครบัญชี (ไม่มีอิโมจิ) */}
-        <div className="login-tabs">
+        <div className={styles.loginTabs}>
           <button
             type="button"
             onClick={() => {
@@ -316,24 +316,24 @@ export default function LoginPage({ onLogin, notice }) {
         </div>
 
         {notice && !error && (
-          <div className="login-alert-error">
-            <AlertCircle className="login-alert-icon" />
+          <div className={styles.loginAlertError}>
+            <AlertCircle className={styles.loginAlertIcon} />
             <span>{notice}</span>
           </div>
         )}
 
         {/* กล่องข้อความแจ้งเตือนข้อผิดพลาด */}
         {error && (
-          <div className="login-alert-error">
-            <AlertCircle className="login-alert-icon" />
+          <div className={styles.loginAlertError}>
+            <AlertCircle className={styles.loginAlertIcon} />
             <span>{error}</span>
           </div>
         )}
 
         {/* กล่องแจ้งเตือนความสำเร็จ */}
         {success && (
-          <div className="login-alert-success">
-            <CheckCircle2 className="login-alert-success-icon" />
+          <div className={styles.loginAlertSuccess}>
+            <CheckCircle2 className={styles.loginAlertSuccessIcon} />
             <span>{success}</span>
           </div>
         )}
@@ -342,9 +342,9 @@ export default function LoginPage({ onLogin, notice }) {
           /* ============================================================== */
           /* ฟอร์มลืมรหัสผ่าน: กรอกข้อมูลเดิมให้แอดมินตรวจ                     */
           /* ============================================================== */
-          <form onSubmit={handleForgot} className="register-form">
+          <form onSubmit={handleForgot} className={styles.registerForm}>
             <div>
-              <label className="register-field-label">รหัสพนักงาน</label>
+              <label className={styles.registerFieldLabel}>รหัสพนักงาน</label>
               <input
                 type="text"
                 inputMode="numeric"
@@ -352,109 +352,109 @@ export default function LoginPage({ onLogin, notice }) {
                 value={fgEmployeeId}
                 onChange={(e) => setFgEmployeeId(e.target.value.replace(/[^0-9]/g, ""))}
                 placeholder="ตัวเลข 8 หลัก"
-                className="register-input-username"
+                className={styles.registerInputUsername}
               />
             </div>
 
-            <div className="register-password-grid">
+            <div className={styles.registerPasswordGrid}>
               <div>
-                <label className="register-field-label">ชื่อ</label>
+                <label className={styles.registerFieldLabel}>ชื่อ</label>
                 <input
                   type="text"
                   value={fgFirstName}
                   onChange={(e) => setFgFirstName(e.target.value)}
                   placeholder="ชื่อจริง"
                   maxLength={MAX_NAME}
-                  className="register-input-fullname"
+                  className={styles.registerInputFullname}
                 />
               </div>
               <div>
-                <label className="register-field-label">นามสกุล</label>
+                <label className={styles.registerFieldLabel}>นามสกุล</label>
                 <input
                   type="text"
                   value={fgLastName}
                   onChange={(e) => setFgLastName(e.target.value)}
                   placeholder="นามสกุล"
                   maxLength={MAX_NAME}
-                  className="register-input-fullname"
+                  className={styles.registerInputFullname}
                 />
               </div>
             </div>
 
             <div>
-              <label className="register-field-label">อีเมล</label>
+              <label className={styles.registerFieldLabel}>อีเมล</label>
               <input
                 type="email"
                 value={fgEmail}
                 onChange={(e) => setFgEmail(e.target.value)}
                 placeholder="name@company.com"
-                className="register-input-fullname"
+                className={styles.registerInputFullname}
               />
             </div>
 
-            <button type="submit" disabled={loading} className="login-submit-button">
+            <button type="submit" disabled={loading} className={styles.loginSubmitButton}>
               <span>ส่งคำขอ</span>
-              <ArrowRight className="login-icon" />
+              <ArrowRight className={styles.loginIcon} />
             </button>
           </form>
         ) : !isRegister ? (
           /* ============================================================== */
           /* 1. ฟอร์มเข้าสู่ระบบ (ธีม Haier Blue)                            */
           /* ============================================================== */
-          <form onSubmit={handleSubmit} className="login-form">
+          <form onSubmit={handleSubmit} className={styles.loginForm}>
             {/* ช่องกรอกรหัสพนักงาน */}
             <div>
-              <label className="login-field-label">
+              <label className={styles.loginFieldLabel}>
                 รหัสพนักงาน
               </label>
-              <div className="login-input-wrap">
-                <div className="login-input-icon-wrap">
-                  <User className="login-icon" />
+              <div className={styles.loginInputWrap}>
+                <div className={styles.loginInputIconWrap}>
+                  <User className={styles.loginIcon} />
                 </div>
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="รหัสพนักงาน"
-                  className="login-input-username"
+                  className={styles.loginInputUsername}
                 />
               </div>
             </div>
 
             {/* ช่องกรอกรหัสผ่าน */}
             <div>
-              <label className="login-field-label">
+              <label className={styles.loginFieldLabel}>
                 รหัสผ่าน
               </label>
-              <div className="login-input-wrap">
-                <div className="login-input-icon-wrap">
-                  <Lock className="login-icon" />
+              <div className={styles.loginInputWrap}>
+                <div className={styles.loginInputIconWrap}>
+                  <Lock className={styles.loginIcon} />
                 </div>
                 <input
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="login-input-password"
+                  className={styles.loginInputPassword}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="login-toggle-password"
+                  className={styles.loginTogglePassword}
                 >
-                  {showPassword ? <EyeOff className="login-icon" /> : <Eye className="login-icon" />}
+                  {showPassword ? <EyeOff className={styles.loginIcon} /> : <Eye className={styles.loginIcon} />}
                 </button>
               </div>
             </div>
 
             {/* จดจำการเข้าสู่ระบบ & ลืมรหัสผ่าน */}
-            <div className="login-options-row">
-              <label className="login-remember-label">
+            <div className={styles.loginOptionsRow}>
+              <label className={styles.loginRememberLabel}>
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="login-checkbox"
+                  className={styles.loginCheckbox}
                 />
                 <span>จดจำการเข้าสู่ระบบ</span>
               </label>
@@ -465,7 +465,7 @@ export default function LoginPage({ onLogin, notice }) {
                   setError("");
                   setSuccess("");
                 }}
-                className="login-forgot-button"
+                className={styles.loginForgotButton}
               >
                 ลืมรหัสผ่าน?
               </button>
@@ -475,20 +475,20 @@ export default function LoginPage({ onLogin, notice }) {
             <button
               type="submit"
               disabled={loading}
-              className="login-submit-button"
+              className={styles.loginSubmitButton}
             >
               {loading ? (
-                <span className="login-spinner-wrap">
-                  <svg className="login-spinner" viewBox="0 0 24 24" fill="none">
-                    <circle className="login-spinner-track" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="login-spinner-head" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                <span className={styles.loginSpinnerWrap}>
+                  <svg className={styles.loginSpinner} viewBox="0 0 24 24" fill="none">
+                    <circle className={styles.loginSpinnerTrack} cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className={styles.loginSpinnerHead} fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
                   กำลังเข้าสู่ระบบ...
                 </span>
               ) : (
                 <>
                   <span>เข้าสู่ระบบ</span>
-                  <ArrowRight className="login-icon" />
+                  <ArrowRight className={styles.loginIcon} />
                 </>
               )}
             </button>
@@ -497,9 +497,9 @@ export default function LoginPage({ onLogin, notice }) {
           /* ============================================================== */
           /* 2. ฟอร์มสมัครบัญชีใหม่                                          */
           /* ============================================================== */
-          <form onSubmit={handleRegister} className="register-form">
+          <form onSubmit={handleRegister} className={styles.registerForm}>
             <div>
-              <label className="register-field-label">รหัสพนักงาน</label>
+              <label className={styles.registerFieldLabel}>รหัสพนักงาน</label>
               <input
                 type="text"
                 inputMode="numeric"
@@ -507,68 +507,68 @@ export default function LoginPage({ onLogin, notice }) {
                 value={regEmployeeId}
                 onChange={(e) => setRegEmployeeId(e.target.value.replace(/[^0-9]/g, ""))}
                 placeholder="ตัวเลข 8 หลัก"
-                className="register-input-username"
+                className={styles.registerInputUsername}
               />
             </div>
 
-            <div className="register-password-grid">
+            <div className={styles.registerPasswordGrid}>
               <div>
-                <label className="register-field-label">ชื่อ</label>
+                <label className={styles.registerFieldLabel}>ชื่อ</label>
                 <input
                   type="text"
                   value={regFirstName}
                   onChange={(e) => setRegFirstName(e.target.value)}
                   placeholder="ชื่อจริง"
                   maxLength={MAX_NAME}
-                  className="register-input-fullname"
+                  className={styles.registerInputFullname}
                 />
               </div>
               <div>
-                <label className="register-field-label">นามสกุล</label>
+                <label className={styles.registerFieldLabel}>นามสกุล</label>
                 <input
                   type="text"
                   value={regLastName}
                   onChange={(e) => setRegLastName(e.target.value)}
                   placeholder="นามสกุล"
                   maxLength={MAX_NAME}
-                  className="register-input-fullname"
+                  className={styles.registerInputFullname}
                 />
               </div>
             </div>
 
             <div>
-              <label className="register-field-label">อีเมล</label>
+              <label className={styles.registerFieldLabel}>อีเมล</label>
               <input
                 type="email"
                 value={regEmail}
                 onChange={(e) => setRegEmail(e.target.value)}
                 placeholder="name@company.com"
-                className="register-input-fullname"
+                className={styles.registerInputFullname}
               />
             </div>
 
             <div>
-              <label className="register-field-label">แผนก</label>
+              <label className={styles.registerFieldLabel}>แผนก</label>
               <RoleSelect roles={roles} value={regRole} onChange={setRegRole} />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="login-submit-button"
+              className={styles.loginSubmitButton}
             >
               {loading ? (
-                <span className="login-spinner-wrap">
-                  <svg className="login-spinner" viewBox="0 0 24 24" fill="none">
-                    <circle className="login-spinner-track" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="login-spinner-head" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                <span className={styles.loginSpinnerWrap}>
+                  <svg className={styles.loginSpinner} viewBox="0 0 24 24" fill="none">
+                    <circle className={styles.loginSpinnerTrack} cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className={styles.loginSpinnerHead} fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
                   กำลังส่งคำขอ...
                 </span>
               ) : (
                 <>
                   <span>ส่งคำขอ</span>
-                  <ArrowRight className="login-icon" />
+                  <ArrowRight className={styles.loginIcon} />
                 </>
               )}
             </button>
@@ -576,9 +576,9 @@ export default function LoginPage({ onLogin, notice }) {
         )}
 
         {/* สลับไป-มาระหว่างเข้าสู่ระบบกับสมัครบัญชี */}
-        <div className="login-switch-mode">
+        <div className={styles.loginSwitchMode}>
           {isForgot && !isRegister ? (
-            <p className="login-switch-text">
+            <p className={styles.loginSwitchText}>
               <button
                 type="button"
                 onClick={() => {
@@ -586,13 +586,13 @@ export default function LoginPage({ onLogin, notice }) {
                   setError("");
                   setSuccess("");
                 }}
-                className="login-switch-button"
+                className={styles.loginSwitchButton}
               >
                 ← กลับไปหน้าเข้าสู่ระบบ
               </button>
             </p>
           ) : !isRegister ? (
-            <p className="login-switch-text">
+            <p className={styles.loginSwitchText}>
               ยังไม่มีบัญชี?{" "}
               <button
                 type="button"
@@ -601,13 +601,13 @@ export default function LoginPage({ onLogin, notice }) {
                   setError("");
                   setSuccess("");
                 }}
-                className="login-switch-button"
+                className={styles.loginSwitchButton}
               >
                 ขอสิทธิ์ใช้งาน
               </button>
             </p>
           ) : (
-            <p className="login-switch-text">
+            <p className={styles.loginSwitchText}>
               มีบัญชีแล้ว?{" "}
               <button
                 type="button"
@@ -617,7 +617,7 @@ export default function LoginPage({ onLogin, notice }) {
                   setError("");
                   setSuccess("");
                 }}
-                className="login-switch-button"
+                className={styles.loginSwitchButton}
               >
                 เข้าสู่ระบบ
               </button>
@@ -628,19 +628,19 @@ export default function LoginPage({ onLogin, notice }) {
       </div>
 
       {confirmOpen && (
-        <div className="login-modal-backdrop">
-          <div className="login-modal" role="dialog" aria-modal="true">
-            <div className="login-modal-icon login-modal-icon-warn">
+        <div className={styles.loginModalBackdrop}>
+          <div className={styles.loginModal} role="dialog" aria-modal="true">
+            <div className={`${styles.loginModalIcon} ${styles.loginModalIconWarn}`}>
               <AlertCircle className="w-6 h-6" />
             </div>
-            <h2 className="login-modal-title">ยืนยันการส่งคำขอ</h2>
-            <p className="login-modal-text">
+            <h2 className={styles.loginModalTitle}>ยืนยันการส่งคำขอ</h2>
+            <p className={styles.loginModalText}>
               {confirmOpen === "forgot"
                 ? "กรุณาตรวจสอบข้อมูลให้ถูกต้องก่อนยืนยัน"
                 : "ส่งแล้วไม่สามารถแก้ไขได้ กรุณาตรวจสอบข้อมูลก่อนยืนยัน"}
             </p>
             {confirmOpen === "forgot" ? (
-              <dl className="login-modal-summary">
+              <dl className={styles.loginModalSummary}>
                 <dt>รหัสพนักงาน</dt>
                 <dd className="font-mono">{fgEmployeeId}</dd>
                 <dt>ชื่อ-นามสกุล</dt>
@@ -649,7 +649,7 @@ export default function LoginPage({ onLogin, notice }) {
                 <dd>{fgEmail.trim()}</dd>
               </dl>
             ) : (
-              <dl className="login-modal-summary">
+              <dl className={styles.loginModalSummary}>
                 <dt>รหัสพนักงาน</dt>
                 <dd className="font-mono">{regEmployeeId}</dd>
                 <dt>ชื่อ-นามสกุล</dt>
@@ -660,12 +660,12 @@ export default function LoginPage({ onLogin, notice }) {
                 <dd>{selectedRole ? roleLabel(selectedRole) : regRole}</dd>
               </dl>
             )}
-            <div className="login-modal-actions">
+            <div className={styles.loginModalActions}>
               <button
                 type="button"
                 onClick={() => setConfirmOpen(false)}
                 disabled={loading}
-                className="login-modal-cancel"
+                className={styles.loginModalCancel}
               >
                 แก้ไขข้อมูล
               </button>
@@ -673,7 +673,7 @@ export default function LoginPage({ onLogin, notice }) {
                 type="button"
                 onClick={confirmOpen === "forgot" ? confirmForgot : confirmRegister}
                 disabled={loading}
-                className="login-modal-confirm"
+                className={styles.loginModalConfirm}
               >
                 {loading ? "กำลังส่ง..." : "ยืนยันส่งคำขอ"}
               </button>
@@ -683,18 +683,18 @@ export default function LoginPage({ onLogin, notice }) {
       )}
 
       {doneOpen && (
-        <div className="login-modal-backdrop">
-          <div className="login-modal text-center" role="dialog" aria-modal="true">
-            <div className="login-modal-icon login-modal-icon-success">
+        <div className={styles.loginModalBackdrop}>
+          <div className={`${styles.loginModal} text-center`} role="dialog" aria-modal="true">
+            <div className={`${styles.loginModalIcon} ${styles.loginModalIconSuccess}`}>
               <CheckCircle2 className="w-6 h-6" />
             </div>
-            <h2 className="login-modal-title">ส่งคำขอเรียบร้อย</h2>
-            <p className="login-modal-text">
+            <h2 className={styles.loginModalTitle}>ส่งคำขอเรียบร้อย</h2>
+            <p className={styles.loginModalText}>
               {doneOpen === "forgot"
                 ? "รอ Admin อนุมัติ เพื่อรับลิงก์ตั้งรหัสผ่านใหม่"
                 : "รอ Admin อนุมัติ เพื่อรับลิงก์ตั้งรหัสผ่าน"}
             </p>
-            <button type="button" onClick={backToLogin} className="login-modal-confirm w-full">
+            <button type="button" onClick={backToLogin} className={`${styles.loginModalConfirm} w-full`}>
               กลับไปหน้าเข้าสู่ระบบ
             </button>
           </div>

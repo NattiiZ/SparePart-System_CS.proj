@@ -1,8 +1,8 @@
-import "../styles/LoginPage.css";
 import { useEffect, useState } from "react";
 import { AlertCircle, ArrowRight, Check, CheckCircle2, X } from "lucide-react";
 import { checkSetupToken, getErrorMessage, setupPassword } from "../services/api";
 
+import styles from "../styles/LoginPage.module.css";
 // ต้องตรงกับ PASSWORD_RULES / MIN_PASSWORD / MAX_PASSWORD ใน backend (auth_service.py)
 const MAX_PASSWORD = 128;
 const PASSWORD_RULES = [
@@ -62,54 +62,54 @@ export default function SetPasswordPage({ onDone }) {
   };
 
   return (
-    <div className="login-page">
-      <div className="login-glow-1"></div>
-      <div className="login-glow-2"></div>
-      <div className="login-glow-3"></div>
+    <div className={styles.loginPage}>
+      <div className={styles.loginGlow1}></div>
+      <div className={styles.loginGlow2}></div>
+      <div className={styles.loginGlow3}></div>
 
-      <div className="login-card animate-in fade-in">
-        <div className="login-header">
-          <div className="login-logo">SP</div>
-          <h1 className="login-title">ตั้งรหัสผ่าน</h1>
-          <p className="login-brand-name">Spare Part System</p>
+      <div className={`${styles.loginCard} animate-in fade-in`}>
+        <div className={styles.loginHeader}>
+          <div className={styles.loginLogo}>SP</div>
+          <h1 className={styles.loginTitle}>ตั้งรหัสผ่าน</h1>
+          <p className={styles.loginBrandName}>Spare Part System</p>
           {account && (
-            <p className="login-subtitle">
+            <p className={styles.loginSubtitle}>
               {account.full_name} · รหัสพนักงาน <b>{account.user_id}</b>
             </p>
           )}
         </div>
 
         {error && (
-          <div className="login-alert-error">
-            <AlertCircle className="login-alert-icon" />
+          <div className={styles.loginAlertError}>
+            <AlertCircle className={styles.loginAlertIcon} />
             <span>{error}</span>
           </div>
         )}
 
-        {checking && <p className="login-subtitle">กำลังตรวจสอบลิงก์...</p>}
+        {checking && <p className={styles.loginSubtitle}>กำลังตรวจสอบลิงก์...</p>}
 
         {done ? (
           <>
-            <div className="login-alert-success">
-              <CheckCircle2 className="login-alert-success-icon" />
+            <div className={styles.loginAlertSuccess}>
+              <CheckCircle2 className={styles.loginAlertSuccessIcon} />
               <span>ตั้งรหัสผ่านเรียบร้อยแล้ว เข้าสู่ระบบด้วยรหัสพนักงาน {account?.user_id}</span>
             </div>
-            <button type="button" onClick={onDone} className="login-submit-button">
+            <button type="button" onClick={onDone} className={styles.loginSubmitButton}>
               <span>ไปหน้าเข้าสู่ระบบ</span>
-              <ArrowRight className="login-icon" />
+              <ArrowRight className={styles.loginIcon} />
             </button>
           </>
         ) : account ? (
-          <form onSubmit={handleSubmit} className="register-form">
+          <form onSubmit={handleSubmit} className={styles.registerForm}>
             <div>
-              <label className="register-field-label">รหัสผ่านใหม่</label>
+              <label className={styles.registerFieldLabel}>รหัสผ่านใหม่</label>
               <input
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 maxLength={MAX_PASSWORD}
                 autoComplete="new-password"
-                className="register-input-password"
+                className={styles.registerInputPassword}
               />
               <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
                 {PASSWORD_RULES.map((rule) => {
@@ -125,7 +125,7 @@ export default function SetPasswordPage({ onDone }) {
               </ul>
             </div>
             <div>
-              <label className="register-field-label">ยืนยันรหัสผ่าน</label>
+              <label className={styles.registerFieldLabel}>ยืนยันรหัสผ่าน</label>
               <input
                 type={showPassword ? "text" : "password"}
                 value={confirm}
@@ -133,28 +133,28 @@ export default function SetPasswordPage({ onDone }) {
                 placeholder="••••••••"
                 maxLength={MAX_PASSWORD}
                 autoComplete="new-password"
-                className="register-input-password"
+                className={styles.registerInputPassword}
               />
             </div>
-            <div className="register-options-row">
-              <label className="register-show-password-label">
+            <div className={styles.registerOptionsRow}>
+              <label className={styles.registerShowPasswordLabel}>
                 <input
                   type="checkbox"
                   checked={showPassword}
                   onChange={(e) => setShowPassword(e.target.checked)}
-                  className="login-checkbox"
+                  className={styles.loginCheckbox}
                 />
                 <span>แสดงรหัสผ่าน</span>
               </label>
             </div>
-            <button type="submit" disabled={loading} className="login-submit-button">
+            <button type="submit" disabled={loading} className={styles.loginSubmitButton}>
               <span>{loading ? "กำลังบันทึก..." : "ตั้งรหัสผ่าน"}</span>
-              {!loading && <ArrowRight className="login-icon" />}
+              {!loading && <ArrowRight className={styles.loginIcon} />}
             </button>
           </form>
         ) : (
           !checking && (
-            <button type="button" onClick={onDone} className="login-submit-button">
+            <button type="button" onClick={onDone} className={styles.loginSubmitButton}>
               <span>กลับไปหน้าเข้าสู่ระบบ</span>
             </button>
           )

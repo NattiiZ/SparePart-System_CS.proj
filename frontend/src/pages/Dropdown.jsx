@@ -1,8 +1,8 @@
-import "../styles/Dropdown.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 
+import styles from "../styles/Dropdown.module.css";
 // dropdown แทน <select> ที่ตกแต่งรายการไม่ได้
 // เมนูใช้ position: fixed จึงไม่ถูกตัดเมื่ออยู่ในตารางที่ overflow
 // และ render ไว้ที่ body (portal) เพราะแอนิเมชัน transform ของหน้าเพจทำให้ fixed เพี้ยนตำแหน่ง
@@ -70,20 +70,20 @@ export default function Dropdown({
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`dropdown-trigger ${open ? "dropdown-trigger-open" : ""} ${highlight ? "dropdown-trigger-highlight" : ""} ${className}`}
+        className={`${styles.dropdownTrigger} ${open ? styles.dropdownTriggerOpen : ""} ${highlight ? styles.dropdownTriggerHighlight : ""} ${className}`}
       >
-        {Icon && <Icon className="dropdown-icon" />}
-        <span className={selected ? "dropdown-value" : "dropdown-placeholder"}>
+        {Icon && <Icon className={styles.dropdownIcon} />}
+        <span className={selected ? styles.dropdownValue : styles.dropdownPlaceholder}>
           {selected ? selected.label : placeholder}
         </span>
-        <ChevronDown className={`dropdown-chevron ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`${styles.dropdownChevron} ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && pos && createPortal(
         <ul
           ref={menuRef}
           role="listbox"
-          className="dropdown-menu"
+          className={styles.dropdownMenu}
           style={{ top: pos.top, left: pos.left, minWidth: pos.width }}
         >
           {options.map((o) => {
@@ -98,10 +98,10 @@ export default function Dropdown({
                     onChange(o.value);
                     setOpen(false);
                   }}
-                  className={`dropdown-option ${active ? "dropdown-option-active" : ""}`}
+                  className={`${styles.dropdownOption} ${active ? styles.dropdownOptionActive : ""}`}
                 >
                   <span>{o.label}</span>
-                  {active && <Check className="dropdown-check" />}
+                  {active && <Check className={styles.dropdownCheck} />}
                 </button>
               </li>
             );
