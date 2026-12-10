@@ -31,9 +31,11 @@ export default function Dropdown({
       const r = triggerRef.current.getBoundingClientRect();
       const menuH = Math.min(options.length * 36 + 12, 240);
       const below = window.innerHeight - r.bottom > menuH + 8;
+      const width = Math.max(r.width, 160);
       setPos({
-        left: r.left,
-        width: Math.max(r.width, 160),
+        // ไม่ให้เมนูล้นขอบขวาของหน้าจอ
+        left: Math.max(8, Math.min(r.left, window.innerWidth - width - 12)),
+        width,
         top: below ? r.bottom + 6 : r.top - menuH - 6,
       });
     };

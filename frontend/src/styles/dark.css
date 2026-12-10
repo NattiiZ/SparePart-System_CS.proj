@@ -163,8 +163,8 @@ html[data-theme="dark"] .order-urgent-filter {
 }
 html[data-theme="dark"] .order-urgent-filter strong { background: rgba(248, 113, 113, 0.28); }
 html[data-theme="dark"] .order-urgent-filter:hover {
-  background: #c4495a;
+  background: rgba(248, 113, 113, 0.3);
   border-color: #e07585;
-  color: #ffffff;
+  color: #ffd0d5;
 }
 html[data-theme="dark"] .order-urgent-filter:hover strong { background: #ffffff; color: #a1324a; }
