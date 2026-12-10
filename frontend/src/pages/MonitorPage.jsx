@@ -46,15 +46,15 @@ export default function MonitorPage() {
       <form onSubmit={submit} className={styles.card}>
         <div className={styles.header}>
           <Monitor className={styles.logo} />
-          <h1 className={styles.title}>ตั้งค่าหน้าจอแสดงผล</h1>
+          <h1 className={styles.title}>Display Screen Setup</h1>
           <p className={styles.subtitle}>
-            ใส่ Display Key ครั้งเดียว เครื่องนี้จะจำไว้และแสดงสรุปงานต่อเนื่องโดยไม่ต้องเข้าสู่ระบบ
+            Enter the Display Key once. This device will remember it and continuously show the live summary without signing in.
           </p>
         </div>
 
         {invalid && (
           <p role="alert" className={styles.error}>
-            Key ไม่ถูกต้อง หรือยังไม่ได้เปิดใช้หน้าจอแสดงผลในระบบ กรุณาติดต่อ Admin
+            Invalid key or Display Mode is not enabled on the server. Please contact an Admin.
           </p>
         )}
 
@@ -68,7 +68,7 @@ export default function MonitorPage() {
               onChange={(e) => setInput(e.target.value)}
               autoComplete="off"
               className={styles.input}
-              placeholder="วาง Key ที่ได้จาก Admin"
+              placeholder="Paste the key provided by Admin"
             />
           </div>
         </label>
@@ -78,7 +78,7 @@ export default function MonitorPage() {
           disabled={!input.trim()}
           className={styles.submitButton}
         >
-          เริ่มแสดงผล
+          Start Display
         </button>
       </form>
     </div>

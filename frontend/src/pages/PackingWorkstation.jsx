@@ -77,7 +77,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
     let alive = true;
     getPackingRecord(group.key)
       .then((rec) => { if (alive && rec) applyRecord(rec); })
-      .catch((err) => { if (alive) setErrorMsg(getErrorMessage(err, "โหลด Packing List ที่บันทึกไว้ไม่สำเร็จ")); })
+      .catch((err) => { if (alive) setErrorMsg(getErrorMessage(err, "Failed to load saved Packing List")); })
       .finally(() => { if (alive) setLoadingRec(false); });
     return () => { alive = false; };
   }, [group.key]);
@@ -314,10 +314,10 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
       setBusy(true);
       setErrorMsg("");
       applyRecord(await savePackingDraft(buildBody()));
-      setSavedNotice("บันทึกร่างเรียบร้อยแล้ว");
+      setSavedNotice("Draft saved successfully");
       if (onSaved) onSaved();
     } catch (err) {
-      setErrorMsg(getErrorMessage(err, "บันทึกไม่สำเร็จ"));
+      setErrorMsg(getErrorMessage(err, "Failed to save draft"));
     } finally {
       setBusy(false);
     }
@@ -330,27 +330,27 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
       setErrorMsg("");
       applyRecord(await confirmPacking(buildBody()));
       setConfirmOpen(false);
-      setSavedNotice("ยืนยันแล้ว อัปเดตสถานะในไฟล์ Excel เรียบร้อย");
+      setSavedNotice("Confirmed and updated status in Excel file");
       if (onSaved) onSaved();
       setShowPackingList(true);
     } catch (err) {
       setConfirmOpen(false);
-      setErrorMsg(getErrorMessage(err, "ยืนยันไม่สำเร็จ"));
+      setErrorMsg(getErrorMessage(err, "Failed to confirm packing"));
     } finally {
       setBusy(false);
     }
   };
 
   const handleReopen = async () => {
-    if (!window.confirm("ยกเลิกการยืนยัน? ค่า Finshed ในไฟล์ Excel จะถูกคืนเป็นค่าก่อนยืนยัน และกลับมาแก้ไขกล่องได้")) return;
+    if (!window.confirm("Cancel confirmation? The Finished status in Excel will be restored and cartons will be unlocked for editing.")) return;
     try {
       setBusy(true);
       setErrorMsg("");
       applyRecord(await reopenPacking(group.key));
-      setSavedNotice("ยกเลิกการยืนยันแล้ว");
+      setSavedNotice("Confirmation cancelled");
       if (onSaved) onSaved();
     } catch (err) {
-      setErrorMsg(getErrorMessage(err, "ยกเลิกการยืนยันไม่สำเร็จ"));
+      setErrorMsg(getErrorMessage(err, "Failed to cancel confirmation"));
     } finally {
       setBusy(false);
     }
@@ -365,7 +365,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
         <div>
           <h1 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
             <Package className={styles.pwIconLg} />
-            <span>โต๊ะแพ็คสินค้า: {group.customer}</span>
+            <span>Packing Workstation: {group.customer}</span>
             {categoryBadge}
           </h1>
           <p>
@@ -375,16 +375,16 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
 
         <button type="button" className={styles.packingBackButton} onClick={onBack}>
           <ArrowLeft className={styles.pwIcon} />
-          <span>กลับหน้ารายการ</span>
+          <span>Back to List</span>
         </button>
       </header>
 
       {/* ขั้นตอนการแพ็ค: ไฮไลต์ขั้นที่ควรทำตอนนี้ */}
       <ol className={styles.packingWsSteps}>
         {[
-          ["เลือกของที่จะแพ็ค", "ติ๊กรายการทางซ้าย"],
-          ["ใส่ลงกล่อง", "กดปุ่มสีน้ำเงินใต้รายการ"],
-          ["กรอกขนาด/น้ำหนัก แล้วบันทึก", "กรอกทางขวา แล้วกดปุ่มด้านล่างสุด"],
+          ["Select Items to Pack", "Check items on the left"],
+          ["Add to Carton", "Click the blue button below the list"],
+          ["Enter Dimensions / Weight & Save", "Fill details on the right, then save below"],
         ].map(([title, hint], i) => {
           const step = remainingCount === 0 ? 3 : checkedKeys.size > 0 ? 2 : 1;
           const state = step === i + 1 ? styles.packingWsStepOn : step > i + 1 ? styles.packingWsStepDone : "";
@@ -403,10 +403,10 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
       {/* พื้นที่ทำงาน 2 ฝั่ง: ซ้าย (Pending Items) | ขวา (Carton Manager) */}
       {locked && (
         <div className={styles.pwNoticeOk}>
-          ใบนี้ยืนยันแล้ว: สถานะ Packed ถูกอัปเดตในไฟล์ Excel แล้ว แก้ไขกล่องไม่ได้ (กด "ยกเลิกการยืนยัน" ด้านล่างหากต้องแก้)
+          This packing list is confirmed: the Packed status has been updated in Excel and cartons are locked (click "Reopen" below if you need to edit).
         </div>
       )}
-      {loadingRec && <div className={styles.pwHint}>กำลังโหลดข้อมูลที่บันทึกไว้...</div>}
+      {loadingRec && <div className={styles.pwHint}>Loading saved packing data...</div>}
       {errorMsg && (
         <div className={styles.pwNoticeError}>{errorMsg}</div>
       )}
@@ -417,9 +417,9 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
             <div className={styles.pwRow}>
               <ClipboardList className={styles.pwIconBrand} />
               <div>
-                <h2 className={styles.packingWsPanelTitle}>เลือกของที่จะแพ็ค</h2>
+                <h2 className={styles.packingWsPanelTitle}>Pending Items</h2>
                 <p className={styles.packingWsPanelSub}>
-                  ทั้งหมด {itemRows.length} พาร์ท • เหลือรอแพ็ค {remainingCount} พาร์ท
+                  {itemRows.length} parts total • {remainingCount} remaining
                 </p>
               </div>
             </div>
@@ -431,15 +431,15 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                 className={styles.packingWsSelectAll}
               >
                 {itemRows.filter((r) => !r.isFullyPacked).every((r) => checkedKeys.has(r.itemKey))
-                  ? "ยกเลิกเลือกทั้งหมด"
-                  : "เลือกทั้งหมดที่เหลือ"}
+                  ? "Deselect All"
+                  : "Select All Remaining"}
               </button>
             )}
           </div>
 
           <div className={styles.packingWsItemList}>
             {itemRows.length === 0 ? (
-              <div className="empty-state">ไม่มีรายการพาร์ทที่ต้องแพ็คในใบสั่งซื้อนี้</div>
+              <div className="empty-state">No packable parts found in this purchase order</div>
             ) : (
               itemRows.map((item) => {
                 const isChecked = checkedKeys.has(item.itemKey);
@@ -482,12 +482,12 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                         {item.isFullyPacked ? (
                           <span className={styles.pwDoneTag}>
                             <CheckCircle2 className={styles.pwIconSm} />
-                            จัดลงกล่องครบแล้ว ({item.qty} ชิ้น)
+                            Fully packed ({item.qty} pcs)
                           </span>
                         ) : (
                           <span>
-                            คงเหลือ <strong className={styles.pwBrandText}>{item.remaining.toLocaleString()}</strong> /{" "}
-                            {item.qty.toLocaleString()} ชิ้น
+                            Remaining <strong className={styles.pwBrandText}>{item.remaining.toLocaleString()}</strong> /{" "}
+                            {item.qty.toLocaleString()} pcs
                           </span>
                         )}
                       </div>
@@ -508,9 +508,9 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                             setMoveQtyMap((prev) => ({ ...prev, [item.itemKey]: e.target.value }))
                           }
                           className={styles.packingWsQtyInput}
-                          title="จำนวนชิ้นที่จะย้ายลงกล่อง"
+                          title="Quantity to move into carton"
                         />
-                        <span className={styles.pwMuted}>ชิ้น</span>
+                        <span className={styles.pwMuted}>pcs</span>
                       </div>
                     )}
                   </div>
@@ -528,8 +528,8 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
             >
               <span>
                 {checkedKeys.size === 0
-                  ? "ติ๊กเลือกของทางซ้ายก่อน"
-                  : `ใส่ที่เลือก (${checkedKeys.size} รายการ) ลงกล่องที่ ${activeBox?.boxNo || 1}`}
+                  ? "Select items on the left first"
+                  : `Move selected (${checkedKeys.size} items) to Box ${activeBox?.boxNo || 1}`}
               </span>
               <ArrowRight className={styles.pwIcon} />
             </button>
@@ -542,16 +542,16 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
             <div className={styles.pwRow}>
               <Package className={styles.pwIconBrand} />
               <div>
-                <h2 className={styles.packingWsPanelTitle}>จัดการกล่องพัสดุ (Carton Manager)</h2>
+                <h2 className={styles.packingWsPanelTitle}>Carton Manager</h2>
                 <p className={styles.packingWsPanelSub}>
-                  ตอนนี้มี {boxes.length} กล่อง • กดแท็บเพื่อสลับกล่อง
+                  {boxes.length} {boxes.length === 1 ? "box" : "boxes"} • Click a tab to switch boxes
                 </p>
               </div>
             </div>
 
             <button type="button" onClick={handleAddBox} className={styles.packingWsAddBoxBtn}>
               <PackagePlus className={styles.pwIcon} />
-              <span>เพิ่มกล่อง</span>
+              <span>Add Box</span>
             </button>
           </div>
 
@@ -566,7 +566,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                   onClick={() => setActiveBoxId(box.id)}
                   className={`${styles.packingWsBoxTab} ${isSelected ? styles.packingWsBoxTabActive : ""}`}
                 >
-                  <span>กล่องที่ {box.boxNo}</span>
+                  <span>Box {box.boxNo}</span>
                   <span className={styles.packingWsBoxTabCount}>{box.items.length}</span>
                 </button>
               );
@@ -583,11 +583,11 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                   </span>
                   <div>
                     <h3 className={styles.pwDetailTitle}>
-                      กล่องที่ {activeBox.boxNo} (C/NO. {activeBox.boxNo})
+                      Box {activeBox.boxNo} (C/NO. {activeBox.boxNo})
                     </h3>
                     <p className={styles.pwMuted}>
-                      {activeBox.items.length} พาร์ท • รวม{" "}
-                      {activeBox.items.reduce((s, i) => s + (Number(i.qty) || 0), 0).toLocaleString()} ชิ้น
+                      {activeBox.items.length} parts •{" "}
+                      {activeBox.items.reduce((s, i) => s + (Number(i.qty) || 0), 0).toLocaleString()} pcs total
                     </p>
                   </div>
                 </div>
@@ -596,19 +596,19 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                   type="button"
                   onClick={() => handleDeleteBox(activeBox.id)}
                   className={styles.packingWsDeleteBoxBtn}
-                  title={boxes.length > 1 ? "ลบกล่องนี้ (คืนของกลับฝั่งซ้าย)" : "ล้างรายการในกล่องนี้"}
+                  title={boxes.length > 1 ? "Delete this box (items return to the left)" : "Clear items in this box"}
                 >
                   <Trash2 className={styles.pwIconSm} />
-                  <span>{boxes.length > 1 ? "ลบกล่อง" : "ล้างกล่อง"}</span>
+                  <span>{boxes.length > 1 ? "Delete Box" : "Clear Box"}</span>
                 </button>
               </div>
 
               {/* รายการในกล่องนี้ */}
               <div className={styles.pwSection}>
-                <p className={styles.pwSectionTitle}>รายการในกล่องนี้:</p>
+                <p className={styles.pwSectionTitle}>Items in this box:</p>
                 {activeBox.items.length === 0 ? (
                   <div className={styles.packingWsBoxEmpty}>
-                    กล่องที่ {activeBox.boxNo} ยังว่าง — ติ๊กของทางซ้าย แล้วกดปุ่ม “ใส่ลงกล่อง”
+                    Box {activeBox.boxNo} is empty — select items on the left and click "Move selected"
                   </div>
                 ) : (
                   <ul className={styles.packingWsBoxItems}>
@@ -622,13 +622,13 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                         </div>
                         <div className={styles.pwBoxSide}>
                           <span className={styles.pwBoxQty}>
-                            × {it.qty.toLocaleString()} ชิ้น
+                            × {it.qty.toLocaleString()} pcs
                           </span>
                           <button
                             type="button"
                             onClick={() => handleRemoveItemFromBox(activeBox.id, it.itemKey)}
                             className={styles.pwRemoveButton}
-                            title="นำออกจากกล่องนี้"
+                            title="Remove from this box"
                           >
                             <X className={styles.pwIconSm} />
                           </button>
@@ -642,13 +642,13 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
               {/* ขนาดกล่อง / น้ำหนัก / จำนวนกล่อง */}
               <div className={styles.packingWsBoxForm}>
                 <div className={styles.packingWsFieldRow}>
-                  <label className={styles.packingWsFieldLabel}>ขนาดกล่อง (กว้าง × ยาว × สูง)</label>
+                  <label className={styles.packingWsFieldLabel}>Box Size (W × L × H)</label>
                   <div className={styles.pwSizeRow}>
                     <input
                       type="number"
                       min="0"
                       step="0.1"
-                      placeholder="กว้าง"
+                      placeholder="Width"
                       value={activeBox.width}
                       onChange={(e) => updateBoxField(activeBox.id, "width", e.target.value)}
                       className={`${styles.packingWsNumInput} ${styles.pwInput20}`}
@@ -658,7 +658,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                       type="number"
                       min="0"
                       step="0.1"
-                      placeholder="ยาว"
+                      placeholder="Length"
                       value={activeBox.length}
                       onChange={(e) => updateBoxField(activeBox.id, "length", e.target.value)}
                       className={`${styles.packingWsNumInput} ${styles.pwInput20}`}
@@ -668,17 +668,17 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                       type="number"
                       min="0"
                       step="0.1"
-                      placeholder="สูง"
+                      placeholder="Height"
                       value={activeBox.height}
                       onChange={(e) => updateBoxField(activeBox.id, "height", e.target.value)}
                       className={`${styles.packingWsNumInput} ${styles.pwInput20}`}
                     />
-                    <span className={styles.pwMuted}>ซม.</span>
+                    <span className={styles.pwMuted}>cm</span>
                   </div>
                 </div>
 
                 <div className={styles.packingWsFieldRow}>
-                  <label className={styles.packingWsFieldLabel}>น้ำหนัก (Net / Gross)</label>
+                  <label className={styles.packingWsFieldLabel}>Weight (Net / Gross)</label>
                   <div className={styles.pwWeightRow}>
                     <span className={styles.pwMuted}>Net:</span>
                     <input
@@ -690,7 +690,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                       onChange={(e) => updateBoxField(activeBox.id, "netWeight", e.target.value)}
                       className={`${styles.packingWsNumInput} ${styles.pwInput24}`}
                     />
-                    <span className={styles.pwMuted}>กก.</span>
+                    <span className={styles.pwMuted}>kg</span>
 
                     <span className={styles.pwUnit}>Gross:</span>
                     <input
@@ -702,12 +702,12 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                       onChange={(e) => updateBoxField(activeBox.id, "grossWeight", e.target.value)}
                       className={`${styles.packingWsNumInput} ${styles.pwInput24}`}
                     />
-                    <span className={styles.pwMuted}>กก.</span>
+                    <span className={styles.pwMuted}>kg</span>
                   </div>
                 </div>
 
                 <div className={styles.packingWsFieldRow}>
-                  <label className={styles.packingWsFieldLabel}>จำนวนกล่อง:</label>
+                  <label className={styles.packingWsFieldLabel}>Number of Cartons:</label>
                   <div className={styles.pwRow}>
                     <input
                       type="number"
@@ -718,7 +718,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                       }
                       className={`${styles.packingWsNumInput} ${styles.pwInput20}`}
                     />
-                    <span className={styles.pwMuted}>กล่อง</span>
+                    <span className={styles.pwMuted}>boxes</span>
                   </div>
                 </div>
               </div>
@@ -732,23 +732,23 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
         <div className={styles.pwSummaryMain}>
           <div className={styles.pwSummaryLine}>
             <span className={styles.pwSummaryStrong}>
-              สรุปรวม: จัดลงกล่องแล้ว{" "}
+              Summary: Packed{" "}
               <span className={summary.percent === 100 ? styles.pwOkText : styles.pwBrandText}>
-                {summary.packedItems}/{summary.totalItems} รายการ ({summary.percent}%)
+                {summary.packedItems}/{summary.totalItems} items ({summary.percent}%)
               </span>
             </span>
             <span className={styles.pwMuted}>
-              • {summary.packedPieces.toLocaleString()}/{summary.totalPieces.toLocaleString()} ชิ้น •{" "}
-              {summary.totalCartons} กล่อง
+              • {summary.packedPieces.toLocaleString()}/{summary.totalPieces.toLocaleString()} pcs •{" "}
+              {summary.totalCartons} boxes
             </span>
             {updatedBy && (
               <span className={styles.pwMuted}>
-                • แก้ไขล่าสุดโดย <strong className={styles.pwSummaryText}>{formatEditorLabel(updatedBy)}</strong>
+                • Last edited by <strong className={styles.pwSummaryText}>{formatEditorLabel(updatedBy)}</strong>
               </span>
             )}
             {remainingCount > 0 && (
               <span className={styles.pwWarnText}>
-                • ยังเหลือ {remainingCount} รายการที่ยังไม่ได้ใส่กล่อง
+                • {remainingCount} items remaining unpacked
               </span>
             )}
             {savedNotice && (
@@ -771,17 +771,17 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
           {locked ? (
             <>
               <button type="button" disabled={busy} onClick={handleReopen} className={styles.packingBackButton}>
-                <span>ยกเลิกการยืนยัน</span>
+                <span>Reopen</span>
               </button>
               <button type="button" onClick={() => setShowPackingList(true)} className={styles.packingWsFinishBtn}>
                 <CheckCircle2 className={styles.pwIcon} />
-                <span>ดู / ดาวน์โหลด Packing List</span>
+                <span>View / Export Packing List</span>
               </button>
             </>
           ) : (
             <>
               <button type="button" disabled={!hasAnyItem || busy} onClick={handleSaveDraft} className={styles.packingBackButton}>
-                <span>บันทึกร่าง</span>
+                <span>Save Draft</span>
               </button>
               <button
                 type="button"
@@ -790,7 +790,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                 className={styles.packingWsFinishBtn}
               >
                 <CheckCircle2 className={styles.pwIcon} />
-                <span>ยืนยันและออก Packing List</span>
+                <span>Confirm & Issue Packing List</span>
               </button>
             </>
           )}
@@ -807,26 +807,26 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
             style={{ background: "var(--color-white, #fff)", borderRadius: 12, padding: 24, width: "min(460px, 92vw)", boxShadow: "0 20px 50px rgba(0,0,0,.3)" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>ยืนยันการแพ็คและออก Packing List?</h3>
+            <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>Confirm Packing & Issue Packing List?</h3>
             <p style={{ fontSize: 13, lineHeight: 1.7, color: "#475569" }}>
               PO <strong>{group.poNo}</strong> • SO <strong>{group.so}</strong><br />
-              จัดลงกล่องแล้ว {summary.packedItems}/{summary.totalItems} รายการ • {summary.packedPieces.toLocaleString()}/{summary.totalPieces.toLocaleString()} ชิ้น • {summary.totalCartons} กล่อง
+              Packed {summary.packedItems}/{summary.totalItems} items • {summary.packedPieces.toLocaleString()}/{summary.totalPieces.toLocaleString()} pcs • {summary.totalCartons} boxes
             </p>
             {remainingCount > 0 && (
               <p style={{ fontSize: 13, color: "#b45309", marginTop: 8, fontWeight: 600 }}>
-                ยังมี {remainingCount} รายการที่ยังไม่ได้ใส่กล่อง (จะยังเป็นสถานะ Pending)
+                {remainingCount} items are still unpacked (will remain Pending)
               </p>
             )}
             <p style={{ fontSize: 12, color: "#64748b", marginTop: 8 }}>
-              ระบบจะอัปเดตคอลัมน์ Finshed ในไฟล์ Excel ตามจำนวนที่แพ็ค และล็อกใบนี้ไม่ให้แก้ไข
+              The system will update the Finished column in Excel based on packed quantities and lock this packing list from further edits.
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 18 }}>
               <button type="button" disabled={busy} className={styles.packingBackButton} onClick={() => setConfirmOpen(false)}>
-                <span>ยกเลิก</span>
+                <span>Cancel</span>
               </button>
               <button type="button" disabled={busy} className={styles.packingWsFinishBtn} onClick={handleConfirm}>
                 <CheckCircle2 className={styles.pwIcon} />
-                <span>{busy ? "กำลังดำเนินการ..." : "ยืนยัน"}</span>
+                <span>{busy ? "Processing..." : "Confirm"}</span>
               </button>
             </div>
           </div>

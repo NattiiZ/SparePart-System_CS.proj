@@ -71,7 +71,7 @@ function App() {
 
     const handleExpired = () => {
       setCurrentUser(null);
-      setNotice("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่");
+      setNotice("Session expired. Please sign in again.");
     };
 
     // ปุ่ม Back / Forward ของเบราว์เซอร์
@@ -116,7 +116,7 @@ function App() {
       if (Date.now() - getLastActivity() < IDLE_MS) return;
 
       setCurrentUser(null);
-      setNotice(`ไม่มีการใช้งานเกิน ${IDLE_MS / 60000} นาที กรุณาเข้าสู่ระบบใหม่`);
+      setNotice(`Inactive for more than ${IDLE_MS / 60000} minutes. Please sign in again.`);
       logout().catch(() => {});
     }, 10000);
 
@@ -188,7 +188,7 @@ function App() {
     return (
       <div className={styles.centerPage}>
         {checking ? (
-          <p>กำลังตรวจสอบการเข้าสู่ระบบ...</p>
+          <p>Checking sign-in status...</p>
         ) : (
           <div role="alert" className={styles.noticeCard}>
             {/* offline = เน็ตฝั่งผู้ใช้ / server = หน้าเว็บติดต่อได้แต่ backend ไม่พร้อม */}
@@ -198,18 +198,18 @@ function App() {
               <ServerOff className={styles.noticeIcon} />
             )}
             <h1 className={styles.noticeTitle}>
-              {connectionError === "offline" ? "ไม่มีการเชื่อมต่ออินเทอร์เน็ต" : "ไม่สามารถเชื่อมต่อระบบได้"}
+              {connectionError === "offline" ? "No Internet Connection" : "Unable to Connect to System"}
             </h1>
             <p className={styles.noticeText}>
               {connectionError === "offline"
-                ? "กรุณาตรวจสอบเครือข่ายของคุณ แล้วลองใหม่อีกครั้ง"
-                : "กรุณาลองใหม่อีกครั้ง หรือติดต่อ Admin"}
+                ? "Please check your network connection and try again."
+                : "Please try again or contact Admin."}
             </p>            <button
               type="button"
               onClick={handleRetry}
               className={styles.noticeButton}
             >
-              ลองใหม่
+              Retry
             </button>
           </div>
         )}

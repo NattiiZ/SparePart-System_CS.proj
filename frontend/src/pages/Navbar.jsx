@@ -144,8 +144,8 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
   // การแจ้งเตือน: คำขอที่รออนุมัติ (เฉพาะแอดมิน)
   const [counts, setCounts] = useState({ register: 0, reset: 0 });
   const notifications = [
-    { section: "register", label: "คำขอสร้างบัญชีรออนุมัติ", count: counts.register },
-    { section: "reset", label: "คำขอรีเซ็ตรหัสผ่านรออนุมัติ", count: counts.reset },
+    { section: "register", label: "Pending registration requests", count: counts.register },
+    { section: "reset", label: "Pending password reset requests", count: counts.reset },
   ].filter((n) => n.count > 0);
   const totalNotify = counts.register + counts.reset;
 
@@ -187,8 +187,8 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
         type="button"
         onClick={toggleNav}
         className={styles.sidebarEdgeToggle}
-        title={isCollapsed ? "ขยายเมนู" : "ย่อเมนู"}
-        aria-label={isCollapsed ? "ขยายเมนู" : "ย่อเมนู"}
+        title={isCollapsed ? "Expand menu" : "Collapse menu"}
+        aria-label={isCollapsed ? "Expand menu" : "Collapse menu"}
       >
         {isCollapsed ? <ChevronRight className={styles.iconSm} /> : <ChevronLeft className={styles.iconSm} />}
       </button>
@@ -196,7 +196,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
       <aside
         className={`sidebar-root ${isNavOpen ? styles.sidebarRootOpen : ""}`}
         onClick={handleSidebarClick}
-        title={isCollapsed ? "คลิกพื้นที่ว่างเพื่อเปิดเมนู" : "คลิกพื้นที่ว่างเพื่อย่อเมนู"}
+        title={isCollapsed ? "Click empty area to expand menu" : "Click empty area to collapse menu"}
       >
         <div>
           {/* ส่วนหัวแบรนด์: โลโก้และชื่อระบบ Spare Part System */}
@@ -368,7 +368,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
       <header className="topbar-root">
         {/* ฝั่งซ้าย: Breadcrumbs & วันที่ปัจจุบัน */}
         <div className={styles.navbarFlexCol}>
-          <button type="button" onClick={toggleNav} className={styles.topbarMenuButton} title="เปิดเมนู" aria-label="เปิดเมนู">
+          <button type="button" onClick={toggleNav} className={styles.topbarMenuButton} title="Open menu" aria-label="Open menu">
             <Menu className={styles.topbarIcon} />
           </button>
           <div className={styles.topbarBreadcrumb}>
@@ -376,8 +376,8 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
               type="button"
               onClick={() => onSelectMenu("overview")}
               className={styles.topbarBreadcrumbHome}
-              title="หน้าหลัก"
-              aria-label="หน้าหลัก"
+              title="Home"
+              aria-label="Home"
             >
               <Home className={styles.topbarBreadcrumbHomeIcon} />
             </button>
@@ -416,8 +416,8 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
             type="button"
             onClick={toggleTheme}
             className={styles.topbarIconButton}
-            title={theme === "dark" ? "ธีมสว่าง" : "ธีมมืด"}
-            aria-label={theme === "dark" ? "เปลี่ยนเป็นธีมสว่าง" : "เปลี่ยนเป็นธีมมืด"}
+            title={theme === "dark" ? "Light mode" : "Dark mode"}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
           >
             {theme === "dark" ? <Sun className={styles.topbarIcon} /> : <Moon className={styles.topbarIcon} />}
           </button>
@@ -431,7 +431,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
                 setIsOpen(false);
               }}
               className={styles.topbarIconButton}
-              title="การแจ้งเตือน"
+              title="Notifications"
             >
               <Bell className={styles.topbarIcon} />
               {totalNotify > 0 && (
@@ -443,19 +443,19 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
               <>
                 <div className={`${styles.notifyDropdown} animate-in fade-in`}>
                   <div className={`${styles.profileDropdownHeader} ${styles.notifyHeader}`}>
-                    <p className={styles.profileDropdownName}>การแจ้งเตือน</p>
+                    <p className={styles.profileDropdownName}>Notifications</p>
                     <button
                       type="button"
                       onClick={() => setIsBellOpen(false)}
                       className={styles.notifyCloseButton}
-                      title="ปิด"
-                      aria-label="ปิดการแจ้งเตือน"
+                      title="Close"
+                      aria-label="Close notifications"
                     >
                       <X className={styles.notifyCloseIcon} />
                     </button>
                   </div>
                   {notifications.length === 0 ? (
-                    <p className={styles.notifyEmpty}>ไม่มีการแจ้งเตือนใหม่</p>
+                    <p className={styles.notifyEmpty}>No new notifications</p>
                   ) : (
                     notifications.map((n) => (
                       <button
@@ -488,7 +488,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
                 setIsBellOpen(false);
               }}
               className={styles.profileButton}
-              title={currentUser?.name || "บัญชีผู้ใช้"}
+              title={currentUser?.name || "Account"}
             >
               <div className={styles.profileAvatar}>
                 <User className={styles.profileAvatarIcon} />
@@ -531,8 +531,8 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
                       </div>
                     )}
                     {getLoginAt() > 0 && (
-                      <div className={styles.profileLogin} title="เวลาที่เข้าสู่ระบบ">
-                        <span className={styles.profileLoginLabel}>เข้าสู่ระบบเมื่อ</span>
+                      <div className={styles.profileLogin} title="Signed in at">
+                        <span className={styles.profileLoginLabel}>Signed in</span>
                         <span className={styles.profileLoginChip}>
                           <Calendar className={styles.profileDetailIcon} />
                           {new Date(getLoginAt()).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit" })}
@@ -552,7 +552,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
                     }}
                     className={styles.profileLogoutButton}
                   >
-                    <LogOut className={styles.profileLogoutIcon} /> ออกจากระบบ
+                    <LogOut className={styles.profileLogoutIcon} /> Sign Out
                   </button>
                 </div>
               </>

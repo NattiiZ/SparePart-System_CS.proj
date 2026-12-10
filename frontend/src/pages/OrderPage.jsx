@@ -49,7 +49,7 @@ function OrderDetailModal({ order, onClose }) {
             </h2>
             <p className={orderPageStyles.detailSub}>SO {order.so}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="ปิด" className={orderPageStyles.detailClose}>
+          <button type="button" onClick={onClose} aria-label="Close" className={orderPageStyles.detailClose}>
             <X className={orderPageStyles.iconLg} />
           </button>
         </div>
@@ -70,7 +70,7 @@ function OrderDetailModal({ order, onClose }) {
               </div>
             ))}
           </dl>
-          <h3 className={orderPageStyles.detailSectionTitle}>ข้อมูลทั้งหมดในไฟล์</h3>
+          <h3 className={orderPageStyles.detailSectionTitle}>All File Details</h3>
           <dl className={orderPageStyles.detailFields}>
             {(order.details || []).map(([label, value], i) => (
               <div key={i} className={orderPageStyles.detailRow}>
@@ -291,7 +291,7 @@ function OrderPage() {
       // 1. ดึงรายการไฟล์ทั้งหมดจาก Backend
       const fileList = await getFiles();
       if (!Array.isArray(fileList) || fileList.length === 0) {
-        setError("ยังไม่มีไฟล์ Excel ถูกบันทึกในระบบ กรุณาอัปโหลดไฟล์ที่หน้า Files ก่อน");
+        setError("No Excel file found in the system. Please upload a file on the Files page first.");
         setOrders([]);
         return;
       }
@@ -321,7 +321,7 @@ function OrderPage() {
       setSelectedWeek("all");
     } catch (err) {
       console.error("Error fetching real orders:", err);
-      setError(getErrorMessage(err, "ไม่สามารถโหลดข้อมูล Order ได้"));
+      setError(getErrorMessage(err, "Unable to load order data"));
       setOrders([]);
     } finally {
       setLoading(false);
@@ -516,7 +516,7 @@ function OrderPage() {
         <header className="topbar">
           <div>
             <h1 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
-              <span>รายการ Order</span>
+              <span>Orders</span>
               <span
                 className={orderPageStyles.badge}
               >
@@ -534,7 +534,7 @@ function OrderPage() {
           <div className="section-header">
             <div>
               <h1 style={{ display: "flex", alignItems: "center" }}>
-                ตาราง Order
+                Order Table
                 {selectedWeek && selectedWeek !== "all" && (
                   <span
                     style={{
@@ -548,7 +548,7 @@ function OrderPage() {
                       fontWeight: "600",
                     }}
                   >
-                    สัปดาห์ {selectedWeek}
+                    Week {selectedWeek}
                   </span>
                 )}
               </h1>
@@ -609,11 +609,11 @@ function OrderPage() {
                   title="เลือกสัปดาห์"
                   className={orderPageStyles.filterMin}
                   options={[
-                    { value: "all", label: <><span className={dropdownStyles.dropdownMark} />ทุกสัปดาห์</> },
+                    { value: "all", label: <><span className={dropdownStyles.dropdownMark} />All Weeks</> },
                     // จุดสีเขียวหน้าสุด = สัปดาห์ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
                     ...availableWeeks.map((item, idx) => ({
                       value: item.week,
-                      label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? "สัปดาห์ล่าสุด" : undefined} />{item.week} · {item.count.toLocaleString()} รายการ</>,
+                      label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? "Latest week" : undefined} />{item.week} · {item.count.toLocaleString()} items</>,
                     })),
                   ]}
                 />
@@ -684,7 +684,7 @@ function OrderPage() {
                 {loading ? (
                   <tr>
                     <td colSpan={COLS} className="empty-state" style={{ padding: "32px 12px" }}>
-                      <LoadingCenter>กำลังโหลดข้อมูลจากไฟล์...</LoadingCenter>
+                      <LoadingCenter>Loading data from file...</LoadingCenter>
                     </td>
                   </tr>
                 ) : error ? (
@@ -696,7 +696,7 @@ function OrderPage() {
                 ) : filteredOrders.length === 0 ? (
                   <tr>
                     <td colSpan={COLS} className="empty-state">
-                      ไม่พบข้อมูล Order ตามเงื่อนไขที่ค้นหา
+                      No orders match your search criteria
                     </td>
                   </tr>
                 ) : (
