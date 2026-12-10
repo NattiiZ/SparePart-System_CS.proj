@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Check, Crown, Search, ShieldAlert, UserPlus, X } from "lucide-react";
 import Dropdown from "./Dropdown";
 import ConfirmDialog from "./ConfirmDialog";
+import ResetFilterButton from "./ResetFilterButton";
 import { MAX_NAME, createUser, getErrorMessage, getUsers, isAdminRole, isValidEmail, updateUser } from "../services/api";
 import LoadingCenter from "./LoadingCenter";
 
@@ -93,7 +94,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
   const submitCreate = async (e) => {
     e.preventDefault();
     onError("");
-    if (!/^[0-9]{8}$/.test(form.employeeId.trim())) return onError("รหัสผู้ใช้ต้องเป็นตัวเลข 8 หลัก");
+    if (!/^[0-9]{8}$/.test(form.employeeId.trim())) return onError("รหัสผู้ใช้งานต้องเป็นตัวเลข 8 หลัก");
     if (!form.firstName.trim() || !form.lastName.trim()) return onError("กรุณาระบุชื่อและนามสกุล");
     if (!form.email.trim()) return onError("กรุณาระบุอีเมล");
     if (!isValidEmail(form.email.trim())) return onError("รูปแบบอีเมลไม่ถูกต้อง");
@@ -185,6 +186,11 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
           options={[{ value: "all", label: "ทุกแผนก" }, ...roleOptions(roles)]}
           className={styles.filterRole}
         />
+        <ResetFilterButton
+          active={!!query || statusFilter !== "all" || roleFilter !== "all"}
+          onClick={() => { setQuery(""); setStatusFilter("all"); setRoleFilter("all"); }}
+          title="รีเซ็ตตัวกรอง"
+        />
         <span className={styles.toolbarCount}>
           ใช้งาน {counts.active} บัญชี
         </span>
@@ -205,7 +211,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
             </button>
           </div>
           <div className={styles.createGrid}>
-            <input value={form.employeeId} placeholder="รหัสผู้ใช้ (ตัวเลข 8 หลัก)" inputMode="numeric" maxLength={8}
+            <input value={form.employeeId} placeholder="รหัสผู้ใช้งาน (ตัวเลข 8 หลัก)" inputMode="numeric" maxLength={8}
               onChange={(e) => setForm((f) => ({ ...f, employeeId: e.target.value.replace(/[^0-9]/g, "") }))}
               className={styles.field} />
             <input value={form.firstName} onChange={setField("firstName")} placeholder="ชื่อ" maxLength={MAX_NAME}
@@ -243,7 +249,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
         <table className={styles.table}>
           <thead className={styles.theadRow}>
             <tr>
-              <th className={styles.cell}>รหัสผู้ใช้</th>
+              <th className={styles.cell}>รหัสผู้ใช้งาน</th>
               <th className={styles.cell}>ชื่อ - นามสกุล</th>
               <th className={styles.cell}>อีเมล</th>
               <th className={styles.cell}>แผนก</th>
