@@ -11,7 +11,7 @@ export default function Dropdown({
   options,
   value,
   onChange,
-  placeholder = "เลือก",
+  placeholder = "Select",
   disabled = false,
   title,
   icon: Icon,

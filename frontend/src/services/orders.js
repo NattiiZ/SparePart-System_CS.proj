@@ -199,10 +199,10 @@ export function orderState(status) {
 }
 
 export const STATE_LABELS = {
-  pending: "รอดำเนินการ",
-  progress: "กำลังดำเนินการ",
-  done: "เสร็จแล้ว",
-  cancel: "ยกเลิก",
+  pending: "Pending",
+  progress: "In Progress",
+  done: "Completed",
+  cancel: "Cancelled",
 };
 
 const MONTH_ABBR = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -281,7 +281,7 @@ export function monthOfWeek(year, week) {
   return thursday.getFullYear() === year ? thursday.getMonth() + 1 : week > 26 ? 12 : 1;
 }
 
-export const MONTHS_TH = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+export const MONTHS_TH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const fileYear = (f) => {
   const d = new Date(f.uploaded_at);

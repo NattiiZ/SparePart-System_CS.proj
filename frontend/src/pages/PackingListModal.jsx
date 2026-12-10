@@ -151,7 +151,7 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
       // ออกไฟล์จากข้อมูลที่บันทึกในระบบ (รูปแบบเดียวกับไฟล์ตัวอย่าง)
       await downloadPackingList(group.key);
     } catch (err) {
-      setExportError(getErrorMessage(err, "Export ไฟล์ Excel ไม่สำเร็จ"));
+      setExportError(getErrorMessage(err, "Failed to export Excel file"));
     } finally {
       setExporting(false);
     }
@@ -163,7 +163,7 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
         {/* แถบปุ่มจัดการด้านบน */}
         <div className={`${styles.plToolbar} ${styles.noPrint}`}>
           <div>
-            <h3 className={styles.plHeadTitle}>ตัวอย่างใบ Packing List</h3>
+            <h3 className={styles.plHeadTitle}>Packing List Preview</h3>
             <p className={styles.plHeadSub}>
               {group.customer} • {group.week} • PO: {group.poNo}
             </p>
@@ -171,7 +171,7 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
               <p className={styles.plHeadLink}>
                 <UserPen className={styles.plIconSm} />
                 <span>
-                  แก้ไขล่าสุดโดย: <strong>{editorText || "-"}</strong>
+                  Last edited by: <strong>{editorText || "-"}</strong>
                   {savedTimeText ? ` • ${savedTimeText}` : ""}
                 </span>
               </p>
@@ -185,13 +185,13 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
               className={styles.plExportButton}
             >
               <FileSpreadsheet className={styles.plIcon} />
-              <span>{exporting ? "กำลังสร้างไฟล์ Excel..." : "Export Excel (.xlsx)"}</span>
+              <span>{exporting ? "Generating Excel..." : "Export Excel (.xlsx)"}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
               className={styles.plCloseButton}
-              title="ปิด"
+              title="Close"
             >
               <X className={styles.plIcon} />
             </button>
@@ -251,7 +251,7 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
                   <th className={styles.plCol14}>Q'ty</th>
                   <th colSpan={5} className={styles.plMin140}>
                     Size W x L x H (CM)<br />
-                    <span className={styles.plThNote}>กล่องกระดาษ</span>
+                    <span className={styles.plThNote}>Carton Box</span>
                   </th>
                   <th className={styles.plCol16}>Net Weight<br />(Kg)</th>
                   <th className={styles.plCol16}>Gross Weight<br />(Kg)</th>
@@ -266,7 +266,7 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
                 {rows.length === 0 ? (
                   <tr>
                     <td colSpan={20} className={styles.plEmpty}>
-                      ยังไม่มีรายการสินค้าที่ถูกจัดลงกล่อง
+                      No items have been packed into cartons yet
                     </td>
                   </tr>
                 ) : (
@@ -314,9 +314,9 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
             {(editorText || savedTimeText) && (
               <div className={styles.plFooter}>
                 <span>
-                  แก้ไขล่าสุดโดย: <strong className={styles.plFooterStrong}>{editorText || "-"}</strong>
+                  Last edited by: <strong className={styles.plFooterStrong}>{editorText || "-"}</strong>
                 </span>
-                {savedTimeText && <span>บันทึกเมื่อ: {savedTimeText}</span>}
+                {savedTimeText && <span>Saved at: {savedTimeText}</span>}
               </div>
             )}
           </div>

@@ -37,13 +37,13 @@ function WeeklyChart({ weeks, selected, onSelect }) {
   const [hover, setHover] = useState(null);
   const max = Math.max(1, ...weeks.map((w) => w.active));
 
-  if (weeks.length === 0) return <p className={overviewPageStyles.ovEmpty}>ยังไม่มีข้อมูล</p>;
+  if (weeks.length === 0) return <p className={overviewPageStyles.ovEmpty}>No data available</p>;
 
   return (
     <div className={dashboardPageStyles.dbChart}>
       <div className={dashboardPageStyles.dbLegend}>
-        <span><i style={{ background: COLOR_DONE }} /> เสร็จแล้ว</span>
-        <span><i style={{ background: COLOR_OPEN }} /> ยังไม่เสร็จ</span>
+        <span><i style={{ background: COLOR_DONE }} /> Completed</span>
+        <span><i style={{ background: COLOR_OPEN }} /> Open</span>
       </div>
 
       <div className={dashboardPageStyles.dbPlot}>
@@ -65,7 +65,7 @@ function WeeklyChart({ weeks, selected, onSelect }) {
               onMouseLeave={() => setHover(null)}
               onFocus={() => setHover(w.key)}
               onBlur={() => setHover(null)}
-              aria-label={`${w.title}: เสร็จแล้ว ${w.done} จาก ${w.active} งาน`}
+              aria-label={`${w.title}: ${w.done} of ${w.active} orders completed`}
             >
               <span className={dashboardPageStyles.dbStack} style={{ height: `${(w.active / max) * 100}%` }}>
                 {open > 0 && <span className={`${dashboardPageStyles.dbSeg} db-seg-top`} style={{ flexGrow: open, background: COLOR_OPEN }} />}
@@ -75,9 +75,9 @@ function WeeklyChart({ weeks, selected, onSelect }) {
               {hover === w.key && (
                 <span className={dashboardPageStyles.dbTooltip} role="tooltip">
                   <strong>{w.title}</strong>
-                  <span><i style={{ background: COLOR_DONE }} />เสร็จแล้ว {formatNumber(w.done)} งาน</span>
-                  <span><i style={{ background: COLOR_OPEN }} />ยังไม่เสร็จ {formatNumber(open)} งาน</span>
-                  <span className={dashboardPageStyles.dbTooltipMuted}>คืบหน้า {w.percent}%</span>
+                  <span><i style={{ background: COLOR_DONE }} />Completed: {formatNumber(w.done)} orders</span>
+                  <span><i style={{ background: COLOR_OPEN }} />Open: {formatNumber(open)} orders</span>
+                  <span className={dashboardPageStyles.dbTooltipMuted}>Progress: {w.percent}%</span>
                 </span>
               )}
             </button>
@@ -123,7 +123,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
         })
         .catch((err) => {
           if (display && [401, 404].includes(err.response?.status)) onKeyInvalid?.();
-          else setError(getErrorMessage(err, "ไม่สามารถโหลดข้อมูล Order ได้"));
+          else setError(getErrorMessage(err, "Unable to load order data"));
         })
         .finally(() => {
           setLoading(false);
@@ -177,7 +177,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
       .map(([yw, rows]) => {
         const y = Math.floor(yw / 100);
         const n = yw % 100;
-        return { yw, year: y, n, key: weekKey(y, n), label: weekText(n), title: `สัปดาห์ ${weekText(n)} ปี ${y}`, ...summarize(rows) };
+        return { yw, year: y, n, key: weekKey(y, n), label: weekText(n), title: `Week ${weekText(n)}, ${y}`, ...summarize(rows) };
       });
   }, [scoped]);
 
@@ -191,14 +191,14 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
   const sum = summarize(inRange);
   const overdue = inRange.filter((o) => (o.state === "pending" || o.state === "progress") && o.daysLeft !== null && o.daysLeft < 0).length;
 
-  const weekLabel = isYearView || !selectedWeek ? `ทั้งปี ${selectedYear}` : `สัปดาห์ ${selectedWeek.label} ปี ${selectedYear}`;
+  const weekLabel = isYearView || !selectedWeek ? `Full Year ${selectedYear}` : `Week ${selectedWeek.label}, ${selectedYear}`;
 
   // กราฟ: ดูทั้งปี = รายเดือน 12 เดือน, ดูรายสัปดาห์ = 8 สัปดาห์ล่าสุดจนถึงสัปดาห์ที่เลือก (ข้ามปีได้)
   const chartItems = (() => {
     if (isYearView) {
       return MONTHS_TH.map((m, i) => {
         const rows = inYear.filter((o) => o.weekNo && monthOfWeek(o.year, o.weekNo) === i + 1);
-        return { key: `M${i + 1}`, label: m, title: `เดือน ${m} ${selectedYear}`, ...summarize(rows) };
+        return { key: `M${i + 1}`, label: m, title: `${m} ${selectedYear}`, ...summarize(rows) };
       });
     }
     const end = selectedWeek ? selectedWeek.yw : Infinity;
@@ -217,10 +217,10 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
   const show = (v) => (loading ? "…" : formatNumber(v));
 
   const statusTiles = [
-    { key: "pending", label: "รอดำเนินการ", value: sum.pending, icon: Clock, tone: "slate" },
-    { key: "progress", label: "กำลังดำเนินการ", value: sum.progress, icon: Loader, tone: "blue" },
-    { key: "done", label: "เสร็จแล้ว", value: sum.done, icon: CheckCircle2, tone: "green" },
-    { key: "cancel", label: "ยกเลิก", value: sum.cancel, icon: Ban, tone: "slate" },
+    { key: "pending", label: "Pending", value: sum.pending, icon: Clock, tone: "slate" },
+    { key: "progress", label: "In Progress", value: sum.progress, icon: Loader, tone: "blue" },
+    { key: "done", label: "Completed", value: sum.done, icon: CheckCircle2, tone: "green" },
+    { key: "cancel", label: "Cancelled", value: sum.cancel, icon: Ban, tone: "slate" },
   ];
 
   const filters = (
@@ -228,9 +228,9 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
             <Dropdown
               value={category}
               onChange={setCategory}
-              title="เลือกประเภท"
+              title="Select category"
               className={dashboardPageStyles.filterWide}
-              options={[{ value: "all", label: "ทุกประเภท" }, ...CATEGORIES.map((c) => ({ value: c.id, label: c.label }))]}
+              options={[{ value: "all", label: "All Categories" }, ...CATEGORIES.map((c) => ({ value: c.id, label: c.label }))]}
             />
             <Dropdown
               value={selectedYear}
@@ -238,18 +238,18 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
                 setYear(y);
                 setWeek("");
               }}
-              title="เลือกปี"
+              title="Select year"
               className={dashboardPageStyles.filterNarrow}
-              options={(years.length ? years : [selectedYear]).map((y) => ({ value: y, label: `ปี ${y}` }))}
+              options={(years.length ? years : [selectedYear]).map((y) => ({ value: y, label: `Year ${y}` }))}
             />
             <Dropdown
               value={selectedKey}
               onChange={setWeek}
-              title="เลือกสัปดาห์ หรือดูทั้งปี"
+              title="Select week or full year"
               className={dashboardPageStyles.filterWide}
               options={[
-                { value: "all", label: `ทั้งปี ${selectedYear}` },
-                ...[...yearWeeks].reverse().map((w) => ({ value: w.key, label: `สัปดาห์ ${w.label}` })),
+                { value: "all", label: `Full Year ${selectedYear}` },
+                ...[...yearWeeks].reverse().map((w) => ({ value: w.key, label: `Week ${w.label}` })),
               ]}
             />
     </>
@@ -262,19 +262,19 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
         <div className={dashboardPageStyles.dbTopGrid}>
           {/* ความคืบหน้าหลัก */}
           <section className={`ov-card ${dashboardPageStyles.dbHero}`}>
-            <span className="ov-stat-title">ความคืบหน้า{weekLabel}</span>
+            <span className="ov-stat-title">Progress — {weekLabel}</span>
             <div className={dashboardPageStyles.dbHeroRow}>
               <span className={dashboardPageStyles.dbHeroPercent}>{loading ? "…" : `${sum.percent}%`}</span>
               <span className={dashboardPageStyles.dbHeroText}>
-                เสร็จแล้ว <strong>{show(sum.done)}</strong> จาก {show(sum.active)} งาน
+                Completed <strong>{show(sum.done)}</strong> of {show(sum.active)} orders
               </span>
             </div>
             <ProgressBar percent={sum.percent} />
             <div className={dashboardPageStyles.dbHeroFoot}>
-              <span>แพ็คแล้ว {show(sum.qtyDone)} / {show(sum.qty)} ชิ้น</span>
+              <span>Packed {show(sum.qtyDone)} / {show(sum.qty)} pcs</span>
               {overdue > 0 && (
                 <button type="button" className={dashboardPageStyles.dbOverdue} onClick={() => onNavigate?.("overview")} disabled={display}>
-                  <AlertTriangle className={dashboardPageStyles.iconSm} /> เกินกำหนด {formatNumber(overdue)} งาน
+                  <AlertTriangle className={dashboardPageStyles.iconSm} /> Overdue {formatNumber(overdue)} orders
                 </button>
               )}
             </div>
@@ -291,7 +291,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
                   </span>
                   <div>
                     <p className="ov-stat-title">{t.label}</p>
-                    <p className={dashboardPageStyles.dbStatusValue}>{show(t.value)} <span className={overviewPageStyles.ovStatUnit}>งาน</span></p>
+                    <p className={dashboardPageStyles.dbStatusValue}>{show(t.value)} <span className={overviewPageStyles.ovStatUnit}>orders</span></p>
                   </div>
                 </div>
               );
@@ -310,7 +310,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
                   type="button"
                   className={`ov-card ${dashboardPageStyles.dbCat} group`}
                   onClick={() => setCategory(c.id)}
-                  title={`ดูเฉพาะ ${c.label}`}
+                  title={`Filter by ${c.label}`}
                 >
                   <div className={overviewPageStyles.ovRowBetween}>
                     <span className={`${overviewPageStyles.ovTag} ${overviewPageStyles.ovTagBlue}`}>{c.label}</span>
@@ -318,7 +318,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
                   </div>
                   <ProgressBar percent={s.percent} tone="blue" />
                   <p className={overviewPageStyles.ovStatSub}>
-                    เสร็จแล้ว {show(s.done)} / {show(s.active)} งาน • ค้าง {show(s.pending + s.progress)} งาน
+                    Completed {show(s.done)} / {show(s.active)} orders • Open {show(s.pending + s.progress)} orders
                   </p>
                 </button>
               );
@@ -330,15 +330,15 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
         <section className={`ov-card ${dashboardPageStyles.dbChartCard}`}>
           <div>
             <h2 className="ov-section-title">
-              {isYearView ? `งานเสร็จเทียบงานค้าง รายเดือน ปี ${selectedYear}` : "งานเสร็จเทียบงานค้าง รายสัปดาห์"}
+              {isYearView ? `Completed vs. Open Orders — Monthly (${selectedYear})` : "Completed vs. Open Orders — Weekly"}
             </h2>
             <p className={overviewPageStyles.ovSectionSub}>
-              {isYearView ? "12 เดือนของปีที่เลือก" : `${CHART_WEEKS} สัปดาห์ล่าสุดจนถึงสัปดาห์ที่เลือก • กดที่แท่งเพื่อดูสัปดาห์นั้น`}
-              {category === "all" ? "" : ` • เฉพาะ ${CATEGORIES.find((c) => c.id === category)?.label}`} • ไม่นับงานที่ยกเลิก
+              {isYearView ? "All 12 months of the selected year" : `Last ${CHART_WEEKS} weeks up to the selected week • Click a bar to view that week`}
+              {category === "all" ? "" : ` • ${CATEGORIES.find((c) => c.id === category)?.label} only`} • Excludes cancelled orders
             </p>
           </div>
           {loading ? (
-            <p className={overviewPageStyles.ovEmpty}><span className="spinner" />กำลังโหลดข้อมูล...</p>
+            <p className={overviewPageStyles.ovEmpty}><span className="spinner" />Loading data...</p>
           ) : (
             <WeeklyChart weeks={chartItems} selected={selectedKey} onSelect={isYearView ? null : pickChartItem} />
           )}
@@ -353,10 +353,10 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
         <div className={dashboardPageStyles.dbMonitorInner}>
           <header className={dashboardPageStyles.dbMonitorHead}>
             <div>
-              <h1 className={dashboardPageStyles.dbMonitorTitle}>สรุปผลการทำงาน</h1>
+              <h1 className={dashboardPageStyles.dbMonitorTitle}>Performance Dashboard</h1>
               <p className={dashboardPageStyles.dbMonitorSub}>
-                {file ? `ข้อมูลจากไฟล์ ${file.original_filename}` : "ยังไม่มีไฟล์ในระบบ"}
-                {updatedAt && ` • อัปเดตล่าสุด ${timeText(updatedAt)} น. (อัปเดตอัตโนมัติทุก ${REFRESH_MS / 60000} นาที)`}
+                {file ? `Data from ${file.original_filename}` : "No file uploaded yet"}
+                {updatedAt && ` • Last updated ${timeText(updatedAt)} (auto-refreshes every ${REFRESH_MS / 60000} min)`}
               </p>
             </div>
             <div className={dashboardPageStyles.dbMonitorRight}>
@@ -366,10 +366,10 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
                 <span className={dashboardPageStyles.dbClockDate}>W{getIsoWeek(now)} • {dateText(now)}</span>
               </div>
               <div className={dashboardPageStyles.dbMonitorActions}>
-                <button type="button" className={dashboardPageStyles.dbIconBtn} onClick={refresh} title="โหลดข้อมูลใหม่" disabled={refreshing}>
+                <button type="button" className={dashboardPageStyles.dbIconBtn} onClick={refresh} title="Refresh data" disabled={refreshing}>
                   <RefreshCw className={`${dashboardPageStyles.icon} ${refreshing ? dashboardPageStyles.spin : ""}`} />
                 </button>
-                <button type="button" className={dashboardPageStyles.dbIconBtn} onClick={toggleFullscreen} title="เต็มจอ / ออกจากเต็มจอ">
+                <button type="button" className={dashboardPageStyles.dbIconBtn} onClick={toggleFullscreen} title="Toggle fullscreen">
                   <Maximize className={dashboardPageStyles.icon} />
                 </button>
               </div>
@@ -386,7 +386,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
       <main className={`main-content ${overviewPageStyles.ovPage} ${dashboardPageStyles.dbFitMain}`}>
         <header className="topbar">
           <div>
-            <h1>สรุปผลการทำงาน</h1>
+            <h1>Performance Dashboard</h1>
             {/* <p>
               ความคืบหน้าของ Order แต่ละสัปดาห์ เสร็จไปแล้วกี่งาน และเหลืองานค้างเท่าไหร่
               {file ? ` • ข้อมูลจากไฟล์ ${file.original_filename}` : ""}
@@ -394,8 +394,8 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
           </div>
           <div className={dashboardPageStyles.dbFilters}>
             {filters}
-            <a href="/monitor" target="_blank" rel="noopener" className="db-monitor-btn" title="หน้าสำหรับเปิดค้างบนจอมอนิเตอร์ ไม่ต้องเข้าสู่ระบบ อัปเดตข้อมูลอัตโนมัติ">
-              <ExternalLink className={dashboardPageStyles.icon} /> หน้าจอแสดงผล
+            <a href="/monitor" target="_blank" rel="noopener" className="db-monitor-btn" title="Open live display mode for monitors — no login required, auto-refreshes">
+              <ExternalLink className={dashboardPageStyles.icon} /> Display Mode
             </a>
           </div>
         </header>

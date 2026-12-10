@@ -48,7 +48,7 @@ function OrderDetailModal({ order, onClose }) {
             </h2>
             <p className={orderPageStyles.detailSub}>SO {order.so}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="ปิด" className={orderPageStyles.detailClose}>
+          <button type="button" onClick={onClose} aria-label="Close" className={orderPageStyles.detailClose}>
             <X className={orderPageStyles.iconLg} />
           </button>
         </div>
@@ -69,7 +69,7 @@ function OrderDetailModal({ order, onClose }) {
               </div>
             ))}
           </dl>
-          <h3 className={orderPageStyles.detailSectionTitle}>ข้อมูลทั้งหมดในไฟล์</h3>
+          <h3 className={orderPageStyles.detailSectionTitle}>All File Details</h3>
           <dl className={orderPageStyles.detailFields}>
             {(order.details || []).map(([label, value], i) => (
               <div key={i} className={orderPageStyles.detailRow}>
@@ -111,9 +111,9 @@ function StatusBadge({ value }) {
 const STATE_RANK = { done: 0, cancel: 1, pending: 2, progress: 3 };
 const statusRank = (v) => (v ? (STATE_RANK[orderState(v)] ?? 3) : 4);
 
-// ตัวเลือกของ Dropdown กรองสถานะ เช่น "Packed: ทั้งหมด", "Packed: เสร็จแล้ว"
+// ตัวเลือกของ Dropdown กรองสถานะ เช่น "Packed: All", "Packed: Completed"
 const statusFilterOptions = (name) => [
-  { value: "all", label: `${name}: ทั้งหมด` },
+  { value: "all", label: `${name}: All` },
   ...["done", "progress", "pending", "cancel"].map((state) => ({ value: state, label: `${name}: ${STATE_LABELS[state]}` })),
 ];
 
@@ -134,7 +134,7 @@ function OrderPage() {
   const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState(() => new Set());
   const [sort, setSort] = useState({ key: null, dir: "asc" });
-  const toggleSort = (key) =>
+  const toggleSort = (key) => 
     setSort((s) => (s.key !== key ? { key, dir: "asc" } : s.dir === "asc" ? { key, dir: "desc" } : { key: null, dir: "asc" }));
   const toggleSelect = (order) =>
     setSelected((prev) => {
@@ -159,7 +159,7 @@ function OrderPage() {
       // 1. ดึงรายการไฟล์ทั้งหมดจาก Backend
       const fileList = await getFiles();
       if (!Array.isArray(fileList) || fileList.length === 0) {
-        setError("ยังไม่มีไฟล์ Excel ถูกบันทึกในระบบ กรุณาอัปโหลดไฟล์ที่หน้า Files ก่อน");
+        setError("No Excel file found in the system. Please upload a file on the Files page first.");
         setOrders([]);
         return;
       }
@@ -194,7 +194,7 @@ function OrderPage() {
       }
     } catch (err) {
       console.error("Error fetching real orders:", err);
-      setError(getErrorMessage(err, "ไม่สามารถโหลดข้อมูล Order ได้"));
+      setError(getErrorMessage(err, "Unable to load order data"));
       setOrders([]);
     } finally {
       setLoading(false);
@@ -274,7 +274,7 @@ function OrderPage() {
     <th
       style={{ textAlign: "center", cursor: "pointer", userSelect: "none" }}
       onClick={() => toggleSort(key)}
-      title="เรียงตามสถานะ: Finish → Cancel → Pending"
+      title="Sort by status: Finish → Cancel → Pending"
       aria-sort={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
     >
       {label}{sortMark(key)}
@@ -289,7 +289,7 @@ function OrderPage() {
         <header className="topbar">
           <div>
             <h1 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
-              <span>รายการ Order</span>
+              <span>Orders</span>
               <span
                 className={orderPageStyles.badge}
               >
@@ -307,7 +307,7 @@ function OrderPage() {
           <div className="section-header">
             <div>
               <h1 style={{ display: "flex", alignItems: "center" }}>
-                ตาราง Order
+                Order Table
                 {selectedWeek && selectedWeek !== "all" && (
                   <span
                     style={{
@@ -321,7 +321,7 @@ function OrderPage() {
                       fontWeight: "600",
                     }}
                   >
-                    สัปดาห์ {selectedWeek}
+                    Week {selectedWeek}
                   </span>
                 )}
               </h1>
@@ -333,7 +333,7 @@ function OrderPage() {
                 <input
                   className="search-input"
                   type="text"
-                  placeholder="ค้นหา (Part No, SO, etc.)"
+                  placeholder="Search (Part No, SO, etc.)"
                   value={searchOrder}
                   onChange={(e) => setSearchOrder(e.target.value)}
                 />
@@ -344,14 +344,14 @@ function OrderPage() {
                 <Dropdown
                   value={selectedWeek}
                   onChange={setSelectedWeek}
-                  title="เลือกสัปดาห์"
+                  title="Select week"
                   className={orderPageStyles.filterMin}
                   options={[
-                    { value: "all", label: <><span className={dropdownStyles.dropdownMark} />ทุกสัปดาห์</> },
+                    { value: "all", label: <><span className={dropdownStyles.dropdownMark} />All Weeks</> },
                     // จุดสีเขียวหน้าสุด = สัปดาห์ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
                     ...availableWeeks.map((item, idx) => ({
                       value: item.week,
-                      label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? "สัปดาห์ล่าสุด" : undefined} />{item.week} · {item.count.toLocaleString()} รายการ</>,
+                      label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? "Latest week" : undefined} />{item.week} · {item.count.toLocaleString()} items</>,
                     })),
                   ]}
                 />
@@ -361,14 +361,14 @@ function OrderPage() {
               <Dropdown
                 value={packedFilter}
                 onChange={setPackedFilter}
-                title="กรองตาม Status Packed"
+                title="Filter by Status Packed"
                 className={orderPageStyles.filterStatus}
                 options={statusFilterOptions("Packed")}
               />
               <Dropdown
                 value={sentFilter}
                 onChange={setSentFilter}
-                title="กรองตาม Status Sent"
+                title="Filter by Status Sent"
                 className={orderPageStyles.filterStatus}
                 options={statusFilterOptions("Sent")}
               />
@@ -380,14 +380,14 @@ function OrderPage() {
                 onClick={() => { setSelectMode((v) => !v); setSelected(new Set()); }}
               >
                 <CheckSquare className={orderPageStyles.orderSelectIcon} />
-                {selectMode ? `เลือกแล้ว ${selected.size}` : "เลือก"}
+                {selectMode ? `${selected.size} selected` : "Select"}
               </button>
 
               <button
                 type="button"
                 className={`order-urgent-filter ${urgentOnly ? orderPageStyles.orderUrgentFilterOn : ""}`}
                 aria-pressed={urgentOnly}
-                title={urgentOnly ? "กดเพื่อดูทั้งหมด" : "กดเพื่อดูเฉพาะงานด่วน"}
+                title={urgentOnly ? "Click to show all orders" : "Click to show urgent orders only"}
                 onClick={() => setUrgentOnly((v) => !v)}
               >
                 <TriangleAlert className={orderPageStyles.orderUrgentIcon} />
@@ -403,8 +403,8 @@ function OrderPage() {
             <table className="order-table" style={{ width: "max-content", minWidth: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr>
-                  <th className={orderPageStyles.orderDetailCol} aria-label="รายละเอียด">
-                    {selectMode && <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="เลือกทั้งหมด" />}
+                  <th className={orderPageStyles.orderDetailCol} aria-label="Details">
+                    {selectMode && <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Select all" />}
                   </th>
                   <th style={{ textAlign: "center" }}>Item</th>
                   <th className="col-key" style={{ minWidth: "130px" }}>
@@ -433,7 +433,7 @@ function OrderPage() {
                 {loading ? (
                   <tr>
                     <td colSpan={COLS} className="empty-state" style={{ padding: "32px 12px" }}>
-                      <LoadingCenter>กำลังโหลดข้อมูลจากไฟล์...</LoadingCenter>
+                      <LoadingCenter>Loading data from file...</LoadingCenter>
                     </td>
                   </tr>
                 ) : error ? (
@@ -445,7 +445,7 @@ function OrderPage() {
                 ) : filteredOrders.length === 0 ? (
                   <tr>
                     <td colSpan={COLS} className="empty-state">
-                      ไม่พบข้อมูล Order ตามเงื่อนไขที่ค้นหา
+                      No orders match your search criteria
                     </td>
                   </tr>
                 ) : (
@@ -453,13 +453,13 @@ function OrderPage() {
                     <tr key={`${order.item}-${idx}`} className={orderPageStyles.orderRow} onDoubleClick={() => setDetailOrder(order)}>
                       <td className={orderPageStyles.orderDetailCol}>
                         {selectMode ? (
-                          <input type="checkbox" checked={selected.has(order)} onChange={() => toggleSelect(order)} aria-label="เลือกแถว" />
+                          <input type="checkbox" checked={selected.has(order)} onChange={() => toggleSelect(order)} aria-label="Select row" />
                         ) : (
                         <button
                           type="button"
                           onClick={() => setDetailOrder(order)}
-                          title="ดูรายละเอียด"
-                          aria-label="ดูรายละเอียด"
+                          title="View details"
+                          aria-label="View details"
                           className={`${orderPageStyles.orderDetailBtn} ${orderPageStyles.rowDetailIcon}`}
                         >
                           <Eye className={orderPageStyles.icon} />
@@ -508,7 +508,7 @@ function OrderPage() {
             </table>
           </div>
           <div className="table-footer">
-            <span>{loading || error ? "" : `แสดง ${filteredOrders.length.toLocaleString()} จาก ${orders.length.toLocaleString()} รายการ`}</span>
+            <span>{loading || error ? "" : `Showing ${filteredOrders.length.toLocaleString()} of ${orders.length.toLocaleString()} items`}</span>
           </div>
           </div>
         </section>

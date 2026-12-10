@@ -21,7 +21,7 @@ import packingPageStyles from "../styles/PackingPage.module.css";
 // รวมรายการอะไหล่เป็นกลุ่มตามใบสั่งซื้อ (1 แถว = 1 ลูกค้า / 1 SO / 1 PO ในสัปดาห์นั้น)
 function groupOrdersForPacking(ordersList) {
   const map = new Map();
-
+  
   ordersList.forEach((row) => {
     const weekNum = extractWeekNumber(row.week);
     const weekLabel = weekNum > 0 ? `W${String(weekNum).padStart(2, "0")}` : String(row.week || "-").trim();
@@ -29,6 +29,7 @@ function groupOrdersForPacking(ordersList) {
     const poNo = String(row.poNo || "-").trim() || "-";
     const so = String(row.so || "-").trim() || "-";
     const key = `${weekLabel}__${poNo}__${so}__${customer}`;
+    
 
     if (!map.has(key)) {
       map.set(key, {
@@ -72,16 +73,16 @@ function groupOrdersForPacking(ordersList) {
     const total = group.items.length;
     const active = total - cancel;
 
-    let statusLabel = "รอดำเนินการ";
+    let statusLabel = "Pending";
     let statusTone = "pending";
     if (active === 0) {
-      statusLabel = "ยกเลิก";
+      statusLabel = "Cancelled";
       statusTone = "cancel";
     } else if (done === active) {
-      statusLabel = "เสร็จแล้ว";
+      statusLabel = "Completed";
       statusTone = "done";
     } else if (done > 0 || progress > 0) {
-      statusLabel = `กำลังดำเนินการ (${done}/${active})`;
+      statusLabel = `In Progress (${done}/${active})`;
       statusTone = "progress";
     }
 
@@ -118,6 +119,7 @@ export default function PackingPage({ currentUser }) {
   const [fileInfo, setFileInfo] = useState({ id: null, sheet: "" });
   const [packingMap, setPackingMap] = useState({}); // key -> สรุปสถานะ (draft/confirmed) จากฐานข้อมูล
   const [packingError, setPackingError] = useState("");
+  
 
   const refreshPacking = async () => {
     try {
@@ -125,7 +127,7 @@ export default function PackingPage({ currentUser }) {
       setPackingMap(Object.fromEntries(list.map((r) => [r.key, r])));
       setPackingError("");
     } catch (err) {
-      setPackingError(getErrorMessage(err, "โหลดสถานะ Packing List ไม่สำเร็จ"));
+      setPackingError(getErrorMessage(err, "Failed to load Packing List status"));
     }
   };
 
@@ -134,7 +136,7 @@ export default function PackingPage({ currentUser }) {
     try {
       rec = await getPackingRecord(group.key);
     } catch (err) {
-      setPackingError(getErrorMessage(err, "เปิด Packing List ไม่สำเร็จ"));
+      setPackingError(getErrorMessage(err, "Failed to open Packing List"));
     }
     if (!rec) return;
     setPreviewPacking({
@@ -153,7 +155,7 @@ export default function PackingPage({ currentUser }) {
       // 1. ดึงรายการไฟล์ทั้งหมดจาก Backend
       const fileList = await getFiles();
       if (!Array.isArray(fileList) || fileList.length === 0) {
-        setError("ยังไม่มีไฟล์ Excel ถูกบันทึกในระบบ กรุณาอัปโหลดไฟล์ที่หน้า Files ก่อน");
+        setError("No Excel file found in the system. Please upload a file on the Files page first.");
         setOrders([]);
         return;
       }
@@ -185,7 +187,7 @@ export default function PackingPage({ currentUser }) {
       }
     } catch (err) {
       console.error("Error fetching packing orders:", err);
-      setError(getErrorMessage(err, "ไม่สามารถโหลดข้อมูล Packing ได้"));
+      setError(getErrorMessage(err, "Unable to load packing data"));
       setOrders([]);
     } finally {
       setLoading(false);
@@ -199,6 +201,9 @@ export default function PackingPage({ currentUser }) {
 
   // รวมรายการเป็น 1 แถวต่อ 1 ใบสั่งซื้อ (ลูกค้า + PO)
   const groupedOrders = useMemo(() => groupOrdersForPacking(orders), [orders]);
+
+  const canPack = currentUser?.role !== "sales";
+  const canPrice = ["superadmin", "admin", "sales"].includes(currentUser?.role);
 
   // รายการ Week ทั้งหมดที่มีในไฟล์ เรียงจากสัปดาห์ล่าสุด (มากไปน้อย)
   const availableWeeks = useMemo(() => {
@@ -254,7 +259,7 @@ export default function PackingPage({ currentUser }) {
             <header className="topbar">
               <div>
                 <h1 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
-                  <span>รายการ Packing</span>
+                  <span>Packing</span>
                   {categoryBadge}
                 </h1>
                 {/* <p>
@@ -268,7 +273,7 @@ export default function PackingPage({ currentUser }) {
               <div className="section-header">
                 <div>
                   <h1 style={{ display: "flex", alignItems: "center" }}>
-                    ตาราง Packing
+                    Packing Table
                     {selectedWeek && selectedWeek !== "all" && (
                       <span
                         style={{
@@ -282,7 +287,7 @@ export default function PackingPage({ currentUser }) {
                           fontWeight: "600",
                         }}
                       >
-                        สัปดาห์ {selectedWeek}
+                        Week {selectedWeek}
                       </span>
                     )}
                   </h1>
@@ -294,7 +299,7 @@ export default function PackingPage({ currentUser }) {
                     <input
                       className="search-input"
                       type="text"
-                      placeholder="ค้นหาชื่อลูกค้า, PO, SO..."
+                      placeholder="Search customer, PO, SO..."
                       value={searchText}
                       onChange={(e) => setSearchText(e.target.value)}
                     />
@@ -305,19 +310,19 @@ export default function PackingPage({ currentUser }) {
                     <Dropdown
                       value={selectedWeek}
                       onChange={setSelectedWeek}
-                      title="เลือกสัปดาห์"
+                      title="Select week"
                       className={packingPageStyles.filterMin}
                       options={[
-                        { value: "all", label: <><span className={dropdownStyles.dropdownMark} />ทุกสัปดาห์</> },
+                        { value: "all", label: <><span className={dropdownStyles.dropdownMark} />All Weeks</> },
                         ...availableWeeks.map((item, idx) => ({
                           value: item.week,
                           label: (
                             <>
                               <span
                                 className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`}
-                                title={idx === 0 ? "สัปดาห์ล่าสุด" : undefined}
+                                title={idx === 0 ? "Latest week" : undefined}
                               />
-                              {item.week} · {item.count.toLocaleString()} รายการ
+                              {item.week} · {item.count.toLocaleString()} orders
                             </>
                           ),
                         })),
@@ -338,7 +343,7 @@ export default function PackingPage({ currentUser }) {
                       <th style={{ textAlign: "center", minWidth: "90px", padding: "12px 16px" }}>Week</th>
                       <th style={{ textAlign: "center", minWidth: "130px", padding: "12px 16px" }}>Aging</th>
                       <th style={{ textAlign: "center", minWidth: "160px", padding: "12px 16px" }}>Status Packed</th>
-                      <th style={{ textAlign: "center", minWidth: "120px", padding: "12px 16px" }}>จัดการ</th>
+                      <th style={{ textAlign: "center", minWidth: "120px", padding: "12px 16px" }}>Actions</th>
                     </tr>
                   </thead>
 
@@ -346,7 +351,7 @@ export default function PackingPage({ currentUser }) {
                     {loading ? (
                       <tr>
                         <td colSpan={7} className="empty-state" style={{ padding: "32px 12px" }}>
-                          <LoadingCenter>กำลังโหลดข้อมูลจากไฟล์...</LoadingCenter>
+                          <LoadingCenter>Loading data from file...</LoadingCenter>
                         </td>
                       </tr>
                     ) : error ? (
@@ -358,7 +363,7 @@ export default function PackingPage({ currentUser }) {
                     ) : filteredGroups.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="empty-state">
-                          ไม่พบรายการใบสั่งซื้อตามเงื่อนไขที่ค้นหา
+                          No purchase orders match your search criteria
                         </td>
                       </tr>
                     ) : (
@@ -473,22 +478,35 @@ export default function PackingPage({ currentUser }) {
                               return (
                                 <div className={packingPageStyles.stack}>
                                   <div className={packingPageStyles.inlineRow}>
+                                    {canPack && (
                                     <button
                                       type="button"
                                       className={packingPageStyles.packingPackButton}
                                       onClick={() => setSelectedGroup(group)}
                                     >
                                       <PackageCheck className={packingPageStyles.iconSm} />
-                                      <span>{confirmed ? "ดู" : "Pack"}</span>
-                                    </button>
-
+                                      <span>{confirmed ? "View" : "Pack"}</span>
+                                    </button>                                
+                                    )}
+                                    {canPrice && group.statusTone === "done" && (
+                                    <button
+                                      type="button"
+                                      className={packingPageStyles.packingListViewButton}
+                                      onClick={() => {
+                                       /* ใส่การทำงานของปุ่มนี้ตรงนี้ */
+                                      }}
+                                      >
+                                     <span>Price</span>
+                                      </button>
+                                    )}
                                     {hasSaved && (
+                                      
                                       <button
                                         type="button"
                                         className={packingPageStyles.packingListViewButton}
                                         onClick={() => handleOpenSavedPackingList(group)}
-                                        title={editorLabel ? `${confirmed ? "ยืนยันโดย" : "แก้ไขล่าสุดโดย"} ${editorLabel}` : "เปิดดูใบ Packing List ที่บันทึกไว้"}
-                                      >
+                                        title={editorLabel ? `${confirmed ? "Confirmed by" : "Last edited by"} ${editorLabel}` : "View saved Packing List"}
+                                      > 
                                         <FileText className={packingPageStyles.iconSm} />
                                         <span>Packing List</span>
                                       </button>
@@ -496,8 +514,8 @@ export default function PackingPage({ currentUser }) {
                                   </div>
                                   {hasSaved && (
                                     <span className={packingPageStyles.note}>
-                                      {confirmed ? "ยืนยันแล้ว" : "บันทึกร่าง"}
-                                      {editorLabel ? <> โดย <strong className={packingPageStyles.noteStrong}>{editorLabel}</strong></> : null}
+                                      {confirmed ? "Confirmed" : "Draft"}
+                                      {editorLabel ? <> by <strong className={packingPageStyles.noteStrong}>{editorLabel}</strong></> : null}
                                     </span>
                                   )}
                                 </div>
@@ -512,7 +530,7 @@ export default function PackingPage({ currentUser }) {
               </div>
               <div className="table-footer">
                 {packingError && <span style={{ color: "var(--t-ef4444, #ef4444)" }}>{packingError}</span>}
-                <span>{loading || error ? "" : `แสดง ${filteredGroups.length.toLocaleString()} จาก ${groupedOrders.length.toLocaleString()} รายการ`}</span>
+                <span>{loading || error ? "" : `Showing ${filteredGroups.length.toLocaleString()} of ${groupedOrders.length.toLocaleString()} orders`}</span>
               </div>
               </div>
             </section>

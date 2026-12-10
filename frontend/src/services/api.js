@@ -85,8 +85,8 @@ export const getConnectionProblem = (error) => {
 };
 
 export const CONNECTION_MESSAGES = {
-  offline: "ไม่มีการเชื่อมต่ออินเทอร์เน็ต กรุณาตรวจสอบเครือข่ายของคุณ",
-  server: "ไม่สามารถเชื่อมต่อระบบได้ กรุณาลองใหม่อีกครั้ง",
+  offline: "No internet connection. Please check your network.",
+  server: "Unable to connect to the system. Please try again.",
 };
 
 // ตรวจปัญหาการเชื่อมต่อก่อน เพราะ Cloudflare ตอบ 502 พร้อม detail ภาษาอังกฤษของตัวเอง

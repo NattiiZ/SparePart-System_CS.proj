@@ -29,11 +29,19 @@ const formatNumber = (n) => Number(n || 0).toLocaleString();
 
 // ป้ายบอกวันกำหนดส่ง เทียบกับวันนี้
 function DueBadge({ days }) {
-  if (days === null) return <span className={`${styles.ovDue} ${styles.ovDueNone}`}>ไม่ระบุ</span>;
-  if (days < 0) return <span className={`${styles.ovDue} ${styles.ovDueLate}`}>เลยกำหนด {-days} วัน</span>;
-  if (days === 0) return <span className={`${styles.ovDue} ${styles.ovDueToday}`}>ส่งวันนี้</span>;
-  return <span className={`${styles.ovDue} ${styles.ovDueSoon}`}>อีก {days} วัน</span>;
+  if (days === null) return <span className={`${styles.ovDue} ${styles.ovDueNone}`}>No due date</span>;
+  if (days < 0) return <span className={`${styles.ovDue} ${styles.ovDueLate}`}>{-days}d overdue</span>;
+  if (days === 0) return <span className={`${styles.ovDue} ${styles.ovDueToday}`}>Due today</span>;
+  return <span className={`${styles.ovDue} ${styles.ovDueSoon}`}>In {days}d</span>;
 }
+
+const ROLE_LABELS = {
+  superadmin: "Super Admin",
+  admin: "Admin",
+  sales: "Sales",
+  packer: "Packer",
+};
+const formatRole = (code) => ROLE_LABELS[String(code || "").toLowerCase()] || code || "-";
 
 // ข้อความหัวงาน และการ์ดสรุปของแต่ละแผนก
 function buildView(role, d) {
@@ -42,38 +50,38 @@ function buildView(role, d) {
   if (isAdminRole(role)) {
     const u = d.users;
     return {
-      intro: "ดูแลบัญชีผู้ใช้ อนุมัติคำขอสร้างบัญชี และรีเซ็ตรหัสผ่าน",
+      intro: "Manage user accounts, approve access requests, and handle password resets",
       cards: [
-        { key: "reg", title: "คำขอสร้างบัญชี", value: d.counts.register, unit: "รายการ", sub: "ผู้ใช้ใหม่ที่รอคุณอนุมัติ", icon: UserCheck, tone: "blue", go: ["accounts", "?section=register"] },
-        { key: "reset", title: "คำขอรีเซ็ตรหัสผ่าน", value: d.counts.reset, unit: "รายการ", sub: "ผู้ใช้ที่ลืมรหัสผ่าน", icon: KeyRound, tone: "amber", go: ["accounts", "?section=reset"] },
-        { key: "active", title: "ผู้ใช้ที่ใช้งานอยู่", value: u.active, unit: `/ ${formatNumber(u.total)} บัญชี`, sub: "ตั้งรหัสผ่านแล้ว และไม่ถูกระงับ", icon: Users, tone: "green", go: ["accounts", "?section=users"] },
-        { key: "pending", title: "รอตั้งรหัสผ่าน / ระงับ", value: u.pending + u.suspended, unit: "บัญชี", sub: `รอตั้งรหัส ${formatNumber(u.pending)} · ระงับ ${formatNumber(u.suspended)}`, icon: Clock, tone: "slate", go: ["accounts", "?section=users"] },
+        { key: "reg", title: "Account Requests", value: d.counts.register, unit: "pending", sub: "New users awaiting your approval", icon: UserCheck, tone: "blue", go: ["accounts", "?section=register"] },
+        { key: "reset", title: "Password Reset Requests", value: d.counts.reset, unit: "pending", sub: "Users requesting a password reset", icon: KeyRound, tone: "amber", go: ["accounts", "?section=reset"] },
+        { key: "active", title: "Active Users", value: u.active, unit: `/ ${formatNumber(u.total)} accounts`, sub: "Password set and account active", icon: Users, tone: "green", go: ["accounts", "?section=users"] },
+        { key: "pending", title: "Pending / Suspended", value: u.pending + u.suspended, unit: "accounts", sub: `Pending ${formatNumber(u.pending)} · Suspended ${formatNumber(u.suspended)}`, icon: Clock, tone: "slate", go: ["accounts", "?section=users"] },
       ],
     };
   }
 
   if (role === "packer") {
     return {
-      intro: "ตรวจสอบงานค้างและงานรอแพ็ค แพ็คงานที่ใกล้ถึงกำหนดส่งก่อน",
-      listTitle: "งานที่ต้องแพ็คก่อน",
+      intro: "Review open and pending packing jobs, prioritizing orders closest to their due dates",
+      listTitle: "Priority Packing Jobs",
       cards: [
-        { key: "wait", title: "งานรอแพ็ค", value: d.waiting, unit: "งาน", sub: `กำลังแพ็คอยู่ ${formatNumber(d.inProgress)} งาน`, icon: PackageOpen, tone: "blue", go: ["packing"] },
-        { key: "today", title: "ต้องส่งวันนี้", value: d.dueToday.length, unit: "งาน", sub: "แพ็คให้เสร็จภายในวันนี้", icon: CalendarClock, tone: "amber", go: ["packing"] },
-        { key: "late", title: "เกินกำหนด", value: d.overdue.length, unit: "งาน", sub: "ควรแพ็คเป็นอันดับแรก", icon: AlertTriangle, tone: "red", go: ["packing"] },
-        { key: "done", title: `แพ็คเสร็จสัปดาห์ ${week}`, value: d.week.done, unit: `/ ${formatNumber(d.week.active)} งาน`, sub: `คิดเป็น ${d.week.percent}%`, icon: CheckCircle2, tone: "green", go: ["dashboard"] },
+        { key: "wait", title: "Pending Packing", value: d.waiting, unit: "orders", sub: `${formatNumber(d.inProgress)} orders in progress`, icon: PackageOpen, tone: "blue", go: ["packing"] },
+        { key: "today", title: "Due Today", value: d.dueToday.length, unit: "orders", sub: "Complete packing by today", icon: CalendarClock, tone: "amber", go: ["packing"] },
+        { key: "late", title: "Overdue", value: d.overdue.length, unit: "orders", sub: "Should be packed first", icon: AlertTriangle, tone: "red", go: ["packing"] },
+        { key: "done", title: `Packed in ${week}`, value: d.week.done, unit: `/ ${formatNumber(d.week.active)} orders`, sub: `${d.week.percent}% completed`, icon: CheckCircle2, tone: "green", go: ["dashboard"] },
       ],
     };
   }
 
   // ฝ่ายขาย และตำแหน่งอื่น ๆ
   return {
-    intro: "ตรวจสอบสินค้าค้างส่ง ติดตาม Order ที่ใกล้ถึงกำหนดและเลยกำหนดแล้ว",
-    listTitle: "Order ที่ต้องติดตาม",
+    intro: "Track pending shipments, upcoming deadlines, and overdue orders",
+    listTitle: "Orders Requiring Follow-Up",
     cards: [
-      { key: "week", title: `Order สัปดาห์ ${week}`, value: d.week.total, unit: "งาน", sub: `รวม ${formatNumber(d.week.qty)} ชิ้น`, icon: Inbox, tone: "blue", go: ["order"] },
-      { key: "soon", title: "ใกล้ถึงกำหนดส่ง", value: d.dueSoon.length + d.dueToday.length, unit: "งาน", sub: "ภายใน 3 วันนับจากวันนี้", icon: Clock, tone: "amber", go: ["order"] },
-      { key: "late", title: "เกินกำหนด", value: d.overdue.length, unit: "งาน", sub: "ยังไม่เสร็จ และเลยวันกำหนดส่งแล้ว", icon: AlertTriangle, tone: "red", go: ["order"] },
-      { key: "done", title: `เสร็จแล้วสัปดาห์ ${week}`, value: d.week.done, unit: `/ ${formatNumber(d.week.active)} งาน`, sub: `คิดเป็น ${d.week.percent}%`, icon: CheckCircle2, tone: "green", go: ["dashboard"] },
+      { key: "week", title: `${week} Orders`, value: d.week.total, unit: "orders", sub: `${formatNumber(d.week.qty)} pcs total`, icon: Inbox, tone: "blue", go: ["order"] },
+      { key: "soon", title: "Due Soon", value: d.dueSoon.length + d.dueToday.length, unit: "orders", sub: "Within the next 3 days", icon: Clock, tone: "amber", go: ["order"] },
+      { key: "late", title: "Overdue", value: d.overdue.length, unit: "orders", sub: "Incomplete and past due date", icon: AlertTriangle, tone: "red", go: ["order"] },
+      { key: "done", title: `Completed in ${week}`, value: d.week.done, unit: `/ ${formatNumber(d.week.active)} orders`, sub: `${d.week.percent}% completed`, icon: CheckCircle2, tone: "green", go: ["dashboard"] },
     ],
   };
 }
@@ -101,7 +109,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
         setFile(res.file);
         setOrders(res.orders);
       })
-      .catch((err) => !cancelled && setError(getErrorMessage(err, "ไม่สามารถโหลดข้อมูล Order ได้")))
+      .catch((err) => !cancelled && setError(getErrorMessage(err, "Unable to load order data")))
       .finally(() => !cancelled && setLoading(false));
 
     if (isAdmin) {
@@ -161,7 +169,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
 
   const byRole = Object.values(
     users.reduce((acc, u) => {
-      const k = u.role_name_th || u.role;
+      const k = formatRole(u.role);
       acc[k] = acc[k] || { label: k, count: 0 };
       acc[k].count += 1;
       return acc;
@@ -177,7 +185,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
       <main className={`main-content ${styles.ovPage}`}>
         <header className="topbar">
           <div>
-            <h1>ยินดีต้อนรับ{currentUser?.name ? `, ${currentUser.name}` : ""}</h1>
+            <h1>Welcome{currentUser?.name ? `, ${currentUser.name}` : ""}</h1>
             <p>{view.intro}</p>
           </div>
         </header>
@@ -189,8 +197,8 @@ export default function OverviewPage({ onNavigate, currentUser }) {
           <button type="button" className={styles.ovAlert} onClick={() => onNavigate("file")}>
             <FileWarning className={styles.ovAlertIcon} />
             <span className={styles.ovAlertText}>
-              <strong>ยังไม่ได้อัปโหลดไฟล์ของสัปดาห์ W{currentWeek}</strong>
-              <span>ไฟล์ล่าสุดในระบบเป็นของสัปดาห์ W{file?.week_no || "-"} กดเพื่อไปอัปโหลดไฟล์</span>
+              <strong>Week W{currentWeek} file has not been uploaded yet</strong>
+              <span>The latest file in the system is from Week W{file?.week_no || "-"}. Click to upload a file.</span>
             </span>
             <ArrowRight className={styles.ovAlertArrow} />
           </button>
@@ -225,22 +233,22 @@ export default function OverviewPage({ onNavigate, currentUser }) {
             <section className={`ov-card ${styles.ovListCard}`}>
               <div className={styles.ovRowBetween}>
                 <div>
-                  <h2 className="ov-section-title">คำขอสร้างบัญชีล่าสุด</h2>
-                  <p className={styles.ovSectionSub}>กดที่รายการเพื่อไปอนุมัติหรือปฏิเสธ</p>
+                  <h2 className="ov-section-title">Recent Account Requests</h2>
+                  <p className={styles.ovSectionSub}>Click a request to approve or reject</p>
                 </div>
-                <span className={styles.ovCountPill}>{formatNumber(counts.register)} รายการ</span>
+                <span className={styles.ovCountPill}>{formatNumber(counts.register)} requests</span>
               </div>
               <div className={`${styles.ovTableWrap} table-scroll`}>
                 <table className="ov-table">
                   <thead>
-                    <tr><th>รหัสผู้ใช้</th><th>ชื่อ</th><th>ตำแหน่ง</th><th>ส่งคำขอ</th></tr>
+                    <tr><th>Employee ID</th><th>Name</th><th>Role</th><th>Requested</th></tr>
                   </thead>
                   <tbody>
                     {regRows.length === 0 && (
                       <tr>
                         <td colSpan="4" className={styles.ovEmpty}>
                           <CheckCircle2 className={styles.ovEmptyIcon} />
-                          ไม่มีคำขอที่รออนุมัติ
+                          No pending requests
                         </td>
                       </tr>
                     )}
@@ -248,8 +256,8 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                       <tr key={r.id} className={styles.ovRow} onClick={() => onNavigate("accounts", "?section=register")}>
                         <td className={styles.ovPartNo}>{r.employee_id}</td>
                         <td>{r.first_name} {r.last_name}</td>
-                        <td className={styles.ovMuted}>{r.role_name_th || r.role}</td>
-                        <td className={styles.ovMuted}>{r.created_at ? new Date(r.created_at).toLocaleDateString("th-TH") : "-"}</td>
+                        <td className={styles.ovMuted}>{formatRole(r.role)}</td>
+                        <td className={styles.ovMuted}>{r.created_at ? new Date(r.created_at).toLocaleDateString("en-GB") : "-"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -258,11 +266,11 @@ export default function OverviewPage({ onNavigate, currentUser }) {
             </section>
             <aside className={styles.ovSide}>
               <section className={`ov-card ${styles.ovSideCard}`}>
-                <h2 className="ov-section-title">ผู้ใช้ตามตำแหน่ง</h2>
+                <h2 className="ov-section-title">Users by Role</h2>
                 {byRole.map((r) => (
                   <div key={r.label} className={styles.ovSideRow}>
                     <span className={styles.ovSideLabel}>{r.label}</span>
-                    <span className={styles.ovSideValue}><strong>{formatNumber(r.count)}</strong> บัญชี</span>
+                    <span className={styles.ovSideValue}><strong>{formatNumber(r.count)}</strong> accounts</span>
                   </div>
                 ))}
               </section>
@@ -275,33 +283,33 @@ export default function OverviewPage({ onNavigate, currentUser }) {
             <div className={styles.ovRowBetween}>
               <div>
                 <h2 className="ov-section-title">{view.listTitle}</h2>
-                <p className={styles.ovSectionSub}>งานที่ยังไม่เสร็จ และต้องส่งภายใน 3 วัน รวมงานที่เลยกำหนดแล้ว</p>
+                <p className={styles.ovSectionSub}>Open orders due within 3 days, including overdue orders</p>
               </div>
-              <span className={styles.ovCountPill}>{show(urgent.length)} งาน</span>
+              <span className={styles.ovCountPill}>{show(urgent.length)} orders</span>
             </div>
 
             <div className={`${styles.ovTableWrap} table-scroll`}>
               <table className="ov-table">
                 <thead>
                   <tr>
-                    <th>ประเภท</th>
-                    <th>Part No. / รายละเอียด</th>
+                    <th>Category</th>
+                    <th>Part No. / Description</th>
                     <th>SO</th>
-                    <th className={styles.right}>จำนวน</th>
+                    <th className={styles.right}>Qty</th>
                     <th>Due Date</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading && (
                     <tr>
-                      <td colSpan="5" className={styles.ovEmpty}><LoadingCenter>กำลังโหลดข้อมูล...</LoadingCenter></td>
+                      <td colSpan="5" className={styles.ovEmpty}><LoadingCenter>Loading data...</LoadingCenter></td>
                     </tr>
                   )}
                   {!loading && urgent.length === 0 && (
                     <tr>
                       <td colSpan="5" className={styles.ovEmpty}>
                         <CheckCircle2 className={styles.ovEmptyIcon} />
-                        ไม่มีงานเร่งด่วนในตอนนี้
+                        No urgent orders at this time
                       </td>
                     </tr>
                   )}
@@ -335,10 +343,10 @@ export default function OverviewPage({ onNavigate, currentUser }) {
             </div>
 
             <div className="table-footer">
-              <span>{loading ? "" : `แสดง ${formatNumber(Math.min(urgent.length, 8))} จาก ${formatNumber(urgent.length)} งาน`}</span>
+              <span>{loading ? "" : `Showing ${formatNumber(Math.min(urgent.length, 8))} of ${formatNumber(urgent.length)} orders`}</span>
               {urgent.length > 8 && (
                 <button type="button" className={styles.ovLink} onClick={() => onNavigate(role === "packer" ? "packing" : "order")}>
-                  ดูอีก {formatNumber(urgent.length - 8)} งาน <ArrowRight className={styles.iconSm} />
+                  View {formatNumber(urgent.length - 8)} more <ArrowRight className={styles.iconSm} />
                 </button>
               )}
             </div>
@@ -347,7 +355,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
           {/* ด้านขวา: งานค้างตามประเภท + คำขอ (แอดมิน) */}
           <aside className={styles.ovSide}>
             <section className={`ov-card ${styles.ovSideCard}`}>
-              <h2 className="ov-section-title">งานค้างตามประเภท</h2>
+              <h2 className="ov-section-title">Open Orders by Category</h2>
               {byCategory.map((c) => (
                 <button
                   key={c.id}
@@ -357,8 +365,8 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                 >
                   <span className={`${styles.ovTag} ${c.tag}`}>{c.label}</span>
                   <span className={styles.ovSideValue}>
-                    <strong>{show(c.open)}</strong> งาน
-                    {c.late > 0 && <span className={styles.ovSideLate}>เลยกำหนด {formatNumber(c.late)}</span>}
+                    <strong>{show(c.open)}</strong> orders
+                    {c.late > 0 && <span className={styles.ovSideLate}>{formatNumber(c.late)} overdue</span>}
                   </span>
                   <ArrowRight className={styles.ovSideArrow} />
                 </button>

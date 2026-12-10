@@ -9,8 +9,8 @@ export default function ConfirmDialog({
   title,
   message,
   children,
-  confirmLabel = "ยืนยัน",
-  cancelLabel = "ยกเลิก",
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
   tone = "primary",
   busy = false,
   onConfirm,
@@ -59,7 +59,7 @@ export default function ConfirmDialog({
               danger ? styles.confirmDanger : styles.confirmPrimary
             }`}
           >
-            {busy ? "กำลังดำเนินการ..." : confirmLabel}
+            {busy ? "Processing..." : confirmLabel}
           </button>
         </div>
       </div>

@@ -87,7 +87,7 @@ function FileManager()
             setFiles(data);
         } 
         catch (err) {
-            setError(getErrorMessage(err, "ไม่สามารถโหลดรายการไฟล์ได้"));
+            setError(getErrorMessage(err, "Unable to load file list"));
         } 
         finally {
             setLoading(false);
@@ -108,7 +108,7 @@ function FileManager()
 
         if (!file.name.toLowerCase().endsWith(".xlsx"))
         {
-            setError("รองรับเฉพาะไฟล์ .xlsx เท่านั้น");
+            setError("Only .xlsx files are supported");
             return;
         }
 
@@ -127,7 +127,7 @@ function FileManager()
         }
         catch (err) {
             setPendingUpload(null);
-            setError(err.response?.data?.detail || "อัปโหลดไฟล์ไม่สำเร็จ");
+            setError(err.response?.data?.detail || "Failed to upload file");
         }
         finally {
             setUploading(false);
@@ -146,7 +146,7 @@ function FileManager()
         } 
         catch (err) {
             setSelectedFile(null);
-            setError(err.response?.data?.detail || "ไม่สามารถเปิดตัวอย่างไฟล์ได้");
+            setError(err.response?.data?.detail || "Unable to open file preview");
         }
     };
 
@@ -166,11 +166,11 @@ function FileManager()
 
     const handleSheetChange = (sheetName) => {
         if (sheetName !== preview.active_sheet)
-            loadPreview(sheetName, 0, "ไม่สามารถเปิด Sheet นี้ได้");
+            loadPreview(sheetName, 0, "Unable to open this sheet");
     };
 
     const handlePageChange = (offset) => {
-        loadPreview(preview.active_sheet, offset, "ไม่สามารถโหลดหน้านี้ได้");
+        loadPreview(preview.active_sheet, offset, "Unable to load this page");
     };
 
     const handleStatusChange = async (rowIndex, status) => {
@@ -195,7 +195,7 @@ function FileManager()
             }));
         }
         catch (err) {
-            setError(err.response?.data?.detail || "อัปเดตสถานะไม่สำเร็จ");
+            setError(err.response?.data?.detail || "Failed to update status");
         }
         finally {
             setSheetLoading(false);
@@ -209,7 +209,7 @@ function FileManager()
             await downloadFile(file.id, file.original_filename, version);
         }
         catch (err) {
-            setError(getErrorMessage(err, "ดาวน์โหลดไฟล์ไม่สำเร็จ"));
+            setError(getErrorMessage(err, "Failed to download file"));
         }
     };
 
@@ -219,7 +219,7 @@ function FileManager()
             await downloadTemplate();
         }
         catch (err) {
-            setError(getErrorMessage(err, "ดาวน์โหลด template ไม่สำเร็จ"));
+            setError(getErrorMessage(err, "Failed to download template"));
         }
     };
 
@@ -241,7 +241,7 @@ function FileManager()
         }
         catch (err) {
             setPendingDelete(null);
-            setError(err.response?.data?.detail || "ลบไฟล์ไม่สำเร็จ");
+            setError(err.response?.data?.detail || "Failed to delete file");
         }
         finally {
             setDeleting(false);
@@ -290,7 +290,7 @@ function FileManager()
             <main className="main-content fit-grow">
                 <header className="topbar">
                     <div>
-                        <h1>จัดการไฟล์ Excel</h1>
+                        <h1>Excel File Manager</h1>
                         {/* <p>อัปโหลด เรียกดู ค้นหา และดาวน์โหลดไฟล์ Excel ประจำสัปดาห์ที่บันทึกอยู่ในระบบ</p> */}
                     </div>
 
@@ -298,7 +298,7 @@ function FileManager()
                         <button
                             className="refresh-button"
                             onClick={handleDownloadTemplate}
-                            title="ดาวน์โหลดไฟล์ template สำหรับกรอกข้อมูล"
+                            title="Download Excel template for data entry"
                         >
                             ↓ Template
                         </button>
@@ -331,14 +331,14 @@ function FileManager()
                 <section className="file-section fit-grow">
                     <div className="section-header">
                         <div>
-                        <h1>รายการไฟล์</h1>
+                        <h1>File List</h1>
                         </div>
                         {/* เรียงและหน้าตาเหมือนหน้า Orders: ช่องค้นหาก่อน แล้วตัวกรองสัปดาห์ */}
                         <div className={fileManagerPageStyles.filemanagerSearchWrap}>
                             <input
                                 className="search-input"
                                 type="text"
-                                placeholder="ค้นหาชื่อไฟล์..."
+                                placeholder="Search file name..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                             />
@@ -347,14 +347,14 @@ function FileManager()
                                 <Dropdown
                                     value={weekFilter}
                                     onChange={setWeekFilter}
-                                    title="เลือกสัปดาห์"
+                                    title="Select week"
                                     className={fileManagerPageStyles.filterMin}
                                     options={[
-                                        { value: "", label: <><span className={dropdownStyles.dropdownMark} />ทุกสัปดาห์</> },
+                                        { value: "", label: <><span className={dropdownStyles.dropdownMark} />All Weeks</> },
                                         // จุดสีเขียวหน้าสุด = สัปดาห์ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
                                         ...weekOptions.map((key, idx) => ({
                                             value: key,
-                                            label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? "สัปดาห์ล่าสุด" : undefined} />{weekLabel(key)} · {weekCounts.get(key)} ไฟล์</>,
+                                            label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? "Latest week" : undefined} />{weekLabel(key)} · {weekCounts.get(key)} files</>,
                                         })),
                                     ]}
                                 />
@@ -362,7 +362,7 @@ function FileManager()
 
                             {hasFilter && (
                                 <button className={fileManagerPageStyles.filemanagerClear} onClick={clearFilters}>
-                                    ล้างตัวกรอง
+                                    Clear Filters
                                 </button>
                             )}
                         </div>
@@ -382,12 +382,12 @@ function FileManager()
                         </colgroup>
                         <thead>
                             <tr>
-                            <th className={fileManagerPageStyles.fmColName}>ชื่อไฟล์</th>
-                            <th className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmColDataFirst}`}>สัปดาห์</th>
-                            <th className={fileManagerPageStyles.fmColData}>วันที่อัปโหลด</th>
-                            <th className={fileManagerPageStyles.fmColData}>เวลา</th>
-                            <th className={fileManagerPageStyles.fmColData}>ขนาด</th>
-                            <th className={fileManagerPageStyles.filemanagerActionsCol}>จัดการ</th>
+                            <th className={fileManagerPageStyles.fmColName}>File Name</th>
+                            <th className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmColDataFirst}`}>Week</th>
+                            <th className={fileManagerPageStyles.fmColData}>Upload Date</th>
+                            <th className={fileManagerPageStyles.fmColData}>Time</th>
+                            <th className={fileManagerPageStyles.fmColData}>Size</th>
+                            <th className={fileManagerPageStyles.filemanagerActionsCol}>Actions</th>
                             </tr>
                         </thead>
 
@@ -395,13 +395,13 @@ function FileManager()
                             {loading ? (
                             <tr>
                                 <td colSpan="6" className="empty-state">
-                                <LoadingCenter>กำลังโหลดข้อมูล...</LoadingCenter>
+                                <LoadingCenter>Loading data...</LoadingCenter>
                                 </td>
                             </tr>
                             ) : filteredFiles.length === 0 ? (
                             <tr>
                                 <td colSpan="6" className="empty-state">
-                                {files.length === 0 ? "ยังไม่มีไฟล์ Excel" : "ไม่พบไฟล์ที่ตรงกับการค้นหา"}
+                                {files.length === 0 ? "No Excel files uploaded yet" : "No files match your search"}
                                 </td>
                             </tr>
                             ) : (
@@ -413,8 +413,8 @@ function FileManager()
                                     <div className={fileManagerPageStyles.fmNameWrap}>
                                         <span className={fileManagerPageStyles.fmNameText} title={file.original_filename}>{file.original_filename}</span>
                                         {file.id === activeFile?.id && (
-                                            <span className={fileManagerPageStyles.filemanagerActiveBadge} title="ระบบใช้ข้อมูลจากไฟล์นี้แสดงผลอยู่">
-                                                <CheckCircle2 className={fileManagerPageStyles.iconXs} /> ปัจจุบัน
+                                            <span className={fileManagerPageStyles.filemanagerActiveBadge} title="Currently active file used across the system">
+                                                <CheckCircle2 className={fileManagerPageStyles.iconXs} /> Active
                                             </span>
                                         )}
                                     </div>
@@ -431,24 +431,24 @@ function FileManager()
                                     <button
                                         className={`${fileManagerPageStyles.filemanagerBtn} ${fileManagerPageStyles.filemanagerBtnView}`}
                                         onClick={() => handlePreview(file)}
-                                        title="เปิดดูข้อมูลในไฟล์แบบ Excel"
+                                        title="Preview Excel data"
                                     >
-                                        <Eye className={fileManagerPageStyles.iconSm} /> ดูข้อมูล
+                                        <Eye className={fileManagerPageStyles.iconSm} /> Preview
                                     </button>
 
                                     <button
                                         className={`${fileManagerPageStyles.filemanagerBtn} ${fileManagerPageStyles.filemanagerBtnLatest}`}
                                         onClick={() => handleDownload(file, "working")}
-                                        title="ดาวน์โหลดไฟล์ (เวอร์ชันล่าสุดที่อัปเดตในระบบแล้ว)"
+                                        title="Download latest version with system updates"
                                     >
-                                        <Download className={fileManagerPageStyles.iconSm} /> ดาวน์โหลด
+                                        <Download className={fileManagerPageStyles.iconSm} /> Download
                                     </button>
 
                                     <button
                                         className={`action-button delete ${fileManagerPageStyles.filemanagerIconButton}`}
                                         onClick={() => setPendingDelete(file)}
-                                        title="ลบไฟล์"
-                                        aria-label="ลบไฟล์"
+                                        title="Delete file"
+                                        aria-label="Delete file"
                                     >
                                         <Trash2 className={fileManagerPageStyles.icon} />
                                     </button>
@@ -462,7 +462,7 @@ function FileManager()
                     </div>
 
                     <div className="table-footer">
-                        แสดง {filteredFiles.length} จาก {files.length} ไฟล์
+                        Showing {filteredFiles.length} of {files.length} files
                         <button onClick={fetchFiles} className="refresh-button">↻ Refresh</button>
                     </div>
                     </div>
@@ -488,7 +488,7 @@ function FileManager()
                         )}
 
                         {!preview ? (
-                            <div className={`empty-state ${fileManagerPageStyles.previewGridFrame} ${fileManagerPageStyles.previewGridLoading}`}><LoadingCenter>กำลังโหลดตัวอย่างข้อมูล...</LoadingCenter></div>
+                            <div className={`empty-state ${fileManagerPageStyles.previewGridFrame} ${fileManagerPageStyles.previewGridLoading}`}><LoadingCenter>Loading preview...</LoadingCenter></div>
                         ) : (
                             <>
                             <div className={fileManagerPageStyles.previewGridFrame}>
@@ -544,7 +544,7 @@ function FileManager()
                                     </tbody>
                                 </table>
                             </div>
-                            {sheetLoading && <LoadingCenter>กำลังโหลด Sheet...</LoadingCenter>}
+                            {sheetLoading && <LoadingCenter>Loading sheet...</LoadingCenter>}
                             </div>
 
                             <div className={fileManagerPageStyles.sheetTabs}>
@@ -565,15 +565,15 @@ function FileManager()
                                         onClick={() => handlePageChange(Math.max(preview.offset - preview.limit, 0))}
                                         disabled={sheetLoading || preview.offset === 0}
                                     >
-                                        ‹ ก่อนหน้า
+                                        ‹ Previous
                                     </button>
-                                    แถว {preview.rows.length ? preview.offset + 1 : 0}–{preview.offset + preview.rows.length} จาก {preview.total_rows}
+                                    Rows {preview.rows.length ? preview.offset + 1 : 0}–{preview.offset + preview.rows.length} of {preview.total_rows}
                                     <button
                                         className={fileManagerPageStyles.sheetTab}
                                         onClick={() => handlePageChange(preview.offset + preview.limit)}
                                         disabled={sheetLoading || preview.offset + preview.rows.length >= preview.total_rows}
                                     >
-                                        ถัดไป ›
+                                        Next ›
                                     </button>
                                 </span>
                             </div>
@@ -584,9 +584,9 @@ function FileManager()
                 )}
                 <ConfirmDialog
                     open={!!pendingUpload}
-                    title="ยืนยันการอัปโหลดไฟล์"
-                    message="หลังอัปโหลด ระบบจะเปลี่ยนไปใช้ข้อมูลจากไฟล์นี้แสดงผลแทนไฟล์เดิมทันที"
-                    confirmLabel="อัปโหลด"
+                    title="Confirm File Upload"
+                    message="After uploading, the system will immediately switch to using data from this file."
+                    confirmLabel="Upload"
                     busy={uploading}
                     onConfirm={handleUpload}
                     onCancel={() => setPendingUpload(null)}
@@ -600,7 +600,7 @@ function FileManager()
                             </div>
                             {activeFile && (
                                 <p className={fileManagerPageStyles.filemanagerConfirmNote}>
-                                    แทนที่ไฟล์ที่ใช้อยู่: <b>{activeFile.original_filename}</b>
+                                    Replaces active file: <b>{activeFile.original_filename}</b>
                                 </p>
                             )}
                         </div>
@@ -610,9 +610,9 @@ function FileManager()
                 <ConfirmDialog
                     open={!!pendingDelete}
                     tone="danger"
-                    title="ยืนยันการลบไฟล์"
-                    message="ไฟล์จะถูกลบออกจากระบบถาวร ไม่สามารถกู้คืนได้"
-                    confirmLabel="ลบไฟล์"
+                    title="Confirm File Deletion"
+                    message="This file will be permanently deleted and cannot be recovered."
+                    confirmLabel="Delete File"
                     busy={deleting}
                     onConfirm={handleDelete}
                     onCancel={() => setPendingDelete(null)}
@@ -625,9 +625,9 @@ function FileManager()
                             </div>
                             {pendingDelete.id === activeFile?.id && (
                                 <p className={fileManagerPageStyles.filemanagerConfirmWarn}>
-                                    ไฟล์นี้กำลังใช้แสดงข้อมูลอยู่ {nextActiveFile
-                                        ? <>หลังลบ ระบบจะเปลี่ยนไปใช้ <b>{nextActiveFile.original_filename}</b> แทน</>
-                                        : "หลังลบจะไม่มีข้อมูลแสดงในระบบ"}
+                                    This file is currently active. {nextActiveFile
+                                        ? <>After deletion, the system will switch to <b>{nextActiveFile.original_filename}</b>.</>
+                                        : "After deletion, no active data will be displayed."}
                                 </p>
                             )}
                         </div>

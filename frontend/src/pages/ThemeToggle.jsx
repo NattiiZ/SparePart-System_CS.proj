@@ -16,8 +16,8 @@ export default function ThemeToggle({ className = "" }) {
       type="button"
       onClick={toggle}
       className={className}
-      title={theme === "dark" ? "ธีมสว่าง" : "ธีมมืด"}
-      aria-label={theme === "dark" ? "เปลี่ยนเป็นธีมสว่าง" : "เปลี่ยนเป็นธีมมืด"}
+      title={theme === "dark" ? "Light mode" : "Dark mode"}
+      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
     >
       {theme === "dark" ? <Sun className={styles.loginIcon} /> : <Moon className={styles.loginIcon} />}
     </button>
