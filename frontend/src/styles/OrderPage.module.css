@@ -218,6 +218,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  width: 118px;
   height: 34px;
   padding: 0 8px 0 12px;
   border: 1px solid #fca5a5;
@@ -228,7 +229,7 @@
   color: #b91c1c;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 :global(.order-urgent-filter) .order-urgent-icon {
@@ -248,15 +249,38 @@
   text-align: center;
 }
 
-:global(.order-urgent-filter):hover, .order-urgent-filter-on, .order-urgent-filter-on:hover {
+/* hover = โทนอ่อนเข้มขึ้นเล็กน้อย / กดแล้ว = เต็มสีแดง + วงแหวน ต่างกันชัดเจน */
+:global(.order-urgent-filter):hover {
+  border-color: #f87171;
+  background: #fee2e2;
+}
+
+.order-urgent-filter-on, .order-urgent-filter-on:hover {
   border-color: #dc2626;
   background: #dc2626;
   color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
 }
 
-:global(.order-urgent-filter):hover strong, .order-urgent-filter-on strong {
+.order-urgent-filter-on strong {
   background: #ffffff;
   color: #dc2626;
+}
+
+.urgent-count, .order-select-count {
+  margin-left: auto;
+  width: 28px;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ตารางตอนดูเฉพาะงานด่วน: แถบแดงบนตาราง + พื้นแถวอมแดง */
+.urgent-view {
+  border-color: #fca5a5;
+  box-shadow: inset 0 3px 0 #dc2626;
+}
+.urgent-view :global(.order-table) tbody tr {
+  background: #fffafa;
 }
 
 /* ปุ่ม "เลือก" โทนกลาง (ไม่ใช้สีแดงของ Urgent) เปิดใช้งานแล้วเป็นสีน้ำเงินแบรนด์ */
@@ -266,20 +290,19 @@
   gap: 8px;
   height: 34px;
   padding: 0 12px;
-  border: 1px solid var(--color-slate-200);
+  border: 1px solid var(--brand);
   border-radius: 8px;
-  background: var(--color-white);
+  background: #ffffff;
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-slate-600);
+  color: var(--brand);
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .order-select-button:hover {
-  background: var(--color-slate-50);
-  border-color: var(--color-slate-300);
+  background: var(--color-blue-50);
 }
 
 .order-select-button-on,
@@ -287,6 +310,7 @@
   background: var(--brand);
   border-color: var(--brand);
   color: #ffffff;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 20%, transparent);
 }
 
 .order-select-icon {
@@ -295,8 +319,92 @@
   stroke-width: 2.2;
 }
 
+/* สูงเท่าช่องค้นหา/Week (ใช้ขนาดปกติของ Dropdown) ลดแค่ความยาว */
 .filter-status {
-  min-width: 11.5rem;
+  min-width: 9.25rem;
+}
+
+/* กันตารางขยับเมื่อ scrollbar แนวตั้งโผล่/หายตอนกรองหรือเปลี่ยนโหมด */
+:global(.order-table-container) {
+  scrollbar-gutter: stable;
+}
+
+.detail-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+}
+
+.title-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ความกว้างคงที่: กดเลือก/ไม่เลือกแล้วปุ่มไม่ขยับ ตัวเลขแสดงตลอด */
+.order-select-button {
+  width: 118px;
+}
+
+.order-select-count {
+  border-radius: 999px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.2s, transform 0.2s;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--color-slate-100);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+
+.order-select-count-on {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.order-select-button-on .order-select-count {
+  background: #ffffff;
+  color: var(--brand);
+}
+
+/* คอลัมน์ไอคอนตา/ช่องติ๊กกว้างเท่ากัน ตารางไม่ขยับตอนสลับโหมด */
+:global(.order-table) .order-detail-col {
+  width: 34px;
+  min-width: 34px;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.sort-icon {
+  width: 12px;
+  height: 12px;
+  opacity: 0.4;
+}
+
+.sort-btn-on .sort-icon,
+.sort-btn:hover .sort-icon {
+  opacity: 1;
+  color: var(--brand);
 }
 
 :global(.order-table) .order-detail-col {
@@ -578,7 +686,7 @@ html[data-theme="dark"] .order-urgent-mark { color: #ff8f9d; }
   }
 
   .filter-min {
-    min-width: 11rem;
+    min-width: 9.5rem;
   }
 
   .row-detail-icon {
@@ -604,3 +712,166 @@ html[data-theme="dark"] .detail-urgent { color: #ffaab4; }
 html[data-theme="dark"] .badge { color: #7db7ee; }
 html[data-theme="dark"] .badge { border-color: rgba(96, 165, 250, 0.45); }
 html[data-theme="dark"] .row-detail-icon { color: #7db7ee; }
+
+html[data-theme="dark"] .order-select-button { background: transparent; color: #7db7ee; }
+html[data-theme="dark"] .order-select-button:hover { background: rgba(96, 165, 250, 0.14); }
+html[data-theme="dark"] .order-select-button-on, html[data-theme="dark"] .order-select-button-on:hover { background: var(--brand); color: #ffffff; }
+html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr { background: rgba(248, 113, 113, 0.13); }
+
+/* กว้างตามคอลัมน์ Item จึงบีบเนื้อในให้กระชับ */
+.order-select-button { padding: 0 8px; gap: 6px; }
+.order-select-count { width: 24px; }
+
+/* ปกติข้อความอยู่กลางปุ่ม พอเข้าโหมดเลือกช่องตัวเลขขยายออก ข้อความจึงค่อยๆ เลื่อนไปซ้าย */
+.order-select-button { justify-content: center; gap: 6px; }
+.order-select-button .order-select-count {
+  width: 0;
+  margin-left: -6px;
+  overflow: hidden;
+  transition: width 0.25s ease, margin-left 0.25s ease, opacity 0.2s, transform 0.2s;
+}
+.order-select-button .order-select-count-on {
+  width: 24px;
+  margin-left: 0;
+}
+
+/* Urgent: ปุ่มขนาดคงที่ ช่องตัวเลขกว้างพอสำหรับหลักพัน (เช่น 1,234) ไม่ล้น ไม่ขยาย */
+:global(.order-urgent-filter) { width: 132px; padding: 0 8px 0 10px; gap: 6px; }
+.urgent-count { width: 44px; min-width: 44px; padding: 0; overflow: hidden; }
+.row-select-hint { margin-left: 12px; color: var(--color-slate-500); }
+
+/* ปุ่มเริ่มแบบย่อ กดแล้วขยายด้วยแอนิเมชันครั้งเดียวไปขนาดที่รองรับตัวเลขเต็ม (ไม่ขยายเพิ่มตามเลข) */
+:global(.order-urgent-filter) {
+  width: auto;
+  padding: 0 8px 0 10px;
+  gap: 6px;
+  overflow: hidden;
+  transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.urgent-count {
+  width: auto;
+  min-width: 0;
+  max-width: 0;
+  margin-left: auto;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-width 0.28s cubic-bezier(0.4, 0, 0.2, 1), padding 0.28s, opacity 0.2s;
+}
+.urgent-count-on {
+  max-width: 60px;
+  padding: 0 7px;
+  opacity: 1;
+}
+.order-select-button {
+  max-width: 100%;
+  overflow: hidden;
+  transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.order-select-button .order-select-count {
+  width: auto;
+  max-width: 0;
+  padding: 0;
+  margin-left: -6px;
+  transition: max-width 0.28s cubic-bezier(0.4, 0, 0.2, 1), margin-left 0.28s, padding 0.28s, opacity 0.2s, transform 0.2s;
+}
+.order-select-button .order-select-count-on {
+  max-width: 48px;
+  padding: 0 7px;
+  margin-left: 0;
+}
+.order-select-count, .urgent-count { min-width: 0; font-variant-numeric: tabular-nums; }
+
+/* ปุ่มเลือก/Urgent: กว้างคงที่ ไม่มีช่องว่างแปลกตอนยังไม่กด ตัวเลขแสดงตลอดเป็นกรอบพอดีตัวเลข */
+.order-select-button { justify-content: center; }
+:global(.order-urgent-filter) { width: 128px; padding: 0 8px 0 10px; overflow: visible; }
+.urgent-count { max-width: none; opacity: 1; margin-left: auto; padding: 0 7px; min-width: 22px; width: auto; }
+
+/* สกรอลล์บาร์แนวตั้งเริ่มใต้หัวตาราง ไม่ทับหัว */
+:global(.order-table-container)::-webkit-scrollbar-track { margin-top: 41px; }
+
+.status-filter { display: inline-flex; align-items: center; gap: 6px; }
+.status-filter-name { font-size: 11px; font-weight: 700; color: var(--color-slate-500); letter-spacing: 0.02em; }
+/* พอดีกับข้อความยาวสุด (Pending) เผื่อไว้นิดเดียว */
+.filter-status { min-width: 6.5rem; }
+
+.field-col { display: flex; flex-direction: column; gap: 3px; }
+.field-cap { font-size: 10.5px; font-weight: 700; color: var(--color-slate-500); letter-spacing: 0.02em; padding-left: 2px; }
+
+/* แถวที่ Cancel: ลายเส้นเฉียงเทาฟ้า ตัวอักษรหม่น เลือกไม่ได้ (ปุ่มดูเหตุผลยังกดได้) */
+.row-cancelled,
+.urgent-view :global(.order-table) tbody tr.row-cancelled {
+  background-color: color-mix(in oklab, var(--color-slate-400) 5%, transparent);
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-slate-400) 20%, transparent) 0 2px, transparent 2px 16px);
+}
+.row-cancelled > td:first-child { box-shadow: inset 3px 0 0 var(--color-slate-400); }
+.row-cancelled > td { color: var(--color-slate-500) !important; }
+.row-cancelled > td * { color: inherit; }
+.row-cancelled > td > span:not(.detail-slot) { filter: grayscale(1); opacity: 0.8; }
+.row-cancelled input[type="checkbox"] { cursor: not-allowed; opacity: 0.4; }
+
+/* โหมดมืด: ลายเส้นเฉียงโทนฟ้าอ่อนของธีมบนพื้นเดิม ตัวอักษรอ่านออก แท็กคงสีแค่จางลง */
+html[data-theme="dark"] .row-cancelled,
+html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr.row-cancelled {
+  background-color: transparent;
+  background-image: repeating-linear-gradient(135deg, rgba(170, 196, 224, 0.14) 0 2px, transparent 2px 16px);
+}
+html[data-theme="dark"] .row-cancelled > td:first-child { box-shadow: inset 3px 0 0 #7f9fc4; }
+html[data-theme="dark"] .row-cancelled > td { color: #9fb6cf !important; }
+html[data-theme="dark"] .row-cancelled > td > span:not(.detail-slot) { filter: grayscale(1); opacity: 0.85; }
+
+/* ปุ่มรูปตาในแถว Cancel: สีและความจางเริ่มต้นเหมือนแถวอื่น (ชี้แถวแล้วชัดขึ้น) แต่อยู่เหนือลาย ไม่ถูกสีเทาของแถวทับ */
+.row-cancelled .order-detail-btn { color: #0C5CA8 !important; position: relative; z-index: 1; }
+.row-cancelled:hover .order-detail-btn { opacity: 1; }
+html[data-theme="dark"] .row-cancelled .order-detail-btn { color: #7db7ee !important; }
+
+
+/* ไอคอนลอยอยู่ขวาแท็ก (absolute) ไม่ดันความกว้างคอลัมน์ แท็กอยู่กลางที่เดิมตลอด */
+.status-wrap { position: relative; display: inline-flex; align-items: center; }
+.status-action { position: absolute; left: 100%; top: 50%; width: 26px; padding-left: 4px; transform: translateY(-50%); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.status-wrap:hover .status-action, .status-action:focus-within { opacity: 1; pointer-events: auto; }
+.status-action-btn { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--color-slate-400); cursor: pointer; transition: background-color 0.15s, color 0.15s; }
+.status-action-btn:hover, .status-action-btn:focus-visible { background: color-mix(in oklab, var(--brand) 12%, transparent); color: var(--brand); }
+.status-action-icon { width: 14px; height: 14px; }
+@media (hover: none) { .status-action { opacity: 1; pointer-events: auto; } }
+.row-cancelled .status-action-btn { color: var(--color-slate-500); }
+.row-cancelled .status-wrap > span:first-child { filter: grayscale(1); opacity: 0.8; }
+html[data-theme="dark"] .row-cancelled .status-wrap > span:first-child { filter: grayscale(1); opacity: 0.85; }
+
+
+/* ดู Urgent: แถว Cancel ยังมีพื้นแดงอ่อนเหมือนแถวอื่น + ลายเส้นเฉียง */
+.urgent-view :global(.order-table) tbody tr.row-cancelled { background-color: #f8eeef; }
+html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr.row-cancelled { background-color: rgba(205, 160, 165, 0.14); }
+
+/* โหมดมืด ดู Urgent: ขอบตารางไม่ใช้ชมพูสว่าง (ทำให้เกิดเส้นโผล่) ใช้แดงจางกลืนกับธีม */
+html[data-theme="dark"] .urgent-view { border-color: rgba(248, 113, 113, 0.28); box-shadow: inset 0 3px 0 rgba(248, 113, 113, 0.75); }
+
+/* โหมดมืด: ปุ่มเลือก / Urgent ให้เห็นชัด (ขอบสว่าง พื้นเข้มขึ้น ตัวอักษรสว่าง) */
+html[data-theme="dark"] .order-select-button {
+  border-color: #8ec3f5;
+  background: rgba(90, 162, 230, 0.30);
+  color: #f1f8ff;
+}
+html[data-theme="dark"] .order-select-button:hover { background: rgba(90, 162, 230, 0.45); }
+html[data-theme="dark"] .order-select-button-on,
+html[data-theme="dark"] .order-select-button-on:hover { background: #2f7fd1; border-color: #8ec3f5; color: #ffffff; }
+html[data-theme="dark"] :global(.order-urgent-filter) {
+  border-color: #fca5a5;
+  background: rgba(248, 113, 113, 0.32);
+  color: #fff1f2;
+}
+html[data-theme="dark"] :global(.order-urgent-filter) strong { background: rgba(248, 113, 113, 0.45); color: #ffffff; }
+html[data-theme="dark"] :global(.order-urgent-filter):hover { background: rgba(248, 113, 113, 0.36); border-color: #fca5a5; color: #ffffff; }
+html[data-theme="dark"] .order-urgent-filter-on,
+html[data-theme="dark"] .order-urgent-filter-on:hover { background: #dc2626; border-color: #fecaca; color: #ffffff; }
+html[data-theme="dark"] .order-urgent-filter-on strong { background: #ffffff !important; color: #b91c1c !important; }
+
+/* ดู Urgent (ความกว้างล็อก): เนื้อหาที่ยาวกว่าตัดด้วย ... ไม่ดันคอลัมน์ให้ขยับ */
+.urgent-view :global(.order-table) tbody td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* โหมดมืด Urgent: ปกติเป็นปุ่มโครงเส้น (พื้นโปร่ง) กดแล้วแดงเต็ม + วงเรือง ต่างกันชัด ตารางทั้งก้อนเป็นพื้นอมแดงตอนดู Urgent */
+html[data-theme="dark"] :global(.order-urgent-filter) { background: transparent; border-color: rgba(248, 113, 113, 0.75); color: #ffb4bb; }
+html[data-theme="dark"] :global(.order-urgent-filter):hover { background: rgba(248, 113, 113, 0.2); color: #ffffff; }
+html[data-theme="dark"] .order-urgent-filter-on,
+html[data-theme="dark"] .order-urgent-filter-on:hover { background: #dc2626 !important; border-color: #fecaca !important; color: #ffffff !important; box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.45) !important; }
+html[data-theme="dark"] .urgent-view { background: rgba(248, 113, 113, 0.08); }

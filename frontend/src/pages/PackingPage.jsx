@@ -13,6 +13,7 @@ import {
 import { formatEditorLabel } from "../services/packingStorage";
 import Dropdown from "./Dropdown";
 import LoadingCenter from "./LoadingCenter";
+import ResetFilterButton from "./ResetFilterButton";
 import PackingListModal from "./PackingListModal";
 import PackingWorkstation from "./PackingWorkstation";
 
@@ -109,6 +110,7 @@ export default function PackingPage({ currentUser }) {
   );
   const [searchText, setSearchText] = useState("");
   const [selectedWeek, setSelectedWeek] = useState("");
+  const [defaultWeek, setDefaultWeek] = useState("all"); // สัปดาห์เริ่มต้นหลังโหลด (ล่าสุด) ใช้ตอนรีเซ็ต
 
   // ข้อมูลจริงจาก Backend (เหมือนหน้า Orders)
   const [orders, setOrders] = useState([]);
@@ -180,11 +182,9 @@ export default function PackingPage({ currentUser }) {
 
       // 5. ตั้งค่าเริ่มต้นตัวกรองให้เป็นสัปดาห์ล่าสุด (Max Week) โดยอัตโนมัติ
       const maxWeek = getMaxWeekFromOrders(parsed);
-      if (maxWeek > 0) {
-        setSelectedWeek(`W${String(maxWeek).padStart(2, "0")}`);
-      } else {
-        setSelectedWeek("all");
-      }
+      const initialWeek = maxWeek > 0 ? `W${String(maxWeek).padStart(2, "0")}` : "all";
+      setDefaultWeek(initialWeek);
+      setSelectedWeek(initialWeek);
     } catch (err) {
       console.error("Error fetching packing orders:", err);
       setError(getErrorMessage(err, "Unable to load packing data"));
@@ -329,6 +329,12 @@ export default function PackingPage({ currentUser }) {
                       ]}
                     />
                   </div>
+
+                  <ResetFilterButton
+                    active={!!searchText || selectedWeek !== defaultWeek}
+                    onClick={() => { setSearchText(""); setSelectedWeek(defaultWeek); }}
+                    title="รีเซ็ตตัวกรอง"
+                  />
                 </div>
               </div>
 

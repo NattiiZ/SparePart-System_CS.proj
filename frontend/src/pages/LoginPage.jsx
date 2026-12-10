@@ -403,7 +403,7 @@ export default function LoginPage({ onLogin, notice }) {
           /* 1. ฟอร์มเข้าสู่ระบบ (ธีม Haier Blue)                            */
           /* ============================================================== */
           <form onSubmit={handleSubmit} className={styles.loginForm}>
-            {/* ช่องกรอกรหัสผู้ใช้ */}
+            {/* ช่องกรอกรหัสผู้ใช้งาน */}
             <div>
               <label className={styles.loginFieldLabel}>
                 User ID

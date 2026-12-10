@@ -3,6 +3,7 @@ import { AlertTriangle, Ban, CheckCircle2, Clock, ExternalLink, Loader, Maximize
 import { getDisplayFiles, getDisplaySheet, getErrorMessage, getFilePreview, getFiles } from "../services/api";
 import { CATEGORIES, MONTHS_TH, getIsoWeek, loadAllOrders, monthOfWeek, summarize, weekKey, weekText } from "../services/orders";
 import Dropdown from "./Dropdown";
+import ResetFilterButton from "./ResetFilterButton";
 
 import dashboardPageStyles from "../styles/DashboardPage.module.css";
 import overviewPageStyles from "../styles/OverviewPage.module.css";
@@ -251,6 +252,11 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
                 { value: "all", label: `Full Year ${selectedYear}` },
                 ...[...yearWeeks].reverse().map((w) => ({ value: w.key, label: `Week ${w.label}` })),
               ]}
+            />
+            <ResetFilterButton
+              active={category !== "all" || year !== 0 || week !== ""}
+              onClick={() => { setCategory("all"); setYear(0); setWeek(""); }}
+              title="รีเซ็ตตัวกรอง"
             />
     </>
   );

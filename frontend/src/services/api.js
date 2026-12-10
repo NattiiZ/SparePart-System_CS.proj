@@ -113,7 +113,7 @@ export const isValidEmail = (email) => email.length <= 255 && EMAIL_PATTERN.test
 export const isAdminRole = (role) => role === "superadmin" || role === "admin";
 
 const toUser = (data) => ({
-  id: data.id, // รหัสผู้ใช้
+  id: data.id, // รหัสผู้ใช้งาน
   name: data.full_name,
   role: data.role,
   roleNameTh: data.role_name_th,

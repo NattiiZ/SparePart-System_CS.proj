@@ -122,7 +122,8 @@ export function parseOrdersFromPreview(previewData) {
         pendingCol !== -1 ? calcStatusPacked(row[pendingCol], finishedCol !== -1 ? row[finishedCol] : 0) : "";
       const statusSentVal = sentCol !== -1 ? row[sentCol] || "" : "";
       const statusVal = statusSentVal || statusPackedVal;
-      const agingInfo = calcAging(reqDelVal, statusVal, agingVal);
+      const cancelled = orderState(statusSentVal) === "cancel" || orderState(statusPackedVal) === "cancel";
+      const agingInfo = calcAging(reqDelVal, cancelled ? "cancel" : statusVal, agingVal);
 
       // ทุกคอลัมน์ที่มีค่าในแถวนี้ (ใช้ในหน้าต่างรายละเอียด)
       const details = rawHeaders
@@ -234,6 +235,11 @@ export function daysUntil(value) {
 // คำนวณ Aging เทียบกับวันกำหนดส่ง (Target Delivery)
 // คืนค่า { text: ข้อความโชว์, daysLeft: ตัวเลขวัน (+เหลือ / -เลยกำหนด), level: ระดับสี }
 export function calcAging(targetDelivery, status, rawAging) {
+  // งานที่ยกเลิก ไม่แสดง Aging (ใช้ "-" ไม่ว่าไฟล์จะมีค่า Aging มาหรือไม่)
+  if (orderState(status) === "cancel") {
+    return { text: "-", daysLeft: null, level: "muted" };
+  }
+
   // ถ้าในไฟล์ Excel มีคอลัมน์ Aging ใส่มาอยู่แล้ว ใช้ค่านั้นก่อน
   if (rawAging !== null && rawAging !== undefined && String(rawAging).trim() !== "") {
     return { text: String(rawAging).trim(), daysLeft: daysUntil(targetDelivery), level: "ok" };
