@@ -12,11 +12,8 @@ from sqlalchemy.orm import Session
 from app.core.auth import get_current_user
 from app.database.connection import get_db
 from app.models.packing_list import PackingList
-from app.models.uploaded_file import UploadedFile
 from app.models.user import User
-from app.services.excel_service import ExcelError, set_finished_quantities
 from app.services.order_sync import apply_packed
-from app.services.file_service import open_stored_file
 from app.services.packing_export import build_packing_list_xlsx, safe_packing_filename
 
 
@@ -107,12 +104,25 @@ def _editor(user: User) -> tuple[str, str]:
     return user.id, user.full_name
 
 
+def _qty_sum(lines, field: str) -> float:
+    total = 0.0
+    for ln in lines or []:
+        try:
+            total += float(ln.get(field) or 0)
+        except (TypeError, ValueError):
+            pass
+    return int(total) if total.is_integer() else total
+
+
 def _summary(rec: PackingList) -> dict:
     boxes = rec.boxes or []
     return {
         "key": rec.group_key,
         "status": rec.status,
         "boxCount": sum(1 for b in boxes if b.get("items")),
+        # ความคืบหน้าของใบนี้ (ชิ้นที่ลงกล่องแล้ว / ชิ้นที่สั่ง) ใช้แสดงในหน้ารายการ
+        "packedQty": _qty_sum(rec.lines, "packed"),
+        "totalQty": _qty_sum(rec.lines, "pending"),
         "savedAt": rec.saved_at.isoformat() if rec.saved_at else None,
         "updatedBy": {"id": rec.updated_by_id or "", "name": rec.updated_by_name or ""},
         "confirmedAt": rec.confirmed_at.isoformat() if rec.confirmed_at else None,
@@ -151,6 +161,37 @@ def _fill(rec: PackingList, body: PackingBody, user: User) -> None:
     rec.updated_by_id = uid
     rec.updated_by_name = name
     rec.saved_at = datetime.now(timezone.utc)
+
+
+def _check_quantities(body: PackingBody, *, require_items: bool) -> None:
+    """จำนวนในกล่องต้องเป็นจำนวนเต็มบวก และรวมทุกกล่องแล้วต้องไม่เกินจำนวนที่สั่ง (Pending) ของแต่ละรายการ"""
+    ordered = {ln.itemKey: ln.pending for ln in body.lines if ln.itemKey}
+    packed: dict[str, float] = {}
+    has_item = False
+    for box in body.boxes:
+        for it in box.items:
+            has_item = True
+            if it.qty <= 0 or int(it.qty) != it.qty:
+                raise HTTPException(400, f"Box {box.boxNo}: quantity of {it.partNo or it.itemKey} must be a whole number above 0")
+            if it.itemKey not in ordered:
+                raise HTTPException(400, f"Box {box.boxNo}: {it.partNo or it.itemKey} is not in this purchase order")
+            # จำนวนใน 1 กล่อง = รวมทุกกล่องที่แพ็คเหมือนกัน ต้องแบ่งเท่ากันได้
+            if it.qty % max(box.cartonCount, 1):
+                raise HTTPException(
+                    400,
+                    f"Box {box.boxNo}: {it.qty:g} pcs of {it.partNo or it.itemKey} cannot split evenly into {box.cartonCount} cartons"
+                )
+            packed[it.itemKey] = packed.get(it.itemKey, 0) + it.qty
+
+    if require_items and not has_item:
+        raise HTTPException(400, "No items in the boxes. Cannot confirm")
+
+    for key, qty in packed.items():
+        if qty > ordered[key]:
+            raise HTTPException(
+                400,
+                f"{key}: packed {qty:g} pcs but only {ordered[key]:g} pcs were ordered. Reduce the quantity in the boxes"
+            )
 
 
 def _xlsx(rec: PackingList) -> Response:
@@ -195,6 +236,8 @@ def save_packing(body: PackingBody, db: Session = Depends(get_db), user: User = 
     if rec and rec.status == "confirmed":
         raise HTTPException(409, "This list is already confirmed and cannot be edited. Click \"Unconfirm\" first to edit it")
 
+    _check_quantities(body, require_items=False)
+
     if not rec:
         rec = PackingList(group_key=body.key, status="draft", boxes=[])
         db.add(rec)
@@ -205,7 +248,7 @@ def save_packing(body: PackingBody, db: Session = Depends(get_db), user: User = 
     return _detail(rec)
 
 
-# ยืนยัน: ล็อกใบ + ตั้งค่า Finshed ในไฟล์ Excel เป็นจำนวนที่แพ็คแล้ว (Status Packed จะเป็น Finish / Preparing ตามสูตรในไฟล์)
+# ยืนยัน: ล็อกใบ + ตั้งค่า Finshed ใน DB เป็นจำนวนที่แพ็คแล้ว
 @router.post("/confirm")
 def confirm_packing(body: PackingBody, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     rec = _get(db, body.key)
@@ -213,60 +256,31 @@ def confirm_packing(body: PackingBody, db: Session = Depends(get_db), user: User
     if rec and rec.status == "confirmed":
         raise HTTPException(409, "This list is already confirmed")
 
-    if not any(b.items for b in body.boxes):
-        raise HTTPException(400, "No items in the boxes. Cannot confirm")
+    _check_quantities(body, require_items=True)
 
-    bad = [
-        i for b in body.boxes for i in b.items
-        if i.qty <= 0
-    ]
-    if bad:
-        raise HTTPException(400, "Some items in the boxes have a quantity of 0. Please check")
-
+    # รายการที่แพ็คลงกล่อง (หน้าเว็บส่ง row มาเฉพาะรายการที่แพ็ค) ตั้งเป็น Finshed ใน DB
+    # หาด้วยเลข Item ไม่ใช้เลขแถว
     updates = [
-        {"row": ln.row, "so": ln.so, "part": ln.haierPartNo, "value": ln.packed}
+        {"row": ln.row, "item": ln.item, "so": ln.so, "part": ln.haierPartNo, "value": ln.packed}
         for ln in body.lines
-        if ln.row
+        if ln.row and ln.item not in (None, "")
     ]
 
     applied = []
     if updates:
-        if not body.file_id or not body.sheet:
-            raise HTTPException(400, "Unknown file/sheet to update the status")
-
-        file = db.query(UploadedFile).filter(UploadedFile.id == body.file_id).first()
-        if not file:
-            raise HTTPException(404, "Excel file for this purchase order not found")
-
-        # ไฟล์ที่นำเข้าลง DB: อัปเดตจำนวนที่แพ็คใน DB ก่อนแตะไฟล์ Excel
-        # (ยังไม่ commit ถ้าขั้นถัดไปล้มเหลว DB จะย้อนกลับเอง ไฟล์ Excel จะไม่ถูกแก้)
+        if not body.sheet:
+            raise HTTPException(400, "Unknown worksheet to update the status")
         try:
-            db_applied = apply_packed(
-                db, body.file_id, body.sheet,
-                [{"row": ln.row, "item": ln.item, "so": ln.so, "part": ln.haierPartNo, "value": ln.packed}
-                 for ln in body.lines if ln.row],
-                *_editor(user),
-            )
+            applied = apply_packed(db, body.sheet, updates, *_editor(user), strict=True)
         except ValueError as error:
             db.rollback()
             raise HTTPException(409, str(error))
-
-        try:
-            with open_stored_file(file.stored_filename, write=True) as path:
-                applied = set_finished_quantities(path, body.sheet, updates)
-                file.file_size = path.stat().st_size
-        except FileNotFoundError:
+        except RuntimeError as error:
             db.rollback()
-            raise HTTPException(404, "Stored file not found")
-        except ExcelError as error:
-            db.rollback()
-            raise HTTPException(error.status_code, str(error))
-
-        # เก็บค่า DB ก่อนยืนยันไว้คืนตอนยกเลิก (ค่าใน DB อาจต่างจากไฟล์ Excel ที่เก็บไว้)
-        before_db = {a["row"]: a["before"] for a in db_applied}
+            raise HTTPException(503, str(error))
+        # ค่าก่อนยืนยันไว้คืนตอนยกเลิก
         for entry in applied:
-            if entry["row"] in before_db:
-                entry["db_before"] = before_db[entry["row"]]
+            entry["db_before"] = entry["before"]
 
     if not rec:
         rec = PackingList(group_key=body.key, boxes=[])
@@ -291,7 +305,7 @@ def confirm_packing(body: PackingBody, db: Session = Depends(get_db), user: User
     return _detail(rec)
 
 
-# ยกเลิกการยืนยัน: คืนค่า Finshed ในไฟล์ Excel เป็นค่าเดิมก่อนยืนยัน แล้วกลับเป็นร่างให้แก้ไขได้
+# ยกเลิกการยืนยัน: คืนค่า Finshed ใน DB เป็นค่าเดิมก่อนยืนยัน แล้วกลับเป็นร่างให้แก้ไขได้
 @router.post("/reopen")
 def reopen_packing(body: KeyBody, db: Session = Depends(get_db)):
     rec = _get(db, body.key)
@@ -300,38 +314,29 @@ def reopen_packing(body: KeyBody, db: Session = Depends(get_db)):
     if rec.status != "confirmed":
         raise HTTPException(409, "This list has not been confirmed")
 
-    applied = rec.applied or []
-    if applied and rec.file_id and rec.sheet:
-        file = db.query(UploadedFile).filter(UploadedFile.id == rec.file_id).first()
-        if file:
-            lines = {ln.get("row"): ln for ln in (rec.lines or [])}
-            restore = [
-                {"row": a["row"], "so": lines.get(a["row"], {}).get("so"), "part": lines.get(a["row"], {}).get("haierPartNo"), "value": a["before"]}
-                for a in applied
-            ]
-            # คืนค่าใน DB ก่อน (ไม่ commit จนกว่าไฟล์ Excel จะคืนสำเร็จ) ใช้ค่า DB เดิมก่อนยืนยัน
-            try:
-                apply_packed(
-                    db, rec.file_id, rec.sheet,
-                    [{"row": a["row"], "item": lines.get(a["row"], {}).get("item"),
-                      "so": lines.get(a["row"], {}).get("so"),
-                      "part": lines.get(a["row"], {}).get("haierPartNo"), "value": a["db_before"]}
-                     for a in applied if "db_before" in a],
-                )
-            except ValueError as error:
-                db.rollback()
-                raise HTTPException(409, str(error))
-
-            try:
-                with open_stored_file(file.stored_filename, write=True) as path:
-                    set_finished_quantities(path, rec.sheet, restore)
-                    file.file_size = path.stat().st_size
-            except FileNotFoundError:
-                db.rollback()
-                raise HTTPException(404, "Stored file not found")
-            except ExcelError as error:
-                db.rollback()
-                raise HTTPException(error.status_code, str(error))
+    # คืนค่า Finshed ใน DB เป็นค่าก่อนยืนยัน (ใบเก่าที่ไม่ได้เก็บค่า DB เดิมไว้ ข้ามไป)
+    lines = {ln.get("row"): ln for ln in (rec.lines or [])}
+    restore = []
+    for a in rec.applied or []:
+        if "db_before" not in a:
+            continue
+        line = lines.get(a.get("row"), {})
+        restore.append({
+            "row": a.get("row"),
+            "item": a.get("item", line.get("item")),
+            "so": a.get("so", line.get("so")),
+            "part": a.get("part", line.get("haierPartNo")),
+            "value": a["db_before"],
+        })
+    if restore and rec.sheet:
+        try:
+            apply_packed(db, rec.sheet, restore)
+        except ValueError as error:
+            db.rollback()
+            raise HTTPException(409, str(error))
+        except RuntimeError as error:
+            db.rollback()
+            raise HTTPException(503, str(error))
 
     rec.status = "draft"
     rec.applied = None

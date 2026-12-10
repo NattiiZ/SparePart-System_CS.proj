@@ -402,29 +402,13 @@ def _edited_cells(item, row, values):
     return merged, changed
 
 
-def _file_patches(row, item, final_cells, include_system):
-    """ช่องในไฟล์ที่ต้องเขียนทับ เพื่อให้ไฟล์ที่เก็บไว้ตรงกับค่าที่ระบบบันทึก"""
-    data = row.data or {}
-    patches = []
-    for name in (row.diff or {}):
-        if final_cells.get(name) != data.get(name):
-            patches.append((row.source, row.plan_year, row.row_no, name, final_cells.get(name)))
-    if include_system:
-        for name in data.keys() | (item.cells or {}).keys():
-            if base_key(name) in ("finshed", "finished"):
-                patches.append((row.source, row.plan_year, row.row_no, name, float(item.finished_qty or 0)))
-            elif base_key(name) == "status sent":
-                patches.append((row.source, row.plan_year, row.row_no, name, item.status_sent))
-    return patches
-
-
-def commit(db: Session, batch_id: int, user_id=None, user_name=None, choices=None, write_back=None) -> dict:
+def commit(db: Session, batch_id: int, user_id=None, user_name=None, choices=None) -> dict:
     """บันทึกผลที่พักไว้เข้า order_items ทั้งชุดในธุรกรรมเดียว คืนสรุปจำนวน
 
     choices = {"bulk": {result: action}, "rows": {row_id: {"action":..., "values": {...}}}}
       None = แบบเดิม (ช่องว่างเติมให้ ช่องที่ทับตาม decision, conflict ข้าม, missing ติดป้าย)
       มีค่า = ทำตามที่ผู้ใช้เลือกเท่านั้น "keep" คือไม่แก้อะไรเลย
-    write_back(batch, patches) ถูกเรียกก่อน commit เพื่อแก้ไฟล์ให้ตรงกับค่าที่บันทึก
+    ไฟล์ต้นฉบับไม่ถูกแก้ ค่าที่เลือกต่างจากไฟล์จะไปอยู่ในไฟล์ export แทน
     """
     try:
         _lock(db)
@@ -481,7 +465,6 @@ def commit(db: Session, batch_id: int, user_id=None, user_name=None, choices=Non
         def values_of(row):
             return (picked.get(row.id) or {}).get("values")
 
-        patches = []
         expected = {}     # แถวที่เขียนหรือแก้ครั้งนี้: ต้องอ่านกลับมาตรงทุกช่อง
         must_exist = set()
         touched = {}      # (source, plan_year) -> item_no ที่ยังอยู่ในไฟล์
@@ -554,9 +537,6 @@ def commit(db: Session, batch_id: int, user_id=None, user_name=None, choices=Non
                     else:
                         applied["fields_kept"] += 1
 
-                if choices is not None:
-                    patches += _file_patches(row, item, merged, include_system=False)
-
                 if not done:
                     applied["changed_kept"] += 1
                     must_exist.add(key)
@@ -589,8 +569,6 @@ def commit(db: Session, batch_id: int, user_id=None, user_name=None, choices=Non
                 data = row.data or {}
 
                 if action == "keep":
-                    if choices is not None:
-                        patches += _file_patches(row, item, item.cells or {}, include_system=True)
                     must_exist.add(key)
                     continue
 
@@ -603,7 +581,6 @@ def commit(db: Session, batch_id: int, user_id=None, user_name=None, choices=Non
                     item.status_sent = fields["status_sent"]
                 else:
                     merged, done = _edited_cells(item, row, values_of(row))
-                    patches += _file_patches(row, item, merged, include_system=True)
 
                 item.cells = merged
                 for name, value in _typed(merged).items():
@@ -692,9 +669,6 @@ def commit(db: Session, batch_id: int, user_id=None, user_name=None, choices=Non
         batch.summary = {**(batch.summary or {}), "applied": applied, "verified_rows": len(expected)}
 
         db.query(ImportRow).filter(ImportRow.batch_id == batch.id).delete(synchronize_session=False)
-        if write_back and patches:
-            db.flush()
-            write_back(batch, patches)
         db.commit()
         return applied
 

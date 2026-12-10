@@ -116,7 +116,7 @@ function App() {
       if (Date.now() - getLastActivity() < IDLE_MS) return;
 
       setCurrentUser(null);
-      setNotice(`Inactive for more than ${IDLE_MS / 60000} minutes. Please sign in again.`);
+      setNotice(`Signed out after ${IDLE_MS / 60000} minutes of inactivity. Please sign in again.`);
       logout().catch(() => {});
     }, 10000);
 
@@ -188,7 +188,7 @@ function App() {
     return (
       <div className={styles.centerPage}>
         {checking ? (
-          <p>Checking sign-in status...</p>
+          <p>Checking sign-in...</p>
         ) : (
           <div role="alert" className={styles.noticeCard}>
             {/* offline = เน็ตฝั่งผู้ใช้ / server = หน้าเว็บติดต่อได้แต่ backend ไม่พร้อม */}
@@ -198,12 +198,12 @@ function App() {
               <ServerOff className={styles.noticeIcon} />
             )}
             <h1 className={styles.noticeTitle}>
-              {connectionError === "offline" ? "No Internet Connection" : "Unable to Connect to System"}
+              {connectionError === "offline" ? "No Internet Connection" : "Can't Connect to Server"}
             </h1>
             <p className={styles.noticeText}>
               {connectionError === "offline"
                 ? "Please check your network connection and try again."
-                : "Please try again or contact Admin."}
+                : "Try again, or contact an admin."}
             </p>            <button
               type="button"
               onClick={handleRetry}
@@ -238,8 +238,8 @@ function App() {
           <OverviewPage onNavigate={navigate} currentUser={currentUser} />
         )}
         {menu === "file" && <FileManager />}
-        {menu === "order" && <OrderPage />}
-        {menu === "packing" && <PackingPage currentUser={currentUser} />}
+        {menu === "order" && <OrderPage onNavigate={navigate} />}
+        {menu === "packing" && <PackingPage currentUser={currentUser} onNavigate={navigate} />}
         {menu === "dashboard" && <DashboardPage onNavigate={navigate} />}
         {menu === "accounts" && <UserManagementPage currentUser={currentUser} />}
       </main>

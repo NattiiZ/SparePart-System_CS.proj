@@ -86,7 +86,7 @@ export const getConnectionProblem = (error) => {
 
 export const CONNECTION_MESSAGES = {
   offline: "No internet connection. Please check your network.",
-  server: "Unable to connect to the system. Please try again.",
+  server: "Couldn't connect to the system. Please try again.",
 };
 
 // ตรวจปัญหาการเชื่อมต่อก่อน เพราะ Cloudflare ตอบ 502 พร้อม detail ภาษาอังกฤษของตัวเอง
@@ -284,13 +284,15 @@ export const getFilePreview = async (fileId, sheet, offset = 0, limit = 10000) =
   return response.data;
 };
 
-export const updateRowStatus = async (fileId, sheet, row, status) => {
-  const response = await api.patch(`/files/${fileId}/status`, {
-    sheet,
-    row,
-    status,
-  });
-  return response.data;
+// ---------- ข้อมูลคำสั่งซื้อปัจจุบัน (อ่านจาก DB ไม่ใช่จากไฟล์) ----------
+// { sheets: [ชื่อชีต], file: การนำเข้าล่าสุด | null, version }
+export const getOrderSheets = async () => (await api.get("/orders/sheets")).data;
+
+// รูปแบบเดียวกับ getFilePreview (ใช้กับ parseOrdersFromPreview ได้เลย)
+export const getOrderSheet = async (sheet, offset = 0, limit = 10000) => {
+  const params = { offset, limit };
+  if (sheet) params.sheet = sheet;
+  return (await api.get("/orders/sheet", { params })).data;
 };
 
 // ลิงก์ธรรมดาแนบ token ไม่ได้ จึงโหลดผ่าน axios แล้วสั่ง browser บันทึก
@@ -305,13 +307,23 @@ const saveBlob = (blob, filename) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-// version: "working" = ไฟล์ที่ผ่านการแก้ไขในระบบ, "original" = ไฟล์ตามที่อัปโหลดมา
+// version: "working" = ไฟล์ล่าสุด + ข้อมูลปัจจุบันของระบบ, "original" = ไฟล์ตามที่อัปโหลดมา
 export const downloadFile = async (fileId, filename, version = "working") => {
-  const response = await api.get(`/files/${fileId}/download`, {
-    params: { version },
-    responseType: "blob",
-  });
-  saveBlob(response.data, filename);
+  try {
+    const response = await api.get(`/files/${fileId}/download`, {
+      params: { version },
+      responseType: "blob",
+    });
+    saveBlob(response.data, filename);
+  }
+  catch (error) {
+    // responseType blob ทำให้ข้อความ error เป็น Blob แปลงกลับเป็น JSON ให้ getErrorMessage อ่านได้
+    const data = error.response?.data;
+    if (data instanceof Blob) {
+      try { error.response.data = JSON.parse(await data.text()); } catch { /* ไม่ใช่ JSON */ }
+    }
+    throw error;
+  }
 };
 
 export const downloadTemplate = async () => {
@@ -398,10 +410,10 @@ displayApi.interceptors.request.use((config) => {
   return config;
 });
 
-export const getDisplayFiles = async () => (await displayApi.get("/display/files")).data;
+// รูปแบบเดียวกับ getOrderSheets / getOrderSheet (ใช้กับ loadAllOrders ได้เลย) แต่มีเฉพาะคอลัมน์ที่ใช้นับงาน
+export const getDisplaySheets = async () => (await displayApi.get("/display/orders/sheets")).data;
 
-// รูปแบบเดียวกับ getFilePreview (ใช้กับ loadAllOrders ได้เลย) แต่มีเฉพาะคอลัมน์ที่ใช้นับงาน
-export const getDisplaySheet = async (fileId, sheet) =>
-  (await displayApi.get(`/display/files/${fileId}/sheet`, { params: sheet ? { sheet } : {} })).data;
+export const getDisplaySheet = async (sheet) =>
+  (await displayApi.get("/display/orders/sheet", { params: sheet ? { sheet } : {} })).data;
 
 export default api;

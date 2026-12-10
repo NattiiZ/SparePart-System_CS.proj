@@ -48,13 +48,13 @@ export default function MonitorPage() {
           <Monitor className={styles.logo} />
           <h1 className={styles.title}>Display Screen Setup</h1>
           <p className={styles.subtitle}>
-            Enter the Display Key once. This device will remember it and continuously show the live summary without signing in.
+            Enter the display key once. This device remembers it and shows the live summary without signing in.
           </p>
         </div>
 
         {invalid && (
           <p role="alert" className={styles.error}>
-            Invalid key or Display Mode is not enabled on the server. Please contact an Admin.
+            Invalid key, or display mode is turned off. Contact an admin.
           </p>
         )}
 

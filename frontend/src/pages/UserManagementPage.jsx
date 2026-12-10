@@ -35,9 +35,9 @@ const CONFIRM_TEXT = {
 };
 
 const SECTIONS = [
-  { id: "users", label: "User list", title: "User management", desc: "View, edit and manage access for all user accounts in the system" },
-  { id: "register", label: "Account requests", title: "Account requests", desc: "Review, approve or reject new account requests and generate password links" },
-  { id: "reset", label: "Password reset requests", title: "Password reset requests", desc: "Review and approve password reset requests to send users a new password link" },
+  { id: "users", label: "User list", title: "User management", desc: "Manage user accounts and their access" },
+  { id: "register", label: "Account requests", title: "Account requests", desc: "Approve or reject new account requests" },
+  { id: "reset", label: "Password reset requests", title: "Password reset requests", desc: "Approve requests and send users a new password link" },
 ];
 
 export default function UserManagementPage({ currentUser }) {
@@ -83,7 +83,7 @@ export default function UserManagementPage({ currentUser }) {
 
     fetchRows
       .then((data) => !cancelled && setRows(data))
-      .catch((err) => !cancelled && setError(getErrorMessage(err, "Failed to load list")))
+      .catch((err) => !cancelled && setError(getErrorMessage(err, "Couldn't load list")))
       .finally(() => !cancelled && setLoading(false));
 
     return () => {
@@ -124,7 +124,7 @@ export default function UserManagementPage({ currentUser }) {
       await action();
       load();
     } catch (err) {
-      setError(getErrorMessage(err, "Action failed"));
+      setError(getErrorMessage(err, "Something went wrong. Please try again."));
     } finally {
       setBusyId(null);
     }
@@ -216,7 +216,7 @@ export default function UserManagementPage({ currentUser }) {
       )}
 
       {/* {section === "register" && tab === "approved" && (
-        <p className="px-3 py-2 text-xs text-[#0C5CA8] bg-blue-50 border-l-4 border-[#0C5CA8] rounded-r-lg">Approved. Waiting for the user to set a password via the link to activate the account</p>
+        <p className="px-3 py-2 text-xs text-[#0C5CA8] bg-blue-50 border-l-4 border-[#0C5CA8] rounded-r-lg">Approved. The account activates once the user sets a password</p>
       )} */}
 
       {error && <div className={styles.error}>{error}</div>}
@@ -228,7 +228,7 @@ export default function UserManagementPage({ currentUser }) {
             <Link2 className={styles.iconLg} />
           </div>
           <h2 className={styles.dialogTitle}>Password link generated</h2>
-          <p className={styles.dialogText}>Copy the link and send it to the user. The link can be used only once</p>
+          <p className={styles.dialogText}>Copy this link and send it to the user. It works only once</p>
           <div className={styles.dialogUser}>
             <span className={styles.dialogName}>{link.name}</span>
             <span className={styles.dialogId}>{link.userId}</span>
@@ -241,7 +241,7 @@ export default function UserManagementPage({ currentUser }) {
               {copied ? <Check className={styles.iconSm} /> : <Copy className={styles.iconSm} />} {copied ? "Copied" : "Copy"}
             </button>
           </div>
-          <p className={styles.dialogNote}>This link is shown only once. If lost, generate a new one</p>
+          <p className={styles.dialogNote}>This link is shown only once. If it's lost, generate a new one</p>
           <button type="button" onClick={() => setLink(null)}
             className={styles.dialogClose}>Close</button>
         </div>

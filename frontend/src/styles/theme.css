@@ -7,23 +7,36 @@
   --brand-ink: #0b2e52;
   --brand-tint: #f0f6fc;
   --brand-line: #dbe6f2;
-  /* มุมเหลี่ยมขึ้นเท่าเมนูซ้าย */
-  --radius-xl: 0.5rem;
-  --radius-2xl: 0.75rem;
+  /* มุมเหลี่ยม ดูเป็นทางการ: กล่อง 6px / ปุ่ม-ช่องกรอก 4px / แท็ก 3px */
+  --radius-xl: 6px;
+  --radius-2xl: 6px;
+
+  /* แท็กสถานะ 4 สีชุดเดียวทั้งเว็บ: โทนหม่น ไม่ฉูดฉาด สีฟ้าใช้น้ำเงินแบรนด์เดียวกับเมนู
+     [พื้น / ตัวอักษร / ขอบ] — ธีมมืดทับใน dark.css */
+  --badge-done-bg: #eaf5ef;     --badge-done-fg: #1d6b48;     --badge-done-bd: #9fcfb6;
+  --badge-cancel-bg: #fbeeef;   --badge-cancel-fg: #a33a46;   --badge-cancel-bd: #e3aab1;
+  --badge-progress-bg: #eaf1f9; --badge-progress-fg: #0c5ca8; --badge-progress-bd: #a9c5e4;
+  --badge-pending-bg: #fbf5e6;  --badge-pending-fg: #8a5b0c;  --badge-pending-bd: #e2c88e;
+
+  /* สีเดียวกันสำหรับแท็กที่เขียนใน jsx ผ่าน --t-<hex> */
+  --t-ecfdf5: var(--badge-done-bg);    --t-047857: var(--badge-done-fg);    --t-a7f3d0: var(--badge-done-bd);
+  --t-fef2f2: var(--badge-cancel-bg);  --t-b91c1c: var(--badge-cancel-fg);  --t-fecaca: var(--badge-cancel-bd);
+  --t-eff6ff: var(--badge-progress-bg); --t-1d4ed8: var(--badge-progress-fg); --t-bfdbfe: var(--badge-progress-bd);
+  --t-fffbeb: var(--badge-pending-bg); --t-b45309: var(--badge-pending-fg); --t-fde68a: var(--badge-pending-bd);
 }
 
 .file-section,
 .table-card,
 .ov-card {
   border-color: var(--brand-line);
-  border-radius: 10px;
+  border-radius: 6px;
 }
 
 .search-input,
 .refresh-button,
 .upload-button,
 .order-urgent-filter {
-  border-radius: 8px;
+  border-radius: 4px;
 }
 
 /* หัวข้อหน้าและหัวข้อกล่อง */

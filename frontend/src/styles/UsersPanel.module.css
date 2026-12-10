@@ -1,7 +1,7 @@
 /* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
 @layer utilities {
   .status-active {
-    color: var(--color-emerald-700);
+    color: var(--tone-ok, var(--color-emerald-700));
     background-color: var(--color-emerald-50);
   }
 
@@ -11,7 +11,7 @@
   }
 
   .status-suspended {
-    color: var(--color-red-700);
+    color: var(--tone-bad, var(--color-red-700));
     background-color: var(--color-red-50);
   }
 
@@ -55,7 +55,7 @@
     border-style: solid;
     border-width: 1px;
     border-color: var(--color-slate-200);
-    border-radius: 0.75rem;
+    border-radius: 6px;
     padding-left: 2rem;
     width: 100%;
   }
@@ -91,7 +91,7 @@
     font-weight: 700;
     color: #ffffff;
     background-color: #0C5CA8;
-    border-radius: 0.75rem;
+    border-radius: 6px;
     cursor: pointer;
   }
   @media (hover: hover) {
@@ -111,7 +111,7 @@
     border-style: solid;
     border-width: 1px;
     border-color: var(--color-slate-200);
-    border-radius: 0.75rem;
+    border-radius: 6px;
   }
   .create-card > :not(:last-child) {
     margin-block-end: 0.75rem;
@@ -159,7 +159,7 @@
     border-style: solid;
     border-width: 1px;
     border-color: var(--color-slate-200);
-    border-radius: 0.5rem;
+    border-radius: 4px;
   }
 
   .full {
@@ -178,7 +178,7 @@
     border-style: solid;
     border-width: 1px;
     border-color: var(--color-amber-200);
-    border-radius: 0.5rem;
+    border-radius: 4px;
     background-color: var(--color-amber-50);
   }
 
@@ -201,7 +201,7 @@
     font-weight: 700;
     color: #ffffff;
     background-color: var(--color-emerald-600);
-    border-radius: 0.5rem;
+    border-radius: 4px;
     cursor: pointer;
   }
   .submit-button:disabled {
@@ -271,7 +271,7 @@
     font-weight: 700;
     color: var(--color-amber-700);
     background-color: var(--color-amber-50);
-    border-radius: calc(infinity * 1px);
+    border-radius: 3px;
   }
 
   .icon-xs {
@@ -299,7 +299,7 @@
     font-weight: 700;
     color: #ffffff;
     background-color: #0C5CA8;
-    border-radius: 0.5rem;
+    border-radius: 4px;
     cursor: pointer;
   }
   .confirm-button:disabled {
@@ -322,7 +322,7 @@
     border-style: solid;
     border-width: 1px;
     border-color: var(--color-slate-200);
-    border-radius: 0.5rem;
+    border-radius: 4px;
     cursor: pointer;
   }
   .cancel-button:disabled {
@@ -338,7 +338,7 @@
     padding-inline: 0.5rem;
     padding-block: 0.125rem;
     font-weight: 700;
-    border-radius: calc(infinity * 1px);
+    border-radius: 3px;
   }
 
   .cell-muted {
@@ -412,11 +412,11 @@
   }
 
   .switch-label-on {
-    color: var(--color-emerald-700);
+    color: var(--tone-ok, var(--color-emerald-700));
   }
 
   .switch-label-off {
-    color: var(--color-red-600);
+    color: var(--tone-bad, var(--color-red-600));
   }
 
   .dialog-user {
@@ -429,7 +429,7 @@
     line-height: 1.42857;
     border-style: solid;
     border-width: 1px;
-    border-radius: 0.75rem;
+    border-radius: 6px;
     background-color: var(--color-slate-50);
     border-color: var(--color-slate-200);
   }
@@ -452,7 +452,7 @@
     line-height: 1.42857;
     border-style: solid;
     border-width: 1px;
-    border-radius: 0.75rem;
+    border-radius: 6px;
     background-color: var(--color-slate-50);
     border-color: var(--color-slate-200);
   }
@@ -473,7 +473,7 @@
     font-size: 0.75rem;
     line-height: 1.33333;
     font-weight: 600;
-    border-radius: 0.5rem;
+    border-radius: 4px;
     background-color: var(--color-white);
     border-style: solid;
     border-width: 1px;
@@ -494,16 +494,16 @@
     font-size: 0.75rem;
     line-height: 1.33333;
     font-weight: 700;
-    border-radius: 0.5rem;
+    border-radius: 4px;
     background-color: #0C5CA8;
     color: #ffffff;
   }
 
 }
 
-html[data-theme="dark"] .status-active { color: #6ff0bd; }
-html[data-theme="dark"] .status-pending { color: #f2cd8a; }
-html[data-theme="dark"] .status-suspended { color: #ffaab4; }
+html[data-theme="dark"] .status-active { color: #7fd4a9; }
+html[data-theme="dark"] .status-pending { color: #e6c27f; }
+html[data-theme="dark"] .status-suspended { color: #f0a4ad; }
 button.add-button {
   background-image: linear-gradient(to bottom, var(--brand), var(--brand-dark));
   box-shadow: 0 1px 2px rgba(7, 63, 120, 0.25);
@@ -511,8 +511,8 @@ button.add-button {
 button.add-button:hover {
   filter: brightness(1.08);
 }
-html[data-theme="dark"] .admin-notice { color: #f2cd8a; }
-html[data-theme="dark"] .admin-badge { color: #f2cd8a; }
+html[data-theme="dark"] .admin-notice { color: #e6c27f; }
+html[data-theme="dark"] .admin-badge { color: #e6c27f; }
 button.confirm-button {
   background-image: linear-gradient(to bottom, var(--brand), var(--brand-dark));
   box-shadow: 0 1px 2px rgba(7, 63, 120, 0.25);
@@ -520,8 +520,8 @@ button.confirm-button {
 button.confirm-button:hover {
   filter: brightness(1.08);
 }
-html[data-theme="dark"] .switch-label-on { color: #6ff0bd; }
-html[data-theme="dark"] .switch-label-off { color: #ffaab4; }
+html[data-theme="dark"] .switch-label-on { color: #7fd4a9; }
+html[data-theme="dark"] .switch-label-off { color: #f0a4ad; }
 button.role-new {
   background-image: linear-gradient(to bottom, var(--brand), var(--brand-dark));
   box-shadow: 0 1px 2px rgba(7, 63, 120, 0.25);

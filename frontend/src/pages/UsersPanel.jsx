@@ -43,7 +43,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
     let cancelled = false;
     getUsers()
       .then((data) => !cancelled && setUsers(data))
-      .catch((err) => !cancelled && onError(getErrorMessage(err, "Failed to load users")))
+      .catch((err) => !cancelled && onError(getErrorMessage(err, "Couldn't load users")))
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
@@ -73,7 +73,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
     try {
       await action();
     } catch (err) {
-      onError(getErrorMessage(err, "Action failed"));
+      onError(getErrorMessage(err, "Something went wrong. Please try again."));
     } finally {
       setBusyId(null);
     }
@@ -108,7 +108,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
       setFormOpen(false);
       setUsers(await getUsers());
     } catch (err) {
-      onError(getErrorMessage(err, "Failed to create account"));
+      onError(getErrorMessage(err, "Couldn't create account"));
     } finally {
       setSaving(false);
     }
@@ -204,7 +204,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
         <form onSubmit={submitCreate} className={styles.createCard}>
           <div className={styles.between}>
             <p className={styles.createTitle}>
-              Create a user account (you get a password link to send to the user)
+              Create an account. You'll get a password link to send to the user
             </p>
             <button type="button" onClick={() => setFormOpen(false)} className={styles.closeButton} aria-label="Close">
               <X className={styles.icon} />
@@ -232,7 +232,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
           {creatingAdmin && (
             <p className={styles.adminNotice}>
               <ShieldAlert className={styles.iconFixed} />
-              Admin accounts can manage users and approve requests. Make sure before creating
+              Admin accounts can manage users and approve requests. Double-check before creating
             </p>
           )}
           <div className={styles.end}>
@@ -373,7 +373,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
         <ConfirmDialog
           open
           title="Confirm department change"
-          message="Permissions will change according to the new department"
+          message="Permissions will change to match the new department"
           confirmLabel="Change department"
           busy={busyId === dialog.user.id}
           onConfirm={submitDialog}

@@ -1,24 +1,32 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertCircle,
   ArrowLeft,
-  ArrowRight,
-  Check,
   CheckCircle2,
-  ClipboardList,
+  CloudOff,
+  FileText,
+  Loader2,
+  Lock,
+  Minus,
   Package,
-  PackagePlus,
+  Plus,
+  RotateCcw,
   Trash2,
   X,
 } from "lucide-react";
 import { confirmPacking, getErrorMessage, getPackingRecord, reopenPacking, savePackingDraft } from "../services/api";
 import { orderState } from "../services/orders";
 import { formatEditorLabel } from "../services/packingStorage";
+import ConfirmDialog from "./ConfirmDialog";
 import PackingListModal from "./PackingListModal";
 
-import styles from "../styles/PackingPage.module.css";
+import styles from "../styles/PackingWorkstation.module.css";
+
+const AUTOSAVE_MS = 800;
+
 function createBox(number) {
   return {
-    id: `box-${Date.now()}-${number}`,
+    id: `box-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     boxNo: number,
     items: [], // { itemKey, itemPlan, poNo, partNo, customerPartNo, haierPartNo, description, qty }
     width: "",
@@ -30,8 +38,22 @@ function createBox(number) {
   };
 }
 
-export default function PackingWorkstation({ group, categoryBadge, fileId, sheet, onBack, onSaved }) {
-  // เตรียมรายการพาร์ทที่ต้องแพ็ค (ไม่เอาแถวที่ Cancel)
+const renumber = (list) => list.map((b, idx) => ({ ...b, boxNo: idx + 1 }));
+const toInt = (v) => Math.floor(Number(v) || 0);
+const sumQty = (items) => items.reduce((s, i) => s + (Number(i.qty) || 0), 0);
+// จำนวนกล่องที่แพ็คเหมือนกัน (ในข้อมูล qty ของแต่ละรายการ = รวมทุกกล่อง จึงต้องหารได้ลงตัว)
+const cartonsOf = (box) => Math.max(toInt(box?.cartonCount), 1);
+const perCarton = (it, box) => (Number(it.qty) || 0) / cartonsOf(box);
+
+function formatDateTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+export default function PackingWorkstation({ group, categoryBadge, fileId, sheet, onBack, onDone, onSaved }) {
+  // รายการพาร์ทที่ต้องแพ็ค (ไม่เอาแถวที่ Cancel)
   const packableItems = useMemo(() => {
     return (group.items || [])
       .filter((row) => orderState(row.status) !== "cancel")
@@ -44,8 +66,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
         customerPartNo: row.customerPartNo || "-",
         haierPartNo: row.haierPartNo || "-",
         description: row.partDescription || "-",
-        qty: Math.max(Number(row.qty) || 0, 0),
-        status: row.statusPacked || row.status || "",
+        qty: Math.max(toInt(row.qty), 0),
         excelRow: row.excelRow,
         so: row.so,
         customer: row.customer,
@@ -55,243 +76,129 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
       }));
   }, [group]);
 
-  // กล่องที่เคยบันทึกไว้ในระบบ (ถ้ามี) ไม่งั้นเริ่มที่กล่องที่ 1
-  const [boxes, setBoxes] = useState(() => [createBox(1)]);
+  const itemByKey = useMemo(() => new Map(packableItems.map((it) => [it.itemKey, it])), [packableItems]);
+
+  const [boxes, setBoxes] = useState([]);
+  const [activeBoxId, setActiveBoxId] = useState("");
   const [savedAt, setSavedAt] = useState(null);
   const [updatedBy, setUpdatedBy] = useState(null);
+  const [confirmedBy, setConfirmedBy] = useState(null);
   const [recStatus, setRecStatus] = useState("none"); // none | draft | confirmed
   const [loadingRec, setLoadingRec] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [confirmOpen, setConfirmOpen] = useState(false);
   const locked = recStatus === "confirmed";
 
+  // สถานะบันทึกอัตโนมัติ: idle | pending | saving | saved | error
+  const [saveState, setSaveState] = useState("idle");
+  const [version, setVersion] = useState(0);
+  const versionRef = useRef(0);
+  const savedVersionRef = useRef(0);
+  const inflightRef = useRef(null);
+  const boxesRef = useRef(boxes);
+  useLayoutEffect(() => { boxesRef.current = boxes; }, [boxes]);
+
+  const [addQty, setAddQty] = useState({}); // itemKey -> ค่าที่พิมพ์ในช่องจำนวน
+  const [hint, setHint] = useState(null); // { key, text } ข้อความเตือนตอนใส่เกิน
+  const hintTimer = useRef(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [viewOpen, setViewOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [reopenOpen, setReopenOpen] = useState(false);
+  const [reopening, setReopening] = useState(false);
+  const [deleteBoxId, setDeleteBoxId] = useState(null);
+  const [leaving, setLeaving] = useState(false);
+
   const applyRecord = (rec) => {
-    setBoxes(rec.boxes?.length ? rec.boxes : [createBox(1)]);
-    setSavedAt(rec.confirmedAt || rec.savedAt || null);
-    setUpdatedBy(rec.confirmedAt ? rec.confirmedBy : rec.updatedBy || null);
+    const loaded = rec.boxes?.length ? renumber(rec.boxes) : [createBox(1)];
+    setBoxes(loaded);
+    setActiveBoxId(loaded[0]?.id || "");
+    setSavedAt(rec.savedAt || null);
+    setUpdatedBy(rec.updatedBy || null);
+    setConfirmedBy(rec.confirmedAt ? { ...rec.confirmedBy, at: rec.confirmedAt } : null);
     setRecStatus(rec.status || "draft");
   };
 
   useEffect(() => {
     let alive = true;
     getPackingRecord(group.key)
-      .then((rec) => { if (alive && rec) applyRecord(rec); })
-      .catch((err) => { if (alive) setErrorMsg(getErrorMessage(err, "Failed to load saved Packing List")); })
+      .then((rec) => {
+        if (!alive) return;
+        if (rec) applyRecord(rec);
+        else {
+          const first = createBox(1);
+          setBoxes([first]);
+          setActiveBoxId(first.id);
+        }
+      })
+      .catch((err) => { if (alive) setErrorMsg(getErrorMessage(err, "Couldn't load saved packing data")); })
       .finally(() => { if (alive) setLoadingRec(false); });
     return () => { alive = false; };
   }, [group.key]);
 
-  const [activeBoxId, setActiveBoxId] = useState("");
-  const [checkedKeys, setCheckedKeys] = useState(() => new Set());
-  const [moveQtyMap, setMoveQtyMap] = useState({});
-  const [showPackingList, setShowPackingList] = useState(false);
-  const [savedNotice, setSavedNotice] = useState("");
-
-  // คำนวณว่าแต่ละพาร์ทถูกจัดลงกล่องไปแล้วกี่ชิ้น
-  const packedQtyByItem = useMemo(() => {
+  // ---------- จำนวนที่แพ็คแล้ว / คงเหลือ ----------
+  const packedByItem = useMemo(() => {
     const map = {};
-    boxes.forEach((box) => {
-      box.items.forEach((it) => {
-        map[it.itemKey] = (map[it.itemKey] || 0) + (Number(it.qty) || 0);
-      });
-    });
+    boxes.forEach((box) => box.items.forEach((it) => {
+      map[it.itemKey] = (map[it.itemKey] || 0) + (Number(it.qty) || 0);
+    }));
     return map;
   }, [boxes]);
 
-  // รายการฝั่งซ้ายพร้อมจำนวนคงเหลือ
-  const itemRows = useMemo(() => {
-    return packableItems.map((it) => {
-      const packed = packedQtyByItem[it.itemKey] || 0;
-      const remaining = Math.max(it.qty - packed, 0);
-      return {
-        ...it,
-        packed,
-        remaining,
-        isFullyPacked: it.qty > 0 ? remaining === 0 : packed > 0,
-      };
-    });
-  }, [packableItems, packedQtyByItem]);
+  const itemRows = useMemo(() => packableItems.map((it) => {
+    const packed = packedByItem[it.itemKey] || 0;
+    return {
+      ...it,
+      packed,
+      remaining: Math.max(it.qty - packed, 0),
+      over: Math.max(packed - it.qty, 0),
+      done: it.qty > 0 && packed >= it.qty,
+    };
+  }), [packableItems, packedByItem]);
 
-  const activeBox = boxes.find((b) => b.id === activeBoxId) || boxes[0];
+  const rowByKey = useMemo(() => new Map(itemRows.map((r) => [r.itemKey, r])), [itemRows]);
 
-  // สรุปรวมด้านล่าง
+  // รายการในกล่องที่ไม่อยู่ในใบสั่งซื้อแล้ว (ข้อมูลเปลี่ยนหลังบันทึก)
+  const unknownKeys = useMemo(() => {
+    const set = new Set();
+    boxes.forEach((b) => b.items.forEach((it) => { if (!itemByKey.has(it.itemKey)) set.add(it.itemKey); }));
+    return set;
+  }, [boxes, itemByKey]);
+
   const summary = useMemo(() => {
-    const totalItems = itemRows.length;
-    const packedItems = itemRows.filter((r) => r.isFullyPacked).length;
     const totalPieces = itemRows.reduce((s, r) => s + r.qty, 0);
     const packedPieces = itemRows.reduce((s, r) => s + Math.min(r.packed, r.qty), 0);
-    const percent = totalItems > 0 ? Math.round((packedItems / totalItems) * 100) : 0;
-    const totalCartons = boxes.reduce((s, b) => s + (Number(b.cartonCount) || 0), 0);
-    const totalNet = boxes.reduce((s, b) => s + (parseFloat(b.netWeight) || 0), 0);
-    const totalGross = boxes.reduce((s, b) => s + (parseFloat(b.grossWeight) || 0), 0);
-
+    const doneItems = itemRows.filter((r) => r.done).length;
+    const overItems = itemRows.filter((r) => r.over > 0).length;
+    const filledBoxes = boxes.filter((b) => b.items.length > 0);
+    const cartons = filledBoxes.reduce((s, b) => s + Math.max(toInt(b.cartonCount), 1), 0);
     return {
-      totalItems,
-      packedItems,
       totalPieces,
       packedPieces,
-      percent,
-      totalCartons,
-      totalNet,
-      totalGross,
+      doneItems,
+      totalItems: itemRows.length,
+      remainingItems: itemRows.length - doneItems,
+      overItems,
+      cartons,
+      percent: totalPieces > 0 ? Math.round((packedPieces / totalPieces) * 100) : 0,
     };
   }, [itemRows, boxes]);
 
-  const toggleCheck = (itemKey) => {
-    setCheckedKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(itemKey)) next.delete(itemKey);
-      else next.add(itemKey);
-      return next;
-    });
-  };
+  // ข้อมูลเก่าที่จำนวนหารด้วยจำนวนกล่องไม่ลงตัว
+  const unevenBoxes = useMemo(
+    () => new Set(boxes.filter((b) => b.items.some((it) => !Number.isInteger(perCarton(it, b)))).map((b) => b.id)),
+    [boxes]
+  );
 
-  const toggleSelectAllRemaining = () => {
-    const remainingKeys = itemRows.filter((r) => !r.isFullyPacked).map((r) => r.itemKey);
-    if (remainingKeys.length === 0) return;
+  const hasProblem = summary.overItems > 0 || unknownKeys.size > 0 || unevenBoxes.size > 0;
+  const hasAnyItem = boxes.some((b) => b.items.length > 0);
+  const activeBox = boxes.find((b) => b.id === activeBoxId) || boxes[0] || null;
 
-    const allChecked = remainingKeys.every((k) => checkedKeys.has(k));
-    setCheckedKeys(allChecked ? new Set() : new Set(remainingKeys));
-  };
-
-  // เพิ่มกล่องใหม่
-  const handleAddBox = () => {
-    if (locked) return;
-    const nextNo = boxes.reduce((max, b) => Math.max(max, b.boxNo), 0) + 1;
-    const newBox = createBox(nextNo);
-    setBoxes((prev) => [...prev, newBox]);
-    setActiveBoxId(newBox.id);
-    setSavedNotice("");
-  };
-
-  // ลบกล่อง (คืนของกลับฝั่งซ้ายอัตโนมัติ)
-  const handleDeleteBox = (boxId) => {
-    if (locked) return;
-    if (boxes.length <= 1) {
-      // ถ้าเหลือกล่องเดียว แค่ล้างของในกล่องออก
-      setBoxes((prev) =>
-        prev.map((b) => (b.id === boxId ? { ...b, items: [] } : b))
-      );
-      return;
-    }
-    setBoxes((prev) => {
-      const next = prev.filter((b) => b.id !== boxId).map((b, idx) => ({ ...b, boxNo: idx + 1 }));
-      return next;
-    });
-    setSavedNotice("");
-  };
-
-  // ย้ายรายการที่ติ๊กทางซ้ายลงกล่องที่กำลังเลือกทางขวา
-  const handleMoveCheckedToBox = () => {
-    if (locked) return;
-    if (!activeBox || checkedKeys.size === 0) return;
-
-    const toMove = itemRows
-      .filter((r) => checkedKeys.has(r.itemKey) && !r.isFullyPacked)
-      .map((r) => {
-        const rawInput = moveQtyMap[r.itemKey];
-        const qty =
-          rawInput === undefined || rawInput === ""
-            ? r.remaining
-            : Math.min(Math.max(parseInt(rawInput, 10) || 0, 1), r.remaining);
-        return {
-          itemKey: r.itemKey,
-          itemPlan: r.itemPlan,
-          poNo: r.poNo,
-          partNo: r.partNo,
-          customerPartNo: r.customerPartNo,
-          haierPartNo: r.haierPartNo,
-          description: r.description,
-          qty,
-        };
-      })
-      .filter((m) => m.qty > 0);
-
-    if (toMove.length === 0) return;
-
-    setBoxes((prev) =>
-      prev.map((box) => {
-        if (box.id !== activeBox.id) return box;
-        const merged = [...box.items];
-        toMove.forEach((entry) => {
-          const existingIdx = merged.findIndex((i) => i.itemKey === entry.itemKey);
-          if (existingIdx !== -1) {
-            merged[existingIdx] = {
-              ...merged[existingIdx],
-              qty: merged[existingIdx].qty + entry.qty,
-            };
-          } else {
-            merged.push(entry);
-          }
-        });
-        return { ...box, items: merged };
-      })
-    );
-
-    setCheckedKeys(new Set());
-    setMoveQtyMap((prev) => {
-      const next = { ...prev };
-      toMove.forEach((m) => delete next[m.itemKey]);
-      return next;
-    });
-    setSavedNotice("");
-  };
-
-  // เอาพาร์ทออกจากกล่องคืนกลับฝั่งซ้าย
-  const handleRemoveItemFromBox = (boxId, itemKey) => {
-    if (locked) return;
-    setBoxes((prev) =>
-      prev.map((box) =>
-        box.id === boxId
-          ? { ...box, items: box.items.filter((it) => it.itemKey !== itemKey) }
-          : box
-      )
-    );
-    setSavedNotice("");
-  };
-
-  // อัปเดตฟิลด์ของกล่อง (ขนาด / น้ำหนัก / จำนวนกล่อง)
-  const updateBoxField = (boxId, field, value) => {
-    if (locked) return;
-    setBoxes((prev) =>
-      prev.map((box) => (box.id === boxId ? { ...box, [field]: value } : box))
-    );
-    setSavedNotice("");
-  };
-
-  // ข้อมูลที่ส่งให้ backend (กล่อง + รายการทั้งหมดของ PO พร้อมเลขแถวใน Excel)
-  const buildBody = () => {
-    const itemByKey = new Map(packableItems.map((it) => [it.itemKey, it]));
-    const cleanBoxes = boxes
-      .filter((box) => box.items.length > 0)
-      .map((box, idx) => ({
-        ...box,
-        boxNo: idx + 1,
-        items: box.items.map((it) => {
-          const ref = itemByKey.get(it.itemKey);
-          return ref
-            ? { ...it, itemPlan: it.itemPlan ?? ref.itemPlan, poNo: it.poNo || ref.poNo, customerPartNo: it.customerPartNo || ref.customerPartNo, haierPartNo: it.haierPartNo || ref.haierPartNo }
-            : it;
-        }),
-      }));
-    const lines = packableItems.map((it) => ({
-      itemKey: it.itemKey,
-      // เฉพาะแถวที่แพ็คแล้วเท่านั้นที่จะถูกอัปเดต Finshed ในไฟล์
-      row: (packedQtyByItem[it.itemKey] || 0) > 0 ? it.excelRow : null,
-      item: it.itemPlan,
-      customer: it.customer,
-      so: String(it.so ?? ""),
-      poNo: it.poNo,
-      customerPartNo: it.customerPartNo,
-      haierPartNo: it.haierPartNo,
-      description: it.description,
-      week: it.week,
-      reqDate: String(it.reqDate ?? ""),
-      loading: String(it.loading ?? ""),
-      pending: it.qty,
-      packed: Math.min(packedQtyByItem[it.itemKey] || 0, it.qty),
-    }));
+  // ---------- ข้อมูลที่ส่งให้ backend ----------
+  const buildBody = useCallback((list, { forConfirm = false } = {}) => {
+    const packed = {};
+    list.forEach((b) => b.items.forEach((it) => { packed[it.itemKey] = (packed[it.itemKey] || 0) + (Number(it.qty) || 0); }));
+    // ร่างเก็บกล่องว่างไว้ด้วย (กล่องที่เพิ่งเพิ่มจะไม่หายตอนเปิดใหม่) ตอนยืนยันเอาเฉพาะกล่องที่มีของ
+    const outBoxes = renumber(forConfirm ? list.filter((b) => b.items.length > 0) : list);
     return {
       key: group.key,
       file_id: fileId,
@@ -300,548 +207,810 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
       po_no: group.poNo || "-",
       so: String(group.so || "-"),
       week: group.week || "-",
-      boxes: cleanBoxes,
-      lines,
+      boxes: outBoxes,
+      lines: packableItems.map((it) => ({
+        itemKey: it.itemKey,
+        // เฉพาะแถวที่แพ็คแล้วเท่านั้นที่จะถูกอัปเดต Finshed
+        row: (packed[it.itemKey] || 0) > 0 ? it.excelRow : null,
+        item: it.itemPlan,
+        customer: it.customer,
+        so: String(it.so ?? ""),
+        poNo: it.poNo,
+        customerPartNo: it.customerPartNo,
+        haierPartNo: it.haierPartNo,
+        description: it.description,
+        week: it.week,
+        reqDate: String(it.reqDate ?? ""),
+        loading: String(it.loading ?? ""),
+        pending: it.qty,
+        packed: Math.min(packed[it.itemKey] || 0, it.qty),
+      })),
     };
-  };
+  }, [group, fileId, sheet, packableItems]);
 
-  const hasAnyItem = boxes.some((b) => b.items.length > 0);
-
-  // บันทึกร่าง (ยังแก้ไขต่อได้)
-  const handleSaveDraft = async () => {
-    if (!hasAnyItem || busy) return;
-    try {
-      setBusy(true);
-      setErrorMsg("");
-      applyRecord(await savePackingDraft(buildBody()));
-      setSavedNotice("Draft saved successfully");
-      if (onSaved) onSaved();
-    } catch (err) {
-      setErrorMsg(getErrorMessage(err, "Failed to save draft"));
-    } finally {
-      setBusy(false);
+  // ---------- บันทึกอัตโนมัติ ----------
+  // บันทึกทุกการแก้ไขที่ยังไม่ได้ส่ง ทีละคำขอ ผลตอบกลับไม่ทับกล่องที่กำลังแก้อยู่
+  const flush = useCallback(async () => {
+    while (savedVersionRef.current < versionRef.current) {
+      if (inflightRef.current) {
+        await inflightRef.current.catch(() => {});
+        continue;
+      }
+      const v = versionRef.current;
+      setSaveState("saving");
+      const req = savePackingDraft(buildBody(boxesRef.current));
+      inflightRef.current = req;
+      try {
+        const rec = await req;
+        savedVersionRef.current = v;
+        setSavedAt(rec.savedAt || null);
+        setUpdatedBy(rec.updatedBy || null);
+        setRecStatus(rec.status || "draft");
+        setErrorMsg("");
+      } catch (err) {
+        setSaveState("error");
+        setErrorMsg(getErrorMessage(err, "Couldn't save your changes"));
+        throw err;
+      } finally {
+        inflightRef.current = null;
+      }
     }
+    setSaveState((s) => (s === "error" ? s : "saved"));
+  }, [buildBody]);
+
+  useEffect(() => {
+    if (version === 0 || locked) return undefined;
+    const t = setTimeout(() => { flush().catch(() => {}); }, AUTOSAVE_MS);
+    return () => clearTimeout(t);
+  }, [version, locked, flush]);
+
+  // ยังมีการแก้ไขที่ไม่ได้บันทึก: เตือนก่อนปิดแท็บ และพยายามบันทึกตอนออกจากหน้า
+  const flushRef = useRef(flush);
+  useLayoutEffect(() => { flushRef.current = flush; }, [flush]);
+  useEffect(() => {
+    const onBeforeUnload = (e) => {
+      if (savedVersionRef.current < versionRef.current) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      if (savedVersionRef.current < versionRef.current) flushRef.current().catch(() => {});
+    };
+  }, []);
+
+  const mutate = (fn) => {
+    if (locked) return;
+    setBoxes((prev) => fn(prev));
+    versionRef.current += 1;
+    setVersion(versionRef.current);
+    setSaveState("pending");
   };
 
-  // ยืนยัน: ล็อกใบ อัปเดตสถานะ Packed ในไฟล์ Excel แล้วเปิดใบ Packing List
+  const showHint = (key, text) => {
+    clearTimeout(hintTimer.current);
+    setHint({ key, text });
+    hintTimer.current = setTimeout(() => setHint(null), 2600);
+  };
+  useEffect(() => () => clearTimeout(hintTimer.current), []);
+
+  // ---------- จัดการกล่อง ----------
+  const handleAddBox = () => {
+    const box = createBox(boxes.length + 1);
+    mutate((prev) => renumber([...prev, box]));
+    setActiveBoxId(box.id);
+  };
+
+  const removeBox = (boxId) => {
+    mutate((prev) => renumber(prev.filter((b) => b.id !== boxId)));
+    if (activeBoxId === boxId) {
+      const rest = boxes.filter((b) => b.id !== boxId);
+      setActiveBoxId(rest[rest.length - 1]?.id || "");
+    }
+    setDeleteBoxId(null);
+  };
+
+  const requestDeleteBox = (box) => {
+    if (box.items.length > 0) setDeleteBoxId(box.id);
+    else removeBox(box.id);
+  };
+
+  const updateBoxField = (boxId, field, value) => {
+    mutate((prev) => prev.map((b) => (b.id === boxId ? { ...b, [field]: value } : b)));
+  };
+
+  // ใส่ของลงกล่องที่เลือก (ไม่มีกล่องก็สร้างให้) ใส่ได้ไม่เกินจำนวนคงเหลือ
+  // wanted = จำนวนต่อกล่อง ถ้ากล่องนี้มีหลายใบเหมือนกัน ใช้ของ = wanted × จำนวนกล่อง
+  const addToBox = (row, wanted) => {
+    const n = cartonsOf(activeBox);
+    const maxPer = Math.floor(row.remaining / n);
+    if (maxPer < 1) {
+      showHint(
+        row.itemKey,
+        row.remaining === 0
+          ? "All pieces are already packed"
+          : `Only ${row.remaining.toLocaleString()} left — not enough for ${n} cartons (1 each)`
+      );
+      return;
+    }
+    const per = Math.min(toInt(wanted), maxPer);
+    if (per <= 0) {
+      showHint(row.itemKey, "Enter a quantity of at least 1");
+      return;
+    }
+    const qty = per * n;
+    let target = activeBox;
+    let newBox = null;
+    if (!target) {
+      newBox = createBox(1);
+      target = newBox;
+      setActiveBoxId(newBox.id);
+    }
+    const entry = {
+      itemKey: row.itemKey,
+      itemPlan: row.itemPlan,
+      poNo: row.poNo,
+      partNo: row.partNo,
+      customerPartNo: row.customerPartNo,
+      haierPartNo: row.haierPartNo,
+      description: row.description,
+      qty,
+    };
+    mutate((prev) => {
+      const list = newBox ? [...prev, newBox] : prev;
+      return renumber(list.map((b) => {
+        if (b.id !== target.id) return b;
+        const found = b.items.find((i) => i.itemKey === row.itemKey);
+        return {
+          ...b,
+          items: found
+            ? b.items.map((i) => (i.itemKey === row.itemKey ? { ...i, qty: (Number(i.qty) || 0) + qty } : i))
+            : [...b.items, entry],
+        };
+      }));
+    });
+    setAddQty((prev) => { const n = { ...prev }; delete n[row.itemKey]; return n; });
+  };
+
+  const addAllRemaining = () => {
+    const n = cartonsOf(activeBox);
+    const rows = itemRows
+      .map((r) => ({ ...r, add: Math.floor(r.remaining / n) * n }))
+      .filter((r) => r.add > 0);
+    if (rows.length === 0) {
+      showHint("__all", `Not enough left to fill ${n} identical cartons`);
+      return;
+    }
+    let target = activeBox;
+    let newBox = null;
+    if (!target) {
+      newBox = createBox(1);
+      target = newBox;
+      setActiveBoxId(newBox.id);
+    }
+    mutate((prev) => {
+      const list = newBox ? [...prev, newBox] : prev;
+      return renumber(list.map((b) => {
+        if (b.id !== target.id) return b;
+        const items = [...b.items];
+        rows.forEach((r) => {
+          const i = items.findIndex((x) => x.itemKey === r.itemKey);
+          if (i >= 0) items[i] = { ...items[i], qty: (Number(items[i].qty) || 0) + r.add };
+          else items.push({
+            itemKey: r.itemKey, itemPlan: r.itemPlan, poNo: r.poNo, partNo: r.partNo,
+            customerPartNo: r.customerPartNo, haierPartNo: r.haierPartNo, description: r.description, qty: r.add,
+          });
+        });
+        return { ...b, items };
+      }));
+    });
+    setAddQty({});
+  };
+
+  // แก้จำนวนต่อกล่อง: รวมทุกกล่องที่เหมือนกันต้องไม่เกิน (ที่อยู่ในกล่องนี้ + ที่ยังไม่ลงกล่อง)
+  const setItemQty = (boxId, itemKey, rawPer) => {
+    const box = boxes.find((b) => b.id === boxId);
+    const n = cartonsOf(box);
+    const currentTotal = Number(box?.items.find((i) => i.itemKey === itemKey)?.qty) || 0;
+    const row = rowByKey.get(itemKey);
+    const maxPer = row ? Math.floor((currentTotal + row.remaining) / n) : currentTotal / n;
+    let next = toInt(rawPer);
+    if (row && next > maxPer) {
+      next = maxPer;
+      const available = currentTotal + row.remaining;
+      showHint(
+        `${boxId}:${itemKey}`,
+        n > 1
+          ? `Max ${maxPer.toLocaleString()} per carton — ${available.toLocaleString()} pcs available for ${n} cartons`
+          : row.packed - currentTotal > 0
+            ? `Max ${maxPer.toLocaleString()} pcs here — order is ${row.qty.toLocaleString()}, ${(row.packed - currentTotal).toLocaleString()} already in other boxes`
+            : `Max ${maxPer.toLocaleString()} pcs — order is ${row.qty.toLocaleString()} pcs`
+      );
+    }
+    if (next < 1) next = 1;
+    const total = next * n;
+    if (total === currentTotal) return;
+    mutate((prev) => prev.map((b) => (b.id !== boxId ? b : {
+      ...b,
+      items: b.items.map((i) => (i.itemKey === itemKey ? { ...i, qty: total } : i)),
+    })));
+  };
+
+  // จำนวนกล่องที่เหมือนกัน: สูงสุดตามของที่ยังเหลือของทุกรายการในกล่อง
+  // เช่น A 1/กล่อง เหลือ 3, B 1/กล่อง เหลือ 2 → ได้สูงสุด 2 กล่อง
+  const maxCartonsFor = (box) => {
+    let max = Infinity;
+    let limitBy = null;
+    box.items.forEach((it) => {
+      const per = perCarton(it, box);
+      const row = rowByKey.get(it.itemKey);
+      if (!row || per <= 0) return;
+      const m = Math.floor((Number(it.qty) + row.remaining) / per);
+      if (m < max) { max = m; limitBy = { row, per }; }
+    });
+    return { max, limitBy };
+  };
+
+  const setCartonCount = (boxId, raw) => {
+    const box = boxes.find((b) => b.id === boxId);
+    if (!box) return;
+    const old = cartonsOf(box);
+    let next = Math.max(toInt(raw), 1);
+    const { max, limitBy } = maxCartonsFor(box);
+    if (next > max) {
+      next = Math.max(max, 1);
+      const left = (Number(box.items.find((i) => i.itemKey === limitBy.row.itemKey)?.qty) || 0) + limitBy.row.remaining;
+      showHint(
+        `${boxId}:cartons`,
+        `Max ${next} cartons — only ${left.toLocaleString()} pcs of ${limitBy.row.partNo} left (${limitBy.per.toLocaleString()} per carton)`
+      );
+    }
+    if (next === old) return;
+    mutate((prev) => prev.map((b) => (b.id !== boxId ? b : {
+      ...b,
+      cartonCount: next,
+      // ต่อกล่องเท่าเดิม รวมทุกกล่องเปลี่ยนตามจำนวนกล่อง
+      items: b.items.map((i) => (Number.isInteger(perCarton(i, b)) ? { ...i, qty: perCarton(i, b) * next } : i)),
+    })));
+  };
+
+  const removeItem = (boxId, itemKey) => {
+    mutate((prev) => prev.map((b) => (b.id !== boxId ? b : { ...b, items: b.items.filter((i) => i.itemKey !== itemKey) })));
+  };
+
+  // ---------- ปุ่มหลัก ----------
+  const handleBack = async () => {
+    if (savedVersionRef.current < versionRef.current) {
+      setLeaving(true);
+      try {
+        await flush();
+      } catch {
+        setLeaving(false);
+        return; // บันทึกไม่ได้ อยู่หน้านี้ต่อ ข้อความแจ้งอยู่ด้านบน
+      }
+      setLeaving(false);
+    }
+    onBack();
+  };
+
+  const handleOpenReview = async () => {
+    if (!hasAnyItem || hasProblem) return;
+    try {
+      await flush();
+    } catch {
+      return;
+    }
+    setReviewOpen(true);
+  };
+
   const handleConfirm = async () => {
     try {
-      setBusy(true);
+      setConfirming(true);
       setErrorMsg("");
-      applyRecord(await confirmPacking(buildBody()));
-      setConfirmOpen(false);
-      setSavedNotice("Confirmed and updated status in Excel file");
-      if (onSaved) onSaved();
-      setShowPackingList(true);
+      await flush();
+      await confirmPacking(buildBody(boxesRef.current, { forConfirm: true }));
+      setReviewOpen(false);
+      onDone?.({ text: `Packing list issued for PO ${group.poNo}`, sub: `${summary.packedPieces.toLocaleString()} pcs in ${summary.cartons} carton${summary.cartons === 1 ? "" : "s"}` });
     } catch (err) {
-      setConfirmOpen(false);
-      setErrorMsg(getErrorMessage(err, "Failed to confirm packing"));
+      setErrorMsg(getErrorMessage(err, "Couldn't confirm packing"));
+      setReviewOpen(false);
     } finally {
-      setBusy(false);
+      setConfirming(false);
     }
   };
 
   const handleReopen = async () => {
-    if (!window.confirm("Cancel confirmation? The Finished status in Excel will be restored and cartons will be unlocked for editing.")) return;
     try {
-      setBusy(true);
+      setReopening(true);
       setErrorMsg("");
       applyRecord(await reopenPacking(group.key));
-      setSavedNotice("Confirmation cancelled");
-      if (onSaved) onSaved();
+      savedVersionRef.current = versionRef.current;
+      setSaveState("idle");
+      setReopenOpen(false);
+      onSaved?.();
     } catch (err) {
-      setErrorMsg(getErrorMessage(err, "Failed to cancel confirmation"));
+      setErrorMsg(getErrorMessage(err, "Couldn't reopen packing list"));
+      setReopenOpen(false);
     } finally {
-      setBusy(false);
+      setReopening(false);
     }
   };
 
-  const remainingCount = itemRows.filter((r) => !r.isFullyPacked).length;
+  // ---------- ส่วนแสดงผล ----------
+  // บันทึกอัตโนมัติแบบเงียบ: แสดงเฉพาะตอนบันทึกไม่สำเร็จ ให้กดลองใหม่ได้
+  const saveError = !locked && saveState === "error" && (
+    <button type="button" className={`${styles.saveChip} ${styles.saveChipError}`} onClick={() => flush().catch(() => {})}>
+      <CloudOff className={styles.iconXs} /> Not saved · Retry
+    </button>
+  );
+
+  const deleteBox = boxes.find((b) => b.id === deleteBoxId);
 
   return (
-    <>
-      {/* หัวหน้าโต๊ะแพ็คสินค้า */}
-      <header className="topbar">
-        <div>
-          <h1 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
-            <Package className={styles.pwIconLg} />
-            <span>Packing Workstation: {group.customer}</span>
-            {categoryBadge}
-          </h1>
-          <p>
-            PO: <strong>{group.poNo}</strong> • SO: <strong>{group.so}</strong> • {group.week}
-          </p>
-        </div>
-
-        <button type="button" className={styles.packingBackButton} onClick={onBack}>
-          <ArrowLeft className={styles.pwIcon} />
-          <span>Back to List</span>
+    <div className={styles.ws}>
+      {/* ---------- หัวหน้า ---------- */}
+      <header className={styles.head}>
+        <button type="button" className={styles.backBtn} onClick={handleBack} disabled={leaving}>
+          {leaving ? <Loader2 className={`${styles.icon} ${styles.spin}`} /> : <ArrowLeft className={styles.icon} />}
+          <span>Orders to pack</span>
         </button>
+        <div className={styles.headMain}>
+          <div className={styles.headTitle}>
+            <h1>PO {group.poNo}</h1>
+            {categoryBadge}
+          </div>
+          <p className={styles.headCustomer} title={group.customer}>{group.customer}</p>
+        </div>
+        <div className={styles.headSide}>
+          {saveError}
+          <span className={styles.metaTag}><small>SO</small>{group.so}</span>
+          <span className={styles.metaTag}><small>Week</small>{group.week}</span>
+        </div>
       </header>
 
-      {/* ขั้นตอนการแพ็ค: ไฮไลต์ขั้นที่ควรทำตอนนี้ */}
-      <ol className={styles.packingWsSteps}>
-        {[
-          ["Select Items to Pack", "Check items on the left"],
-          ["Add to Carton", "Click the blue button below the list"],
-          ["Enter Dimensions / Weight & Save", "Fill details on the right, then save below"],
-        ].map(([title, hint], i) => {
-          const step = remainingCount === 0 ? 3 : checkedKeys.size > 0 ? 2 : 1;
-          const state = step === i + 1 ? styles.packingWsStepOn : step > i + 1 ? styles.packingWsStepDone : "";
-          return (
-            <li key={title} className={`${styles.packingWsStep} ${state}`}>
-              <span className={styles.packingWsStepNo}>{step > i + 1 ? <Check className={styles.pwIconSm} /> : i + 1}</span>
-              <span>
-                <strong>{title}</strong>
-                <small>{hint}</small>
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-
-      {/* พื้นที่ทำงาน 2 ฝั่ง: ซ้าย (Pending Items) | ขวา (Carton Manager) */}
-      {locked && (
-        <div className={styles.pwNoticeOk}>
-          This packing list is confirmed: the Packed status has been updated in Excel and cartons are locked (click "Reopen" below if you need to edit).
+      {errorMsg && (
+        <div className={styles.alertError} role="alert">
+          <AlertCircle className={styles.icon} />
+          <span>{errorMsg}</span>
+          <button type="button" className={styles.alertClose} onClick={() => setErrorMsg("")} title="Dismiss">
+            <X className={styles.iconXs} />
+          </button>
         </div>
       )}
-      {loadingRec && <div className={styles.pwHint}>Loading saved packing data...</div>}
-      {errorMsg && (
-        <div className={styles.pwNoticeError}>{errorMsg}</div>
+
+      {locked && (
+        <div className={styles.alertLocked}>
+          <Lock className={styles.icon} />
+          <span>
+            Packing list issued
+            {confirmedBy?.at ? ` on ${formatDateTime(confirmedBy.at)}` : ""}
+            {formatEditorLabel(confirmedBy) ? ` by ${formatEditorLabel(confirmedBy)}` : ""}. Boxes are locked.
+          </span>
+          <button type="button" className={styles.linkBtn} onClick={() => setReopenOpen(true)}>
+            <RotateCcw className={styles.iconXs} /> Reopen to edit
+          </button>
+        </div>
       )}
-      <div className={styles.packingWsGrid} style={locked ? { pointerEvents: "none", opacity: 0.75 } : undefined}>
-        {/* ==================== ฝั่งซ้าย: รายการอะไหล่ที่รอแพ็ค ==================== */}
-        <section className={styles.packingWsPanel}>
-          <div className={styles.packingWsPanelHead}>
-            <div className={styles.pwRow}>
-              <ClipboardList className={styles.pwIconBrand} />
+
+      {loadingRec ? (
+        <div className={styles.loading}>
+          <Loader2 className={`${styles.icon} ${styles.spin}`} /> Loading…
+        </div>
+      ) : (
+        <div className={styles.grid}>
+          {/* ---------- ซ้าย: รายการที่ต้องแพ็ค ---------- */}
+          <section className={styles.panel}>
+            <div className={styles.panelHead}>
               <div>
-                <h2 className={styles.packingWsPanelTitle}>Pending Items</h2>
-                <p className={styles.packingWsPanelSub}>
-                  {itemRows.length} parts total • {remainingCount} remaining
+                <h2 className={styles.panelTitle}>Items</h2>
+                <p className={styles.panelSub}>
+                  {summary.doneItems} of {summary.totalItems} fully packed
                 </p>
               </div>
+              {!locked && summary.remainingItems > 0 && (
+                <div className={styles.addWrap}>
+                  <button type="button" className={styles.ghostBtn} onClick={addAllRemaining}>
+                    Add all remaining to Box {activeBox?.boxNo || 1}
+                  </button>
+                  {hint?.key === "__all" && <span className={styles.hint}>{hint.text}</span>}
+                </div>
+              )}
             </div>
 
-            {remainingCount > 0 && (
-              <button
-                type="button"
-                onClick={toggleSelectAllRemaining}
-                className={styles.packingWsSelectAll}
-              >
-                {itemRows.filter((r) => !r.isFullyPacked).every((r) => checkedKeys.has(r.itemKey))
-                  ? "Deselect All"
-                  : "Select All Remaining"}
-              </button>
-            )}
-          </div>
-
-          <div className={styles.packingWsItemList}>
-            {itemRows.length === 0 ? (
-              <div className="empty-state">No packable parts found in this purchase order</div>
-            ) : (
-              itemRows.map((item) => {
-                const isChecked = checkedKeys.has(item.itemKey);
+            <ul className={styles.itemList}>
+              {itemRows.length === 0 && <li className={styles.emptyNote}>No items to pack in this order</li>}
+              {itemRows.map((row) => {
+                const pct = row.qty > 0 ? Math.min(100, (row.packed / row.qty) * 100) : 0;
+                const n = cartonsOf(activeBox);
+                const maxPer = Math.floor(row.remaining / n);
+                const value = addQty[row.itemKey] ?? String(Math.max(maxPer, 1));
                 return (
-                  <div
-                    key={item.itemKey}
-                    onClick={() => !item.isFullyPacked && toggleCheck(item.itemKey)}
-                    className={`${styles.packingWsItem} ${
-                      item.isFullyPacked
-                        ? styles.packingWsItemDone
-                        : isChecked
-                        ? styles.packingWsItemSelected
-                        : ""
-                    }`}
+                  <li
+                    key={row.itemKey}
+                    className={`${styles.item} ${row.done ? styles.itemDone : ""} ${row.over ? styles.itemOver : ""}`}
                   >
-                    <input
-                      type="checkbox"
-                      checked={item.isFullyPacked || isChecked}
-                      disabled={item.isFullyPacked}
-                      onChange={() => {}}
-                      className={styles.packingWsCheckbox}
-                    />
-
-                    <div className={styles.pwGrow}>
-                      <div className={styles.pwBaseline}>
-                        <span className={styles.pwSeq}>{item.index}.</span>
-                        <span
-                          className={`${styles.pwName} ${
-                            item.isFullyPacked ? styles.pwNameDone : styles.pwNameOpen
-                          }`}
-                          title={item.description}
-                        >
-                          {item.description}
+                    <div className={styles.itemInfo}>
+                      <span className={styles.itemCode}>{row.haierPartNo !== "-" ? row.haierPartNo : row.partNo}</span>
+                      <span className={styles.itemDesc} title={row.description}>{row.description}</span>
+                      <div className={styles.itemProgress}>
+                        <div className={styles.bar}>
+                          <div className={styles.barFill} style={{ width: `${pct}%` }} />
+                        </div>
+                        <span className={styles.itemCount}>
+                          <strong>{row.packed.toLocaleString()}</strong> / {row.qty.toLocaleString()}
                         </span>
                       </div>
-                      <div className={styles.pwMeta}>
-                        <span className={styles.pwCode}>
-                          {item.partNo}
+                      {row.over > 0 && (
+                        <span className={styles.overText}>
+                          {row.over.toLocaleString()} pcs over the order — reduce it in the boxes
                         </span>
-                        {item.isFullyPacked ? (
-                          <span className={styles.pwDoneTag}>
-                            <CheckCircle2 className={styles.pwIconSm} />
-                            Fully packed ({item.qty} pcs)
-                          </span>
-                        ) : (
-                          <span>
-                            Remaining <strong className={styles.pwBrandText}>{item.remaining.toLocaleString()}</strong> /{" "}
-                            {item.qty.toLocaleString()} pcs
-                          </span>
-                        )}
-                      </div>
+                      )}
                     </div>
 
-                    {/* ช่องปรับจำนวนชิ้นที่จะย้าย (แสดงเมื่อติ๊กเลือก) */}
-                    {!item.isFullyPacked && isChecked && (
-                      <div
-                        className={styles.pwSide}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <input
-                          type="number"
-                          min={1}
-                          max={item.remaining}
-                          value={moveQtyMap[item.itemKey] ?? item.remaining}
-                          onChange={(e) =>
-                            setMoveQtyMap((prev) => ({ ...prev, [item.itemKey]: e.target.value }))
-                          }
-                          className={styles.packingWsQtyInput}
-                          title="Quantity to move into carton"
-                        />
-                        <span className={styles.pwMuted}>pcs</span>
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          <div className={styles.packingWsPanelFoot}>
-            <button
-              type="button"
-              disabled={checkedKeys.size === 0 || !activeBox}
-              onClick={handleMoveCheckedToBox}
-              className={styles.packingWsMoveBtn}
-            >
-              <span>
-                {checkedKeys.size === 0
-                  ? "Select items on the left first"
-                  : `Move selected (${checkedKeys.size} items) to Box ${activeBox?.boxNo || 1}`}
-              </span>
-              <ArrowRight className={styles.pwIcon} />
-            </button>
-          </div>
-        </section>
-
-        {/* ==================== ฝั่งขวา: กล่องพัสดุ ==================== */}
-        <section className={styles.packingWsPanel}>
-          <div className={styles.packingWsPanelHead}>
-            <div className={styles.pwRow}>
-              <Package className={styles.pwIconBrand} />
-              <div>
-                <h2 className={styles.packingWsPanelTitle}>Carton Manager</h2>
-                <p className={styles.packingWsPanelSub}>
-                  {boxes.length} {boxes.length === 1 ? "box" : "boxes"} • Click a tab to switch boxes
-                </p>
-              </div>
-            </div>
-
-            <button type="button" onClick={handleAddBox} className={styles.packingWsAddBoxBtn}>
-              <PackagePlus className={styles.pwIcon} />
-              <span>Add Box</span>
-            </button>
-          </div>
-
-          {/* แท็บสลับกล่อง */}
-          <div className={styles.packingWsBoxTabs}>
-            {boxes.map((box) => {
-              const isSelected = activeBox?.id === box.id;
-              return (
-                <button
-                  key={box.id}
-                  type="button"
-                  onClick={() => setActiveBoxId(box.id)}
-                  className={`${styles.packingWsBoxTab} ${isSelected ? styles.packingWsBoxTabActive : ""}`}
-                >
-                  <span>Box {box.boxNo}</span>
-                  <span className={styles.packingWsBoxTabCount}>{box.items.length}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* รายละเอียดกล่องที่กำลังเลือก */}
-          {activeBox && (
-            <div className={styles.packingWsBoxBody}>
-              <div className={styles.pwDetailHead}>
-                <div className={styles.pwRow}>
-                  <span className={styles.pwIndexBadge}>
-                    #{activeBox.boxNo}
-                  </span>
-                  <div>
-                    <h3 className={styles.pwDetailTitle}>
-                      Box {activeBox.boxNo} (C/NO. {activeBox.boxNo})
-                    </h3>
-                    <p className={styles.pwMuted}>
-                      {activeBox.items.length} parts •{" "}
-                      {activeBox.items.reduce((s, i) => s + (Number(i.qty) || 0), 0).toLocaleString()} pcs total
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleDeleteBox(activeBox.id)}
-                  className={styles.packingWsDeleteBoxBtn}
-                  title={boxes.length > 1 ? "Delete this box (items return to the left)" : "Clear items in this box"}
-                >
-                  <Trash2 className={styles.pwIconSm} />
-                  <span>{boxes.length > 1 ? "Delete Box" : "Clear Box"}</span>
-                </button>
-              </div>
-
-              {/* รายการในกล่องนี้ */}
-              <div className={styles.pwSection}>
-                <p className={styles.pwSectionTitle}>Items in this box:</p>
-                {activeBox.items.length === 0 ? (
-                  <div className={styles.packingWsBoxEmpty}>
-                    Box {activeBox.boxNo} is empty — select items on the left and click "Move selected"
-                  </div>
-                ) : (
-                  <ul className={styles.packingWsBoxItems}>
-                    {activeBox.items.map((it) => (
-                      <li key={it.itemKey} className={styles.packingWsBoxItemRow}>
-                        <div className={styles.pwGrow}>
-                          <span className={styles.pwBoxName} title={it.description}>
-                            • {it.description}
-                          </span>
-                          <span className={styles.pwBoxCode}>{it.partNo}</span>
-                        </div>
-                        <div className={styles.pwBoxSide}>
-                          <span className={styles.pwBoxQty}>
-                            × {it.qty.toLocaleString()} pcs
-                          </span>
+                    {row.done ? (
+                      <span className={styles.doneTag}>
+                        <CheckCircle2 className={styles.iconXs} /> Packed
+                      </span>
+                    ) : !locked ? (
+                      <div className={styles.addWrap}>
+                        <div className={styles.addRow}>
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            max={Math.max(maxPer, 1)}
+                            value={value}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              if (raw !== "" && toInt(raw) > maxPer) {
+                                showHint(
+                                  row.itemKey,
+                                  n > 1
+                                    ? `Only ${row.remaining.toLocaleString()} pcs left — max ${maxPer.toLocaleString()} per carton for ${n} cartons`
+                                    : `Only ${row.remaining.toLocaleString()} pcs left to pack`
+                                );
+                                setAddQty((p) => ({ ...p, [row.itemKey]: String(Math.max(maxPer, 1)) }));
+                                return;
+                              }
+                              setAddQty((p) => ({ ...p, [row.itemKey]: raw }));
+                            }}
+                            onKeyDown={(e) => e.key === "Enter" && addToBox(row, value)}
+                            className={styles.qtyInput}
+                            aria-label={`Quantity of ${row.partNo} to add`}
+                          />
                           <button
                             type="button"
-                            onClick={() => handleRemoveItemFromBox(activeBox.id, it.itemKey)}
-                            className={styles.pwRemoveButton}
-                            title="Remove from this box"
+                            className={styles.addBtn}
+                            onClick={() => addToBox(row, value)}
+                            title={n > 1 ? `Add per carton to Box ${activeBox?.boxNo || 1} (× ${n} cartons)` : `Add to Box ${activeBox?.boxNo || 1}`}
                           >
-                            <X className={styles.pwIconSm} />
+                            <Plus className={styles.iconXs} />
+                            <span>Box {activeBox?.boxNo || 1}</span>
                           </button>
                         </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                        {hint?.key === row.itemKey && <span className={styles.hint}>{hint.text}</span>}
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          {/* ---------- ขวา: กล่อง ---------- */}
+          <section className={styles.panel}>
+            <div className={styles.panelHead}>
+              <div>
+                <h2 className={styles.panelTitle}>Boxes</h2>
+                <p className={styles.panelSub}>
+                  {locked ? `${boxes.length} box${boxes.length === 1 ? "" : "es"}` : "Click a box to pack into it"}
+                </p>
               </div>
-
-              {/* ขนาดกล่อง / น้ำหนัก / จำนวนกล่อง */}
-              <div className={styles.packingWsBoxForm}>
-                <div className={styles.packingWsFieldRow}>
-                  <label className={styles.packingWsFieldLabel}>Box Size (W × L × H)</label>
-                  <div className={styles.pwSizeRow}>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      placeholder="Width"
-                      value={activeBox.width}
-                      onChange={(e) => updateBoxField(activeBox.id, "width", e.target.value)}
-                      className={`${styles.packingWsNumInput} ${styles.pwInput20}`}
-                    />
-                    <span className={styles.pwTimes}>×</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      placeholder="Length"
-                      value={activeBox.length}
-                      onChange={(e) => updateBoxField(activeBox.id, "length", e.target.value)}
-                      className={`${styles.packingWsNumInput} ${styles.pwInput20}`}
-                    />
-                    <span className={styles.pwTimes}>×</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      placeholder="Height"
-                      value={activeBox.height}
-                      onChange={(e) => updateBoxField(activeBox.id, "height", e.target.value)}
-                      className={`${styles.packingWsNumInput} ${styles.pwInput20}`}
-                    />
-                    <span className={styles.pwMuted}>cm</span>
-                  </div>
-                </div>
-
-                <div className={styles.packingWsFieldRow}>
-                  <label className={styles.packingWsFieldLabel}>Weight (Net / Gross)</label>
-                  <div className={styles.pwWeightRow}>
-                    <span className={styles.pwMuted}>Net:</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      placeholder="0.00"
-                      value={activeBox.netWeight}
-                      onChange={(e) => updateBoxField(activeBox.id, "netWeight", e.target.value)}
-                      className={`${styles.packingWsNumInput} ${styles.pwInput24}`}
-                    />
-                    <span className={styles.pwMuted}>kg</span>
-
-                    <span className={styles.pwUnit}>Gross:</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      placeholder="0.00"
-                      value={activeBox.grossWeight}
-                      onChange={(e) => updateBoxField(activeBox.id, "grossWeight", e.target.value)}
-                      className={`${styles.packingWsNumInput} ${styles.pwInput24}`}
-                    />
-                    <span className={styles.pwMuted}>kg</span>
-                  </div>
-                </div>
-
-                <div className={styles.packingWsFieldRow}>
-                  <label className={styles.packingWsFieldLabel}>Number of Cartons:</label>
-                  <div className={styles.pwRow}>
-                    <input
-                      type="number"
-                      min="1"
-                      value={activeBox.cartonCount}
-                      onChange={(e) =>
-                        updateBoxField(activeBox.id, "cartonCount", Math.max(parseInt(e.target.value, 10) || 1, 1))
-                      }
-                      className={`${styles.packingWsNumInput} ${styles.pwInput20}`}
-                    />
-                    <span className={styles.pwMuted}>boxes</span>
-                  </div>
-                </div>
-              </div>
+              {!locked && (
+                <button type="button" className={styles.primarySmBtn} onClick={handleAddBox}>
+                  <Plus className={styles.iconXs} /> New box
+                </button>
+              )}
             </div>
-          )}
-        </section>
-      </div>
 
-      {/* ==================== แถบสรุปรวมด้านล่าง ==================== */}
-      <footer className={styles.packingWsSummary}>
-        <div className={styles.pwSummaryMain}>
-          <div className={styles.pwSummaryLine}>
-            <span className={styles.pwSummaryStrong}>
-              Summary: Packed{" "}
-              <span className={summary.percent === 100 ? styles.pwOkText : styles.pwBrandText}>
-                {summary.packedItems}/{summary.totalItems} items ({summary.percent}%)
-              </span>
-            </span>
-            <span className={styles.pwMuted}>
-              • {summary.packedPieces.toLocaleString()}/{summary.totalPieces.toLocaleString()} pcs •{" "}
-              {summary.totalCartons} boxes
-            </span>
-            {updatedBy && (
-              <span className={styles.pwMuted}>
-                • Last edited by <strong className={styles.pwSummaryText}>{formatEditorLabel(updatedBy)}</strong>
-              </span>
-            )}
-            {remainingCount > 0 && (
-              <span className={styles.pwWarnText}>
-                • {remainingCount} items remaining unpacked
-              </span>
-            )}
-            {savedNotice && (
-              <span className={styles.pwCompleteBadge}>
-                {savedNotice}
-              </span>
-            )}
-          </div>
-          <div className={styles.pwProgress}>
-            <div
-              className={`${styles.pwProgressBar} ${
-                summary.percent === 100 ? styles.pwProgressDone : styles.pwProgressOpen
-              }`}
-              style={{ width: `${summary.percent}%` }}
-            />
-          </div>
-        </div>
+            <div className={styles.boxList}>
+              {boxes.length === 0 && (
+                <div className={styles.emptyNote}>No boxes yet — create one to start packing</div>
+              )}
+              {boxes.map((box) => {
+                const active = !locked && activeBox?.id === box.id;
+                const pcs = sumQty(box.items);
+                const n = cartonsOf(box);
+                const cartonLimit = maxCartonsFor(box).max;
+                return (
+                  <article
+                    key={box.id}
+                    className={`${styles.box} ${active ? styles.boxActive : ""}`}
+                    onClick={() => !locked && setActiveBoxId(box.id)}
+                  >
+                    <div className={styles.boxHead}>
+                      <div className={styles.boxTitle}>
+                        <Package className={styles.icon} />
+                        <strong>Box {box.boxNo}</strong>
+                        {n > 1 && <span className={styles.cartonTag}>× {n} cartons</span>}
+                        {active && <span className={styles.activeTag}>Packing here</span>}
+                      </div>
+                      <span className={styles.boxMeta}>
+                        {box.items.length} item{box.items.length === 1 ? "" : "s"} · {pcs.toLocaleString()} pcs{n > 1 ? " total" : ""}
+                      </span>
+                      {!locked && (
+                        <button
+                          type="button"
+                          className={styles.iconBtn}
+                          onClick={(e) => { e.stopPropagation(); requestDeleteBox(box); }}
+                          title="Delete box"
+                        >
+                          <Trash2 className={styles.iconXs} />
+                        </button>
+                      )}
+                    </div>
 
-        <div className={styles.pwFooterActions}>
-          {locked ? (
-            <>
-              <button type="button" disabled={busy} onClick={handleReopen} className={styles.packingBackButton}>
-                <span>Reopen</span>
-              </button>
-              <button type="button" onClick={() => setShowPackingList(true)} className={styles.packingWsFinishBtn}>
-                <CheckCircle2 className={styles.pwIcon} />
-                <span>View / Export Packing List</span>
-              </button>
-            </>
-          ) : (
-            <>
-              <button type="button" disabled={!hasAnyItem || busy} onClick={handleSaveDraft} className={styles.packingBackButton}>
-                <span>Save Draft</span>
-              </button>
-              <button
-                type="button"
-                disabled={!hasAnyItem || busy}
-                onClick={() => setConfirmOpen(true)}
-                className={styles.packingWsFinishBtn}
-              >
-                <CheckCircle2 className={styles.pwIcon} />
-                <span>Confirm & Issue Packing List</span>
-              </button>
-            </>
-          )}
-        </div>
-      </footer>
+                    {unevenBoxes.has(box.id) && (
+                      <p className={styles.boxWarn}>
+                        Quantities don&apos;t split evenly into {n} cartons — adjust the quantities or the number of cartons
+                      </p>
+                    )}
+                    {box.items.length === 0 ? (
+                      <p className={styles.boxEmpty}>Empty — use the + buttons on the left to add items</p>
+                    ) : (
+                      <ul className={styles.boxItems}>
+                        {box.items.map((it) => {
+                          const row = rowByKey.get(it.itemKey);
+                          const total = Number(it.qty) || 0;
+                          const qty = perCarton(it, box);
+                          const max = row ? Math.floor((total + row.remaining) / n) : qty;
+                          const bad = !row || row.over > 0 || !Number.isInteger(qty);
+                          const hintKey = `${box.id}:${it.itemKey}`;
+                          return (
+                            <li key={it.itemKey} className={`${styles.boxItem} ${bad ? styles.boxItemBad : ""}`}>
+                              <div className={styles.boxItemInfo}>
+                                <span className={styles.itemCode}>
+                                  {it.haierPartNo && it.haierPartNo !== "-" ? it.haierPartNo : it.partNo}
+                                  {!row && <em className={styles.goneNote}> · no longer in this order</em>}
+                                </span>
+                                <span className={styles.itemDesc} title={it.description}>{it.description}</span>
+                                {hint?.key === hintKey && <span className={styles.hint}>{hint.text}</span>}
+                              </div>
+                              {n > 1 && (
+                                <span className={styles.perCartonNote}>
+                                  per carton
+                                  <br />= {total.toLocaleString()} pcs
+                                </span>
+                              )}
+                              {locked ? (
+                                <span className={styles.lockedQty}>× {qty.toLocaleString()}</span>
+                              ) : (
+                                <div className={styles.stepper} onClick={(e) => e.stopPropagation()}>
+                                  <button
+                                    type="button"
+                                    onClick={() => setItemQty(box.id, it.itemKey, qty - 1)}
+                                    disabled={qty <= 1}
+                                    aria-label="Decrease"
+                                  >
+                                    <Minus className={styles.iconXs} />
+                                  </button>
+                                  <input
+                                    type="number"
+                                    inputMode="numeric"
+                                    min={1}
+                                    max={max}
+                                    value={qty}
+                                    onChange={(e) => e.target.value !== "" && setItemQty(box.id, it.itemKey, e.target.value)}
+                                    aria-label={`Quantity of ${it.partNo} in box ${box.boxNo}`}
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => setItemQty(box.id, it.itemKey, qty + 1)}
+                                    disabled={!row || qty >= max}
+                                    title={row && qty >= max ? (n > 1 ? `Not enough left for another ${n} pcs` : "Order quantity reached") : undefined}
+                                    aria-label="Increase"
+                                  >
+                                    <Plus className={styles.iconXs} />
+                                  </button>
+                                </div>
+                              )}
+                              {!locked && (
+                                <button
+                                  type="button"
+                                  className={styles.iconBtn}
+                                  onClick={(e) => { e.stopPropagation(); removeItem(box.id, it.itemKey); }}
+                                  title="Remove from box"
+                                >
+                                  <X className={styles.iconXs} />
+                                </button>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
 
+                    {/* ขนาด / น้ำหนัก / จำนวนกล่องแบบเดียวกัน */}
+                    <div className={styles.boxFields} onClick={(e) => e.stopPropagation()}>
+                      <label className={styles.field}>
+                        <span>Size W × L × H (cm)</span>
+                        <div className={styles.dims}>
+                          {["width", "length", "height"].map((f, i) => (
+                            <input
+                              key={f}
+                              type="number"
+                              min="0"
+                              step="0.1"
+                              placeholder={locked ? "–" : ["W", "L", "H"][i]}
+                              value={box[f] ?? ""}
+                              disabled={locked}
+                              onChange={(e) => updateBoxField(box.id, f, e.target.value)}
+                            />
+                          ))}
+                        </div>
+                      </label>
+                      <label className={styles.field}>
+                        <span>Net (kg)</span>
+                        <input
+                          type="number" min="0" step="0.01" placeholder={locked ? "–" : "0.00"}
+                          value={box.netWeight ?? ""} disabled={locked}
+                          onChange={(e) => updateBoxField(box.id, "netWeight", e.target.value)}
+                        />
+                      </label>
+                      <label className={styles.field}>
+                        <span>Gross (kg)</span>
+                        <input
+                          type="number" min="0" step="0.01" placeholder={locked ? "–" : "0.00"}
+                          value={box.grossWeight ?? ""} disabled={locked}
+                          onChange={(e) => updateBoxField(box.id, "grossWeight", e.target.value)}
+                        />
+                      </label>
+                      <div className={styles.field} title="Cartons packed exactly like this one. Limited by the items still left to pack">
+                        <span>Identical cartons</span>
+                        {locked ? (
+                          <input type="number" value={n} disabled readOnly />
+                        ) : (
+                          <div className={`${styles.stepper} ${styles.stepperFull}`}>
+                            <button type="button" onClick={() => setCartonCount(box.id, n - 1)} disabled={n <= 1} aria-label="Fewer cartons">
+                              <Minus className={styles.iconXs} />
+                            </button>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min={1}
+                              value={n}
+                              onChange={(e) => e.target.value !== "" && setCartonCount(box.id, e.target.value)}
+                              aria-label={`Identical cartons for box ${box.boxNo}`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setCartonCount(box.id, n + 1)}
+                              disabled={n >= cartonLimit}
+                              title={n >= cartonLimit ? "Not enough items left for another carton" : undefined}
+                              aria-label="More cartons"
+                            >
+                              <Plus className={styles.iconXs} />
+                            </button>
+                          </div>
+                        )}
+                        {hint?.key === `${box.id}:cartons` && <span className={styles.hint}>{hint.text}</span>}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
 
-      {confirmOpen && (
-        <div
-          style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}
-          onClick={() => !busy && setConfirmOpen(false)}
-        >
-          <div
-            style={{ background: "var(--color-white, #fff)", borderRadius: 12, padding: 24, width: "min(460px, 92vw)", boxShadow: "0 20px 50px rgba(0,0,0,.3)" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>Confirm Packing & Issue Packing List?</h3>
-            <p style={{ fontSize: 13, lineHeight: 1.7, color: "#475569" }}>
-              PO <strong>{group.poNo}</strong> • SO <strong>{group.so}</strong><br />
-              Packed {summary.packedItems}/{summary.totalItems} items • {summary.packedPieces.toLocaleString()}/{summary.totalPieces.toLocaleString()} pcs • {summary.totalCartons} boxes
-            </p>
-            {remainingCount > 0 && (
-              <p style={{ fontSize: 13, color: "#b45309", marginTop: 8, fontWeight: 600 }}>
-                {remainingCount} items are still unpacked (will remain Pending)
-              </p>
-            )}
-            <p style={{ fontSize: 12, color: "#64748b", marginTop: 8 }}>
-              The system will update the Finished column in Excel based on packed quantities and lock this packing list from further edits.
-            </p>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 18 }}>
-              <button type="button" disabled={busy} className={styles.packingBackButton} onClick={() => setConfirmOpen(false)}>
-                <span>Cancel</span>
-              </button>
-              <button type="button" disabled={busy} className={styles.packingWsFinishBtn} onClick={handleConfirm}>
-                <CheckCircle2 className={styles.pwIcon} />
-                <span>{busy ? "Processing..." : "Confirm"}</span>
-              </button>
+              {!locked && (
+                <button type="button" className={styles.newBoxTile} onClick={handleAddBox}>
+                  <Plus className={styles.icon} />
+                  <span>New box</span>
+                </button>
+              )}
             </div>
-          </div>
+          </section>
         </div>
       )}
 
-      {/* ==================== Modal พรีวิว Packing List ตามแบบฟอร์ม ==================== */}
+      {/* ---------- แถบล่าง ---------- */}
+      {!loadingRec && (
+        <footer className={styles.foot}>
+          <div className={styles.footStats}>
+            <div className={styles.footLine}>
+              <strong>{summary.packedPieces.toLocaleString()}</strong>
+              <span> / {summary.totalPieces.toLocaleString()} pcs packed</span>
+              <span className={styles.dot}>·</span>
+              <span>{summary.cartons} carton{summary.cartons === 1 ? "" : "s"}</span>
+              {summary.remainingItems > 0 && !hasProblem && (
+                <>
+                  <span className={styles.dot}>·</span>
+                  <span className={styles.warnText}>{summary.remainingItems} item{summary.remainingItems === 1 ? "" : "s"} not fully packed</span>
+                </>
+              )}
+              {hasProblem && (
+                <>
+                  <span className={styles.dot}>·</span>
+                  <span className={styles.errorText}>Fix the items marked in red before review</span>
+                </>
+              )}
+            </div>
+            <div className={styles.footBar}>
+              <div
+                className={`${styles.footBarFill} ${summary.percent === 100 ? styles.footBarDone : ""}`}
+                style={{ width: `${summary.percent}%` }}
+              />
+            </div>
+          </div>
+
+          {locked ? (
+            <button type="button" className={styles.primaryBtn} onClick={() => setViewOpen(true)}>
+              <FileText className={styles.icon} />
+              <span>View packing list</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={styles.primaryBtn}
+              disabled={!hasAnyItem || hasProblem || saveState === "saving"}
+              onClick={handleOpenReview}
+              title={!hasAnyItem ? "Add items to a box first" : undefined}
+            >
+              <FileText className={styles.icon} />
+              <span>Review packing list</span>
+            </button>
+          )}
+        </footer>
+      )}
+
+      {/* ตรวจใบ Packing List ก่อนยืนยันออกใบ */}
       <PackingListModal
-        open={showPackingList}
+        open={reviewOpen}
+        mode="review"
         group={group}
         boxes={boxes}
         savedAt={savedAt}
         updatedBy={updatedBy}
-        onClose={() => setShowPackingList(false)}
+        onClose={() => !confirming && setReviewOpen(false)}
+        onConfirm={handleConfirm}
+        confirming={confirming}
+        reviewNote={
+          summary.remainingItems > 0
+            ? `${summary.remainingItems} item${summary.remainingItems === 1 ? " is" : "s are"} not fully packed and will stay pending.`
+            : "All items are fully packed."
+        }
+        reviewNoteTone={summary.remainingItems > 0 ? "warn" : "ok"}
       />
-    </>
+
+      <PackingListModal
+        open={viewOpen}
+        group={group}
+        boxes={boxes}
+        savedAt={confirmedBy?.at || savedAt}
+        updatedBy={confirmedBy || updatedBy}
+        onClose={() => setViewOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteBox)}
+        tone="danger"
+        title={`Delete Box ${deleteBox?.boxNo ?? ""}?`}
+        message={`${deleteBox?.items.length ?? 0} item(s) in this box will go back to the list.`}
+        confirmLabel="Delete box"
+        onConfirm={() => removeBox(deleteBoxId)}
+        onCancel={() => setDeleteBoxId(null)}
+      />
+
+      <ConfirmDialog
+        open={reopenOpen}
+        tone="danger"
+        title="Reopen this packing list?"
+        message="The packed quantities will be removed from the order status and the boxes will be unlocked for editing."
+        confirmLabel="Reopen"
+        busy={reopening}
+        onConfirm={handleReopen}
+        onCancel={() => setReopenOpen(false)}
+      />
+    </div>
   );
 }

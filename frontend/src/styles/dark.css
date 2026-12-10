@@ -6,43 +6,53 @@
 html[data-theme="dark"] {
   color-scheme: dark;
 
-  --color-white: #0f2f52;
-  --color-slate-50: #0a2542;
-  --color-slate-100: #153d68;
-  --color-slate-200: #1f4f80;
-  --color-slate-300: #2f6599;
-  --color-slate-400: #8fb0d3;
-  --color-slate-500: #aac4e0;
-  --color-slate-600: #c4d8ec;
-  --color-slate-700: #d9e7f4;
-  --color-slate-800: #ebf3fb;
-  --color-slate-900: #f6fafe;
+  /* พื้น: กรมท่าหม่นโทนเดียวกับเมนูซ้าย ไม่อิ่มสีจนแสบตา
+     ลำดับ: หน้า (slate-50) < กล่อง (white) < หัวตาราง/พื้นรอง (slate-100) < เส้น (slate-200/300) */
+  --color-white: #13233a;
+  --color-slate-50: #0d1a2b;
+  --color-slate-100: #1a2d47;
+  --color-slate-200: #283d59;
+  --color-slate-300: #3b5679;
+  /* ตัวอักษร: เทาอมฟ้า ไล่ความเข้มชัด อ่านตารางได้สบาย (ไม่ขาวจ้า) */
+  --color-slate-400: #8a9cb3;
+  --color-slate-500: #a2b2c6;
+  --color-slate-600: #bac7d6;
+  --color-slate-700: #cfd9e4;
+  --color-slate-800: #e1e8ef;
+  --color-slate-900: #edf1f6;
 
   /* สีแบรนด์ที่ใช้ในไฟล์ theme.css */
-  --brand-ink: #e6f0fa;
-  --brand-tint: #153d68;
-  --brand-line: #1f4f80;
+  --brand-ink: #e1e8ef;
+  --brand-tint: #1a2d47;
+  --brand-line: #283d59;
 
-  /* แท็กสีอ่อน (bg-*-50/100) ให้เป็นพื้นเข้มโทนเดียวกัน ไม่จ้า */
-  --color-red-50: rgba(248, 113, 113, 0.14); --color-red-100: rgba(248, 113, 113, 0.22); --color-red-200: rgba(248, 113, 113, 0.5);
-  --color-rose-50: rgba(248, 113, 113, 0.16); --color-rose-100: rgba(248, 113, 113, 0.24); --color-rose-200: rgba(248, 113, 113, 0.5);
-  --color-emerald-50: rgba(52, 211, 153, 0.18); --color-emerald-100: rgba(52, 211, 153, 0.26); --color-emerald-200: rgba(52, 211, 153, 0.5);
-  --color-amber-50: rgba(251, 191, 36, 0.14); --color-amber-100: rgba(251, 191, 36, 0.22); --color-amber-200: rgba(251, 191, 36, 0.5); --color-amber-300: rgba(251, 191, 36, 0.6);
-  --color-sky-50: #12365a;    --color-sky-100: #174470;    --color-sky-200: #235a8c;
-  --color-blue-50: #12365a;
-  /* แท็กทึบ (bg-*-500/600/700) ลดความสด */
-  --color-emerald-400: #4ade9f; --color-emerald-500: #34d399; --color-emerald-600: #0d9f6e; --color-emerald-700: #0b8a60;
-  --color-red-500: #b4505e;     --color-red-600: #a1424f;     --color-red-700: #8a3945;
-  --color-sky-400: #5b9bd0;
+  /* พื้นแท็กสีอ่อน (bg-*-50/100/200): ใช้สีทึบ ไม่โปร่ง
+     จึงเห็นชัดเท่ากันไม่ว่าแถวจะมีพื้นอมแดง (ตอนกรอง Urgent) หรือไม่ */
+  --color-red-50: #2e1f2b;     --color-red-100: #3a2330;     --color-red-200: #7a3a48;
+  --color-rose-50: #2e1f2b;    --color-rose-100: #3a2330;    --color-rose-200: #7a3a48;
+  --color-emerald-50: #15302c; --color-emerald-100: #183a33; --color-emerald-200: #2f6b55;
+  --color-amber-50: #2c2a22;   --color-amber-100: #363020;   --color-amber-200: #7a6230; --color-amber-300: #8f7338;
+  --color-sky-50: #172a42;     --color-sky-100: #1d3352;     --color-sky-200: #2f4a6c;
+  --color-blue-50: #172a42;    --color-blue-100: #1d3352;    --color-blue-200: #2f4a6c;
+  /* สีทึบ (bg/ตัวอักษร -400..700): ลดความสดลงให้เข้ากับพื้นกรมท่า */
+  --color-emerald-400: #7fd4a9; --color-emerald-500: #5fbf92; --color-emerald-600: #3f9d74; --color-emerald-700: #357f5f;
+  --color-red-500: #c05a68;     --color-red-600: #b04d5b;     --color-red-700: #9a4250;
+  --color-amber-500: #d1a24f;   --color-amber-600: #e6c27f;   --color-amber-700: #e6c27f; --color-amber-800: #e6c27f;
+  --color-blue-400: #93bfe8;    --color-blue-700: #93bfe8;
+  --color-sky-400: #93bfe8;
+
+  /* ตัวอักษรสถานะ (สำเร็จ/ผิดพลาด) ในธีมมืด */
+  --tone-ok: #8fdcb4;
+  --tone-bad: #f0a4ad;
 }
 
 html[data-theme="dark"] body {
-  background-color: #0a2542;
-  color: #ebf3fb;
+  background-color: #0d1a2b;
+  color: #e1e8ef;
 }
 
 html[data-theme="dark"] .topbar-root {
-  background-color: rgba(10, 37, 66, 0.88);
+  background-color: rgba(13, 26, 43, 0.88);
 }
 
 html[data-theme="dark"] input,
@@ -52,14 +62,24 @@ html[data-theme="dark"] textarea {
 }
 
 html[data-theme="dark"] ::placeholder {
-  color: #8fb0d3;
+  color: #6f839c;
 }
 
 /* เมนูซ้ายเป็นสีน้ำเงินเข้มอยู่แล้ว: คืนค่าสีขาวเดิมให้องค์ประกอบในเมนู (โลโก้ ปุ่มที่เลือก วงกลมโปรไฟล์) */
 html[data-theme="dark"] .sidebar-root {
+  /* เมนูซ้ายคงสีน้ำเงินเดิมเหมือนธีมสว่าง: คืนค่าสีทุกตัวที่ธีมมืดเปลี่ยนไว้ */
   --color-white: #ffffff;
   --color-blue-50: #eff6ff;
+  --color-blue-100: oklch(93.2% 0.032 255.585);
+  --color-blue-200: oklch(88.2% 0.059 254.128);
+  --color-blue-300: oklch(80.9% 0.105 251.813);
+  --color-blue-700: oklch(48.8% 0.243 264.376);
+  --color-blue-900: oklch(37.9% 0.146 265.522);
   --color-sky-400: #38bdf8;
+  --color-emerald-400: oklch(76.5% 0.177 163.223);
+  --color-red-50: oklch(97.1% 0.013 17.38);
+  --color-red-500: oklch(63.7% 0.237 25.331);
+  --color-red-600: oklch(57.7% 0.245 27.325);
   --color-slate-50: #f8fafc;
   --color-slate-100: #f1f5f9;
   --color-slate-200: #e2e8f0;
@@ -77,107 +97,108 @@ html[data-theme="dark"] .excel-icon,
 html[data-theme="dark"] .download {
   background: rgba(52, 211, 153, 0.2);
   border-color: rgba(52, 211, 153, 0.55);
-  color: #6ff0bd;
+  color: #7fd4a9;
 }
-html[data-theme="dark"] .preview { background: #174470; color: #9bd0f5; }
+html[data-theme="dark"] .preview { background: #1d3352; color: #93bfe8; }
 html[data-theme="dark"] .delete,
 html[data-theme="dark"] .error-message {
   background: #46303f;
   border-color: #6b3a48;
-  color: #ffaab4;
+  color: #f0a4ad;
 }
 /* สี Aging ในตารางออเดอร์ (ใช้ผ่านตัวแปรใน OrderPage.jsx) */
 html[data-theme="dark"] {
-  --aging-overdue: #ffaab4;
-  --aging-urgent: #f2cd8a;
-  --aging-ok: #6ff0bd;
-  --chart-open: #4a7fb3;
+  --aging-overdue: #f0a4ad;
+  --aging-urgent: #e6c27f;
+  --aging-ok: #7fd4a9;
+  --chart-open: #4a6f99;
 }
 
-/* แท็กสถานะในตารางออเดอร์: พื้นเข้มโปร่ง ตัวอักษรสีอ่อน ไม่เด่นเกินตาราง */
+/* แท็กสถานะ (Finish / Cancel / In progress / Pending): 4 สีชุดเดียวทั้งเว็บ
+   พื้นทึบ + ขอบชัด + ตัวอักษรสว่าง เห็นชัดเท่าธีมสว่าง และไม่เปลี่ยนตามพื้นแถว */
 html[data-theme="dark"] {
-  --badge-done-bg: rgba(52, 211, 153, 0.2);   --badge-done-fg: #6ff0bd;   --badge-done-bd: rgba(52, 211, 153, 0.55);
-  --badge-cancel-bg: rgba(248, 113, 113, 0.14); --badge-cancel-fg: #ffb0b8; --badge-cancel-bd: rgba(248, 113, 113, 0.32);
-  --badge-progress-bg: rgba(96, 165, 250, 0.16); --badge-progress-fg: #a9d1fa; --badge-progress-bd: rgba(96, 165, 250, 0.34);
-  --badge-pending-bg: rgba(251, 191, 36, 0.12); --badge-pending-fg: #f2cd8a; --badge-pending-bd: rgba(251, 191, 36, 0.3);
+  --badge-done-bg: #15302c;     --badge-done-fg: #8fdcb4;     --badge-done-bd: #3f8a6a;
+  --badge-cancel-bg: #2e1f2b;   --badge-cancel-fg: #f0a4ad;   --badge-cancel-bd: #8f4553;
+  --badge-progress-bg: #1a3050; --badge-progress-fg: #a5c8ec; --badge-progress-bd: #44709f;
+  --badge-pending-bg: #2c2a22;  --badge-pending-fg: #e6c27f;  --badge-pending-bd: #8a6c33;
 }
 
 /* สีแท็ก/ตัวอักษรที่เขียนในไฟล์ jsx ผ่านตัวแปร --t-<hex> : ธีมมืดใช้โทนโปร่งไม่จ้า */
 html[data-theme="dark"] {
-  --t-ecfdf5: rgba(52, 211, 153, 0.2);
-  --t-047857: #6ff0bd;
-  --t-a7f3d0: rgba(52, 211, 153, 0.55);
-  --t-fef2f2: rgba(248, 113, 113, 0.14);
-  --t-b91c1c: #ffb0b8;
-  --t-fecaca: rgba(248, 113, 113, 0.32);
-  --t-eff6ff: rgba(96, 165, 250, 0.16);
-  --t-1d4ed8: #a9d1fa;
-  --t-bfdbfe: rgba(96, 165, 250, 0.34);
-  --t-0f172a: #ebf3fb;
-  --t-64748b: #aac4e0;
-  --t-0c5ca8: #8cc6f7;
-  --t-fffbeb: rgba(251, 191, 36, 0.12);
-  --t-b45309: #f2cd8a;
-  --t-fde68a: rgba(251, 191, 36, 0.3);
-  --t-e0f2fe: rgba(56, 189, 248, 0.16);
-  --t-0369a1: #8fd0f5;
-  --t-ef4444: #ff9aa5;
+  --t-ecfdf5: #15302c;
+  --t-047857: #8fdcb4;
+  --t-a7f3d0: #3f8a6a;
+  --t-fef2f2: #2e1f2b;
+  --t-b91c1c: #f0a4ad;
+  --t-fecaca: #8f4553;
+  --t-eff6ff: #1a3050;
+  --t-1d4ed8: #a5c8ec;
+  --t-bfdbfe: #44709f;
+  --t-0f172a: #e1e8ef;
+  --t-64748b: #a2b2c6;
+  --t-0c5ca8: #93bfe8;
+  --t-fffbeb: #2c2a22;
+  --t-b45309: #e6c27f;
+  --t-fde68a: #8a6c33;
+  --t-e0f2fe: #1a3050;
+  --t-0369a1: #a5c8ec;
+  --t-ef4444: #f0a4ad;
 }
 
 /* ตัวโหลด: ฉากทับเป็นโทนน้ำเงินเข้ม ไม่ให้แฟลชขาวตอนหมุนโหลด */
 html[data-theme="dark"] .loading-overlay {
-  background: rgba(10, 37, 66, 0.6);
+  background: rgba(13, 26, 43, 0.6);
 }
 html[data-theme="dark"] .loading-center {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  border: 1px solid #1f4f80;
+  border: 1px solid #283d59;
 }
 html[data-theme="dark"] .loading-spinner {
-  border-color: #1f4f80;
-  border-top-color: #7db7ee;
+  border-color: #283d59;
+  border-top-color: #93bfe8;
 }
 
 /* แถบเลื่อนของตาราง: ใช้โทนเข้ม ไม่ให้เป็นแถบขาว */
 html[data-theme="dark"] * {
-  scrollbar-color: #2f6599 transparent;
+  scrollbar-color: #3b5679 transparent;
 }
 html[data-theme="dark"] .order-table-container::-webkit-scrollbar-track,
 html[data-theme="dark"] .table-scroll::-webkit-scrollbar-track {
-  background: #0a2542;
+  background: #0d1a2b;
 }
 html[data-theme="dark"] .order-table-container::-webkit-scrollbar-thumb,
 html[data-theme="dark"] .table-scroll::-webkit-scrollbar-thumb {
-  background: #2f6599;
+  background: #3b5679;
 }
 
 /* ปุ่มไอคอน (รีเฟรช / โหลดไฟล์ล่าสุด ฯลฯ): ขอบและไอคอนสว่าง เห็นว่าเป็นปุ่ม */
 html[data-theme="dark"] .refresh-button {
-  background-color: #123a63;
-  border-color: #4b80b8;
-  color: #a9d4fa;
+  background-color: #172a42;
+  border-color: #4a6a90;
+  color: #93bfe8;
 }
 html[data-theme="dark"] .refresh-button:hover {
-  background-color: #1a4b7d;
+  background-color: #22395a;
   border-color: #6bb0ee;
   color: #ffffff;
 }
 
 /* ตัวอักษรสีน้ำเงินแบรนด์ที่เขียนใน jsx (เช่น คอลัมน์ Week) */
 html[data-theme="dark"] {
-  --t-brand: #8cc6f7;
+  --t-brand: #93bfe8;
 }
 
 /* ปุ่มกรอง Urgent: ปกติพื้นแดงโปร่ง ขอบชัด / ตอนเลือกหรือชี้เต็มสีแดง */
 html[data-theme="dark"] .order-urgent-filter {
   background: rgba(248, 113, 113, 0.16);
   border-color: rgba(248, 113, 113, 0.6);
-  color: #ffb0b8;
+  color: #f0a4ad;
   box-shadow: none;
 }
 html[data-theme="dark"] .order-urgent-filter strong { background: rgba(248, 113, 113, 0.28); }
 html[data-theme="dark"] .order-urgent-filter:hover {
   background: rgba(248, 113, 113, 0.3);
   border-color: #e07585;
-  color: #ffd0d5;
+  color: #f7c9ce;
 }
 html[data-theme="dark"] .order-urgent-filter:hover strong { background: #ffffff; color: #a1324a; }

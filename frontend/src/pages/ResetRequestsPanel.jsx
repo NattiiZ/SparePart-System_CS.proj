@@ -57,7 +57,7 @@ export default function ResetRequestsPanel({ onLink }) {
 
     getPasswordResetRequests(tab)
       .then((data) => !cancelled && setRows(data))
-      .catch((err) => !cancelled && setError(getErrorMessage(err, "Failed to load list")))
+      .catch((err) => !cancelled && setError(getErrorMessage(err, "Couldn't load list")))
       .finally(() => !cancelled && setLoading(false));
 
     return () => {
@@ -86,7 +86,7 @@ export default function ResetRequestsPanel({ onLink }) {
       await action();
       load();
     } catch (err) {
-      setError(getErrorMessage(err, "Action failed"));
+      setError(getErrorMessage(err, "Something went wrong. Please try again."));
     } finally {
       setBusyId(null);
     }
@@ -134,7 +134,7 @@ export default function ResetRequestsPanel({ onLink }) {
       </div>
 
       {/* {tab === "approved" && (
-        <p className="px-3 py-2 text-xs text-[#0C5CA8] bg-blue-50 border-l-4 border-[#0C5CA8] rounded-r-lg">Approved. Waiting for the user to set a new password via the link</p>
+        <p className="px-3 py-2 text-xs text-[#0C5CA8] bg-blue-50 border-l-4 border-[#0C5CA8] rounded-r-lg">Approved. Waiting for the user to set a new password</p>
       )} */}
 
       {error && <div className={styles.error}>{error}</div>}

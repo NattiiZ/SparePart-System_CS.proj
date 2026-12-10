@@ -9,7 +9,7 @@
     gap: 0.25rem;
     padding: 0.25rem;
     background-color: var(--color-slate-100);
-    border-radius: 0.75rem;
+    border-radius: 6px;
     width: fit-content;
   }
 
@@ -19,7 +19,7 @@
     font-size: 0.75rem;
     line-height: 1.33333;
     font-weight: 700;
-    border-radius: 0.5rem;
+    border-radius: 4px;
     cursor: pointer;
   }
 
@@ -43,12 +43,12 @@
     padding-block: 0.75rem;
     font-size: 0.75rem;
     line-height: 1.33333;
-    color: var(--color-red-700);
+    color: var(--tone-bad, var(--color-red-700));
     background-color: var(--color-red-50);
     border-style: solid;
     border-width: 1px;
     border-color: var(--color-red-200);
-    border-radius: 0.75rem;
+    border-radius: 6px;
   }
 
   .empty {
@@ -56,7 +56,7 @@
     border-style: solid;
     border-width: 1px;
     border-color: var(--color-slate-200);
-    border-radius: 0.75rem;
+    border-radius: 6px;
   }
 
   .list > :not(:last-child) {
@@ -64,12 +64,12 @@
   }
 
   .badge-missing {
-    color: var(--color-red-700);
+    color: var(--tone-bad, var(--color-red-700));
     background-color: var(--color-red-50);
   }
 
   .badge-match {
-    color: var(--color-emerald-700);
+    color: var(--tone-ok, var(--color-emerald-700));
     background-color: var(--color-emerald-50);
   }
 
@@ -84,7 +84,7 @@
     border-style: solid;
     border-width: 1px;
     border-color: var(--color-slate-200);
-    border-radius: 0.75rem;
+    border-radius: 6px;
   }
 
   .card-head {
@@ -161,7 +161,7 @@
     padding-block: 0.125rem;
     font-size: 11px;
     font-weight: 700;
-    border-radius: calc(infinity * 1px);
+    border-radius: 3px;
   }
 
   .card-actions {
@@ -182,12 +182,12 @@
     font-size: 0.75rem;
     line-height: 1.33333;
     font-weight: 700;
-    color: var(--color-emerald-700);
+    color: var(--tone-ok, var(--color-emerald-700));
     background-color: var(--color-emerald-50);
     border-style: solid;
     border-width: 1px;
     border-color: var(--color-emerald-200);
-    border-radius: 0.5rem;
+    border-radius: 4px;
     cursor: pointer;
   }
   .approve-button:disabled {
@@ -214,12 +214,12 @@
     font-size: 0.75rem;
     line-height: 1.33333;
     font-weight: 700;
-    color: var(--color-red-600);
+    color: var(--tone-bad, var(--color-red-600));
     background-color: var(--color-red-50);
     border-style: solid;
     border-width: 1px;
     border-color: var(--color-red-200);
-    border-radius: 0.5rem;
+    border-radius: 4px;
     cursor: pointer;
   }
   .reject-button:disabled {
@@ -245,7 +245,7 @@
     border-style: solid;
     border-width: 1px;
     border-color: var(--color-blue-200);
-    border-radius: 0.5rem;
+    border-radius: 4px;
     cursor: pointer;
   }
   .detail-button:disabled {
@@ -320,7 +320,7 @@
   .match-icon {
     width: 1rem;
     height: 1rem;
-    color: var(--color-emerald-600);
+    color: var(--tone-ok, var(--color-emerald-600));
   }
 
   .mismatch-icon {
@@ -339,7 +339,7 @@
     line-height: 1.42857;
     border-style: solid;
     border-width: 1px;
-    border-radius: 0.75rem;
+    border-radius: 6px;
     background-color: var(--color-slate-50);
     border-color: var(--color-slate-200);
   }
@@ -358,14 +358,14 @@
 
 }
 
-html[data-theme="dark"] .tab-active { color: #7db7ee; }
-html[data-theme="dark"] .error { color: #ffaab4; }
-html[data-theme="dark"] .badge-missing { color: #ffaab4; }
-html[data-theme="dark"] .badge-match { color: #6ff0bd; }
-html[data-theme="dark"] .badge-mismatch { color: #f2cd8a; }
-html[data-theme="dark"] .approve-button { color: #6ff0bd; }
-html[data-theme="dark"] .reject-button { color: #ffaab4; }
-html[data-theme="dark"] .detail-button { color: #7db7ee; }
+html[data-theme="dark"] .tab-active { color: #93bfe8; }
+html[data-theme="dark"] .error { color: #f0a4ad; }
+html[data-theme="dark"] .badge-missing { color: #f0a4ad; }
+html[data-theme="dark"] .badge-match { color: #7fd4a9; }
+html[data-theme="dark"] .badge-mismatch { color: #e6c27f; }
+html[data-theme="dark"] .approve-button { color: #7fd4a9; }
+html[data-theme="dark"] .reject-button { color: #f0a4ad; }
+html[data-theme="dark"] .detail-button { color: #93bfe8; }
 html[data-theme="dark"] .detail-button { border-color: rgba(96, 165, 250, 0.45); }
-html[data-theme="dark"] .match-icon { color: #6ff0bd; }
-html[data-theme="dark"] .mismatch-icon { color: #ffaab4; }
+html[data-theme="dark"] .match-icon { color: #7fd4a9; }
+html[data-theme="dark"] .mismatch-icon { color: #f0a4ad; }

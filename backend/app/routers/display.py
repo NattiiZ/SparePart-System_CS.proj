@@ -7,9 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import DISPLAY_API_KEY
 from app.database.connection import get_db
-from app.models.uploaded_file import UploadedFile
-from app.services.excel_service import ExcelError, read_sheet
-from app.services.file_service import open_stored_file
+from app.services.order_sync import tables_ready
+from app.services.order_view import SheetNotFound, read_db_sheet, sheets_info
 
 
 # หน้าจอแสดงผล (/monitor) สำหรับเปิดค้างบนจอ ไม่ต้อง login ใช้กุญแจ DISPLAY_API_KEY แทน
@@ -47,44 +46,10 @@ def _clean(value):
     return re.sub(r"\r?\n", " ", str(value or "")).strip().lower()
 
 
-@router.get("/files", dependencies=[Depends(check_key)])
-def list_files(db: Session = Depends(get_db)):
-    files = db.query(UploadedFile).order_by(UploadedFile.uploaded_at.desc()).all()
-
-    return [
-        {
-            "id": f.id,
-            "original_filename": f.original_filename,
-            "uploaded_at": f.uploaded_at,
-            "week_no": f.week_no,
-        }
-        for f in files
-    ]
-
-
-@router.get("/files/{file_id}/sheet", dependencies=[Depends(check_key)])
-def read_display_sheet(file_id: int, sheet: str | None = None, db: Session = Depends(get_db)):
-    file = db.query(UploadedFile).filter(UploadedFile.id == file_id).first()
-
-    if not file:
-        raise HTTPException(404, "File not found", headers=NO_STORE)
-
-    try:
-        with open_stored_file(file.stored_filename) as path:
-            data = read_sheet(path, sheet, 0, MAX_ROWS)
-
-    except FileNotFoundError:
-        raise HTTPException(404, "Stored file not found", headers=NO_STORE)
-
-    except ExcelError as error:
-        raise HTTPException(error.status_code, str(error), headers=NO_STORE)
-
-    except Exception:
-        logger.exception("Unable to read file %s for display", file_id)
-        raise HTTPException(400, "Unable to read Excel file", headers=NO_STORE)
-
-    # เก็บไว้เฉพาะคอลัมน์ที่อนุญาต คอลัมน์อื่นเป็นค่าว่างทุกแถว (รวมหัวตาราง)
-    # ตำแหน่งคอลัมน์เท่าเดิม หน้าเว็บจึงอ่านด้วยโค้ดเดียวกับหน้าคำสั่งซื้อได้
+def _only_allowed(data: dict) -> dict:
+    """เก็บไว้เฉพาะคอลัมน์ที่อนุญาต คอลัมน์อื่นเป็นค่าว่างทุกแถว (รวมหัวตาราง)
+    ตำแหน่งคอลัมน์เท่าเดิม หน้าเว็บจึงอ่านด้วยโค้ดเดียวกับหน้าคำสั่งซื้อได้
+    """
     rows = data["rows"]
     header_index = (data["header_row"] or 1) - 1
     header = rows[header_index] if header_index < len(rows) else []
@@ -97,3 +62,26 @@ def read_display_sheet(file_id: int, sheet: str | None = None, db: Session = Dep
         "header_row": data["header_row"],
         "rows": filtered,
     }
+
+
+def _ready(db: Session):
+    if not tables_ready(db):
+        raise HTTPException(503, "Order data is not available", headers=NO_STORE)
+
+
+# ข้อมูลปัจจุบันของระบบ (DB) รูปแบบเดียวกับ /orders/sheets และ /orders/sheet แต่เฉพาะคอลัมน์ที่อนุญาต
+@router.get("/orders/sheets", dependencies=[Depends(check_key)])
+def list_sheets(db: Session = Depends(get_db)):
+    _ready(db)
+    return sheets_info(db)
+
+
+@router.get("/orders/sheet", dependencies=[Depends(check_key)])
+def read_display_sheet(sheet: str | None = None, db: Session = Depends(get_db)):
+    _ready(db)
+    try:
+        data = read_db_sheet(db, sheet, 0, MAX_ROWS)
+    except SheetNotFound as error:
+        raise HTTPException(404, str(error), headers=NO_STORE)
+
+    return _only_allowed(data)

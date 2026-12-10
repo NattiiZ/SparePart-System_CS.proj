@@ -1,4 +1,4 @@
-// อ่านคำสั่งซื้อจากไฟล์ Excel (ใช้ในหน้าคำสั่งซื้อ ภาพรวม และ Dashboard)
+// อ่านคำสั่งซื้อจากข้อมูลในระบบ (รูปแบบตารางเหมือนไฟล์ Excel) ใช้ในหน้าคำสั่งซื้อ ภาพรวม และ Dashboard
 
 function cleanHeader(v) {
   return String(v || "").replace(/\r?\n/g, " ").trim().toLowerCase();
@@ -9,9 +9,6 @@ function findCol(headers, pattern) {
 }
 
 // ฟังก์ชันค้นหาชีตตามหมวดหมู่แบบรองรับการเปลี่ยนปีอัตโนมัติ
-// รายชื่อชีตต่อ file id (ไฟล์ที่อัปโหลดแล้วไม่เพิ่ม/ลบชีต)
-export const sheetCache = new Map();
-
 // ปีจากชื่อชีต เช่น "Planning SP 2026" -> 2026 (ไม่มีปี = null)
 export function sheetYear(name) {
   const m = String(name || "").match(/(?:^|\D)(20\d{2})(?!\d)/);
@@ -294,16 +291,6 @@ const fileYear = (f) => {
   return Number.isNaN(d.getTime()) ? null : d.getFullYear();
 };
 
-async function getSheets(file, getFilePreview) {
-  let sheets = sheetCache.get(file.id);
-  if (!sheets) {
-    const info = await getFilePreview(file.id, null, 0, 1);
-    sheets = info.sheets;
-    sheetCache.set(file.id, sheets);
-  }
-  return sheets;
-}
-
 // ปีของงาน: ปีในชื่อชีตก่อน ถ้าไม่มีใช้ปีของวันกำหนดส่ง / วันที่เริ่ม แล้วค่อยใช้ปีที่อัปโหลดไฟล์
 function rowYear(o, yearOfSheet, yearOfFile) {
   if (yearOfSheet) return yearOfSheet;
@@ -311,60 +298,55 @@ function rowYear(o, yearOfSheet, yearOfFile) {
   return d ? d.getFullYear() : yearOfFile;
 }
 
-// โหลดคำสั่งซื้อ Spare Part และ Door Foam จากไฟล์ล่าสุดไฟล์เดียว (อ่านทุกชีตของหมวด ทุกปีที่มีในไฟล์)
-// ไฟล์ล่าสุดถูกลบ = รายการไฟล์ใหม่จะได้ไฟล์ที่เหลืออยู่ล่าสุดแทนโดยอัตโนมัติ
+// โหลดคำสั่งซื้อ Spare Part และ Door Foam จากข้อมูลปัจจุบันของระบบ (DB) ทุกชีตของหมวด ทุกปีที่มี
+// getSheets() -> { sheets, file }, getSheet(ชื่อชีต) -> รูปแบบเดียวกับ preview ของไฟล์
 // คืน { file, orders, years } แต่ละแถวมี category, state, year, weekNo, yw และ daysLeft เพิ่ม
-export async function loadAllOrders(getFiles, getFilePreview) {
-  const list = await getFiles();
-  if (!Array.isArray(list) || list.length === 0) return { file: null, orders: [], years: [] };
+// file = การนำเข้าล่าสุด (ชื่อไฟล์ / สัปดาห์) หรือ null ถ้ายังไม่มีข้อมูล
+export async function loadAllOrders(getSheets, getSheet) {
+  const info = await getSheets();
+  const sheets = info?.sheets || [];
+  if (sheets.length === 0) return { file: null, orders: [], years: [] };
 
-  const files = [...list].sort((a, b) => new Date(b.uploaded_at) - new Date(a.uploaded_at));
-  const candidates = [files[0]];
+  const file = info.file || null;
+  const yearOfFile = file ? fileYear(file) : null;
 
-  const loaded = new Set(); // "หมวด|ปี" ที่โหลดแล้ว (ไฟล์ใหม่กว่ามาก่อน)
-  const orders = [];
-
-  for (const file of candidates) {
-    const sheets = await getSheets(file, getFilePreview);
-    const yearOfFile = fileYear(file);
-
-    const jobs = [];
-    for (const cat of CATEGORIES) {
-      let catSheets = sheetsForCategory(sheets, cat.id);
-      if (catSheets.length === 0) catSheets = [findSheetForCategory(sheets, cat.id)];
-      for (const sheet of catSheets) {
-        const y = sheetYear(sheet) || yearOfFile;
-        const tag = `${cat.id}|${y}`;
-        if (loaded.has(tag)) continue;
-        loaded.add(tag);
-        jobs.push({ cat, sheet, yearOfSheet: sheetYear(sheet) });
-      }
+  const loaded = new Set(); // "หมวด|ปี" ที่โหลดแล้ว
+  const jobs = [];
+  for (const cat of CATEGORIES) {
+    let catSheets = sheetsForCategory(sheets, cat.id);
+    if (catSheets.length === 0) catSheets = [findSheetForCategory(sheets, cat.id)];
+    for (const sheet of catSheets) {
+      const y = sheetYear(sheet) || yearOfFile;
+      const tag = `${cat.id}|${y}`;
+      if (loaded.has(tag)) continue;
+      loaded.add(tag);
+      jobs.push({ cat, sheet, yearOfSheet: sheetYear(sheet) });
     }
-
-    const results = await Promise.all(
-      jobs.map(async ({ cat, sheet, yearOfSheet }) => {
-        const data = await getFilePreview(file.id, sheet, 0, 10000);
-        return parseOrdersFromPreview(data).map((o) => {
-          const weekNo = extractWeekNumber(o.week);
-          const year = rowYear(o, yearOfSheet, yearOfFile);
-          return {
-            ...o,
-            category: cat.id,
-            categoryLabel: cat.label,
-            state: orderState(o.status),
-            year,
-            weekNo,
-            yw: yearWeek(year, weekNo),
-            daysLeft: daysUntil(o.targetDelivery),
-          };
-        });
-      })
-    );
-    results.forEach((rows) => orders.push(...rows));
   }
 
+  const results = await Promise.all(
+    jobs.map(async ({ cat, sheet, yearOfSheet }) => {
+      const data = await getSheet(sheet);
+      return parseOrdersFromPreview(data).map((o) => {
+        const weekNo = extractWeekNumber(o.week);
+        const year = rowYear(o, yearOfSheet, yearOfFile);
+        return {
+          ...o,
+          category: cat.id,
+          categoryLabel: cat.label,
+          state: orderState(o.status),
+          year,
+          weekNo,
+          yw: yearWeek(year, weekNo),
+          daysLeft: daysUntil(o.targetDelivery),
+        };
+      });
+    })
+  );
+  const orders = results.flat();
+
   const years = [...new Set(orders.map((o) => o.year).filter(Boolean))].sort((a, b) => b - a);
-  return { file: files[0], orders, years };
+  return { file, orders, years };
 }
 
 // สรุปจำนวนตามสถานะ (นับงาน และนับจำนวนชิ้น)

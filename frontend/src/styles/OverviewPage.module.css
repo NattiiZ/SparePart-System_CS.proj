@@ -146,7 +146,7 @@
 
 .ov-tone-red {
   background-color: var(--color-red-50);
-  color: var(--color-red-600);
+  color: var(--tone-bad, var(--color-red-600));
 }
 
 .ov-tone-slate {
@@ -246,7 +246,7 @@
 
 .ov-count-pill {
   flex-shrink: 0;
-  border-radius: 9999px;
+  border-radius: 3px;
   background-color: var(--color-slate-100);
   padding-inline: 0.625rem;
   padding-block: 0.25rem;
@@ -339,7 +339,7 @@
 .ov-due-late {
   border-color: var(--color-red-200);
   background-color: var(--color-red-50);
-  color: var(--color-red-700);
+  color: var(--tone-bad, var(--color-red-700));
 }
 
 .ov-due-today {
@@ -380,7 +380,7 @@
 .ov-tag {
   display: inline-block;
   flex-shrink: 0;
-  border-radius: 9999px;
+  border-radius: 3px;
   border-style: solid;
   border-width: 1px;
   padding-inline: 0.5rem;
@@ -451,7 +451,7 @@
   display: block;
   font-size: 11px;
   font-weight: 600;
-  color: var(--color-red-600);
+  color: var(--tone-bad, var(--color-red-600));
 }
 
 .ov-side-arrow {
@@ -481,40 +481,40 @@ html[data-theme="dark"] .ov-link,
 html[data-theme="dark"] .ov-side-arrow,
 html[data-theme="dark"] .ov-due-soon,
 html[data-theme="dark"] .ov-tone-blue {
-  color: #8cc6f7;
+  color: #93bfe8;
 }
 
-html[data-theme="dark"] .ov-tone-blue { background: rgba(96, 165, 250, 0.24); color: #9fd0fa; }
+html[data-theme="dark"] .ov-tone-blue { background: rgba(96, 165, 250, 0.24); color: #93bfe8; }
 
-html[data-theme="dark"] .ov-tone-green { background: rgba(96, 165, 250, 0.24); color: #9fd0fa; }
+html[data-theme="dark"] .ov-tone-green { background: rgba(96, 165, 250, 0.24); color: #93bfe8; }
 
-html[data-theme="dark"] .ov-tone-amber { background: rgba(96, 165, 250, 0.24); color: #9fd0fa; }
+html[data-theme="dark"] .ov-tone-amber { background: rgba(96, 165, 250, 0.24); color: #93bfe8; }
 
-html[data-theme="dark"] .ov-tone-red { background: rgba(248, 113, 113, 0.24); color: #ffb0b8; }
+html[data-theme="dark"] .ov-tone-red { background: rgba(248, 113, 113, 0.24); color: #f0a4ad; }
 
 html[data-theme="dark"] .ov-tone-slate { background: rgba(148, 163, 184, 0.24); color: #d6e2f0; }
 
 html[data-theme="dark"] .ov-tag-blue {
-  background: rgba(96, 165, 250, 0.2);
-  border-color: rgba(96, 165, 250, 0.55);
-  color: #9fd0fa;
+  background: var(--badge-progress-bg);
+  border-color: var(--badge-progress-bd);
+  color: var(--badge-progress-fg);
 }
 
-html[data-theme="dark"] .ov-side-late { color: #ffb0b8; }
+html[data-theme="dark"] .ov-side-late { color: #f0a4ad; }
 
-html[data-theme="dark"] .ov-due-late { color: #ffb0b8; background: rgba(248, 113, 113, 0.2); border-color: rgba(248, 113, 113, 0.55); }
+html[data-theme="dark"] .ov-due-late { color: var(--badge-cancel-fg); background: var(--badge-cancel-bg); border-color: var(--badge-cancel-bd); }
 
-html[data-theme="dark"] .ov-due-today { color: #ffd98a; background: rgba(251, 191, 36, 0.18); border-color: rgba(251, 191, 36, 0.55); }
+html[data-theme="dark"] .ov-due-today { color: var(--badge-pending-fg); background: var(--badge-pending-bg); border-color: var(--badge-pending-bd); }
 
 html[data-theme="dark"] .ov-alert-icon,
 html[data-theme="dark"] .ov-alert-arrow,
 html[data-theme="dark"] .ov-alert-text,
-html[data-theme="dark"] .ov-alert-text strong { color: #8cc6f7; }
+html[data-theme="dark"] .ov-alert-text strong { color: #93bfe8; }
 
 /* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
 @layer utilities {
   .stat-red {
-    color: var(--color-red-600);
+    color: var(--tone-bad, var(--color-red-600));
   }
 
   .right {
@@ -533,4 +533,4 @@ html[data-theme="dark"] .ov-alert-text strong { color: #8cc6f7; }
 
 }
 
-html[data-theme="dark"] .stat-red { color: #ffaab4; }
+html[data-theme="dark"] .stat-red { color: #f0a4ad; }

@@ -41,6 +41,34 @@
     color: var(--color-slate-400);
   }
 
+  /* อยู่ใน overlay ที่ปิด pointer-events ไว้ ต้องเปิดให้กดปุ่มได้ */
+  .action {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 0.75rem;
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid #0C5CA8;
+    border-radius: 4px;
+    background: #0C5CA8;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .action:hover {
+    background: #0a4d8c;
+  }
+
+  .action-icon {
+    width: 14px;
+    height: 14px;
+  }
+
 }
 
-html[data-theme="dark"] .icon-wrap { color: #7db7ee; }
+html[data-theme="dark"] .icon-wrap { color: #93bfe8; }

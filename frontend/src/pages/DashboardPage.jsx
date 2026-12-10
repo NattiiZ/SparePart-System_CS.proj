@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Ban, CheckCircle2, Clock, ExternalLink, Loader, Maximize, RefreshCw } from "lucide-react";
-import { getDisplayFiles, getDisplaySheet, getErrorMessage, getFilePreview, getFiles } from "../services/api";
+import { getDisplaySheet, getDisplaySheets, getErrorMessage, getOrderSheet, getOrderSheets } from "../services/api";
 import { CATEGORIES, MONTHS_TH, getIsoWeek, loadAllOrders, monthOfWeek, summarize, weekKey, weekText } from "../services/orders";
 import Dropdown from "./Dropdown";
 import ResetFilterButton from "./ResetFilterButton";
@@ -115,7 +115,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
   // โหลดข้อมูล (ครั้งแรกแสดง "…" ครั้งต่อไปคงตัวเลขเดิมไว้จนข้อมูลใหม่มา)
   const load = useCallback(
     () =>
-      (display ? loadAllOrders(getDisplayFiles, getDisplaySheet) : loadAllOrders(getFiles, getFilePreview))
+      (display ? loadAllOrders(getDisplaySheets, getDisplaySheet) : loadAllOrders(getOrderSheets, getOrderSheet))
         .then((res) => {
           setFile(res.file);
           setOrders(res.orders);
@@ -124,7 +124,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
         })
         .catch((err) => {
           if (display && [401, 404].includes(err.response?.status)) onKeyInvalid?.();
-          else setError(getErrorMessage(err, "Unable to load order data"));
+          else setError(getErrorMessage(err, "Couldn't load order data"));
         })
         .finally(() => {
           setLoading(false);
@@ -394,7 +394,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
           <div>
             <h1>Performance Dashboard</h1>
             {/* <p>
-              Weekly order progress: how many are completed and how many remain open
+              Completed vs. open orders by week
               {file ? ` • Data from file ${file.original_filename}` : ""}
             </p> */}
           </div>
