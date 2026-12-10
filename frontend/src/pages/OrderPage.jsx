@@ -6,6 +6,7 @@ import { CheckSquare, ClipboardList, FileCheck, Info, ChevronDown, ChevronUp, Ch
 
 import { extractWeekNumber, findSheetForCategory, orderState, parseDate, parseOrdersFromPreview, sheetCache } from "../services/orders";
 import LoadingCenter from "./LoadingCenter";
+import ResetFilterButton from "./ResetFilterButton";
 
 import dropdownStyles from "../styles/Dropdown.module.css";
 import orderPageStyles from "../styles/OrderPage.module.css";
@@ -415,6 +416,22 @@ function OrderPage() {
     }
   };
 
+  // รีเซ็ตตัวกรอง/การเรียงทั้งหมดกลับค่าเริ่มต้น (ทุกสัปดาห์, ไม่กรองสถานะ, ไม่เรียง, ไม่ดูเฉพาะ Urgent)
+  const filtersDirty = !!searchOrder || (selectedWeek && selectedWeek !== "all") || packedFilter !== "all" || sentFilter !== "all" || urgentUi || !!sortUi.key;
+  const resetFilters = () => {
+    setSearchOrder("");
+    setUrgentUi(false);
+    setSortUi({ key: null, dir: "asc" });
+    setColWidths(null);
+    startTransition(() => {
+      setSelectedWeek("all");
+      setPackedFilter("all");
+      setSentFilter("all");
+      setUrgentOnly(false);
+      setSort({ key: null, dir: "asc" });
+    });
+  };
+
   // หัวคอลัมน์ที่กดเรียงได้ (น้อย→มาก, มาก→น้อย, ยกเลิก)
   const sortTh = (key, label, extra = {}) => {
     const active = sortUi.key === key;
@@ -455,6 +472,25 @@ function OrderPage() {
   const pickRowRef = useRef(pickRow);
   pickRowRef.current = pickRow;
   const stablePick = useCallback((i, shift) => pickRowRef.current(i, shift || shiftHeld.current), []);
+
+  // ดู Urgent: ล็อกความกว้างหัวคอลัมน์ทุกอันตามที่วัดไว้ตอนกด (border-box + min-width) คอลัมน์ไม่ขยับเมื่อเหลือแถวน้อยลง
+  useLayoutEffect(() => {
+    const ths = tableContainerRef.current?.querySelectorAll("thead th");
+    if (!ths) return;
+    ths.forEach((th, i) => {
+      if (urgentOnly && colWidths && colWidths[i]) {
+        if (th.dataset.w === undefined) th.dataset.w = th.style.width || "-";
+        th.style.boxSizing = "border-box";
+        th.style.width = `${colWidths[i]}px`;
+        th.style.minWidth = `${colWidths[i]}px`;
+      } else if (th.dataset.w !== undefined) {
+        th.style.width = th.dataset.w === "-" ? "" : th.dataset.w;
+        th.style.minWidth = "";
+        th.style.boxSizing = "";
+        delete th.dataset.w;
+      }
+    });
+  });
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -591,24 +627,26 @@ function OrderPage() {
                     onChange={(v) => startTransition(() => setter(v))}
                     title={`กรองตาม Status ${name}`}
                     className={orderPageStyles.filterStatus}
+                    menuMinWidth={104}
                     options={STATUS_FILTER_OPTIONS}
                   />
                 </div>
               ))}
 
+              <ResetFilterButton onClick={resetFilters} active={filtersDirty} />
             </div>
           </div>
 
           <OrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} />
           <div className={`table-card ${urgentOnly ? orderPageStyles.urgentView : ""}`} style={{ position: "relative" }}>
           {busy && <LoadingCenter>กำลังจัดเรียง/กรอง...</LoadingCenter>}
-          <div ref={tableContainerRef} className="order-table-container" onScroll={onTableScroll} style={{ ...(selectMode ? { userSelect: "none" } : null), ...(busy ? { overflow: "hidden" } : null) }}>
-            <table className="order-table" style={{ width: "max-content", minWidth: "100%", borderCollapse: "collapse" }}>
-              {urgentOnly && colWidths && (
-                <colgroup>
-                  {colWidths.map((w, i) => <col key={i} style={{ width: w, minWidth: w }} />)}
-                </colgroup>
-              )}
+          <div ref={tableContainerRef} className="order-table-container" onScroll={onTableScroll} style={{ ...(selectMode ? { userSelect: "none" } : null), ...(busy ? { pointerEvents: "none" } : null) }}>
+            <table
+              className="order-table"
+              style={urgentOnly && colWidths
+                ? { width: colWidths.reduce((x, y) => x + y, 0), tableLayout: "fixed", borderCollapse: "collapse" }
+                : { width: "max-content", minWidth: "100%", borderCollapse: "collapse" }}
+            >
               <thead>
                 <tr>
                   <th className={orderPageStyles.orderDetailCol} aria-label="รายละเอียด" />

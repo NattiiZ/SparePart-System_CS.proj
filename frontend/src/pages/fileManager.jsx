@@ -5,6 +5,7 @@ import { getFiles, uploadFile, getFilePreview, deleteFile, updateRowStatus, down
 import Dropdown from "./Dropdown";
 import ConfirmDialog from "./ConfirmDialog";
 import LoadingCenter from "./LoadingCenter";
+import ResetFilterButton from "./ResetFilterButton";
 
 
 import dropdownStyles from "../styles/Dropdown.module.css";
@@ -361,11 +362,7 @@ function FileManager()
                                 />
                             </div>
 
-                            {hasFilter && (
-                                <button className={fileManagerPageStyles.filemanagerClear} onClick={clearFilters}>
-                                    ล้างตัวกรอง
-                                </button>
-                            )}
+                            <ResetFilterButton active={!!hasFilter} onClick={clearFilters} title="ล้างตัวกรอง" />
                         </div>
                         
                     </div>
