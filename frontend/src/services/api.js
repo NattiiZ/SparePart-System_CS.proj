@@ -113,7 +113,7 @@ export const isValidEmail = (email) => email.length <= 255 && EMAIL_PATTERN.test
 export const isAdminRole = (role) => role === "superadmin" || role === "admin";
 
 const toUser = (data) => ({
-  id: data.id, // รหัสพนักงาน
+  id: data.id, // รหัสผู้ใช้
   name: data.full_name,
   role: data.role,
   roleNameTh: data.role_name_th,
@@ -338,6 +338,39 @@ export const exportPackingListExcel = async (payload, fallbackFilename = "Packin
     saveBlob(response.data, filename);
   }
   catch (error) {
+    const data = error.response?.data;
+    if (data instanceof Blob) {
+      try { error.response.data = JSON.parse(await data.text()); } catch { /* ไม่ใช่ JSON */ }
+    }
+    throw error;
+  }
+};
+
+
+// ---------- Packing List (เก็บในฐานข้อมูล ใช้ร่วมกันทุกเครื่อง) ----------
+export const getPackingSummaries = async () => (await api.get("/packing/")).data;
+
+export const getPackingRecord = async (key) => {
+  try {
+    return (await api.get("/packing/record", { params: { key } })).data;
+  } catch (error) {
+    if (error.response?.status === 404) return null;
+    throw error;
+  }
+};
+
+export const savePackingDraft = async (body) => (await api.put("/packing/record", body)).data;
+export const confirmPacking = async (body) => (await api.post("/packing/confirm", body)).data;
+export const reopenPacking = async (key) => (await api.post("/packing/reopen", { key })).data;
+
+// ดาวน์โหลดใบ Packing List (.xlsx) ของใบที่บันทึกไว้
+export const downloadPackingList = async (key, fallbackFilename = "Packing_List.xlsx") => {
+  try {
+    const response = await api.get("/packing/export", { params: { key }, responseType: "blob" });
+    const cd = response.headers?.["content-disposition"] || "";
+    const utf8Match = cd.match(/filename\*=UTF-8''([^;]+)/i);
+    saveBlob(response.data, utf8Match ? decodeURIComponent(utf8Match[1]) : fallbackFilename);
+  } catch (error) {
     const data = error.response?.data;
     if (data instanceof Blob) {
       try { error.response.data = JSON.parse(await data.text()); } catch { /* ไม่ใช่ JSON */ }

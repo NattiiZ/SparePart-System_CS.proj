@@ -126,6 +126,7 @@ class PackingExportRequest(BaseModel):
     updated_by_name: str | None = None
     updated_by_id: str | None = None
     boxes: list[PackingExportBox] = Field(default_factory=list)
+    lines: list[dict] = Field(default_factory=list)
 
 
 # EXPORT PACKING LIST เป็นไฟล์ Excel (.xlsx)
