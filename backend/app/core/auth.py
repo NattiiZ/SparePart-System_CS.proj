@@ -20,7 +20,7 @@ def get_current_user(
     if not user:
         raise HTTPException(
             401,
-            "กรุณาเข้าสู่ระบบ",
+            "Please sign in",
             headers={"WWW-Authenticate": "Bearer"}
         )
 
@@ -30,7 +30,7 @@ def get_current_user(
 def require_roles(*roles):
     def check(user: User = Depends(get_current_user)) -> User:
         if user.role not in roles:
-            raise HTTPException(403, "คุณไม่มีสิทธิ์ทำรายการนี้")
+            raise HTTPException(403, "You do not have permission to perform this action")
         return user
 
     return check

@@ -12,16 +12,16 @@ const formatDate = (value) =>
 
 const EMPTY_FORM = { employeeId: "", firstName: "", lastName: "", email: "", role: "" };
 
-// สถานะบัญชี: ปิดใช้งาน > รอยืนยัน (ยังไม่ได้ตั้งรหัสผ่าน) > ใช้งาน
+// Account status: Disabled > Unconfirmed (password not set yet) > Active
 const STATUS = {
-  active: { label: "ใช้งาน", cls: styles.statusActive },
-  pending: { label: "รอยืนยัน", cls: styles.statusPending },
-  suspended: { label: "ปิดใช้งาน", cls: styles.statusSuspended },
+  active: { label: "Active", cls: styles.statusActive },
+  pending: { label: "Unconfirmed", cls: styles.statusPending },
+  suspended: { label: "Disabled", cls: styles.statusSuspended },
 };
 const statusOf = (u) => (!u.is_active ? "suspended" : u.has_password ? "active" : "pending");
 
-// รายการผู้ใช้ทั้งหมด: เปิด/ปิดใช้งาน เปลี่ยนแผนก สร้างบัญชี
-// superadmin: ปิด/เปลี่ยนแผนกไม่ได้ และเป็นคนเดียวที่สร้าง/จัดการแอดมินคนอื่นได้
+// Full user list: enable/disable, change department, create account
+// superadmin: ปิด/เปลี่ยนDepartmentไม่ได้ และเป็นคนเดียวที่สร้าง/จัดการแอดมินคนอื่นได้
 export default function UsersPanel({ roles, currentUser, onLink, onError }) {
   const isSuperadmin = !!currentUser?.is_superadmin;
   // เปิด/ปิดฟอร์มสร้างบัญชี (ตำแหน่งแอดมินเลือกได้เฉพาะ superadmin)
@@ -34,7 +34,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [roleFilter, setRoleFilter] = useState("all");
-  // แผนกที่เลือกไว้แต่ยังไม่กดยืนยัน { [userId]: role }
+  // Departmentที่เลือกไว้แต่ยังไม่กดยืนยัน { [userId]: role }
   const [pendingRoles, setPendingRoles] = useState({});
   // ป็อปอัพยืนยัน { type: "toggle" | "role", user }
   const [dialog, setDialog] = useState(null);
@@ -43,7 +43,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
     let cancelled = false;
     getUsers()
       .then((data) => !cancelled && setUsers(data))
-      .catch((err) => !cancelled && onError(getErrorMessage(err, "โหลดรายชื่อผู้ใช้ไม่สำเร็จ")))
+      .catch((err) => !cancelled && onError(getErrorMessage(err, "Failed to load users")))
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
@@ -73,7 +73,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
     try {
       await action();
     } catch (err) {
-      onError(getErrorMessage(err, "ดำเนินการไม่สำเร็จ"));
+      onError(getErrorMessage(err, "Action failed"));
     } finally {
       setBusyId(null);
     }
@@ -85,21 +85,21 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
 
   // ห้ามแตะ: บัญชีตัวเอง, superadmin, แอดมินคนอื่น (ถ้าไม่ใช่ superadmin)
   const lockReason = (u) => {
-    if (u.id === currentUser?.id) return "จัดการบัญชีของตัวเองไม่ได้";
-    if (u.is_superadmin) return "ไม่สามารถจัดการบัญชีนี้ได้";
-    if (u.role === "admin" && !isSuperadmin) return "คุณไม่มีสิทธิ์จัดการบัญชีแอดมิน";
+    if (u.id === currentUser?.id) return "You cannot manage your own account";
+    if (u.is_superadmin) return "This account cannot be managed";
+    if (u.role === "admin" && !isSuperadmin) return "You do not have permission to manage admin accounts";
     return "";
   };
 
   const submitCreate = async (e) => {
     e.preventDefault();
     onError("");
-    if (!/^[0-9]{8}$/.test(form.employeeId.trim())) return onError("รหัสผู้ใช้งานต้องเป็นตัวเลข 8 หลัก");
-    if (!form.firstName.trim() || !form.lastName.trim()) return onError("กรุณาระบุชื่อและนามสกุล");
-    if (!form.email.trim()) return onError("กรุณาระบุอีเมล");
-    if (!isValidEmail(form.email.trim())) return onError("รูปแบบอีเมลไม่ถูกต้อง");
+    if (!/^[0-9]{8}$/.test(form.employeeId.trim())) return onError("Employee ID must be 8 digits");
+    if (!form.firstName.trim() || !form.lastName.trim()) return onError("Please enter first and last name");
+    if (!form.email.trim()) return onError("Please enter an email");
+    if (!isValidEmail(form.email.trim())) return onError("Invalid email format");
     const { role } = form;
-    if (!role) return onError("กรุณาเลือกแผนก");
+    if (!role) return onError("Please select a department");
     setSaving(true);
     try {
       const data = await createUser({ ...form, role });
@@ -108,7 +108,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
       setFormOpen(false);
       setUsers(await getUsers());
     } catch (err) {
-      onError(getErrorMessage(err, "สร้างบัญชีไม่สำเร็จ"));
+      onError(getErrorMessage(err, "Failed to create account"));
     } finally {
       setSaving(false);
     }
@@ -132,7 +132,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
 
   const toggleActive = (u) => setDialog({ type: "toggle", user: u });
 
-  // เลือกแผนกใหม่ก่อน แล้วกดยืนยันถึงจะบันทึก
+  // เลือกDepartmentใหม่ก่อน แล้วกดยืนยันถึงจะบันทึก
   const pickRole = (u, role) =>
     setPendingRoles((p) => {
       const next = { ...p };
@@ -170,33 +170,33 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ค้นหารหัส / ชื่อ / อีเมล"
+            placeholder="Search ID / name / email"
             className={styles.searchInput}
           />
         </div>
         <Dropdown
           value={statusFilter}
           onChange={setStatusFilter}
-          options={[{ value: "all", label: "ทุกสถานะ" }, ...Object.entries(STATUS).map(([id, s]) => ({ value: id, label: s.label }))]}
+          options={[{ value: "all", label: "All statuses" }, ...Object.entries(STATUS).map(([id, s]) => ({ value: id, label: s.label }))]}
           className={styles.filterStatus}
         />
         <Dropdown
           value={roleFilter}
           onChange={setRoleFilter}
-          options={[{ value: "all", label: "ทุกแผนก" }, ...roleOptions(roles)]}
+          options={[{ value: "all", label: "All departments" }, ...roleOptions(roles)]}
           className={styles.filterRole}
         />
         <ResetFilterButton
           active={!!query || statusFilter !== "all" || roleFilter !== "all"}
           onClick={() => { setQuery(""); setStatusFilter("all"); setRoleFilter("all"); }}
-          title="รีเซ็ตตัวกรอง"
+          title="Reset filters"
         />
         <span className={styles.toolbarCount}>
-          ใช้งาน {counts.active} บัญชี
+          {counts.active} active accounts
         </span>
         <button type="button" onClick={toggleForm}
           className={styles.addButton}>
-          <UserPlus className={styles.icon} /> สร้างผู้ใช้
+          <UserPlus className={styles.icon} /> Create user
         </button>
       </div>
 
@@ -204,27 +204,27 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
         <form onSubmit={submitCreate} className={styles.createCard}>
           <div className={styles.between}>
             <p className={styles.createTitle}>
-              สร้างบัญชีผู้ใช้ (ได้ลิงก์ตั้งรหัสผ่านไปส่งให้ผู้ใช้)
+              Create a user account (you get a password link to send to the user)
             </p>
-            <button type="button" onClick={() => setFormOpen(false)} className={styles.closeButton} aria-label="ปิด">
+            <button type="button" onClick={() => setFormOpen(false)} className={styles.closeButton} aria-label="Close">
               <X className={styles.icon} />
             </button>
           </div>
           <div className={styles.createGrid}>
-            <input value={form.employeeId} placeholder="รหัสผู้ใช้งาน (ตัวเลข 8 หลัก)" inputMode="numeric" maxLength={8}
+            <input value={form.employeeId} placeholder="Employee ID (8 digits)" inputMode="numeric" maxLength={8}
               onChange={(e) => setForm((f) => ({ ...f, employeeId: e.target.value.replace(/[^0-9]/g, "") }))}
               className={styles.field} />
-            <input value={form.firstName} onChange={setField("firstName")} placeholder="ชื่อ" maxLength={MAX_NAME}
+            <input value={form.firstName} onChange={setField("firstName")} placeholder="First name" maxLength={MAX_NAME}
               className={styles.field} />
-            <input value={form.lastName} onChange={setField("lastName")} placeholder="นามสกุล" maxLength={MAX_NAME}
+            <input value={form.lastName} onChange={setField("lastName")} placeholder="Last name" maxLength={MAX_NAME}
               className={styles.field} />
-            <input type="email" value={form.email} onChange={setField("email")} placeholder="อีเมล"
+            <input type="email" value={form.email} onChange={setField("email")} placeholder="Email"
               className={styles.field} />
             <Dropdown
               value={form.role}
               onChange={(role) => setForm((f) => ({ ...f, role }))}
               options={roleOptions(creatableRoles)}
-              placeholder="เลือกแผนก"
+              placeholder="Select department"
               highlight={creatingAdmin}
               className={styles.full}
             />
@@ -232,13 +232,13 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
           {creatingAdmin && (
             <p className={styles.adminNotice}>
               <ShieldAlert className={styles.iconFixed} />
-              บัญชีแอดมินจัดการผู้ใช้และอนุมัติคำขอต่าง ๆ ได้ ตรวจสอบให้แน่ใจก่อนสร้าง
+              Admin accounts can manage users and approve requests. Make sure before creating
             </p>
           )}
           <div className={styles.end}>
             <button type="submit" disabled={saving}
               className={styles.submitButton}>
-              {saving ? "กำลังสร้าง..." : creatingAdmin ? "สร้างแอดมิน" : "สร้างผู้ใช้"}
+              {saving ? "Creating..." : creatingAdmin ? "Create admin" : "Create user"}
             </button>
           </div>
         </form>
@@ -249,21 +249,21 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
         <table className={styles.table}>
           <thead className={styles.theadRow}>
             <tr>
-              <th className={styles.cell}>รหัสผู้ใช้งาน</th>
-              <th className={styles.cell}>ชื่อ - นามสกุล</th>
-              <th className={styles.cell}>อีเมล</th>
-              <th className={styles.cell}>แผนก</th>
-              <th className={styles.cell}>สถานะ</th>
-              <th className={styles.cell}>สร้างเมื่อ</th>
+              <th className={styles.cell}>Employee ID</th>
+              <th className={styles.cell}>Full name</th>
+              <th className={styles.cell}>Email</th>
+              <th className={styles.cell}>Department</th>
+              <th className={styles.cell}>Status</th>
+              <th className={styles.cell}>Created</th>
               <th className={styles.cellRight}></th>
             </tr>
           </thead>
           <tbody>
             {loading && (
-              <tr><td colSpan={8} className={styles.cellEmpty}><LoadingCenter>กำลังโหลด...</LoadingCenter></td></tr>
+              <tr><td colSpan={8} className={styles.cellEmpty}><LoadingCenter>Loading...</LoadingCenter></td></tr>
             )}
             {!loading && filtered.length === 0 && (
-              <tr><td colSpan={8} className={styles.cellEmpty}>ไม่พบผู้ใช้</td></tr>
+              <tr><td colSpan={8} className={styles.cellEmpty}>No users found</td></tr>
             )}
             {filtered.map((u) => {
               const busy = busyId === u.id;
@@ -295,12 +295,12 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
                       {pending && (
                         <>
                           <button type="button" onClick={() => confirmRole(u)} disabled={busy}
-                            title="ยืนยันเปลี่ยนแผนก"
+                            title="Confirm department change"
                             className={styles.confirmButton}>
-                            <Check className={styles.iconSm} /> {busy ? "กำลังบันทึก" : "ยืนยัน"}
+                            <Check className={styles.iconSm} /> {busy ? "Saving" : "Confirm"}
                           </button>
                           <button type="button" onClick={() => cancelRole(u)} disabled={busy}
-                            title="ยกเลิก" aria-label="ยกเลิก"
+                            title="Cancel" aria-label="Cancel"
                             className={styles.cancelButton}>
                             <X className={styles.iconSm} />
                           </button>
@@ -321,7 +321,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
                         role="switch"
                         aria-checked={u.is_active}
                         disabled={busy || !!locked}
-                        title={locked || (u.is_active ? "กดเพื่อปิดใช้งาน" : "กดเพื่อเปิดใช้งาน")}
+                        title={locked || (u.is_active ? "Click to disable" : "Click to enable")}
                         onClick={() => toggleActive(u)}
                         className={styles.switchButton}
                       >
@@ -333,7 +333,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
                           }`} />
                         </span>
                         <span className={`${styles.switchLabel} ${u.is_active ? styles.switchLabelOn : styles.switchLabelOff}`}>
-                          {u.is_active ? "เปิดใช้งาน" : "ปิดใช้งาน"}
+                          {u.is_active ? "Enabled" : "Disabled"}
                         </span>
                       </button>
                     </div>
@@ -345,7 +345,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
         </table>
       </div>
       <div className="table-footer">
-        {loading ? "" : `แสดง ${filtered.length} จาก ${counts.all} บัญชี`}
+        {loading ? "" : `Showing ${filtered.length} of ${counts.all} accounts`}
       </div>
       </div>
 
@@ -353,11 +353,11 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
         <ConfirmDialog
           open
           tone={dialog.user.is_active ? "danger" : "primary"}
-          title={dialog.user.is_active ? "ปิดการใช้งานบัญชี" : "เปิดการใช้งานบัญชี"}
+          title={dialog.user.is_active ? "Disable account" : "Enable account"}
           message={dialog.user.is_active
-            ? "ผู้ใช้จะไม่สามารถเข้าใช้งานระบบได้"
-            : "ผู้ใช้จะสามารถเข้าใช้งานระบบได้อีกครั้ง"}
-          confirmLabel={dialog.user.is_active ? "ปิดใช้งาน" : "เปิดใช้งาน"}
+            ? "The user will no longer be able to access the system"
+            : "The user will be able to access the system again"}
+          confirmLabel={dialog.user.is_active ? "Disable" : "Enable"}
           busy={busyId === dialog.user.id}
           onConfirm={submitDialog}
           onCancel={() => setDialog(null)}
@@ -372,9 +372,9 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
       {dialog?.type === "role" && (
         <ConfirmDialog
           open
-          title="ยืนยันการเปลี่ยนแผนก"
-          message="สิทธิ์การใช้งานจะเปลี่ยนตามแผนกใหม่"
-          confirmLabel="เปลี่ยนแผนก"
+          title="Confirm department change"
+          message="Permissions will change according to the new department"
+          confirmLabel="Change department"
           busy={busyId === dialog.user.id}
           onConfirm={submitDialog}
           onCancel={() => setDialog(null)}

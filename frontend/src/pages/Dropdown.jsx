@@ -54,12 +54,17 @@ export default function Dropdown({
     const close = (e) => {
       if (!triggerRef.current?.contains(e.target) && !menuRef.current?.contains(e.target)) setOpen(false);
     };
-    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    // Esc ปิดแค่เมนู (capture + preventDefault) ป็อปอัพที่ครอบอยู่จะไม่ปิดตามไปด้วย
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setOpen(false);
+    };
     document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
     return () => {
       document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey, true);
     };
   }, [open]);
 

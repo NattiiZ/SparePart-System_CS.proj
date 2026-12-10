@@ -515,3 +515,10 @@ html[data-theme="dark"] .filemanager-btn-latest:hover {
 
 html[data-theme="dark"] .toast-icon-ok { color: #6ff0bd; }
 html[data-theme="dark"] .toast-icon-error { color: #ffaab4; }
+
+/* คำเตือนหลังบันทึกไฟล์ (สีเหลือง ไม่ใช่ข้อผิดพลาด) */
+.notice {
+  background: var(--color-amber-50);
+  color: var(--color-amber-800);
+  border-color: var(--color-amber-200);
+}

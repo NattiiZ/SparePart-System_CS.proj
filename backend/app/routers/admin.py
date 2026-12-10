@@ -195,7 +195,7 @@ def update_user(
 ):
     user = db.get(User, user_id)
     if not user:
-        raise HTTPException(404, "ไม่พบผู้ใช้")
+        raise HTTPException(404, "User not found")
     try:
         check_can_manage(admin, user)
     except Forbidden as error:
@@ -204,16 +204,16 @@ def update_user(
     if (user.is_superadmin or user.user_id == admin.user_id) and (
         body.is_active is False or (body.role and body.role != user.role)
     ):
-        raise HTTPException(400, "ไม่สามารถปิดใช้งานหรือเปลี่ยนตำแหน่งงานของบัญชีตัวเองได้")
+        raise HTTPException(400, "You cannot disable your own account or change its role")
     if body.role is not None and body.role != user.role and body.role not in ROLES:
-        raise HTTPException(400, "ตำแหน่งงานที่เลือกไม่ถูกต้อง")
+        raise HTTPException(400, "Invalid role selected")
     if body.role == "admin" and user.role != "admin" and not admin.is_superadmin:
-        raise HTTPException(403, "คุณไม่มีสิทธิ์ตั้งผู้ใช้เป็นแอดมิน")
+        raise HTTPException(403, "You do not have permission to make a user an admin")
 
     if body.role is not None:
         role = db.query(Role).filter(Role.code == body.role).first()
         if not role:
-            raise HTTPException(400, "ตำแหน่งงานที่เลือกไม่ถูกต้อง")
+            raise HTTPException(400, "Invalid role selected")
         if role.id != user.role_id:
             # เปลี่ยนตำแหน่งงาน = ออกจากระบบทุกเครื่อง ต้อง login ใหม่ด้วยสิทธิ์ใหม่
             db.query(UserSession).filter(UserSession.user_id == user.user_id).delete()
@@ -242,9 +242,9 @@ class UserCreate(BaseModel):
 @router.post("/users", response_model=SetupLinkResponse, status_code=201)
 def create_account(body: UserCreate, db: Session = Depends(get_db), admin: User = Depends(admin_only)):
     if body.role == "admin" and not admin.is_superadmin:
-        raise HTTPException(403, "คุณไม่มีสิทธิ์สร้างบัญชีแอดมิน")
+        raise HTTPException(403, "You do not have permission to create admin accounts")
     if not EMPLOYEE_ID_PATTERN.fullmatch(body.employee_id.strip()):
-        raise HTTPException(400, "รหัสพนักงานต้องเป็นตัวเลข 8 หลัก")
+        raise HTTPException(400, "Employee ID must be 8 digits")
     try:
         user = create_user(
             db, body.employee_id, body.first_name, body.last_name, body.email,
@@ -265,15 +265,15 @@ def create_account(body: UserCreate, db: Session = Depends(get_db), admin: User 
 def delete_user(user_id: str, db: Session = Depends(get_db), admin: User = Depends(admin_only)):
     user = db.get(User, user_id)
     if not user:
-        raise HTTPException(404, "ไม่พบผู้ใช้")
+        raise HTTPException(404, "User not found")
     if user.is_superadmin or user.user_id == admin.user_id:
-        raise HTTPException(400, "ไม่สามารถลบบัญชีนี้ได้")
+        raise HTTPException(400, "This account cannot be deleted")
     try:
         check_can_manage(admin, user)
     except Forbidden as error:
         raise HTTPException(403, str(error))
     if user.password_hash is not None:
-        raise HTTPException(400, "บัญชีนี้เคยใช้งานแล้ว ลบไม่ได้ ให้ใช้การปิดใช้งานแทน")
+        raise HTTPException(400, "This account has been used and cannot be deleted. Disable it instead")
 
     register_id = user.register_id
     db.delete(user)  # session / ลิงก์ตั้งรหัสผ่าน / คำขอรีเซ็ต ถูกลบตาม (CASCADE)

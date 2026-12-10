@@ -263,7 +263,7 @@ export default function PackingPage({ currentUser }) {
                   {categoryBadge}
                 </h1>
                 {/* <p>
-                  เลือกใบสั่งซื้อ {orderCategory === "job_door" ? "Door Foam" : "Spare Part"} เพื่อเข้าสู่หน้าแพ็คสินค้า
+                  Select {orderCategory === "job_door" ? "Door Foam" : "Spare Part"} purchase order to open the packing screen
                   {activeSheetName ? ` • Sheet: ${activeSheetName}` : ""}
                 </p> */}
               </div>
@@ -333,7 +333,7 @@ export default function PackingPage({ currentUser }) {
                   <ResetFilterButton
                     active={!!searchText || selectedWeek !== defaultWeek}
                     onClick={() => { setSearchText(""); setSelectedWeek(defaultWeek); }}
-                    title="รีเซ็ตตัวกรอง"
+                    title="Reset filters"
                   />
                 </div>
               </div>

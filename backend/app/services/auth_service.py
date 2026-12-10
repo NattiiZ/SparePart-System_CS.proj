@@ -28,15 +28,15 @@ TOUCH_INTERVAL = timedelta(seconds=30)
 # ใช้ตอนตั้งรหัสใหม่เท่านั้น รหัสเดิมที่ตั้งไว้ก่อนมีกฎนี้ยัง login ได้
 MIN_PASSWORD = 8
 MAX_PASSWORD = 128
-PASSWORD_ERROR = f"รหัสผ่านต้องมี {MIN_PASSWORD} ตัวขึ้นไป ประกอบด้วยตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก ตัวเลข และอักขระพิเศษ"
+PASSWORD_ERROR = f"Password must be at least {MIN_PASSWORD} characters and include uppercase, lowercase, a number and a special character"
 PASSWORD_RULES = (r"[A-Z]", r"[a-z]", r"[0-9]", r"[!-/:-@\[-`{-~]")
 
 # ชื่อ / นามสกุล ช่องละไม่เกิน 50 ตัว (ต้องตรงกับ varchar(50) ใน DB และ maxLength ในหน้าเว็บ)
 MAX_NAME = 50
-NAME_ERROR = f"ชื่อและนามสกุลต้องไม่เกิน {MAX_NAME} ตัวอักษร"
+NAME_ERROR = f"First and last name must not exceed {MAX_NAME} characters"
 # ชื่อ@โดเมน.นามสกุล เช่น name@company.co.th (ต้องตรงกับ EMAIL_PATTERN ในหน้าเว็บ)
 EMAIL_PATTERN = re.compile(r"[^\s@]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
-EMAIL_ERROR = "รูปแบบอีเมลไม่ถูกต้อง"
+EMAIL_ERROR = "Invalid email format"
 
 
 def valid_name(first_name: str, last_name: str) -> bool:
@@ -120,7 +120,7 @@ def create_user(
     first_name, last_name, email = first_name.strip(), last_name.strip(), email.strip().lower()
 
     if not 1 <= len(user_id) <= 50:
-        raise ValueError("รหัสพนักงานต้องมี 1-50 ตัวอักษร")
+        raise ValueError("Employee ID must be 1-50 characters")
 
     if not valid_name(first_name, last_name):
         raise ValueError(NAME_ERROR)
@@ -133,7 +133,7 @@ def create_user(
 
     role_row = db.query(Role).filter(Role.code == role).first()
     if role not in allowed_roles or not role_row:
-        raise ValueError("ตำแหน่งงานที่เลือกไม่ถูกต้อง")
+        raise ValueError("Invalid role selected")
 
     user = User(
         user_id=user_id,
@@ -150,7 +150,7 @@ def create_user(
         db.commit() if commit else db.flush()
     except IntegrityError:
         db.rollback()
-        raise UsernameTaken("รหัสพนักงานหรืออีเมลนี้ถูกใช้แล้ว")
+        raise UsernameTaken("This employee ID or email is already in use")
 
     if commit:
         db.refresh(user)
@@ -170,7 +170,7 @@ def authenticate(db: Session, user_id: str, password: str) -> User | None:
     if not (user and stored and valid):
         return None
     if not user.is_active:
-        raise AccountDisabled("บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อผู้ดูแลระบบ")
+        raise AccountDisabled("This account is disabled. Please contact an administrator")
     return user
 
 

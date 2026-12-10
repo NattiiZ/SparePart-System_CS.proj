@@ -124,6 +124,19 @@ html[data-theme="dark"] {
   --t-ef4444: #ff9aa5;
 }
 
+/* ตัวโหลด: ฉากทับเป็นโทนน้ำเงินเข้ม ไม่ให้แฟลชขาวตอนหมุนโหลด */
+html[data-theme="dark"] .loading-overlay {
+  background: rgba(10, 37, 66, 0.6);
+}
+html[data-theme="dark"] .loading-center {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  border: 1px solid #1f4f80;
+}
+html[data-theme="dark"] .loading-spinner {
+  border-color: #1f4f80;
+  border-top-color: #7db7ee;
+}
+
 /* แถบเลื่อนของตาราง: ใช้โทนเข้ม ไม่ให้เป็นแถบขาว */
 html[data-theme="dark"] * {
   scrollbar-color: #2f6599 transparent;

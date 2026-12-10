@@ -129,7 +129,7 @@ export function parseOrdersFromPreview(previewData) {
       const details = rawHeaders
         .map((h, c) => [String(h || "").replace(/\s+/g, " ").trim(), row[c]])
         .filter(([h, v]) => h && v !== null && v !== undefined && String(v).trim() !== "");
-      if (pendingCol !== -1) details.push(["Status Packed (คำนวณ)", statusPackedVal]);
+      if (pendingCol !== -1) details.push(["Status Packed (calculated)", statusPackedVal]);
 
       return {
         details,
@@ -142,7 +142,7 @@ export function parseOrdersFromPreview(previewData) {
         orderReceived: receivedVal || "-",
         customer: customerVal || "Haier Electrical Appliances (Thailand)",
         poNo: poNoVal || "-",
-        orderType: typeVal || (/urgent|ด่วน/i.test(String(receivedVal)) ? "Urgent" : "Normal"),
+        orderType: typeVal || (/urgent/i.test(String(receivedVal)) ? "Urgent" : "Normal"),
         so: soVal || "-",
         customerPartNo: cPartVal || "-",
         haierPartNo: hPartVal || "-",
@@ -193,9 +193,9 @@ export function getIsoWeek(date) {
 export function orderState(status) {
   const s = String(status || "").trim().toLowerCase();
   if (!s) return "pending";
-  if (/cancel|ยกเลิก/.test(s)) return "cancel";
-  if (/finish|prepared|done|packed|complete|เสร็จ/.test(s)) return "done";
-  if (/progress|กำลัง/.test(s)) return "progress";
+  if (/cancel/.test(s)) return "cancel";
+  if (/finish|prepared|done|packed|complete/.test(s)) return "done";
+  if (/progress/.test(s)) return "progress";
   return "pending";
 }
 

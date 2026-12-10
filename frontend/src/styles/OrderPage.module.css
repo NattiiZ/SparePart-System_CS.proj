@@ -327,6 +327,8 @@
 /* กันตารางขยับเมื่อ scrollbar แนวตั้งโผล่/หายตอนกรองหรือเปลี่ยนโหมด */
 :global(.order-table-container) {
   scrollbar-gutter: stable;
+  /* แถบเลื่อนมาตรฐาน (มีลูกศรสามเหลี่ยมที่ปลาย) เหมือนธีมมืด ธีมมืดทับสีเองใน dark.css */
+  scrollbar-color: var(--color-slate-400) var(--color-slate-100);
 }
 
 .detail-slot {
@@ -787,8 +789,8 @@ html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr { background
 :global(.order-urgent-filter) { width: 128px; padding: 0 8px 0 10px; overflow: visible; }
 .urgent-count { max-width: none; opacity: 1; margin-left: auto; padding: 0 7px; min-width: 22px; width: auto; }
 
-/* สกรอลล์บาร์แนวตั้งเริ่มใต้หัวตาราง ไม่ทับหัว */
-:global(.order-table-container)::-webkit-scrollbar-track { margin-top: 41px; }
+/* สกรอลล์บาร์แนวตั้งเต็มความสูงกรอบ เหมือนธีมมืด */
+:global(.order-table-container)::-webkit-scrollbar-track { margin-top: 0; }
 
 .status-filter { display: inline-flex; align-items: center; gap: 6px; }
 .status-filter-name { font-size: 11px; font-weight: 700; color: var(--color-slate-500); letter-spacing: 0.02em; }
@@ -875,3 +877,19 @@ html[data-theme="dark"] :global(.order-urgent-filter):hover { background: rgba(2
 html[data-theme="dark"] .order-urgent-filter-on,
 html[data-theme="dark"] .order-urgent-filter-on:hover { background: #dc2626 !important; border-color: #fecaca !important; color: #ffffff !important; box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.45) !important; }
 html[data-theme="dark"] .urgent-view { background: rgba(248, 113, 113, 0.08); }
+
+/* ไม่มีข้อมูล/ไม่มีไฟล์/ผิดพลาด: แสดงกลางพื้นที่ตารางที่มองเห็น (ตารางกว้างกว่าจอ ข้อความใน td จึงไปอยู่นอกจอ) */
+.empty-overlay {
+  position: absolute;
+  top: 41px;
+  bottom: 44px;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.empty-overlay-error p:first-of-type { color: var(--t-ef4444, #ef4444); }
+.empty-row td { height: 320px; padding: 0; border: 0; }

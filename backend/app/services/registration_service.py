@@ -31,7 +31,7 @@ class Forbidden(Exception):
 def check_can_manage(admin: User, target: User):
     """superadmin จัดการได้ทุกคน (ยกเว้นปิด/ลดสิทธิ์ตัวเอง) แอดมินทั่วไปจัดการแอดมินคนอื่นไม่ได้"""
     if target.is_admin and not admin.is_superadmin and target.user_id != admin.user_id:
-        raise Forbidden("คุณไม่มีสิทธิ์จัดการบัญชีแอดมิน")
+        raise Forbidden("You do not have permission to manage admin accounts")
 
 
 class Conflict(Exception):
@@ -39,7 +39,7 @@ class Conflict(Exception):
 
 
 # ไม่ระบุว่าเป็น superadmin (ข้อความนี้เห็นได้เฉพาะ superadmin เอง แอดมินอื่นติดสิทธิ์ก่อน)
-SUPERADMIN_PASSWORD_LOCKED = "บัญชีนี้เปลี่ยนรหัสผ่านผ่านระบบไม่ได้"
+SUPERADMIN_PASSWORD_LOCKED = "The password of this account cannot be changed through the system"
 
 
 def check_not_superadmin(target: User):
@@ -69,7 +69,7 @@ def submit_request(
     first_name, last_name, email = first_name.strip(), last_name.strip(), email.strip().lower()
 
     if not EMPLOYEE_ID_PATTERN.fullmatch(employee_id):
-        raise ValueError("รหัสพนักงานต้องเป็นตัวเลข 8 หลัก")
+        raise ValueError("Employee ID must be 8 digits")
     if not valid_name(first_name, last_name):
         raise ValueError(NAME_ERROR)
     if not valid_email(email):
@@ -77,7 +77,7 @@ def submit_request(
 
     role_row = db.query(Role).filter(Role.code == role).first()
     if role not in REGISTER_ROLES or not role_row:
-        raise ValueError("ตำแหน่งงานที่เลือกไม่ถูกต้อง")
+        raise ValueError("Invalid role selected")
 
     # มีบัญชีหรือมีคำขออยู่แล้ว: ไม่สร้างคำขอ แต่ตอบเหมือนส่งสำเร็จ
     if db.query(User).filter(
@@ -116,9 +116,9 @@ def list_requests(db: Session, status: str | None = None) -> list[RegisterReques
 def _get_pending(db: Session, request_id: int) -> RegisterRequest:
     req = db.get(RegisterRequest, request_id, with_for_update=True)
     if not req:
-        raise NotFound("ไม่พบคำขอ")
+        raise NotFound("Request not found")
     if req.status != "pending":
-        raise Conflict(f"คำขอนี้ถูกดำเนินการแล้ว ({req.status})")
+        raise Conflict(f"This request has already been processed ({req.status})")
     return req
 
 
@@ -148,7 +148,7 @@ def approve_request(
     """แอดมินเปลี่ยนตำแหน่งงานก่อนอนุมัติได้"""
     req = _get_pending(db, request_id)
     if (role or req.role_ref.code) == "admin" and not admin.is_superadmin:
-        raise Forbidden("คุณไม่มีสิทธิ์สร้างบัญชีแอดมิน")
+        raise Forbidden("You do not have permission to create admin accounts")
 
     try:
         user = create_user(
@@ -184,9 +184,9 @@ def reissue_setup_link(db: Session, user_id: str, admin: User) -> tuple[User, st
     """ออกลิงก์ใหม่ (เช่น ผู้ใช้ทำลิงก์หาย หรือลืมรหัสผ่าน) ลิงก์เก่าจะใช้ไม่ได้"""
     user = db.get(User, user_id)
     if not user:
-        raise NotFound("ไม่พบผู้ใช้")
+        raise NotFound("User not found")
     if not user.is_active:
-        raise ValueError("บัญชีนี้ถูกปิดใช้งาน")
+        raise ValueError("This account is disabled")
     check_can_manage(admin, user)
     check_not_superadmin(user)
     token = _issue_token(db, user, admin)
@@ -204,7 +204,7 @@ def revoke_setup_links(db: Session, user_id: str) -> int:
     return count
 
 
-LINK_INVALID = "ไม่สามารถใช้งานลิงก์นี้ได้ กรุณาขอลิงก์ใหม่จากผู้ดูแล"
+LINK_INVALID = "This link cannot be used. Please request a new link from an administrator"
 
 
 def _valid_token(db: Session, token: str, lock: bool = False) -> PasswordSetupToken:
@@ -217,7 +217,7 @@ def _valid_token(db: Session, token: str, lock: bool = False) -> PasswordSetupTo
     if not row:
         raise NotFound(LINK_INVALID)
     if not row.user.is_active:
-        raise NotFound("บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อผู้ดูแลระบบ")
+        raise NotFound("This account is disabled. Please contact an administrator")
     # กันลิงก์เก่าของ superadmin ที่ออกไว้ก่อนมีกฎนี้ ตอบเหมือนลิงก์ใช้ไม่ได้ ไม่บอกว่าเป็นบัญชีอะไร
     if row.user.is_superadmin:
         raise NotFound(LINK_INVALID)
@@ -265,7 +265,7 @@ def submit_reset_request(
     first_name, last_name = first_name.strip(), last_name.strip()
 
     if not employee_id or len(employee_id) > 50:
-        raise ValueError("กรุณากรอกรหัสพนักงาน")
+        raise ValueError("Please enter an employee ID")
     if not valid_email(email):
         raise ValueError(EMAIL_ERROR)
     if not valid_name(first_name, last_name):
@@ -338,18 +338,18 @@ def list_reset_requests(db: Session, status: str | None = None) -> list[Password
 def _get_pending_reset(db: Session, request_id: int) -> PasswordResetRequest:
     req = db.get(PasswordResetRequest, request_id, with_for_update=True)
     if not req:
-        raise NotFound("ไม่พบคำขอ")
+        raise NotFound("Request not found")
     if req.status != "pending":
-        raise Conflict(f"คำขอนี้ถูกดำเนินการแล้ว ({req.status})")
+        raise Conflict(f"This request has already been processed ({req.status})")
     return req
 
 
 def approve_reset_request(db: Session, request_id: int, admin: User) -> tuple[PasswordResetRequest, User, str]:
     req = _get_pending_reset(db, request_id)
     if not req.user:
-        raise Conflict("ไม่พบบัญชีของรหัสพนักงานนี้ อนุมัติไม่ได้")
+        raise Conflict("No account found for this employee ID. Cannot approve")
     if not req.user.is_active:
-        raise Conflict("บัญชีนี้ถูกปิดใช้งาน")
+        raise Conflict("This account is disabled")
     check_can_manage(admin, req.user)
     check_not_superadmin(req.user)
 

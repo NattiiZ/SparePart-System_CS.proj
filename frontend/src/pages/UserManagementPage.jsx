@@ -19,8 +19,8 @@ import UsersPanel from "./UsersPanel";
 
 import styles from "../styles/UserManagementPage.module.css";
 const TABS = [
-  { id: "pending", label: "รออนุมัติ" },
-  { id: "approved", label: "อนุมัติแล้ว" },
+  { id: "pending", label: "Pending" },
+  { id: "approved", label: "Approved" },
 ];
 
 const formatDate = (value) =>
@@ -28,21 +28,21 @@ const formatDate = (value) =>
 
 // ข้อความในป็อปอัพยืนยันแต่ละแบบ
 const CONFIRM_TEXT = {
-  approve: { tone: "primary", title: "อนุมัติคำขอสร้างบัญชี", message: "ระบบจะสร้างบัญชีและลิงก์ตั้งรหัสผ่าน", confirmLabel: "อนุมัติ" },
-  reject: { tone: "danger", title: "ลบคำขอสร้างบัญชี", message: "คำขอนี้จะถูกลบออกจากระบบ", confirmLabel: "ลบคำขอ" },
-  remove: { tone: "danger", title: "ยกเลิกบัญชีที่ยังไม่ยืนยัน", message: "บัญชีจะถูกลบถาวร และลิงก์เดิมจะใช้ไม่ได้", confirmLabel: "ยกเลิกบัญชี" },
-  reissue: { tone: "primary", title: "สร้างลิงก์ตั้งรหัสผ่านใหม่", message: "ลิงก์เดิมจะใช้งานไม่ได้", confirmLabel: "สร้างลิงก์ใหม่" },
+  approve: { tone: "primary", title: "Approve account request", message: "An account and a password link will be created", confirmLabel: "Approve" },
+  reject: { tone: "danger", title: "Delete account request", message: "This request will be removed from the system", confirmLabel: "Delete request" },
+  remove: { tone: "danger", title: "Cancel unconfirmed account", message: "The account will be permanently deleted and the old link will stop working", confirmLabel: "Cancel account" },
+  reissue: { tone: "primary", title: "Generate new password link", message: "The previous link will stop working", confirmLabel: "Generate new link" },
 };
 
 const SECTIONS = [
-  { id: "users", label: "รายชื่อผู้ใช้", title: "จัดการผู้ใช้", desc: "ดู แก้ไข และกำหนดสิทธิ์การเข้าใช้งานของบัญชีผู้ใช้ทั้งหมดในระบบ" },
-  { id: "register", label: "คำขอสร้างบัญชี", title: "คำขอสร้างบัญชี", desc: "ตรวจสอบ อนุมัติ หรือปฏิเสธคำขอเปิดบัญชีผู้ใช้ใหม่ พร้อมสร้างลิงก์ตั้งรหัสผ่าน" },
-  { id: "reset", label: "คำขอรีเซ็ตรหัสผ่าน", title: "คำขอรีเซ็ตรหัสผ่าน", desc: "ตรวจสอบและอนุมัติคำขอรีเซ็ตรหัสผ่าน เพื่อส่งลิงก์ตั้งรหัสผ่านใหม่ให้ผู้ใช้" },
+  { id: "users", label: "User list", title: "User management", desc: "View, edit and manage access for all user accounts in the system" },
+  { id: "register", label: "Account requests", title: "Account requests", desc: "Review, approve or reject new account requests and generate password links" },
+  { id: "reset", label: "Password reset requests", title: "Password reset requests", desc: "Review and approve password reset requests to send users a new password link" },
 ];
 
 export default function UserManagementPage({ currentUser }) {
   const isSuperadmin = !!currentUser?.is_superadmin;
-  // users = รายชื่อผู้ใช้, register = คำขอสร้างบัญชี, reset = คำขอรีเซ็ตรหัสผ่าน
+  // users = User list, register = Account requests, reset = Password reset requests
   // แท็บย่อยอ่าน/เก็บใน URL (?section=...&tab=...) ค่าเริ่มต้นไม่ใส่ใน URL
   const [section, setSection] = useState(() => getParam("section", SECTIONS, "users"));
   const current = SECTIONS.find((s) => s.id === section);
@@ -65,7 +65,7 @@ export default function UserManagementPage({ currentUser }) {
   // ลิงก์ล่าสุดที่สร้าง ให้แอดมินคัดลอกไปส่งให้ผู้ใช้
   const [link, setLink] = useState(null);
   const [copied, setCopied] = useState(false);
-  // แอดมินแก้แผนกก่อนอนุมัติได้
+  // แอดมินแก้Departmentก่อนอนุมัติได้
   const [edits, setEdits] = useState({});
 
   useEffect(() => {
@@ -83,7 +83,7 @@ export default function UserManagementPage({ currentUser }) {
 
     fetchRows
       .then((data) => !cancelled && setRows(data))
-      .catch((err) => !cancelled && setError(getErrorMessage(err, "โหลดรายการไม่สำเร็จ")))
+      .catch((err) => !cancelled && setError(getErrorMessage(err, "Failed to load list")))
       .finally(() => !cancelled && setLoading(false));
 
     return () => {
@@ -108,7 +108,7 @@ export default function UserManagementPage({ currentUser }) {
   const changeSection = (id) => {
     setSection(id);
     setError("");
-    // แท็บของคำขอสร้างบัญชีจำไว้ ส่วนคำขอรีเซ็ตเริ่มที่รออนุมัติ
+    // แท็บของAccount requestsจำไว้ ส่วนคำขอรีเซ็ตเริ่มที่Pending
     setParams({ section: id === "users" ? null : id, tab: id === "register" && tab !== "pending" ? tab : null });
   };
 
@@ -124,7 +124,7 @@ export default function UserManagementPage({ currentUser }) {
       await action();
       load();
     } catch (err) {
-      setError(getErrorMessage(err, "ดำเนินการไม่สำเร็จ"));
+      setError(getErrorMessage(err, "Action failed"));
     } finally {
       setBusyId(null);
     }
@@ -159,7 +159,7 @@ export default function UserManagementPage({ currentUser }) {
       await navigator.clipboard.writeText(link.url);
       setCopied(true);
     } catch {
-      window.prompt("คัดลอกลิงก์นี้", link.url);
+      window.prompt("Copy this link", link.url);
     }
   };
 
@@ -188,13 +188,13 @@ export default function UserManagementPage({ currentUser }) {
             {s.label}
           </button>
         ))}
-        {/* ปุ่มรีเฟรชอยู่แถวเดียวกับแท็บ ชิดขวา */}
+        {/* ปุ่มRefreshอยู่แถวเดียวกับแท็บ ชิดขวา */}
         <button
           type="button"
           onClick={() => (section === "register" ? load() : setPanelKey((k) => k + 1))}
           className={`${styles.pushRight} refresh-button`}
         >
-          <RefreshCw className={`${styles.icon} ${section === "register" && loading ? styles.spin : ""}`} /> รีเฟรช
+          <RefreshCw className={`${styles.icon} ${section === "register" && loading ? styles.spin : ""}`} /> Refresh
         </button>
       </div>
 
@@ -216,7 +216,7 @@ export default function UserManagementPage({ currentUser }) {
       )}
 
       {/* {section === "register" && tab === "approved" && (
-        <p className="px-3 py-2 text-xs text-[#0C5CA8] bg-blue-50 border-l-4 border-[#0C5CA8] rounded-r-lg">อนุมัติแล้ว รอผู้ใช้ตั้งรหัสผ่านผ่านลิงก์เพื่อเปิดใช้งานบัญชี</p>
+        <p className="px-3 py-2 text-xs text-[#0C5CA8] bg-blue-50 border-l-4 border-[#0C5CA8] rounded-r-lg">Approved. Waiting for the user to set a password via the link to activate the account</p>
       )} */}
 
       {error && <div className={styles.error}>{error}</div>}
@@ -227,8 +227,8 @@ export default function UserManagementPage({ currentUser }) {
           <div className={styles.dialogIcon}>
             <Link2 className={styles.iconLg} />
           </div>
-          <h2 className={styles.dialogTitle}>สร้างลิงก์ตั้งรหัสผ่านแล้ว</h2>
-          <p className={styles.dialogText}>คัดลอกลิงก์และส่งให้ผู้ใช้ ลิงก์ใช้ได้ครั้งเดียว</p>
+          <h2 className={styles.dialogTitle}>Password link generated</h2>
+          <p className={styles.dialogText}>Copy the link and send it to the user. The link can be used only once</p>
           <div className={styles.dialogUser}>
             <span className={styles.dialogName}>{link.name}</span>
             <span className={styles.dialogId}>{link.userId}</span>
@@ -238,12 +238,12 @@ export default function UserManagementPage({ currentUser }) {
               className={styles.passwordBox} />
             <button type="button" onClick={copyLink}
               className={`${styles.copyButton} ${copied ? styles.copyDone : styles.copyIdle}`}>
-              {copied ? <Check className={styles.iconSm} /> : <Copy className={styles.iconSm} />} {copied ? "คัดลอกแล้ว" : "คัดลอก"}
+              {copied ? <Check className={styles.iconSm} /> : <Copy className={styles.iconSm} />} {copied ? "Copied" : "Copy"}
             </button>
           </div>
-          <p className={styles.dialogNote}>ลิงก์จะแสดงครั้งนี้เท่านั้น หากทำหายให้สร้างใหม่</p>
+          <p className={styles.dialogNote}>This link is shown only once. If lost, generate a new one</p>
           <button type="button" onClick={() => setLink(null)}
-            className={styles.dialogClose}>ปิด</button>
+            className={styles.dialogClose}>Close</button>
         </div>
         </div>
       )}
@@ -258,11 +258,11 @@ export default function UserManagementPage({ currentUser }) {
         <table className={styles.table}>
           <thead className={styles.theadRow}>
             <tr>
-              <th className={styles.cell}>รหัสผู้ใช้งาน</th>
-              <th className={styles.cell}>ชื่อ - นามสกุล</th>
-              <th className={styles.cell}>อีเมล</th>
-              <th className={styles.cell}>แผนก</th>
-              <th className={styles.cell}>{tab === "approved" ? "สร้างบัญชีเมื่อ" : "วันที่ขอ"}</th>
+              <th className={styles.cell}>Employee ID</th>
+              <th className={styles.cell}>Full name</th>
+              <th className={styles.cell}>Email</th>
+              <th className={styles.cell}>Department</th>
+              <th className={styles.cell}>{tab === "approved" ? "Account created" : "Requested on"}</th>
               <th className={styles.cellRight}></th>
             </tr>
           </thead>
@@ -270,8 +270,8 @@ export default function UserManagementPage({ currentUser }) {
             {!loading && rows.length === 0 && (
               <tr><td colSpan={8}>
                 <EmptyState
-                  title={tab === "pending" ? "ไม่มีคำขอสร้างบัญชีที่รออนุมัติ" : "ยังไม่มีคำขอที่อนุมัติแล้ว"}
-                  desc={tab === "pending" ? "เมื่อมีผู้ส่งคำขอเข้ามา รายการจะแสดงที่นี่" : "คำขอที่อนุมัติแล้วจะแสดงที่นี่"}
+                  title={tab === "pending" ? "No pending account requests" : "No approved requests yet"}
+                  desc={tab === "pending" ? "Incoming requests will appear here" : "Approved requests will appear here"}
                 />
               </td></tr>
             )}
@@ -305,24 +305,24 @@ export default function UserManagementPage({ currentUser }) {
                         <>
                           <button type="button" disabled={busy} onClick={() => approve(row)}
                             className={styles.approveButton}>
-                            <Check className={styles.iconSm} /> อนุมัติ
+                            <Check className={styles.iconSm} /> Approve
                           </button>
                           <button type="button" disabled={busy} onClick={() => reject(row)}
                             className={styles.rejectButton}>
-                            <X className={styles.iconSm} /> ปฏิเสธ
+                            <X className={styles.iconSm} /> Reject
                           </button>
                         </>
                       )}
                       {tab === "approved" && (
                         <button type="button" disabled={busy} onClick={() => reissue(row)}
                           className={styles.detailButton}>
-                          <Link2 className={styles.iconSm} /> สร้างลิงก์ใหม่
+                          <Link2 className={styles.iconSm} /> Generate new link
                         </button>
                       )}
                       {tab === "approved" && (
                         <button type="button" disabled={busy} onClick={() => remove(row)}
                           className={styles.rejectButton}>
-                          <Trash2 className={styles.iconSm} /> ยกเลิกบัญชี
+                          <Trash2 className={styles.iconSm} /> Cancel account
                         </button>
                       )}
                     </div>
@@ -333,7 +333,7 @@ export default function UserManagementPage({ currentUser }) {
           </tbody>
         </table>
       </div>
-      <div className="table-footer">{loading ? "" : `แสดง ${rows.length} จาก ${rows.length} รายการ`}</div>
+      <div className="table-footer">{loading ? "" : `Showing ${rows.length} of ${rows.length}`}</div>
       </div>
       )}
 
@@ -351,7 +351,7 @@ export default function UserManagementPage({ currentUser }) {
           </div>
           {confirmDel.kind === "approve" && (
             <div className={styles.confirmRow}>
-              <span className={styles.muted}>แผนก</span>
+              <span className={styles.muted}>Department</span>
               <span className={styles.brandStrong}>{roleLabel(edits[confirmDel.row.id]?.role ?? confirmDel.row.role)}</span>
             </div>
           )}

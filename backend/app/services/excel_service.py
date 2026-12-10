@@ -17,7 +17,7 @@ from openpyxl import load_workbook
 from openpyxl.utils import column_index_from_string, get_column_letter
 
 
-STATUS_HEADERS = {"status", "สถานะ"}
+STATUS_HEADERS = {"status"}
 STATUS_OPTIONS = ["Pending", "In Progress", "Done"]
 
 HEADER_SCAN_ROWS = 15
@@ -272,7 +272,7 @@ def set_cell(xml, row, col, value, style=None):
     data_start = xml.find(b"<sheetData>")
     data_end = xml.find(b"</sheetData>")
     if data_start < 0 or data_end < 0:
-        raise ExcelError("รูปแบบไฟล์นี้ยังไม่รองรับการแก้ไข")
+        raise ExcelError("This file format does not support editing yet")
 
     row_match = re.compile(
         rb'<row\s(?:[^>]*?\s)?r="' + str(row).encode() + rb'"[^>]*>'
@@ -308,7 +308,7 @@ def set_cell(xml, row, col, value, style=None):
     if cell_match:
         old = cell_match.group()
         if re.search(rb"<f[\s>/]", old):
-            raise ExcelError("ช่องนี้เป็นสูตร แก้ไขไม่ได้", 409)
+            raise ExcelError("This cell contains a formula and cannot be edited", 409)
         old_tag = old[:old.find(b">") + 1]
         new = _build_cell(ref, value, _attr(old_tag, b"s") or style)
         body = body[:cell_match.start()] + new + body[cell_match.end():]
@@ -379,7 +379,7 @@ def _write_parts(path, changes):
 
         os.replace(temp, path)
     except PermissionError:
-        raise ExcelError("ไฟล์กำลังถูกใช้งานอยู่ ลองใหม่อีกครั้ง", 409)
+        raise ExcelError("The file is in use. Please try again", 409)
     finally:
         temp.unlink(missing_ok=True)
 
@@ -411,15 +411,75 @@ def set_row_status(path: Path, sheet: str, row: int, status: str):
         col = _find_status_col(header)
 
         if not col:
-            raise ExcelError("ไม่พบคอลัมน์ Status ใน sheet นี้")
+            raise ExcelError("Status column not found in this sheet")
 
         if not header_row < row <= len(rows):
-            raise ExcelError("แถวนี้ไม่ใช่แถวข้อมูล")
+            raise ExcelError("This row is not a data row")
 
         _write_parts(path, {
             part: set_cell(xml, row, col, status),
             "xl/workbook.xml": _recalc_on_open(workbook_xml),
         })
+
+
+# ---------- เขียนหลายช่องพร้อมกัน (ให้ไฟล์ตรงกับค่าที่เลือกตอนนำเข้า) ----------
+
+def _as_text(value):
+    """ค่าจาก order_items.cells -> ข้อความที่ _build_cell เขียนได้ (None = ข้ามช่องนี้)"""
+    if value is None:
+        return ""
+    if isinstance(value, dict):
+        raw = value.get("$d") or value.get("$dt")
+        if not raw:
+            return None
+        delta = datetime.fromisoformat(raw) - datetime(1899, 12, 30)
+        value = delta.days + delta.seconds / 86400
+    if isinstance(value, bool):
+        value = int(value)
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return str(value)
+
+
+def set_cells(path: Path, changes: list[tuple]):
+    """changes = [(sheet, row, col, value)] แก้ทีเดียวต่อไฟล์ อ่าน XML แต่ละชีตรอบเดียว ไม่แตะช่องสูตร"""
+    by_sheet = {}
+    for sheet, row, col, value in changes:
+        text = _as_text(value)
+        if text is not None:
+            by_sheet.setdefault(sheet, {}).setdefault(row, []).append((col, text))
+    if not by_sheet:
+        return
+
+    with _write_lock:
+        parts = {}
+        with zipfile.ZipFile(path) as archive:
+            parts["xl/workbook.xml"] = _recalc_on_open(archive.read("xl/workbook.xml"))
+            for sheet, rows in by_sheet.items():
+                part = _sheet_part(archive, sheet)
+                xml = archive.read(part)
+                styles = {}
+                for col in {c for cells in rows.values() for c, _ in cells}:
+                    pattern = rb'<c r="' + get_column_letter(col).encode() + rb'\d+" s="(\d+)"[^>]*?><v>'
+                    found = re.findall(pattern, xml)
+                    styles[col] = found[-1] if found else None
+
+                def replace(match, rows=rows, styles=styles):
+                    number = _row_number(match.group())
+                    if number not in rows:
+                        return match.group()
+                    one = b"<sheetData>" + match.group() + b"</sheetData>"
+                    for col, text in rows[number]:
+                        try:
+                            one = set_cell(one, number, col, text, styles[col])
+                        except ExcelError as error:
+                            if error.status_code != 409:
+                                raise
+                    return one[len(b"<sheetData>"):-len(b"</sheetData>")]
+
+                parts[part] = re.sub(rb"<row\s[^>]*?(?:/>|(?<!/)>.*?</row>)", replace, xml, flags=re.S)
+
+        _write_parts(path, parts)
 
 
 # ---------- อัปเดตจำนวนที่แพ็คแล้ว (คอลัมน์ Finshed) ----------
@@ -453,19 +513,19 @@ def set_finished_quantities(path: Path, sheet: str, updates: list[dict]):
         mat_col = _col_by_header(header, r"material code")
 
         if not (fin and pending):
-            raise ExcelError("ไม่พบคอลัมน์ Pending / Finshed ใน sheet นี้")
+            raise ExcelError("Pending / Finshed columns not found in this sheet")
 
         result = []
         for item in updates:
             row = int(item["row"])
             if not header_row < row <= len(rows):
-                raise ExcelError(f"แถว {row} ไม่ใช่แถวข้อมูล", 409)
+                raise ExcelError(f"Row {row} is not a data row", 409)
             data = rows[row - 1]
 
             if so_col and _cell_text(data, so_col) != str(item.get("so") or "").strip():
-                raise ExcelError(f"แถว {row} ไม่ตรงกับใบสั่งซื้อ (ไฟล์อาจถูกเปลี่ยน) กรุณารีเฟรชหน้าแล้วลองใหม่", 409)
+                raise ExcelError(f"Row {row} does not match the purchase order (the file may have changed). Please refresh and try again", 409)
             if mat_col and _cell_text(data, mat_col) != str(item.get("part") or "").strip():
-                raise ExcelError(f"แถว {row} ไม่ตรงกับรหัสพาร์ท (ไฟล์อาจถูกเปลี่ยน) กรุณารีเฟรชหน้าแล้วลองใหม่", 409)
+                raise ExcelError(f"Row {row} does not match the part number (the file may have changed). Please refresh and try again", 409)
 
             limit = float(_cell_text(data, pending).replace(",", "") or 0)
             value = max(0.0, min(float(item["value"]), limit))

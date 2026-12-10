@@ -2,10 +2,11 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { getErrorMessage, getFiles, getFilePreview } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import Dropdown from "./Dropdown";
-import { CheckSquare, ClipboardList, FileCheck, Info, ChevronDown, ChevronUp, ChevronsUpDown, Eye, TriangleAlert, X } from "lucide-react";
+import { CheckSquare, ClipboardList, FileCheck, FileX, Info, ChevronDown, ChevronUp, ChevronsUpDown, Eye, SearchX, TriangleAlert, X } from "lucide-react";
 
 import { extractWeekNumber, findSheetForCategory, orderState, parseDate, parseOrdersFromPreview, sheetCache } from "../services/orders";
 import LoadingCenter from "./LoadingCenter";
+import EmptyState from "./EmptyState";
 import ResetFilterButton from "./ResetFilterButton";
 
 import dropdownStyles from "../styles/Dropdown.module.css";
@@ -157,7 +158,7 @@ const SORT_VALUE = {
 
 // ตัวเลือกของ Dropdown กรองสถานะ เช่น "Packed: ทั้งหมด", "Packed: เสร็จแล้ว"
 const STATUS_FILTER_OPTIONS = [
-  { value: "all", label: "ทั้งหมด" },
+  { value: "all", label: "All" },
   { value: "pending", label: "Pending" },
   { value: "done", label: "Finish" },
   { value: "cancel", label: "Cancel" },
@@ -165,8 +166,8 @@ const STATUS_FILTER_OPTIONS = [
 
 
 const LINK_TITLES = {
-  packed: { done: "ไปที่ Packing List ของรายการนี้", cancel: "ดูเหตุผลที่ยกเลิก" },
-  sent: { done: "ไปที่หน้าคำยืนยันการส่ง", cancel: "ดูเหตุผลที่ยกเลิก" },
+  packed: { done: "Go to this order's Packing List", cancel: "View cancellation reason" },
+  sent: { done: "Go to the delivery confirmation page", cancel: "View cancellation reason" },
 };
 
 // แถวที่มี Cancel (Packed หรือ Sent) = เทา เลือกไม่ได้
@@ -178,13 +179,13 @@ const OrderRow = memo(function OrderRow({ order, idx, selectMode, checked, isJob
                       <td className={orderPageStyles.orderDetailCol}>
                         <span className={orderPageStyles.detailSlot}>
                         {selectMode ? (
-                          <input type="checkbox" checked={checked} disabled={isCancelled(order)} readOnly aria-label="เลือกแถว" />
+                          <input type="checkbox" checked={checked} disabled={isCancelled(order)} readOnly aria-label="Select row" />
                         ) : (
                         <button
                           type="button"
                           onClick={() => onOpen(order)}
-                          title="ดูรายละเอียด"
-                          aria-label="ดูรายละเอียด"
+                          title="View details"
+                          aria-label="View details"
                           className={`${orderPageStyles.orderDetailBtn} ${orderPageStyles.rowDetailIcon}`}
                         >
                           <Eye className={orderPageStyles.icon} />
@@ -388,7 +389,7 @@ function OrderPage() {
     });
   }, [orders, selectedWeek, deferredSearch, packedFilter, sentFilter]);
 
-  // ปุ่ม Urgent: นับงานด่วนตามสัปดาห์/คำค้นที่เลือก กดเพื่อดูเฉพาะงานด่วน
+  // ปุ่ม Urgent: นับงานด่วนorders by week/คำค้นที่เลือก กดเพื่อดูเฉพาะงานด่วน
   const urgentOrders = useMemo(() => matchedOrders.filter(isUrgent), [matchedOrders]);
   // เรนเดอร์ทีละชุด (เลื่อนลงแล้วเพิ่มเอง) ตารางใหญ่จึงไม่ค้างตอนกรอง/เรียง
   const PAGE = 120;
@@ -442,7 +443,7 @@ function OrderPage() {
         className={extra.className}
         aria-sort={active ? (sortUi.dir === "asc" ? "ascending" : "descending") : "none"}
       >
-        <button type="button" className={`${orderPageStyles.sortBtn} ${active ? orderPageStyles.sortBtnOn : ""}`} onClick={() => toggleSort(key)} title="กดเพื่อเรียง">
+        <button type="button" className={`${orderPageStyles.sortBtn} ${active ? orderPageStyles.sortBtnOn : ""}`} onClick={() => toggleSort(key)} title="Click to sort">
           {label}
           <Icon className={orderPageStyles.sortIcon} />
         </button>
@@ -524,7 +525,7 @@ function OrderPage() {
               </span>
             </h1>
             {/* <p>
-              ดู ค้นหา และกรองรายการ Order {orderCategory === "job_door" ? "Door Foam" : "Spare Part"} ตามสัปดาห์
+              View, search and filter {orderCategory === "job_door" ? "Door Foam" : "Spare Part"} orders by week
               {activeSheetName ? ` • Sheet: ${activeSheetName}` : ""}
             </p> */}
           </div>
@@ -562,7 +563,7 @@ function OrderPage() {
                 onClick={() => { const on = !selectUi; setSelectUi(on); setSelected(new Set()); lastPicked.current = null; startTransition(() => setSelectMode(on)); }}
               >
                 <CheckSquare className={orderPageStyles.orderSelectIcon} />
-                เลือก
+                Select
                 <span className={`${orderPageStyles.orderSelectCount} ${selectUi ? orderPageStyles.orderSelectCountOn : ""}`}>{selected.size.toLocaleString()}</span>
               </button>
               </span>
@@ -571,7 +572,7 @@ function OrderPage() {
                 type="button"
                 className={`order-urgent-filter ${urgentUi ? orderPageStyles.orderUrgentFilterOn : ""}`}
                 aria-pressed={urgentUi}
-                title={urgentUi ? "กดเพื่อดูทั้งหมด" : "กดเพื่อดูเฉพาะงานด่วน"}
+                title={urgentUi ? "Click to show all" : "Click to show urgent only"}
                 onClick={() => {
                   // ล็อกความกว้างคอลัมน์ตามตารางตอนนี้ไว้ ไม่ให้หดเมื่อเหลือแถวน้อยลง
                   setColWidths(urgentUi ? null : Array.from(tableContainerRef.current?.querySelectorAll("thead th") || [], (th) => th.getBoundingClientRect().width));
@@ -589,12 +590,12 @@ function OrderPage() {
 
             <div style={{ display: "flex", alignItems: "flex-end", gap: "10px", flexWrap: "wrap" }}>
               <div className={orderPageStyles.fieldCol}>
-                <span className={orderPageStyles.fieldCap}>ค้นหา</span>
+                <span className={orderPageStyles.fieldCap}>Search</span>
                 <div className={orderPageStyles.orderFlexRow}>
                   <input
                     className="search-input"
                     type="text"
-                    placeholder="ค้นหา (Part No, SO, etc.)"
+                    placeholder="Search (Part No, SO, etc.)"
                     value={searchOrder}
                     onChange={(e) => setSearchOrder(e.target.value)}
                   />
@@ -602,11 +603,11 @@ function OrderPage() {
               </div>
 
               <div className={orderPageStyles.fieldCol}>
-                <span className={orderPageStyles.fieldCap}>สัปดาห์</span>
+                <span className={orderPageStyles.fieldCap}>Week</span>
                 <Dropdown
                   value={selectedWeek}
                   onChange={(v) => startTransition(() => setSelectedWeek(v))}
-                  title="เลือกสัปดาห์"
+                  title="Select week"
                   className={orderPageStyles.filterMin}
                   options={[
                     { value: "all", label: <><span className={dropdownStyles.dropdownMark} />All Weeks</> },
@@ -625,7 +626,7 @@ function OrderPage() {
                   <Dropdown
                     value={value}
                     onChange={(v) => startTransition(() => setter(v))}
-                    title={`กรองตาม Status ${name}`}
+                    title={`Filter by Status ${name}`}
                     className={orderPageStyles.filterStatus}
                     menuMinWidth={104}
                     options={STATUS_FILTER_OPTIONS}
@@ -639,7 +640,7 @@ function OrderPage() {
 
           <OrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} />
           <div className={`table-card ${urgentOnly ? orderPageStyles.urgentView : ""}`} style={{ position: "relative" }}>
-          {busy && <LoadingCenter>กำลังจัดเรียง/กรอง...</LoadingCenter>}
+          {busy && <LoadingCenter>Sorting/filtering...</LoadingCenter>}
           <div ref={tableContainerRef} className="order-table-container" onScroll={onTableScroll} style={{ ...(selectMode ? { userSelect: "none" } : null), ...(busy ? { pointerEvents: "none" } : null) }}>
             <table
               className="order-table"
@@ -649,7 +650,7 @@ function OrderPage() {
             >
               <thead>
                 <tr>
-                  <th className={orderPageStyles.orderDetailCol} aria-label="รายละเอียด" />
+                  <th className={orderPageStyles.orderDetailCol} aria-label="Details" />
                   {sortTh("item", "Item")}
                   <th className="col-key" style={{ minWidth: "130px" }}>
                     <span className={orderPageStyles.orderDotSlot} />PO. NO
@@ -687,17 +688,10 @@ function OrderPage() {
                       <LoadingCenter>Loading data from file...</LoadingCenter>
                     </td>
                   </tr>
-                ) : error ? (
-                  <tr>
-                    <td colSpan={COLS} className="empty-state" style={{ color: "var(--t-ef4444, #ef4444)" }}>
-                      {error}
-                    </td>
-                  </tr>
-                ) : filteredOrders.length === 0 ? (
-                  <tr>
-                    <td colSpan={COLS} className="empty-state">
-                      No orders match your search criteria
-                    </td>
+                ) : error || filteredOrders.length === 0 ? (
+                  // ข้อความจริงอยู่ใน overlay ด้านล่าง (กลางพื้นที่ที่มองเห็น) แถวนี้แค่กันความสูง
+                  <tr className={orderPageStyles.emptyRow}>
+                    <td colSpan={COLS} />
                   </tr>
                 ) : (
                   filteredOrders.slice(0, visible).map((order, idx) => (
@@ -716,9 +710,20 @@ function OrderPage() {
               </tbody>
             </table>
           </div>
+          {!loading && (error || filteredOrders.length === 0) && (
+            <div className={`${orderPageStyles.emptyOverlay} ${error ? orderPageStyles.emptyOverlayError : ""}`}>
+              {error ? (
+                error.startsWith("No Excel")
+                  ? <EmptyState icon={FileX} title="No file uploaded" desc={error} />
+                  : <EmptyState icon={TriangleAlert} title="Unable to load orders" desc={error} />
+              ) : (
+                <EmptyState icon={SearchX} title="No orders found" desc="No orders match your search criteria" />
+              )}
+            </div>
+          )}
           <div className="table-footer">
-            <span>{loading || error ? "" : `${urgentOnly ? "เฉพาะงานด่วน • " : ""}แสดง ${filteredOrders.length.toLocaleString()} จาก ${orders.length.toLocaleString()} รายการ`}</span>
-            {selectMode && <span className={orderPageStyles.rowSelectHint}>ติ๊กแถวหนึ่ง แล้วกด Shift ค้างไว้คลิกอีกแถว เพื่อเลือกทั้งช่วง</span>}
+            <span>{loading || error ? "" : `${urgentOnly ? "Urgent only • " : ""}Showing ${filteredOrders.length.toLocaleString()} of ${orders.length.toLocaleString()} orders`}</span>
+            {selectMode && <span className={orderPageStyles.rowSelectHint}>Tick one row, then hold Shift and click another to select the whole range</span>}
           </div>
           </div>
         </section>

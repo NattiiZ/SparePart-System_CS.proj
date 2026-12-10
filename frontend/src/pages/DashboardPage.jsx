@@ -256,7 +256,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
             <ResetFilterButton
               active={category !== "all" || year !== 0 || week !== ""}
               onClick={() => { setCategory("all"); setYear(0); setWeek(""); }}
-              title="รีเซ็ตตัวกรอง"
+              title="Reset filters"
             />
     </>
   );
@@ -394,8 +394,8 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
           <div>
             <h1>Performance Dashboard</h1>
             {/* <p>
-              ความคืบหน้าของ Order แต่ละสัปดาห์ เสร็จไปแล้วกี่งาน และเหลืองานค้างเท่าไหร่
-              {file ? ` • ข้อมูลจากไฟล์ ${file.original_filename}` : ""}
+              Weekly order progress: how many are completed and how many remain open
+              {file ? ` • Data from file ${file.original_filename}` : ""}
             </p> */}
           </div>
           <div className={dashboardPageStyles.dbFilters}>
