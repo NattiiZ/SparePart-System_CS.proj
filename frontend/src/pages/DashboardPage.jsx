@@ -229,7 +229,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
               value={category}
               onChange={setCategory}
               title="เลือกประเภท"
-              className="w-36"
+              className={dashboardPageStyles.filterWide}
               options={[{ value: "all", label: "ทุกประเภท" }, ...CATEGORIES.map((c) => ({ value: c.id, label: c.label }))]}
             />
             <Dropdown
@@ -239,14 +239,14 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
                 setWeek("");
               }}
               title="เลือกปี"
-              className="w-28"
+              className={dashboardPageStyles.filterNarrow}
               options={(years.length ? years : [selectedYear]).map((y) => ({ value: y, label: `ปี ${y}` }))}
             />
             <Dropdown
               value={selectedKey}
               onChange={setWeek}
               title="เลือกสัปดาห์ หรือดูทั้งปี"
-              className="w-36"
+              className={dashboardPageStyles.filterWide}
               options={[
                 { value: "all", label: `ทั้งปี ${selectedYear}` },
                 ...[...yearWeeks].reverse().map((w) => ({ value: w.key, label: `สัปดาห์ ${w.label}` })),
@@ -274,7 +274,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
               <span>แพ็คแล้ว {show(sum.qtyDone)} / {show(sum.qty)} ชิ้น</span>
               {overdue > 0 && (
                 <button type="button" className={dashboardPageStyles.dbOverdue} onClick={() => onNavigate?.("overview")} disabled={display}>
-                  <AlertTriangle className="w-3.5 h-3.5" /> เกินกำหนด {formatNumber(overdue)} งาน
+                  <AlertTriangle className={dashboardPageStyles.iconSm} /> เกินกำหนด {formatNumber(overdue)} งาน
                 </button>
               )}
             </div>
@@ -367,10 +367,10 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
               </div>
               <div className={dashboardPageStyles.dbMonitorActions}>
                 <button type="button" className={dashboardPageStyles.dbIconBtn} onClick={refresh} title="โหลดข้อมูลใหม่" disabled={refreshing}>
-                  <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
+                  <RefreshCw className={`${dashboardPageStyles.icon} ${refreshing ? dashboardPageStyles.spin : ""}`} />
                 </button>
                 <button type="button" className={dashboardPageStyles.dbIconBtn} onClick={toggleFullscreen} title="เต็มจอ / ออกจากเต็มจอ">
-                  <Maximize className="w-4 h-4" />
+                  <Maximize className={dashboardPageStyles.icon} />
                 </button>
               </div>
             </div>
@@ -382,20 +382,20 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
   }
 
   return (
-    <div className="app-container">
-      <main className={`main-content ${overviewPageStyles.ovPage}`}>
+    <div className={`app-container ${dashboardPageStyles.dbFit}`}>
+      <main className={`main-content ${overviewPageStyles.ovPage} ${dashboardPageStyles.dbFitMain}`}>
         <header className="topbar">
           <div>
             <h1>สรุปผลการทำงาน</h1>
-            <p>
+            {/* <p>
               ความคืบหน้าของ Order แต่ละสัปดาห์ เสร็จไปแล้วกี่งาน และเหลืองานค้างเท่าไหร่
               {file ? ` • ข้อมูลจากไฟล์ ${file.original_filename}` : ""}
-            </p>
+            </p> */}
           </div>
           <div className={dashboardPageStyles.dbFilters}>
             {filters}
             <a href="/monitor" target="_blank" rel="noopener" className="db-monitor-btn" title="หน้าสำหรับเปิดค้างบนจอมอนิเตอร์ ไม่ต้องเข้าสู่ระบบ อัปเดตข้อมูลอัตโนมัติ">
-              <ExternalLink className="w-4 h-4" /> หน้าจอแสดงผล
+              <ExternalLink className={dashboardPageStyles.icon} /> หน้าจอแสดงผล
             </a>
           </div>
         </header>

@@ -1,8 +1,12 @@
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import ProgrammingError
 
 from app.database.connection import Base, engine
 
+from app.models.packing_list import PackingList
 from app.models.uploaded_file import UploadedFile
 from app.models.user import PasswordResetRequest, PasswordSetupToken, RegisterRequest, Role, User, UserSession
 
@@ -10,10 +14,16 @@ from app.routers.admin import router as admin_router
 from app.routers.auth import router as auth_router
 from app.routers.display import router as display_router
 from app.routers.files import router as files_router
+from app.routers.packing import router as packing_router
 from app.routers.storage import router as storage_router
 
 
-Base.metadata.create_all(bind=engine)
+try:
+    Base.metadata.create_all(bind=engine)
+except ProgrammingError as error:
+    # user ของระบบ (sp_dev) สร้างตารางเองไม่ได้ ถ้ามีตารางใหม่ต้องให้ผู้ดูแลรันไฟล์ใน sql/ ก่อน
+    # (ไม่ทำให้ระบบทั้งหมดล่ม ส่วนที่ใช้ตารางใหม่จะแจ้งเตือนเอง)
+    logging.getLogger(__name__).warning("create_all ไม่สำเร็จ: %s", str(error).splitlines()[0])
 
 
 app = FastAPI(
@@ -37,6 +47,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(admin_router)
 app.include_router(files_router)
+app.include_router(packing_router)
 app.include_router(storage_router)
 app.include_router(display_router)
 

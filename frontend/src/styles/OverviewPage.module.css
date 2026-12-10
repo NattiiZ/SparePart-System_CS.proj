@@ -510,3 +510,27 @@ html[data-theme="dark"] .ov-alert-icon,
 html[data-theme="dark"] .ov-alert-arrow,
 html[data-theme="dark"] .ov-alert-text,
 html[data-theme="dark"] .ov-alert-text strong { color: #8cc6f7; }
+
+/* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
+@layer utilities {
+  .stat-red {
+    color: var(--color-red-600);
+  }
+
+  .right {
+    text-align: right;
+  }
+
+  .right-bold {
+    text-align: right;
+    font-weight: 600;
+  }
+
+  .icon-sm {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+}
+
+html[data-theme="dark"] .stat-red { color: #ffaab4; }

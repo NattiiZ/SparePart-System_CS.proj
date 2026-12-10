@@ -421,3 +421,64 @@ def set_row_status(path: Path, sheet: str, row: int, status: str):
             "xl/workbook.xml": _recalc_on_open(workbook_xml),
         })
 
+
+# ---------- อัปเดตจำนวนที่แพ็คแล้ว (คอลัมน์ Finshed) ----------
+
+def _col_by_header(header, pattern):
+    for index, value in enumerate(header, 1):
+        if not _is_blank(value) and re.search(pattern, _normalize(value)):
+            return index
+    return None
+
+
+def _cell_text(row, col):
+    value = row[col - 1] if col <= len(row) else None
+    return "" if _is_blank(value) else str(display_value(value)).strip()
+
+
+def set_finished_quantities(path: Path, sheet: str, updates: list[dict]):
+    """ตั้งค่า Finshed (แพ็คแล้วกี่ชิ้น) ของหลายแถวพร้อมกัน
+
+    updates = [{row, so, part, value}]  ตรวจเลข SO และรหัสพาร์ทของแถวก่อนเขียนทุกครั้ง
+    เพื่อไม่ให้เขียนผิดแถวถ้าไฟล์ถูกแก้/เรียงใหม่ระหว่างที่แพ็ค
+    ค่าไม่เกินจำนวน Pending ของแถวนั้น คืน [{row, before, after}]
+    ถ้ามีแถวใดไม่ผ่าน จะไม่เขียนอะไรเลย
+    """
+    with _write_lock:
+        part, xml, workbook_xml, rows, header_row, header = _load_for_edit(path, sheet)
+
+        fin = _col_by_header(header, r"^fin(i)?shed$")
+        pending = _col_by_header(header, r"^pending$")
+        so_col = _col_by_header(header, r"sales document|^so$|^so no")
+        mat_col = _col_by_header(header, r"material code")
+
+        if not (fin and pending):
+            raise ExcelError("ไม่พบคอลัมน์ Pending / Finshed ใน sheet นี้")
+
+        result = []
+        for item in updates:
+            row = int(item["row"])
+            if not header_row < row <= len(rows):
+                raise ExcelError(f"แถว {row} ไม่ใช่แถวข้อมูล", 409)
+            data = rows[row - 1]
+
+            if so_col and _cell_text(data, so_col) != str(item.get("so") or "").strip():
+                raise ExcelError(f"แถว {row} ไม่ตรงกับใบสั่งซื้อ (ไฟล์อาจถูกเปลี่ยน) กรุณารีเฟรชหน้าแล้วลองใหม่", 409)
+            if mat_col and _cell_text(data, mat_col) != str(item.get("part") or "").strip():
+                raise ExcelError(f"แถว {row} ไม่ตรงกับรหัสพาร์ท (ไฟล์อาจถูกเปลี่ยน) กรุณารีเฟรชหน้าแล้วลองใหม่", 409)
+
+            limit = float(_cell_text(data, pending).replace(",", "") or 0)
+            value = max(0.0, min(float(item["value"]), limit))
+            before = float(_cell_text(data, fin).replace(",", "") or 0)
+            result.append({"row": row, "before": before, "after": value})
+
+        for change in result:
+            text = str(int(change["after"])) if float(change["after"]).is_integer() else str(change["after"])
+            xml = set_cell(xml, change["row"], fin, text)
+
+        _write_parts(path, {
+            part: xml,
+            "xl/workbook.xml": _recalc_on_open(workbook_xml),
+        })
+
+    return result

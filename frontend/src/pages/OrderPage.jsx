@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getErrorMessage, getFiles, getFilePreview } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import Dropdown from "./Dropdown";
-import { Eye, TriangleAlert, X } from "lucide-react";
+import { CheckSquare, Eye, TriangleAlert, X } from "lucide-react";
 
-import { extractWeekNumber, findSheetForCategory, getMaxWeekFromOrders, orderState, parseOrdersFromPreview, sheetCache } from "../services/orders";
+import { STATE_LABELS, extractWeekNumber, findSheetForCategory, getMaxWeekFromOrders, orderState, parseOrdersFromPreview, sheetCache } from "../services/orders";
 import LoadingCenter from "./LoadingCenter";
 
 import dropdownStyles from "../styles/Dropdown.module.css";
@@ -31,30 +31,30 @@ function OrderDetailModal({ order, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 pt-20 pb-8 bg-slate-950/50 backdrop-blur-sm"
+      className={orderPageStyles.detailOverlay}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div role="dialog" aria-modal="true" className="flex flex-col w-full max-w-2xl max-h-[76vh] overflow-hidden bg-white shadow-2xl rounded-2xl">
-        <div className="flex items-start justify-between gap-3 px-6 py-4 border-b border-slate-200">
-          <div className="min-w-0">
-            <div className="text-xs font-medium text-slate-500">Order #{order.item}</div>
-            <h2 className="flex items-center gap-2 mt-0.5 text-lg font-bold text-slate-900">
-              <span className="truncate">PO {order.poNo}</span>
+      <div role="dialog" aria-modal="true" className={orderPageStyles.detailDialog}>
+        <div className={orderPageStyles.detailHeader}>
+          <div className={orderPageStyles.shrinkBox}>
+            <div className={orderPageStyles.detailEyebrow}>Order #{order.item}</div>
+            <h2 className={orderPageStyles.detailTitle}>
+              <span className={orderPageStyles.ellipsis}>PO {order.poNo}</span>
               {isUrgent(order) && (
-                <span className="flex items-center gap-1 text-xs font-semibold text-red-600">
-                  <TriangleAlert className="w-3.5 h-3.5" /> Urgent
+                <span className={orderPageStyles.detailUrgent}>
+                  <TriangleAlert className={orderPageStyles.iconSm} /> Urgent
                 </span>
               )}
             </h2>
-            <p className="text-sm text-slate-600">SO {order.so}</p>
+            <p className={orderPageStyles.detailSub}>SO {order.so}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="ปิด" className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer">
-            <X className="w-5 h-5" />
+          <button type="button" onClick={onClose} aria-label="ปิด" className={orderPageStyles.detailClose}>
+            <X className={orderPageStyles.iconLg} />
           </button>
         </div>
-        <div className="px-6 py-5 overflow-y-auto">
-          <p className="text-[15px] font-semibold leading-relaxed text-slate-900">{order.partDescription}</p>
-          <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-4 mt-4 p-4 border border-slate-200 rounded-xl">
+        <div className={orderPageStyles.detailBody}>
+          <p className={orderPageStyles.detailName}>{order.partDescription}</p>
+          <dl className={orderPageStyles.detailSummary}>
             {[
               ["Status Packed", <StatusBadge key="p" value={order.statusPacked} />],
               ["Status Sent", <StatusBadge key="s" value={order.statusSent} />],
@@ -63,18 +63,18 @@ function OrderDetailModal({ order, onClose }) {
               ["Target Delivery", order.targetDelivery],
               ["Order Type", order.orderType],
             ].map(([label, value]) => (
-              <div key={label} className="min-w-0">
-                <dt className="mb-1 text-xs text-slate-500">{label}</dt>
-                <dd className="text-[15px] font-semibold text-slate-900 break-words">{value || "-"}</dd>
+              <div key={label} className={orderPageStyles.shrinkBox}>
+                <dt className={orderPageStyles.summaryLabel}>{label}</dt>
+                <dd className={orderPageStyles.summaryValue}>{value || "-"}</dd>
               </div>
             ))}
           </dl>
-          <h3 className="mt-6 mb-2 text-sm font-bold text-slate-800">ข้อมูลทั้งหมดในไฟล์</h3>
-          <dl className="overflow-hidden border border-slate-200 rounded-xl">
+          <h3 className={orderPageStyles.detailSectionTitle}>ข้อมูลทั้งหมดในไฟล์</h3>
+          <dl className={orderPageStyles.detailFields}>
             {(order.details || []).map(([label, value], i) => (
-              <div key={i} className="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-0.5 sm:gap-4 px-4 py-2.5 even:bg-slate-50">
-                <dt className="text-[13px] text-slate-500 break-words">{label}</dt>
-                <dd className="text-sm font-medium text-slate-900 break-words whitespace-pre-wrap">{String(value)}</dd>
+              <div key={i} className={orderPageStyles.detailRow}>
+                <dt className={orderPageStyles.detailKey}>{label}</dt>
+                <dd className={orderPageStyles.detailValue}>{String(value)}</dd>
               </div>
             ))}
           </dl>
@@ -107,6 +107,16 @@ function StatusBadge({ value }) {
   );
 }
 
+// ลำดับการเรียงสถานะ: finish → cancel → pending (อื่น ๆ/ว่างไว้ท้าย)
+const STATE_RANK = { done: 0, cancel: 1, pending: 2, progress: 3 };
+const statusRank = (v) => (v ? (STATE_RANK[orderState(v)] ?? 3) : 4);
+
+// ตัวเลือกของ Dropdown กรองสถานะ เช่น "Packed: ทั้งหมด", "Packed: เสร็จแล้ว"
+const statusFilterOptions = (name) => [
+  { value: "all", label: `${name}: ทั้งหมด` },
+  ...["done", "progress", "pending", "cancel"].map((state) => ({ value: state, label: `${name}: ${STATE_LABELS[state]}` })),
+];
+
 function OrderPage() {
   const tableContainerRef = useRef(null);
 
@@ -118,6 +128,20 @@ function OrderPage() {
   const [searchOrder, setSearchOrder] = useState("");
   const [selectedWeek, setSelectedWeek] = useState("");
   const [urgentOnly, setUrgentOnly] = useState(false);
+  // ตัวกรองสถานะ: "all" หรือ done | progress | pending | cancel
+  const [packedFilter, setPackedFilter] = useState("all");
+  const [sentFilter, setSentFilter] = useState("all");
+  const [selectMode, setSelectMode] = useState(false);
+  const [selected, setSelected] = useState(() => new Set());
+  const [sort, setSort] = useState({ key: null, dir: "asc" });
+  const toggleSort = (key) =>
+    setSort((s) => (s.key !== key ? { key, dir: "asc" } : s.dir === "asc" ? { key, dir: "desc" } : { key: null, dir: "asc" }));
+  const toggleSelect = (order) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      next.has(order) ? next.delete(order) : next.add(order);
+      return next;
+    });
 
   // ข้อมูลจริงจาก Backend
   const [orders, setOrders] = useState([]);
@@ -206,8 +230,12 @@ function OrderPage() {
         if (orderWeekNum !== selectedWeekNum) return false;
       }
 
-      // 2. กรองตามคำค้นหา
-      const q = searchOrder.toLowerCase().trim();
+      // 2. กรองตามสถานะ Packed / Sent
+      if (packedFilter !== "all" && orderState(order.statusPacked) !== packedFilter) return false;
+      if (sentFilter !== "all" && orderState(order.statusSent) !== sentFilter) return false;
+
+      // 3. กรองตามคำค้นหา
+      const q =searchOrder.toLowerCase().trim();
       if (!q) return true;
 
       return (
@@ -231,11 +259,29 @@ function OrderPage() {
         String(order.qty || "").toLowerCase().includes(q)
       );
     });
-  }, [orders, selectedWeek, searchOrder]);
+  }, [orders, selectedWeek, searchOrder, packedFilter, sentFilter]);
 
   // ปุ่ม Urgent: นับงานด่วนตามสัปดาห์/คำค้นที่เลือก กดเพื่อดูเฉพาะงานด่วน
   const urgentOrders = matchedOrders.filter(isUrgent);
-  const filteredOrders = urgentOnly ? urgentOrders : matchedOrders;
+  const baseOrders = urgentOnly ? urgentOrders : matchedOrders;
+  const filteredOrders = useMemo(() => {
+    if (!sort.key) return baseOrders;
+    const m = sort.dir === "asc" ? 1 : -1;
+    return [...baseOrders].sort((a, b) => m * (statusRank(a[sort.key]) - statusRank(b[sort.key])));
+  }, [baseOrders, sort]);
+  const sortMark = (key) => (sort.key === key ? (sort.dir === "asc" ? " ▲" : " ▼") : "");
+  const sortTh = (key, label) => (
+    <th
+      style={{ textAlign: "center", cursor: "pointer", userSelect: "none" }}
+      onClick={() => toggleSort(key)}
+      title="เรียงตามสถานะ: Finish → Cancel → Pending"
+      aria-sort={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
+    >
+      {label}{sortMark(key)}
+    </th>
+  );
+  const allSelected = filteredOrders.length > 0 && filteredOrders.every((o) => selected.has(o));
+  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(filteredOrders));
 
   return (
     <div className="app-container page-fit">
@@ -245,15 +291,15 @@ function OrderPage() {
             <h1 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
               <span>รายการ Order</span>
               <span
-                className="text-sm leading-5 font-bold px-2.5 py-0.5 rounded-full border bg-blue-50 text-[#0C5CA8] border-blue-200"
+                className={orderPageStyles.badge}
               >
                 {orderCategory === "job_door" ? "Door Foam" : "Spare Part"}
               </span>
             </h1>
-            <p>
+            {/* <p>
               ดู ค้นหา และกรองรายการ Order {orderCategory === "job_door" ? "Door Foam" : "Spare Part"} ตามสัปดาห์
               {activeSheetName ? ` • Sheet: ${activeSheetName}` : ""}
-            </p>
+            </p> */}
           </div>
         </header>
 
@@ -299,7 +345,7 @@ function OrderPage() {
                   value={selectedWeek}
                   onChange={setSelectedWeek}
                   title="เลือกสัปดาห์"
-                  className="min-w-44"
+                  className={orderPageStyles.filterMin}
                   options={[
                     { value: "all", label: <><span className={dropdownStyles.dropdownMark} />ทุกสัปดาห์</> },
                     // จุดสีเขียวหน้าสุด = สัปดาห์ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
@@ -310,6 +356,32 @@ function OrderPage() {
                   ]}
                 />
               </div>
+
+              {/* ตัวกรองสถานะ Packed / Sent */}
+              <Dropdown
+                value={packedFilter}
+                onChange={setPackedFilter}
+                title="กรองตาม Status Packed"
+                className={orderPageStyles.filterStatus}
+                options={statusFilterOptions("Packed")}
+              />
+              <Dropdown
+                value={sentFilter}
+                onChange={setSentFilter}
+                title="กรองตาม Status Sent"
+                className={orderPageStyles.filterStatus}
+                options={statusFilterOptions("Sent")}
+              />
+
+              <button
+                type="button"
+                className={`${orderPageStyles.orderSelectButton} ${selectMode ? orderPageStyles.orderSelectButtonOn : ""}`}
+                aria-pressed={selectMode}
+                onClick={() => { setSelectMode((v) => !v); setSelected(new Set()); }}
+              >
+                <CheckSquare className={orderPageStyles.orderSelectIcon} />
+                {selectMode ? `เลือกแล้ว ${selected.size}` : "เลือก"}
+              </button>
 
               <button
                 type="button"
@@ -331,14 +403,16 @@ function OrderPage() {
             <table className="order-table" style={{ width: "max-content", minWidth: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr>
-                  <th className={orderPageStyles.orderDetailCol} aria-label="รายละเอียด" />
+                  <th className={orderPageStyles.orderDetailCol} aria-label="รายละเอียด">
+                    {selectMode && <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="เลือกทั้งหมด" />}
+                  </th>
                   <th style={{ textAlign: "center" }}>Item</th>
                   <th className="col-key" style={{ minWidth: "130px" }}>
                     <span className={orderPageStyles.orderDotSlot} />PO. NO
                   </th>
                   <th className="col-key" style={{ textAlign: "center" }}>SO</th>
-                  <th style={{ textAlign: "center" }}>Status Packed</th>
-                  <th style={{ textAlign: "center" }}>Status Sent</th>
+                  {sortTh("statusPacked", "Status Packed")}
+                  {sortTh("statusSent", "Status Sent")}
                   <th style={{ textAlign: "center" }}>Aging</th>
                   <th style={{ width: "300px", maxWidth: "300px" }}>Part Description</th>
                   <th className="col-key" style={{ textAlign: "right" }}>Q'TY</th>
@@ -378,15 +452,19 @@ function OrderPage() {
                   filteredOrders.map((order, idx) => (
                     <tr key={`${order.item}-${idx}`} className={orderPageStyles.orderRow} onDoubleClick={() => setDetailOrder(order)}>
                       <td className={orderPageStyles.orderDetailCol}>
+                        {selectMode ? (
+                          <input type="checkbox" checked={selected.has(order)} onChange={() => toggleSelect(order)} aria-label="เลือกแถว" />
+                        ) : (
                         <button
                           type="button"
                           onClick={() => setDetailOrder(order)}
                           title="ดูรายละเอียด"
                           aria-label="ดูรายละเอียด"
-                          className={`${orderPageStyles.orderDetailBtn} p-1 rounded-md text-[#0C5CA8] hover:bg-[#0C5CA8]/10 cursor-pointer`}
+                          className={`${orderPageStyles.orderDetailBtn} ${orderPageStyles.rowDetailIcon}`}
                         >
-                          <Eye className="w-4 h-4" />
+                          <Eye className={orderPageStyles.icon} />
                         </button>
+                        )}
                       </td>
                       <td style={{ textAlign: "center", color: "var(--color-slate-400)" }}>{order.item}</td>
                       <td className={`col-key ${orderPageStyles.colPo}`} style={{ fontWeight: 600 }}>

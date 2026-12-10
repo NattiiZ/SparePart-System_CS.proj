@@ -1007,3 +1007,95 @@ html[data-theme="dark"] .login-submit-button:hover:not(:disabled) {
 html[data-theme="dark"] .login-modal-icon-warn { background: rgba(251, 191, 36, 0.2); color: #ffd98a; }
 
 html[data-theme="dark"] .login-modal-icon-success { background: rgba(52, 211, 153, 0.22); color: #6ff0bd; }
+
+/* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
+@layer utilities {
+  .chevron-open {
+    rotate: 180deg;
+  }
+
+  .mode-tab {
+    padding-block: 0.5rem;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 0.75rem;
+    transition-property: all;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms;
+    cursor: pointer;
+  }
+
+  .mode-tab-active {
+    background-color: var(--color-white);
+    color: #0C5CA8;
+    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    border-style: solid;
+    border-width: 1px;
+    border-color: color-mix(in oklab, var(--color-slate-200) 60%, transparent);
+  }
+
+  .mode-tab-idle {
+    color: var(--color-slate-500);
+  }
+  @media (hover: hover) {
+    .mode-tab-idle:hover {
+      color: var(--color-slate-800);
+    }
+  }
+
+  .icon-lg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  }
+
+  .center {
+    text-align: center;
+  }
+
+  .full {
+    width: 100%;
+  }
+
+}
+
+html[data-theme="dark"] .mode-tab-active { color: #7db7ee; }
+
+/* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
+@layer utilities {
+  .rules {
+    margin-top: 0.5rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.75rem;
+    row-gap: 0.25rem;
+    font-size: 0.75rem;
+    line-height: 1.33333;
+  }
+
+  .rule {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .rule-ok {
+    color: var(--color-emerald-600);
+  }
+
+  .rule-idle {
+    color: var(--color-slate-400);
+  }
+
+  .rule-icon {
+    width: 0.75rem;
+    height: 0.75rem;
+    flex-shrink: 0;
+  }
+
+}
+
+html[data-theme="dark"] .rule-ok { color: #6ff0bd; }

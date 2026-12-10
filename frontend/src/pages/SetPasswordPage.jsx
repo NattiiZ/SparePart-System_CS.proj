@@ -74,7 +74,7 @@ export default function SetPasswordPage({ onDone }) {
           <p className={styles.loginBrandName}>Spare Part System</p>
           {account && (
             <p className={styles.loginSubtitle}>
-              {account.full_name} · รหัสพนักงาน <b>{account.user_id}</b>
+              {account.full_name} · รหัสผู้ใช้ <b>{account.user_id}</b>
             </p>
           )}
         </div>
@@ -92,7 +92,7 @@ export default function SetPasswordPage({ onDone }) {
           <>
             <div className={styles.loginAlertSuccess}>
               <CheckCircle2 className={styles.loginAlertSuccessIcon} />
-              <span>ตั้งรหัสผ่านเรียบร้อยแล้ว เข้าสู่ระบบด้วยรหัสพนักงาน {account?.user_id}</span>
+              <span>ตั้งรหัสผ่านเรียบร้อยแล้ว เข้าสู่ระบบด้วยรหัสผู้ใช้ {account?.user_id}</span>
             </div>
             <button type="button" onClick={onDone} className={styles.loginSubmitButton}>
               <span>ไปหน้าเข้าสู่ระบบ</span>
@@ -111,13 +111,13 @@ export default function SetPasswordPage({ onDone }) {
                 autoComplete="new-password"
                 className={styles.registerInputPassword}
               />
-              <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+              <ul className={styles.rules}>
                 {PASSWORD_RULES.map((rule) => {
                   const ok = rule.test(password);
                   const Icon = ok ? Check : X;
                   return (
-                    <li key={rule.label} className={`flex items-center gap-1 ${ok ? "text-emerald-600" : "text-slate-400"}`}>
-                      <Icon className="w-3 h-3 shrink-0" />
+                    <li key={rule.label} className={`${styles.rule} ${ok ? styles.ruleOk : styles.ruleIdle}`}>
+                      <Icon className={styles.ruleIcon} />
                       {rule.label}
                     </li>
                   );

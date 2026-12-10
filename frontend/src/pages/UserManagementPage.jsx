@@ -17,6 +17,7 @@ import { getParam, setParams } from "../services/route";
 import ResetRequestsPanel from "./ResetRequestsPanel";
 import UsersPanel from "./UsersPanel";
 
+import styles from "../styles/UserManagementPage.module.css";
 const TABS = [
   { id: "pending", label: "รออนุมัติ" },
   { id: "approved", label: "อนุมัติแล้ว" },
@@ -166,22 +167,22 @@ export default function UserManagementPage({ currentUser }) {
     setEdits((prev) => ({ ...prev, [id]: { ...prev[id], [key]: value } }));
 
   return (
-    <div className="p-3.5 md:p-6 space-y-4 page-fit">
+    <div className={`${styles.page} page-fit`}>
       <div>
-        <h1 className="text-[21px] font-bold text-slate-800">{current.title}</h1>
-        <p className="text-[13.5px] text-slate-500">{current.desc}</p>
+        <h1 className={styles.title}>{current.title}</h1>
+        {/* <p className="text-[13.5px] text-slate-500">{current.desc}</p> */}
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className={styles.menu}>
         {SECTIONS.map((s) => (
           <button
             key={s.id}
             type="button"
             onClick={() => changeSection(s.id)}
-            className={`px-4 py-2.5 text-sm font-bold rounded-xl border cursor-pointer ${
+            className={`${styles.menuButton} ${
               section === s.id
-                ? "bg-[#0C5CA8] text-[#ffffff] border-[#0C5CA8]"
-                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                ? styles.menuButtonActive
+                : styles.menuButtonIdle
             }`}
           >
             {s.label}
@@ -191,21 +192,21 @@ export default function UserManagementPage({ currentUser }) {
         <button
           type="button"
           onClick={() => (section === "register" ? load() : setPanelKey((k) => k + 1))}
-          className="ml-auto refresh-button"
+          className={`${styles.pushRight} refresh-button`}
         >
-          <RefreshCw className={`w-4 h-4 ${section === "register" && loading ? "animate-spin" : ""}`} /> รีเฟรช
+          <RefreshCw className={`${styles.icon} ${section === "register" && loading ? styles.spin : ""}`} /> รีเฟรช
         </button>
       </div>
 
       {section === "register" && (
-      <div className="flex gap-1 p-1 bg-slate-100 rounded-xl w-fit">
+      <div className={styles.tabs}>
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => changeTab(t.id)}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg cursor-pointer ${
-              tab === t.id ? "bg-white text-[#0C5CA8] shadow-sm" : "text-slate-500 hover:text-slate-800"
+            className={`${styles.tab} ${
+              tab === t.id ? styles.tabActive : styles.tabIdle
             }`}
           >
             {t.label}
@@ -214,35 +215,35 @@ export default function UserManagementPage({ currentUser }) {
       </div>
       )}
 
-      {section === "register" && tab === "approved" && (
+      {/* {section === "register" && tab === "approved" && (
         <p className="px-3 py-2 text-xs text-[#0C5CA8] bg-blue-50 border-l-4 border-[#0C5CA8] rounded-r-lg">อนุมัติแล้ว รอผู้ใช้ตั้งรหัสผ่านผ่านลิงก์เพื่อเปิดใช้งานบัญชี</p>
-      )}
+      )} */}
 
-      {error && <div className="px-4 py-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl">{error}</div>}
+      {error && <div className={styles.error}>{error}</div>}
 
       {link && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm" onClick={() => setLink(null)}>
-        <div role="dialog" aria-modal="true" className="w-full max-w-md p-5 bg-white shadow-2xl rounded-2xl" onClick={(e) => e.stopPropagation()}>
-          <div className="flex items-center justify-center w-10 h-10 mx-auto mb-2.5 rounded-full bg-emerald-50 text-emerald-600">
-            <Link2 className="w-5 h-5" />
+        <div className={styles.overlay} onClick={() => setLink(null)}>
+        <div role="dialog" aria-modal="true" className={styles.dialog} onClick={(e) => e.stopPropagation()}>
+          <div className={styles.dialogIcon}>
+            <Link2 className={styles.iconLg} />
           </div>
-          <h2 className="text-base font-bold text-center text-slate-800">สร้างลิงก์ตั้งรหัสผ่านแล้ว</h2>
-          <p className="mt-1 text-sm text-center text-slate-500">คัดลอกลิงก์และส่งให้ผู้ใช้ ลิงก์ใช้ได้ครั้งเดียว</p>
-          <div className="flex items-center justify-between px-4 py-3 mt-4 text-sm border rounded-xl bg-slate-50 border-slate-200">
-            <span className="font-semibold text-slate-800">{link.name}</span>
-            <span className="font-mono text-xs text-slate-500">{link.userId}</span>
+          <h2 className={styles.dialogTitle}>สร้างลิงก์ตั้งรหัสผ่านแล้ว</h2>
+          <p className={styles.dialogText}>คัดลอกลิงก์และส่งให้ผู้ใช้ ลิงก์ใช้ได้ครั้งเดียว</p>
+          <div className={styles.dialogUser}>
+            <span className={styles.dialogName}>{link.name}</span>
+            <span className={styles.dialogId}>{link.userId}</span>
           </div>
-          <div className="flex gap-2 mt-2">
+          <div className={styles.passwordRow}>
             <input readOnly value={link.url} onFocus={(e) => e.target.select()}
-              className="flex-1 min-w-0 px-3 py-2 font-mono text-xs bg-white border rounded-xl border-slate-200" />
+              className={styles.passwordBox} />
             <button type="button" onClick={copyLink}
-              className={`flex items-center gap-1 px-3 py-2 text-xs font-bold text-[#ffffff] rounded-xl cursor-pointer ${copied ? "bg-emerald-600" : "bg-[#0C5CA8] hover:bg-[#0a4d8c]"}`}>
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} {copied ? "คัดลอกแล้ว" : "คัดลอก"}
+              className={`${styles.copyButton} ${copied ? styles.copyDone : styles.copyIdle}`}>
+              {copied ? <Check className={styles.iconSm} /> : <Copy className={styles.iconSm} />} {copied ? "คัดลอกแล้ว" : "คัดลอก"}
             </button>
           </div>
-          <p className="mt-2 text-xs text-center text-slate-400">ลิงก์จะแสดงครั้งนี้เท่านั้น หากทำหายให้สร้างใหม่</p>
+          <p className={styles.dialogNote}>ลิงก์จะแสดงครั้งนี้เท่านั้น หากทำหายให้สร้างใหม่</p>
           <button type="button" onClick={() => setLink(null)}
-            className="w-full py-2 mt-4 text-sm font-bold border rounded-xl border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer">ปิด</button>
+            className={styles.dialogClose}>ปิด</button>
         </div>
         </div>
       )}
@@ -254,15 +255,15 @@ export default function UserManagementPage({ currentUser }) {
       ) : (
       <div className="table-card">
       <div className="table-scroll">
-        <table className="w-full text-xs">
-          <thead className="text-left text-slate-500 bg-slate-50">
+        <table className={styles.table}>
+          <thead className={styles.theadRow}>
             <tr>
-              <th className="px-3 py-2">รหัสพนักงาน</th>
-              <th className="px-3 py-2">ชื่อ - นามสกุล</th>
-              <th className="px-3 py-2">อีเมล</th>
-              <th className="px-3 py-2">แผนก</th>
-              <th className="px-3 py-2">{tab === "approved" ? "สร้างบัญชีเมื่อ" : "วันที่ขอ"}</th>
-              <th className="px-3 py-2 text-right"></th>
+              <th className={styles.cell}>รหัสผู้ใช้</th>
+              <th className={styles.cell}>ชื่อ - นามสกุล</th>
+              <th className={styles.cell}>อีเมล</th>
+              <th className={styles.cell}>แผนก</th>
+              <th className={styles.cell}>{tab === "approved" ? "สร้างบัญชีเมื่อ" : "วันที่ขอ"}</th>
+              <th className={styles.cellRight}></th>
             </tr>
           </thead>
           <tbody>
@@ -278,11 +279,11 @@ export default function UserManagementPage({ currentUser }) {
               const edit = edits[row.id] || {};
               const busy = busyId === row.id;
               return (
-                <tr key={row.id} className="border-t border-slate-100">
-                  <td className="px-3 py-2 font-mono">{row.employee_id}</td>
-                  <td className="px-3 py-2">{row.first_name} {row.last_name}</td>
-                  <td className="px-3 py-2">{row.email}</td>
-                  <td className="px-3 py-2">
+                <tr key={row.id} className={styles.row}>
+                  <td className={styles.cellMono}>{row.employee_id}</td>
+                  <td className={styles.cell}>{row.first_name} {row.last_name}</td>
+                  <td className={styles.cell}>{row.email}</td>
+                  <td className={styles.cell}>
                     {tab === "pending" ? (
                       <Dropdown
                         value={edit.role ?? row.role}
@@ -291,37 +292,37 @@ export default function UserManagementPage({ currentUser }) {
                           .filter((r) => r.name !== "superadmin")
                           .filter((r) => isSuperadmin || r.name !== "admin" || r.name === row.role)
                           .map((r) => ({ value: r.name, label: r.name_th || r.name }))}
-                        className="w-36 py-1.5"
+                        className={styles.roleSelect}
                       />
                     ) : (
                       roleLabel(row.role)
                     )}
                   </td>
-                  <td className="px-3 py-2 text-slate-500">{formatDate(row.created_at)}</td>
-                  <td className="px-3 py-2">
-                    <div className="flex justify-end gap-2">
+                  <td className={styles.cellMuted}>{formatDate(row.created_at)}</td>
+                  <td className={styles.cell}>
+                    <div className={styles.actions}>
                       {tab === "pending" && (
                         <>
                           <button type="button" disabled={busy} onClick={() => approve(row)}
-                            className="flex items-center gap-1 px-3 py-1.5 font-bold text-[#ffffff] bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 cursor-pointer">
-                            <Check className="w-3.5 h-3.5" /> อนุมัติ
+                            className={styles.approveButton}>
+                            <Check className={styles.iconSm} /> อนุมัติ
                           </button>
                           <button type="button" disabled={busy} onClick={() => reject(row)}
-                            className="flex items-center gap-1 px-3 py-1.5 font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 disabled:opacity-50 cursor-pointer">
-                            <X className="w-3.5 h-3.5" /> ปฏิเสธ
+                            className={styles.rejectButton}>
+                            <X className={styles.iconSm} /> ปฏิเสธ
                           </button>
                         </>
                       )}
                       {tab === "approved" && (
                         <button type="button" disabled={busy} onClick={() => reissue(row)}
-                          className="flex items-center gap-1 px-3 py-1.5 font-bold text-[#0C5CA8] bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 disabled:opacity-50 cursor-pointer">
-                          <Link2 className="w-3.5 h-3.5" /> สร้างลิงก์ใหม่
+                          className={styles.detailButton}>
+                          <Link2 className={styles.iconSm} /> สร้างลิงก์ใหม่
                         </button>
                       )}
                       {tab === "approved" && (
                         <button type="button" disabled={busy} onClick={() => remove(row)}
-                          className="flex items-center gap-1 px-3 py-1.5 font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 disabled:opacity-50 cursor-pointer">
-                          <Trash2 className="w-3.5 h-3.5" /> ยกเลิกบัญชี
+                          className={styles.rejectButton}>
+                          <Trash2 className={styles.iconSm} /> ยกเลิกบัญชี
                         </button>
                       )}
                     </div>
@@ -344,14 +345,14 @@ export default function UserManagementPage({ currentUser }) {
           onConfirm={submitDelete}
           onCancel={() => setConfirmDel(null)}
         >
-          <div className="flex items-center justify-between px-4 py-3 text-sm border rounded-xl bg-slate-50 border-slate-200">
-            <span className="font-semibold text-slate-800">{confirmDel.row.first_name} {confirmDel.row.last_name}</span>
-            <span className="font-mono text-xs text-slate-500">{confirmDel.row.employee_id}</span>
+          <div className={styles.confirmUser}>
+            <span className={styles.dialogName}>{confirmDel.row.first_name} {confirmDel.row.last_name}</span>
+            <span className={styles.dialogId}>{confirmDel.row.employee_id}</span>
           </div>
           {confirmDel.kind === "approve" && (
-            <div className="flex items-center justify-between px-4 py-2.5 mt-2 text-sm border rounded-xl bg-slate-50 border-slate-200">
-              <span className="text-slate-500">แผนก</span>
-              <span className="font-semibold text-[#0C5CA8]">{roleLabel(edits[confirmDel.row.id]?.role ?? confirmDel.row.role)}</span>
+            <div className={styles.confirmRow}>
+              <span className={styles.muted}>แผนก</span>
+              <span className={styles.brandStrong}>{roleLabel(edits[confirmDel.row.id]?.role ?? confirmDel.row.role)}</span>
             </div>
           )}
         </ConfirmDialog>

@@ -291,7 +291,7 @@ function FileManager()
                 <header className="topbar">
                     <div>
                         <h1>จัดการไฟล์ Excel</h1>
-                        <p>อัปโหลด เรียกดู ค้นหา และดาวน์โหลดไฟล์ Excel ประจำสัปดาห์ที่บันทึกอยู่ในระบบ</p>
+                        {/* <p>อัปโหลด เรียกดู ค้นหา และดาวน์โหลดไฟล์ Excel ประจำสัปดาห์ที่บันทึกอยู่ในระบบ</p> */}
                     </div>
 
                     <div className={fileManagerPageStyles.filemanagerHeaderActions}>
@@ -348,7 +348,7 @@ function FileManager()
                                     value={weekFilter}
                                     onChange={setWeekFilter}
                                     title="เลือกสัปดาห์"
-                                    className="min-w-44"
+                                    className={fileManagerPageStyles.filterMin}
                                     options={[
                                         { value: "", label: <><span className={dropdownStyles.dropdownMark} />ทุกสัปดาห์</> },
                                         // จุดสีเขียวหน้าสุด = สัปดาห์ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
@@ -414,7 +414,7 @@ function FileManager()
                                         <span className={fileManagerPageStyles.fmNameText} title={file.original_filename}>{file.original_filename}</span>
                                         {file.id === activeFile?.id && (
                                             <span className={fileManagerPageStyles.filemanagerActiveBadge} title="ระบบใช้ข้อมูลจากไฟล์นี้แสดงผลอยู่">
-                                                <CheckCircle2 className="w-3 h-3" /> ปัจจุบัน
+                                                <CheckCircle2 className={fileManagerPageStyles.iconXs} /> ปัจจุบัน
                                             </span>
                                         )}
                                     </div>
@@ -433,7 +433,7 @@ function FileManager()
                                         onClick={() => handlePreview(file)}
                                         title="เปิดดูข้อมูลในไฟล์แบบ Excel"
                                     >
-                                        <Eye className="w-3.5 h-3.5" /> ดูข้อมูล
+                                        <Eye className={fileManagerPageStyles.iconSm} /> ดูข้อมูล
                                     </button>
 
                                     <button
@@ -441,7 +441,7 @@ function FileManager()
                                         onClick={() => handleDownload(file, "working")}
                                         title="ดาวน์โหลดไฟล์ (เวอร์ชันล่าสุดที่อัปเดตในระบบแล้ว)"
                                     >
-                                        <Download className="w-3.5 h-3.5" /> ดาวน์โหลด
+                                        <Download className={fileManagerPageStyles.iconSm} /> ดาวน์โหลด
                                     </button>
 
                                     <button
@@ -450,7 +450,7 @@ function FileManager()
                                         title="ลบไฟล์"
                                         aria-label="ลบไฟล์"
                                     >
-                                        <Trash2 className="w-4 h-4" />
+                                        <Trash2 className={fileManagerPageStyles.icon} />
                                     </button>
                                     </div>
                                 </td>
@@ -534,7 +534,7 @@ function FileManager()
                                                     disabled={sheetLoading}
                                                     onChange={(v) => handleStatusChange(rowIndex, v)}
                                                     options={[{ value: "", label: "-" }, ...options.map((opt) => ({ value: opt, label: opt }))]}
-                                                    className="w-full py-1.5"
+                                                    className={fileManagerPageStyles.selectFull}
                                                 />
                                                 </td>
                                             );
@@ -594,7 +594,7 @@ function FileManager()
                     {pendingUpload && (
                         <div className={fileManagerPageStyles.filemanagerConfirmBox}>
                             <div className={fileManagerPageStyles.filemanagerConfirmRow}>
-                                <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
+                                <FileSpreadsheet className={fileManagerPageStyles.toastIconOk} />
                                 <span className={fileManagerPageStyles.filemanagerConfirmName}>{pendingUpload.name}</span>
                                 <span className={fileManagerPageStyles.filemanagerConfirmMeta}>{formatFileSize(pendingUpload.size)}</span>
                             </div>
@@ -620,7 +620,7 @@ function FileManager()
                     {pendingDelete && (
                         <div className={fileManagerPageStyles.filemanagerConfirmBox}>
                             <div className={fileManagerPageStyles.filemanagerConfirmRow}>
-                                <FileSpreadsheet className="w-4 h-4 text-red-500 shrink-0" />
+                                <FileSpreadsheet className={fileManagerPageStyles.toastIconError} />
                                 <span className={fileManagerPageStyles.filemanagerConfirmName}>{pendingDelete.original_filename}</span>
                             </div>
                             {pendingDelete.id === activeFile?.id && (

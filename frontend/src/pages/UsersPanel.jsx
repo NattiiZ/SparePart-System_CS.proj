@@ -5,6 +5,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import { MAX_NAME, createUser, getErrorMessage, getUsers, isAdminRole, isValidEmail, updateUser } from "../services/api";
 import LoadingCenter from "./LoadingCenter";
 
+import styles from "../styles/UsersPanel.module.css";
 const formatDate = (value) =>
   value ? new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-";
 
@@ -12,9 +13,9 @@ const EMPTY_FORM = { employeeId: "", firstName: "", lastName: "", email: "", rol
 
 // สถานะบัญชี: ปิดใช้งาน > รอยืนยัน (ยังไม่ได้ตั้งรหัสผ่าน) > ใช้งาน
 const STATUS = {
-  active: { label: "ใช้งาน", cls: "text-emerald-700 bg-emerald-50" },
-  pending: { label: "รอยืนยัน", cls: "text-amber-700 bg-amber-50" },
-  suspended: { label: "ปิดใช้งาน", cls: "text-red-700 bg-red-50" },
+  active: { label: "ใช้งาน", cls: styles.statusActive },
+  pending: { label: "รอยืนยัน", cls: styles.statusPending },
+  suspended: { label: "ปิดใช้งาน", cls: styles.statusSuspended },
 };
 const statusOf = (u) => (!u.is_active ? "suspended" : u.has_password ? "active" : "pending");
 
@@ -92,7 +93,7 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
   const submitCreate = async (e) => {
     e.preventDefault();
     onError("");
-    if (!/^[0-9]{8}$/.test(form.employeeId.trim())) return onError("รหัสพนักงานต้องเป็นตัวเลข 8 หลัก");
+    if (!/^[0-9]{8}$/.test(form.employeeId.trim())) return onError("รหัสผู้ใช้ต้องเป็นตัวเลข 8 หลัก");
     if (!form.firstName.trim() || !form.lastName.trim()) return onError("กรุณาระบุชื่อและนามสกุล");
     if (!form.email.trim()) return onError("กรุณาระบุอีเมล");
     if (!isValidEmail(form.email.trim())) return onError("รูปแบบอีเมลไม่ถูกต้อง");
@@ -161,76 +162,76 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
   const roleOptions = (list) => list.map((r) => ({ value: r.name, label: r.name_th || r.name }));
 
   return (
-    <div className="space-y-3 fit-grow">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-auto">
-          <Search className="absolute w-3.5 h-3.5 text-slate-400 left-3 top-1/2 -translate-y-1/2" />
+    <div className={`${styles.panel} fit-grow`}>
+      <div className={styles.toolbar}>
+        <div className={styles.searchWrap}>
+          <Search className={styles.searchIcon} />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ค้นหารหัส / ชื่อ / อีเมล"
-            className="py-2 pr-3 text-xs bg-white border border-slate-200 rounded-xl pl-8 w-full sm:w-64"
+            className={styles.searchInput}
           />
         </div>
         <Dropdown
           value={statusFilter}
           onChange={setStatusFilter}
           options={[{ value: "all", label: "ทุกสถานะ" }, ...Object.entries(STATUS).map(([id, s]) => ({ value: id, label: s.label }))]}
-          className="w-32"
+          className={styles.filterStatus}
         />
         <Dropdown
           value={roleFilter}
           onChange={setRoleFilter}
           options={[{ value: "all", label: "ทุกแผนก" }, ...roleOptions(roles)]}
-          className="w-40"
+          className={styles.filterRole}
         />
-        <span className="ml-auto text-xs text-slate-500">
+        <span className={styles.toolbarCount}>
           ใช้งาน {counts.active} บัญชี
         </span>
         <button type="button" onClick={toggleForm}
-          className="flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold text-[#ffffff] bg-[#0C5CA8] rounded-xl hover:bg-[#0a4d8c] cursor-pointer">
-          <UserPlus className="w-4 h-4" /> สร้างผู้ใช้
+          className={styles.addButton}>
+          <UserPlus className={styles.icon} /> สร้างผู้ใช้
         </button>
       </div>
 
       {formOpen && (
-        <form onSubmit={submitCreate} className="p-4 space-y-3 bg-white border border-slate-200 rounded-xl">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-bold text-slate-700">
+        <form onSubmit={submitCreate} className={styles.createCard}>
+          <div className={styles.between}>
+            <p className={styles.createTitle}>
               สร้างบัญชีผู้ใช้ (ได้ลิงก์ตั้งรหัสผ่านไปส่งให้ผู้ใช้)
             </p>
-            <button type="button" onClick={() => setFormOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer" aria-label="ปิด">
-              <X className="w-4 h-4" />
+            <button type="button" onClick={() => setFormOpen(false)} className={styles.closeButton} aria-label="ปิด">
+              <X className={styles.icon} />
             </button>
           </div>
-          <div className={"grid grid-cols-1 gap-2 sm:grid-cols-5"}>
-            <input value={form.employeeId} placeholder="รหัสพนักงาน (ตัวเลข 8 หลัก)" inputMode="numeric" maxLength={8}
+          <div className={styles.createGrid}>
+            <input value={form.employeeId} placeholder="รหัสผู้ใช้ (ตัวเลข 8 หลัก)" inputMode="numeric" maxLength={8}
               onChange={(e) => setForm((f) => ({ ...f, employeeId: e.target.value.replace(/[^0-9]/g, "") }))}
-              className="px-3 py-2 text-xs border border-slate-200 rounded-lg" />
+              className={styles.field} />
             <input value={form.firstName} onChange={setField("firstName")} placeholder="ชื่อ" maxLength={MAX_NAME}
-              className="px-3 py-2 text-xs border border-slate-200 rounded-lg" />
+              className={styles.field} />
             <input value={form.lastName} onChange={setField("lastName")} placeholder="นามสกุล" maxLength={MAX_NAME}
-              className="px-3 py-2 text-xs border border-slate-200 rounded-lg" />
+              className={styles.field} />
             <input type="email" value={form.email} onChange={setField("email")} placeholder="อีเมล"
-              className="px-3 py-2 text-xs border border-slate-200 rounded-lg" />
+              className={styles.field} />
             <Dropdown
               value={form.role}
               onChange={(role) => setForm((f) => ({ ...f, role }))}
               options={roleOptions(creatableRoles)}
               placeholder="เลือกแผนก"
               highlight={creatingAdmin}
-              className="w-full"
+              className={styles.full}
             />
           </div>
           {creatingAdmin && (
-            <p className="flex items-center gap-1.5 px-3 py-2 text-xs text-amber-800 border border-amber-200 rounded-lg bg-amber-50">
-              <ShieldAlert className="w-4 h-4 shrink-0" />
+            <p className={styles.adminNotice}>
+              <ShieldAlert className={styles.iconFixed} />
               บัญชีแอดมินจัดการผู้ใช้และอนุมัติคำขอต่าง ๆ ได้ ตรวจสอบให้แน่ใจก่อนสร้าง
             </p>
           )}
-          <div className="flex justify-end">
+          <div className={styles.end}>
             <button type="submit" disabled={saving}
-              className="px-4 py-2 text-xs font-bold text-[#ffffff] bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 cursor-pointer">
+              className={styles.submitButton}>
               {saving ? "กำลังสร้าง..." : creatingAdmin ? "สร้างแอดมิน" : "สร้างผู้ใช้"}
             </button>
           </div>
@@ -239,43 +240,43 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
 
       <div className="table-card">
       <div className="table-scroll">
-        <table className="w-full text-xs">
-          <thead className="text-left text-slate-500 bg-slate-50">
+        <table className={styles.table}>
+          <thead className={styles.theadRow}>
             <tr>
-              <th className="px-3 py-2">รหัสพนักงาน</th>
-              <th className="px-3 py-2">ชื่อ - นามสกุล</th>
-              <th className="px-3 py-2">อีเมล</th>
-              <th className="px-3 py-2">แผนก</th>
-              <th className="px-3 py-2">สถานะ</th>
-              <th className="px-3 py-2">สร้างเมื่อ</th>
-              <th className="px-3 py-2 text-right"></th>
+              <th className={styles.cell}>รหัสผู้ใช้</th>
+              <th className={styles.cell}>ชื่อ - นามสกุล</th>
+              <th className={styles.cell}>อีเมล</th>
+              <th className={styles.cell}>แผนก</th>
+              <th className={styles.cell}>สถานะ</th>
+              <th className={styles.cell}>สร้างเมื่อ</th>
+              <th className={styles.cellRight}></th>
             </tr>
           </thead>
           <tbody>
             {loading && (
-              <tr><td colSpan={8} className="px-3 py-6 text-center text-slate-400"><LoadingCenter>กำลังโหลด...</LoadingCenter></td></tr>
+              <tr><td colSpan={8} className={styles.cellEmpty}><LoadingCenter>กำลังโหลด...</LoadingCenter></td></tr>
             )}
             {!loading && filtered.length === 0 && (
-              <tr><td colSpan={8} className="px-3 py-6 text-center text-slate-400">ไม่พบผู้ใช้</td></tr>
+              <tr><td colSpan={8} className={styles.cellEmpty}>ไม่พบผู้ใช้</td></tr>
             )}
             {filtered.map((u) => {
               const busy = busyId === u.id;
               const locked = lockReason(u);
               const pending = pendingRoles[u.id];
               return (
-                <tr key={u.id} className={`border-t border-slate-100 ${u.is_active ? "" : "bg-slate-50 text-slate-400"}`}>
-                  <td className="px-3 py-2 font-mono">{u.id}</td>
-                  <td className="px-3 py-2">
+                <tr key={u.id} className={`${styles.row} ${u.is_active ? "" : styles.rowMuted}`}>
+                  <td className={styles.cellMono}>{u.id}</td>
+                  <td className={styles.cell}>
                     {u.full_name}
                     {u.is_superadmin && (
-                      <span className="inline-flex items-center gap-0.5 ml-1.5 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 bg-amber-50 rounded-full">
-                        <Crown className="w-3 h-3" />
+                      <span className={styles.adminBadge}>
+                        <Crown className={styles.iconXs} />
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-2">{u.email}</td>
-                  <td className="px-3 py-2">
-                    <div className="flex items-center gap-1.5">
+                  <td className={styles.cell}>{u.email}</td>
+                  <td className={styles.cell}>
+                    <div className={styles.roleEdit}>
                       <Dropdown
                         value={pending ?? u.role}
                         onChange={(role) => pickRole(u, role)}
@@ -283,32 +284,32 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
                         disabled={busy || !!locked}
                         title={locked}
                         highlight={!!pending}
-                        className="w-36 py-1.5"
+                        className={styles.roleSelect}
                       />
                       {pending && (
                         <>
                           <button type="button" onClick={() => confirmRole(u)} disabled={busy}
                             title="ยืนยันเปลี่ยนแผนก"
-                            className="flex items-center gap-1 px-2.5 py-1.5 font-bold text-[#ffffff] bg-[#0C5CA8] rounded-lg hover:bg-[#0a4d8c] disabled:opacity-50 cursor-pointer">
-                            <Check className="w-3.5 h-3.5" /> {busy ? "กำลังบันทึก" : "ยืนยัน"}
+                            className={styles.confirmButton}>
+                            <Check className={styles.iconSm} /> {busy ? "กำลังบันทึก" : "ยืนยัน"}
                           </button>
                           <button type="button" onClick={() => cancelRole(u)} disabled={busy}
                             title="ยกเลิก" aria-label="ยกเลิก"
-                            className="p-1.5 text-slate-500 border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50 cursor-pointer">
-                            <X className="w-3.5 h-3.5" />
+                            className={styles.cancelButton}>
+                            <X className={styles.iconSm} />
                           </button>
                         </>
                       )}
                     </div>
                   </td>
-                  <td className="px-3 py-2">
-                    <span className={`px-2 py-0.5 font-bold rounded-full ${STATUS[statusOf(u)].cls}`}>
+                  <td className={styles.cell}>
+                    <span className={`${styles.statusBadge} ${STATUS[statusOf(u)].cls}`}>
                       {STATUS[statusOf(u)].label}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-slate-500">{formatDate(u.created_at)}</td>
-                  <td className="px-3 py-2">
-                    <div className="flex justify-end">
+                  <td className={styles.cellMuted}>{formatDate(u.created_at)}</td>
+                  <td className={styles.cell}>
+                    <div className={styles.end}>
                       <button
                         type="button"
                         role="switch"
@@ -316,16 +317,16 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
                         disabled={busy || !!locked}
                         title={locked || (u.is_active ? "กดเพื่อปิดใช้งาน" : "กดเพื่อเปิดใช้งาน")}
                         onClick={() => toggleActive(u)}
-                        className="flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 group"
+                        className={styles.switchButton}
                       >
-                        <span className={`relative inline-flex w-10 h-[22px] rounded-full transition-colors duration-200 ${
-                          u.is_active ? "bg-emerald-500 group-hover:bg-emerald-600" : "bg-red-500 group-hover:bg-red-600"
+                        <span className={`${styles.switchTrack} ${
+                          u.is_active ? styles.switchOn : styles.switchOff
                         }`}>
-                          <span className={`absolute top-[3px] left-[3px] w-4 h-4 bg-white rounded-full shadow transition-transform duration-200 ${
-                            u.is_active ? "translate-x-[18px]" : ""
+                          <span className={`${styles.switchThumb} ${
+                            u.is_active ? styles.switchThumbOn : ""
                           }`} />
                         </span>
-                        <span className={`w-16 text-left font-semibold ${u.is_active ? "text-emerald-700" : "text-red-600"}`}>
+                        <span className={`${styles.switchLabel} ${u.is_active ? styles.switchLabelOn : styles.switchLabelOff}`}>
                           {u.is_active ? "เปิดใช้งาน" : "ปิดใช้งาน"}
                         </span>
                       </button>
@@ -355,9 +356,9 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
           onConfirm={submitDialog}
           onCancel={() => setDialog(null)}
         >
-          <div className="flex items-center justify-between px-4 py-3 text-sm border rounded-xl bg-slate-50 border-slate-200">
-            <span className="font-semibold text-slate-800">{dialog.user.full_name}</span>
-            <span className="font-mono text-xs text-slate-500">{dialog.user.id}</span>
+          <div className={styles.dialogUser}>
+            <span className={styles.dialogName}>{dialog.user.full_name}</span>
+            <span className={styles.dialogId}>{dialog.user.id}</span>
           </div>
         </ConfirmDialog>
       )}
@@ -372,17 +373,17 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
           onConfirm={submitDialog}
           onCancel={() => setDialog(null)}
         >
-          <div className="p-4 space-y-3 text-sm border rounded-xl bg-slate-50 border-slate-200">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-slate-800">{dialog.user.full_name}</span>
-              <span className="font-mono text-xs text-slate-500">{dialog.user.id}</span>
+          <div className={styles.dialogCard}>
+            <div className={styles.between}>
+              <span className={styles.dialogName}>{dialog.user.full_name}</span>
+              <span className={styles.dialogId}>{dialog.user.id}</span>
             </div>
-            <div className="flex items-center justify-center gap-3">
-              <span className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white border border-slate-200 text-slate-500 line-through">
+            <div className={styles.roleChange}>
+              <span className={styles.roleOld}>
                 {roleLabel(dialog.user.role)}
               </span>
-              <ArrowRight className="w-4 h-4 text-slate-400" />
-              <span className="px-3 py-1.5 text-xs font-bold rounded-lg bg-[#0C5CA8] text-[#ffffff]">
+              <ArrowRight className={styles.roleArrow} />
+              <span className={styles.roleNew}>
                 {roleLabel(pendingRoles[dialog.user.id])}
               </span>
             </div>

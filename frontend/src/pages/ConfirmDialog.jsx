@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { AlertTriangle, Info } from "lucide-react";
 
+import styles from "../styles/ConfirmDialog.module.css";
 // ป็อปอัพยืนยันก่อนทำรายการสำคัญ
 // tone: "danger" (แดง) | "primary" (ฟ้า)
 export default function ConfirmDialog({
@@ -29,24 +30,24 @@ export default function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm"
+      className={styles.overlay}
       onMouseDown={(e) => e.target === e.currentTarget && !busy && onCancel()}
     >
-      <div role="alertdialog" aria-modal="true" className="w-full max-w-sm p-5 bg-white shadow-2xl rounded-2xl">
-        <div className={`flex items-center justify-center w-10 h-10 mx-auto mb-2.5 rounded-full ${
-          danger ? "bg-red-50 text-red-500" : "bg-[#0C5CA8]/10 text-[#0C5CA8]"
+      <div role="alertdialog" aria-modal="true" className={styles.dialog}>
+        <div className={`${styles.iconWrap} ${
+          danger ? styles.iconDanger : styles.iconPrimary
         }`}>
-          <Icon className="w-5 h-5" />
+          <Icon className={styles.icon} />
         </div>
-        <h2 className="text-base font-bold text-center text-slate-800">{title}</h2>
-        {message && <p className="mt-1 text-sm text-center text-slate-500">{message}</p>}
-        {children && <div className="mt-4">{children}</div>}
-        <div className="grid grid-cols-2 gap-2 mt-5">
+        <h2 className={styles.title}>{title}</h2>
+        {message && <p className={styles.message}>{message}</p>}
+        {children && <div className={styles.body}>{children}</div>}
+        <div className={styles.actions}>
           <button
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="py-2 text-sm font-bold border rounded-xl border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+            className={styles.cancelButton}
           >
             {cancelLabel}
           </button>
@@ -54,8 +55,8 @@ export default function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className={`py-2 text-sm font-bold text-[#ffffff] rounded-xl disabled:opacity-60 cursor-pointer ${
-              danger ? "bg-red-600 hover:bg-red-700" : "bg-[#0C5CA8] hover:bg-[#0a4d8c]"
+            className={`${styles.confirmButton} ${
+              danger ? styles.confirmDanger : styles.confirmPrimary
             }`}
           >
             {busy ? "กำลังดำเนินการ..." : confirmLabel}

@@ -1262,3 +1262,39 @@ html[data-theme="dark"] .sidebar-edge-toggle:hover {
   background: #1f5c96;
   color: #ffffff;
 }
+
+/* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
+@layer utilities {
+  .icon-sm {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .lang-pill {
+    font-size: 10px;
+    padding-inline: 0.5rem;
+    padding-block: 0.125rem;
+    border-radius: calc(infinity * 1px);
+    font-weight: 600;
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, content-visibility, overlay, pointer-events;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms;
+  }
+
+  .lang-pill-active {
+    background-color: #ffffff;
+    color: #0C5CA8;
+    font-weight: 700;
+  }
+
+  .lang-pill-idle {
+    background-color: color-mix(in oklab, var(--color-blue-900) 60%, transparent);
+    color: var(--color-blue-300);
+    border-style: solid;
+    border-width: 1px;
+    border-color: color-mix(in oklab, var(--color-blue-700) 40%, transparent);
+  }
+
+}
+
+html[data-theme="dark"] .lang-pill-active { color: #7db7ee; }

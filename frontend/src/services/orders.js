@@ -95,6 +95,8 @@ export function parseOrdersFromPreview(previewData) {
   const qtyCol = findCol(rawHeaders, /^pending$|^q'?ty$|^order$|^job\s*qty$/);
 
   const dataRows = previewData.rows.slice(previewData.header_row || 1);
+  // เลขแถวจริงใน Excel (ใช้ตอนยืนยันแพ็คเพื่ออัปเดตคอลัมน์ Finshed)
+  const excelRowOf = new Map(dataRows.map((r, i) => [r, (previewData.header_row || 1) + 1 + i]));
 
   return dataRows
     .filter((row) => row && row.some((cell) => cell !== null && cell !== ""))
@@ -130,6 +132,7 @@ export function parseOrdersFromPreview(previewData) {
 
       return {
         details,
+        excelRow: excelRowOf.get(row),
         item: itemVal !== null && itemVal !== undefined && itemVal !== "" ? itemVal : idx + 1,
         status: statusVal,
         statusPacked: statusPackedVal,

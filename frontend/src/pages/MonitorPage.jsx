@@ -3,6 +3,7 @@ import { KeyRound, Monitor } from "lucide-react";
 import { getDisplayKey, setDisplayKey } from "../services/api";
 import DashboardPage from "./DashboardPage";
 
+import styles from "../styles/MonitorPage.module.css";
 // หน้าจอแสดงผล /monitor สำหรับเปิดค้างบนจอ ไม่ต้องเข้าสู่ระบบ
 // ใช้ Key ของจอ (DISPLAY_API_KEY ใน backend/.env) ใส่ครั้งเดียว เครื่องจะจำไว้
 // เปิดลิงก์ /monitor?key=<Key> ครั้งแรกได้เลย ระบบจะเก็บ Key แล้วลบออกจาก URL
@@ -41,32 +42,32 @@ export default function MonitorPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f6fa] flex items-center justify-center p-4">
-      <form onSubmit={submit} className="w-full max-w-sm p-6 bg-white border border-slate-200 shadow-sm rounded-xl space-y-4">
-        <div className="text-center">
-          <Monitor className="w-9 h-9 mx-auto mb-2 text-[#0C5CA8]" />
-          <h1 className="text-lg font-bold text-slate-800">ตั้งค่าหน้าจอแสดงผล</h1>
-          <p className="mt-1 text-xs text-slate-500">
+    <div className={styles.page}>
+      <form onSubmit={submit} className={styles.card}>
+        <div className={styles.header}>
+          <Monitor className={styles.logo} />
+          <h1 className={styles.title}>ตั้งค่าหน้าจอแสดงผล</h1>
+          <p className={styles.subtitle}>
             ใส่ Display Key ครั้งเดียว เครื่องนี้จะจำไว้และแสดงสรุปงานต่อเนื่องโดยไม่ต้องเข้าสู่ระบบ
           </p>
         </div>
 
         {invalid && (
-          <p role="alert" className="px-3 py-2 text-xs text-red-700 border border-red-200 rounded-lg bg-red-50">
+          <p role="alert" className={styles.error}>
             Key ไม่ถูกต้อง หรือยังไม่ได้เปิดใช้หน้าจอแสดงผลในระบบ กรุณาติดต่อ Admin
           </p>
         )}
 
-        <label className="block space-y-1.5">
-          <span className="text-xs font-semibold text-slate-600">Display Key</span>
-          <div className="relative">
-            <KeyRound className="absolute w-4 h-4 -translate-y-1/2 left-3 top-1/2 text-slate-400" />
+        <label className={styles.field}>
+          <span className={styles.label}>Display Key</span>
+          <div className={styles.inputWrap}>
+            <KeyRound className={styles.inputIcon} />
             <input
               type="password"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               autoComplete="off"
-              className="w-full py-2.5 pl-9 pr-3 text-sm border rounded-lg outline-none border-slate-200 focus:border-[#0C5CA8] focus:ring-2 focus:ring-[#0C5CA8]/20"
+              className={styles.input}
               placeholder="วาง Key ที่ได้จาก Admin"
             />
           </div>
@@ -75,7 +76,7 @@ export default function MonitorPage() {
         <button
           type="submit"
           disabled={!input.trim()}
-          className="w-full px-4 py-2.5 text-sm font-bold text-[#ffffff] bg-[#0C5CA8] rounded-lg hover:bg-[#0a4d8c] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className={styles.submitButton}
         >
           เริ่มแสดงผล
         </button>

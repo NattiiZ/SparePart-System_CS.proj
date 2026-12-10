@@ -1,6 +1,6 @@
 /* ===== ธีมมืด: ใช้เมื่อ <html data-theme="dark"> =====
-   Tailwind v4 อ้างสีผ่านตัวแปร --color-* จึงกลับสเกลสีเทา/ขาวตรงนี้ที่เดียว
-   ทุก class (bg-white, text-slate-800 ฯลฯ) ก็เปลี่ยนตามทั้งเว็บ
+   สีทั้งเว็บอ้างผ่านตัวแปร --color-* (ดู tokens.css) จึงกลับสเกลสีเทา/ขาวตรงนี้ที่เดียว
+   ทุก module ที่ใช้ var(--color-slate-*) ก็เปลี่ยนตามทั้งเว็บ
    ลบไฟล์นี้และบรรทัด import ใน main.jsx = ไม่มีธีมมืด */
 
 html[data-theme="dark"] {
@@ -41,11 +41,6 @@ html[data-theme="dark"] body {
   color: #ebf3fb;
 }
 
-/* ตัวอักษรสีน้ำเงินแบรนด์ อ่านยากบนพื้นมืด ให้สว่างขึ้น */
-html[data-theme="dark"] .text-\[\#0C5CA8\] {
-  color: #7db7ee;
-}
-
 html[data-theme="dark"] .topbar-root {
   background-color: rgba(10, 37, 66, 0.88);
 }
@@ -58,11 +53,6 @@ html[data-theme="dark"] textarea {
 
 html[data-theme="dark"] ::placeholder {
   color: #8fb0d3;
-}
-
-/* พื้นหลังหลักของแอป (เขียนเป็นสีตรงๆ ไว้ใน App.jsx / DashboardPage) */
-html[data-theme="dark"] .bg-\[\#f4f6fa\] {
-  background-color: #081f38;
 }
 
 /* เมนูซ้ายเป็นสีน้ำเงินเข้มอยู่แล้ว: คืนค่าสีขาวเดิมให้องค์ประกอบในเมนู (โลโก้ ปุ่มที่เลือก วงกลมโปรไฟล์) */
@@ -81,18 +71,6 @@ html[data-theme="dark"] .sidebar-root {
   --color-slate-800: #1e293b;
   --color-slate-900: #0f172a;
 }
-
-/* ตัวอักษรสีสถานะ: ใช้สีสว่างอ่านง่ายบนพื้นเข้ม (สีเดิมเข้มเกินไป) */
-html[data-theme="dark"] .text-red-500,
-html[data-theme="dark"] .text-red-600,
-html[data-theme="dark"] .text-red-700 { color: #ffaab4; }
-html[data-theme="dark"] .text-emerald-600,
-html[data-theme="dark"] .text-emerald-700,
-html[data-theme="dark"] .text-emerald-800 { color: #6ff0bd; }
-html[data-theme="dark"] .text-amber-600,
-html[data-theme="dark"] .text-amber-700,
-html[data-theme="dark"] .text-amber-800 { color: #f2cd8a; }
-html[data-theme="dark"] .text-sky-800 { color: #9bd0f5; }
 
 /* ป้าย/ปุ่มที่เป็นสีอ่อนตายตัวใน CSS: ใช้พื้นเข้มโทนเดียวกัน ตัวอักษรสว่าง */
 html[data-theme="dark"] .excel-icon,
@@ -175,7 +153,6 @@ html[data-theme="dark"] .refresh-button:hover {
 html[data-theme="dark"] {
   --t-brand: #8cc6f7;
 }
-html[data-theme="dark"] .border-blue-200 { border-color: rgba(96, 165, 250, 0.45); }
 
 /* ปุ่มกรอง Urgent: ปกติพื้นแดงโปร่ง ขอบชัด / ตอนเลือกหรือชี้เต็มสีแดง */
 html[data-theme="dark"] .order-urgent-filter {

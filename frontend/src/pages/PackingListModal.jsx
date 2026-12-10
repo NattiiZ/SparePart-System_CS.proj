@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { FileSpreadsheet, UserPen, X } from "lucide-react";
-import { exportPackingListExcel, getErrorMessage } from "../services/api";
+import { downloadPackingList, getErrorMessage } from "../services/api";
 import { formatEditorLabel } from "../services/packingStorage";
 
 import styles from "../styles/PackingPage.module.css";
@@ -148,25 +148,8 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
     try {
       setExporting(true);
       setExportError("");
-      await exportPackingListExcel({
-        customer: group.customer || "-",
-        po_no: group.poNo || "-",
-        so: group.so || "-",
-        week: group.week || "-",
-        saved_at: savedAt || new Date().toISOString(),
-        updated_by_name: updatedBy?.name || "",
-        updated_by_id: updatedBy?.id || "",
-        boxes: (boxes || []).map((b) => ({
-          boxNo: b.boxNo,
-          items: b.items || [],
-          width: b.width,
-          length: b.length,
-          height: b.height,
-          netWeight: b.netWeight,
-          grossWeight: b.grossWeight,
-          cartonCount: b.cartonCount || 1,
-        })),
-      });
+      // ออกไฟล์จากข้อมูลที่บันทึกในระบบ (รูปแบบเดียวกับไฟล์ตัวอย่าง)
+      await downloadPackingList(group.key);
     } catch (err) {
       setExportError(getErrorMessage(err, "Export ไฟล์ Excel ไม่สำเร็จ"));
     } finally {
@@ -180,13 +163,13 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
         {/* แถบปุ่มจัดการด้านบน */}
         <div className={`${styles.plToolbar} ${styles.noPrint}`}>
           <div>
-            <h3 className="text-sm font-bold text-slate-800">ตัวอย่างใบ Packing List</h3>
-            <p className="text-xs text-slate-500">
+            <h3 className={styles.plHeadTitle}>ตัวอย่างใบ Packing List</h3>
+            <p className={styles.plHeadSub}>
               {group.customer} • {group.week} • PO: {group.poNo}
             </p>
             {(editorText || savedTimeText) && (
-              <p className="inline-flex items-center gap-1.5 mt-1 text-xs font-medium text-[#0C5CA8]">
-                <UserPen className="w-3.5 h-3.5" />
+              <p className={styles.plHeadLink}>
+                <UserPen className={styles.plIconSm} />
                 <span>
                   แก้ไขล่าสุดโดย: <strong>{editorText || "-"}</strong>
                   {savedTimeText ? ` • ${savedTimeText}` : ""}
@@ -194,29 +177,29 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
               </p>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className={styles.plActions}>
             <button
               type="button"
               disabled={exporting || rows.length === 0}
               onClick={handleExportExcel}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold cursor-pointer transition-colors"
+              className={styles.plExportButton}
             >
-              <FileSpreadsheet className="w-4 h-4" />
+              <FileSpreadsheet className={styles.plIcon} />
               <span>{exporting ? "กำลังสร้างไฟล์ Excel..." : "Export Excel (.xlsx)"}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
+              className={styles.plCloseButton}
               title="ปิด"
             >
-              <X className="w-4 h-4" />
+              <X className={styles.plIcon} />
             </button>
           </div>
         </div>
 
         {exportError && (
-          <div className="px-5 py-2 text-xs font-semibold text-red-700 bg-red-50 border-b border-red-200">
+          <div className={styles.plError}>
             {exportError}
           </div>
         )}
@@ -257,32 +240,32 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
 
                 {/* แถวหัวคอลัมน์ตาราง 16 คอลัมน์หลัก (รวมช่องย่อย W X L X H = 20 ช่อง) */}
                 <tr className={styles.plColHeader}>
-                  <th className="w-14">C / NO.</th>
-                  <th className="w-12">ITEM NO.</th>
-                  <th className="w-16">ITEM PLAN</th>
-                  <th className={`${styles.plPoCol} min-w-[180px]`}>Customer PO</th>
-                  <th className="min-w-[115px]">PART P/O</th>
-                  <th className="min-w-[125px]">PART HTC</th>
-                  <th className="min-w-[240px]">PART NAME</th>
-                  <th className="w-12">Q'ty<br />/Box</th>
-                  <th className="w-14">Q'ty</th>
-                  <th colSpan={5} className="min-w-[140px]">
+                  <th className={styles.plCol14}>C / NO.</th>
+                  <th className={styles.plCol12}>ITEM NO.</th>
+                  <th className={styles.plCol16}>ITEM PLAN</th>
+                  <th className={`${styles.plPoCol} ${styles.plMin180}`}>Customer PO</th>
+                  <th className={styles.plMin115}>PART P/O</th>
+                  <th className={styles.plMin125}>PART HTC</th>
+                  <th className={styles.plMin240}>PART NAME</th>
+                  <th className={styles.plCol12}>Q'ty<br />/Box</th>
+                  <th className={styles.plCol14}>Q'ty</th>
+                  <th colSpan={5} className={styles.plMin140}>
                     Size W x L x H (CM)<br />
-                    <span className="font-normal text-[9px]">กล่องกระดาษ</span>
+                    <span className={styles.plThNote}>กล่องกระดาษ</span>
                   </th>
-                  <th className="w-16">Net Weight<br />(Kg)</th>
-                  <th className="w-16">Gross Weight<br />(Kg)</th>
-                  <th className="w-12">Q'ty<br />box</th>
-                  <th className="w-16">TOTAL Net<br />Weight (Kg)</th>
-                  <th className="w-16">TOTAL Gross<br />Weight (Kg)</th>
-                  <th className="w-14">VOLUME</th>
+                  <th className={styles.plCol16}>Net Weight<br />(Kg)</th>
+                  <th className={styles.plCol16}>Gross Weight<br />(Kg)</th>
+                  <th className={styles.plCol12}>Q'ty<br />box</th>
+                  <th className={styles.plCol16}>TOTAL Net<br />Weight (Kg)</th>
+                  <th className={styles.plCol16}>TOTAL Gross<br />Weight (Kg)</th>
+                  <th className={styles.plCol14}>VOLUME</th>
                 </tr>
               </thead>
 
               <tbody>
                 {rows.length === 0 ? (
                   <tr>
-                    <td colSpan={20} className="py-10 text-center text-slate-400">
+                    <td colSpan={20} className={styles.plEmpty}>
                       ยังไม่มีรายการสินค้าที่ถูกจัดลงกล่อง
                     </td>
                   </tr>
@@ -290,38 +273,38 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
                   <>
                     {rows.map((r) => (
                       <tr key={r.key} className={styles.plDataRow}>
-                        <td className="text-center font-bold">{r.cNo}</td>
-                        <td className="text-center">{r.itemNo}</td>
-                        <td className="text-center font-semibold">{r.itemPlan}</td>
-                        <td className={`${styles.plPoCol} text-center`}>{r.customerPo}</td>
-                        <td className="font-mono text-[11px]">{r.partPO}</td>
-                        <td className="font-mono font-bold text-[12px]">{r.partHTC}</td>
-                        <td className="text-left font-medium">{r.partName}</td>
-                        <td className="text-center font-semibold">{r.qtyPerBox}</td>
-                        <td className="text-center font-bold text-[13px]">{r.qty.toLocaleString()}</td>
-                        <td className={`text-center ${styles.plDimCell}`}>{r.w}</td>
-                        <td className={`text-center ${styles.plDimX}`}>{r.hasDims ? "X" : ""}</td>
-                        <td className={`text-center ${styles.plDimCell}`}>{r.l}</td>
-                        <td className={`text-center ${styles.plDimX}`}>{r.hasDims ? "X" : ""}</td>
-                        <td className={`text-center ${styles.plDimCell}`}>{r.h}</td>
-                        <td className="text-right">{r.net}</td>
-                        <td className="text-right">{r.gross}</td>
-                        <td className="text-center font-bold">{r.qtyBox}</td>
-                        <td className="text-right">{r.totalNet}</td>
-                        <td className="text-right">{r.totalGross}</td>
-                        <td className="text-right">{r.volume}</td>
+                        <td className={styles.plCenterBold}>{r.cNo}</td>
+                        <td className={styles.plCenter}>{r.itemNo}</td>
+                        <td className={styles.plCenterSemibold}>{r.itemPlan}</td>
+                        <td className={`${styles.plPoCol} ${styles.plCenter}`}>{r.customerPo}</td>
+                        <td className={styles.plMonoSm}>{r.partPO}</td>
+                        <td className={styles.plMonoBold}>{r.partHTC}</td>
+                        <td className={styles.plLeftMedium}>{r.partName}</td>
+                        <td className={styles.plCenterSemibold}>{r.qtyPerBox}</td>
+                        <td className={styles.plCenterLg}>{r.qty.toLocaleString()}</td>
+                        <td className={`${styles.plCenter} ${styles.plDimCell}`}>{r.w}</td>
+                        <td className={`${styles.plCenter} ${styles.plDimX}`}>{r.hasDims ? "X" : ""}</td>
+                        <td className={`${styles.plCenter} ${styles.plDimCell}`}>{r.l}</td>
+                        <td className={`${styles.plCenter} ${styles.plDimX}`}>{r.hasDims ? "X" : ""}</td>
+                        <td className={`${styles.plCenter} ${styles.plDimCell}`}>{r.h}</td>
+                        <td className={styles.plRight}>{r.net}</td>
+                        <td className={styles.plRight}>{r.gross}</td>
+                        <td className={styles.plCenterBold}>{r.qtyBox}</td>
+                        <td className={styles.plRight}>{r.totalNet}</td>
+                        <td className={styles.plRight}>{r.totalGross}</td>
+                        <td className={styles.plRight}>{r.volume}</td>
                       </tr>
                     ))}
 
                     {/* แถวสรุปผลรวมด้านล่าง */}
                     <tr className={styles.plTotalRow}>
-                      <td colSpan={8} className="text-right font-bold">TOTAL</td>
-                      <td className="text-center font-bold">{totals.qty.toLocaleString()}</td>
+                      <td colSpan={8} className={styles.plRightBold}>TOTAL</td>
+                      <td className={styles.plCenterBold}>{totals.qty.toLocaleString()}</td>
                       <td colSpan={7}></td>
-                      <td className="text-center font-bold">{totals.boxes.toLocaleString()}</td>
-                      <td className="text-right font-bold">{fmt2(totals.totalNet)}</td>
-                      <td className="text-right font-bold">{fmt2(totals.totalGross)}</td>
-                      <td className="text-right font-bold">{fmt2(totals.volume)}</td>
+                      <td className={styles.plCenterBold}>{totals.boxes.toLocaleString()}</td>
+                      <td className={styles.plRightBold}>{fmt2(totals.totalNet)}</td>
+                      <td className={styles.plRightBold}>{fmt2(totals.totalGross)}</td>
+                      <td className={styles.plRightBold}>{fmt2(totals.volume)}</td>
                     </tr>
                   </>
                 )}
@@ -329,9 +312,9 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
             </table>
 
             {(editorText || savedTimeText) && (
-              <div className="px-3 py-2 text-[11px] text-slate-600 bg-slate-50 border-t border-slate-300 flex flex-wrap items-center justify-between gap-2">
+              <div className={styles.plFooter}>
                 <span>
-                  แก้ไขล่าสุดโดย: <strong className="text-slate-800">{editorText || "-"}</strong>
+                  แก้ไขล่าสุดโดย: <strong className={styles.plFooterStrong}>{editorText || "-"}</strong>
                 </span>
                 {savedTimeText && <span>บันทึกเมื่อ: {savedTimeText}</span>}
               </div>

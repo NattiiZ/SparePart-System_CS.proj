@@ -1,0 +1,464 @@
+/* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
+@layer utilities {
+  .page {
+    padding: 0.875rem;
+  }
+  .page > :not(:last-child) {
+    margin-block-end: 1rem;
+  }
+  @media (min-width: 48rem) {
+    .page {
+      padding: 1.5rem;
+    }
+  }
+
+  .title {
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--color-slate-800);
+  }
+
+  .menu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .menu-button {
+    padding-inline: 1rem;
+    padding-block: 0.625rem;
+    font-size: 0.875rem;
+    line-height: 1.42857;
+    font-weight: 700;
+    border-radius: 0.75rem;
+    border-style: solid;
+    border-width: 1px;
+    cursor: pointer;
+  }
+
+  .menu-button-active {
+    background-color: #0C5CA8;
+    color: #ffffff;
+    border-color: #0C5CA8;
+  }
+
+  .menu-button-idle {
+    background-color: var(--color-white);
+    color: var(--color-slate-600);
+    border-color: var(--color-slate-200);
+  }
+  @media (hover: hover) {
+    .menu-button-idle:hover {
+      background-color: var(--color-slate-50);
+    }
+  }
+
+  .push-right {
+    margin-left: auto;
+  }
+
+  .icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .spin {
+    animation: spin 1s linear infinite;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    background-color: var(--color-slate-100);
+    border-radius: 0.75rem;
+    width: fit-content;
+  }
+
+  .tab {
+    padding-inline: 0.75rem;
+    padding-block: 0.375rem;
+    font-size: 0.75rem;
+    line-height: 1.33333;
+    font-weight: 700;
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+
+  .tab-active {
+    background-color: var(--color-white);
+    color: #0C5CA8;
+    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  }
+
+  .tab-idle {
+    color: var(--color-slate-500);
+  }
+  @media (hover: hover) {
+    .tab-idle:hover {
+      color: var(--color-slate-800);
+    }
+  }
+
+  .error {
+    padding-inline: 1rem;
+    padding-block: 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1.33333;
+    color: var(--color-red-700);
+    background-color: var(--color-red-50);
+    border-style: solid;
+    border-width: 1px;
+    border-color: var(--color-red-200);
+    border-radius: 0.75rem;
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background-color: color-mix(in oklab, var(--color-slate-950) 50%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .dialog {
+    width: 100%;
+    max-width: 28rem;
+    padding: 1.25rem;
+    background-color: var(--color-white);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    border-radius: 1rem;
+  }
+
+  .dialog-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-inline: auto;
+    margin-bottom: 0.625rem;
+    border-radius: calc(infinity * 1px);
+    background-color: var(--color-emerald-50);
+    color: var(--color-emerald-600);
+  }
+
+  .icon-lg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .dialog-title {
+    font-size: 1rem;
+    line-height: 1.5;
+    font-weight: 700;
+    text-align: center;
+    color: var(--color-slate-800);
+  }
+
+  .dialog-text {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    line-height: 1.42857;
+    text-align: center;
+    color: var(--color-slate-500);
+  }
+
+  .dialog-user {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 1rem;
+    padding-block: 0.75rem;
+    margin-top: 1rem;
+    font-size: 0.875rem;
+    line-height: 1.42857;
+    border-style: solid;
+    border-width: 1px;
+    border-radius: 0.75rem;
+    background-color: var(--color-slate-50);
+    border-color: var(--color-slate-200);
+  }
+
+  .dialog-name {
+    font-weight: 600;
+    color: var(--color-slate-800);
+  }
+
+  .dialog-id {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    font-size: 0.75rem;
+    line-height: 1.33333;
+    color: var(--color-slate-500);
+  }
+
+  .password-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .password-box {
+    flex: 1;
+    min-width: 0px;
+    padding-inline: 0.75rem;
+    padding-block: 0.5rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    font-size: 0.75rem;
+    line-height: 1.33333;
+    background-color: var(--color-white);
+    border-style: solid;
+    border-width: 1px;
+    border-radius: 0.75rem;
+    border-color: var(--color-slate-200);
+  }
+
+  .copy-button {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding-inline: 0.75rem;
+    padding-block: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.33333;
+    font-weight: 700;
+    color: #ffffff;
+    border-radius: 0.75rem;
+    cursor: pointer;
+  }
+
+  .copy-done {
+    background-color: var(--color-emerald-600);
+  }
+
+  .copy-idle {
+    background-color: #0C5CA8;
+  }
+  @media (hover: hover) {
+    .copy-idle:hover {
+      background-color: #0a4d8c;
+    }
+  }
+
+  .icon-sm {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .dialog-note {
+    margin-top: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.33333;
+    text-align: center;
+    color: var(--color-slate-400);
+  }
+
+  .dialog-close {
+    width: 100%;
+    padding-block: 0.5rem;
+    margin-top: 1rem;
+    font-size: 0.875rem;
+    line-height: 1.42857;
+    font-weight: 700;
+    border-style: solid;
+    border-width: 1px;
+    border-radius: 0.75rem;
+    border-color: var(--color-slate-200);
+    color: var(--color-slate-600);
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .dialog-close:hover {
+      background-color: var(--color-slate-50);
+    }
+  }
+
+  .table {
+    width: 100%;
+    font-size: 0.75rem;
+    line-height: 1.33333;
+  }
+
+  .thead-row {
+    text-align: left;
+    color: var(--color-slate-500);
+    background-color: var(--color-slate-50);
+  }
+
+  .cell {
+    padding-inline: 0.75rem;
+    padding-block: 0.5rem;
+  }
+
+  .cell-right {
+    padding-inline: 0.75rem;
+    padding-block: 0.5rem;
+    text-align: right;
+  }
+
+  .row {
+    border-top-style: solid;
+    border-top-width: 1px;
+    border-color: var(--color-slate-100);
+  }
+
+  .cell-mono {
+    padding-inline: 0.75rem;
+    padding-block: 0.5rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  }
+
+  .role-select {
+    width: 9rem;
+    padding-block: 0.375rem;
+  }
+
+  .cell-muted {
+    padding-inline: 0.75rem;
+    padding-block: 0.5rem;
+    color: var(--color-slate-500);
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  .approve-button {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding-inline: 0.75rem;
+    padding-block: 0.375rem;
+    font-weight: 700;
+    color: #ffffff;
+    background-color: var(--color-emerald-600);
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+  .approve-button:disabled {
+    opacity: 50%;
+  }
+  @media (hover: hover) {
+    .approve-button:hover {
+      background-color: var(--color-emerald-700);
+    }
+  }
+
+  .reject-button {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding-inline: 0.75rem;
+    padding-block: 0.375rem;
+    font-weight: 700;
+    color: var(--color-red-600);
+    background-color: var(--color-red-50);
+    border-style: solid;
+    border-width: 1px;
+    border-color: var(--color-red-200);
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+  .reject-button:disabled {
+    opacity: 50%;
+  }
+  @media (hover: hover) {
+    .reject-button:hover {
+      background-color: var(--color-red-100);
+    }
+  }
+
+  .detail-button {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding-inline: 0.75rem;
+    padding-block: 0.375rem;
+    font-weight: 700;
+    color: #0C5CA8;
+    background-color: var(--color-blue-50);
+    border-style: solid;
+    border-width: 1px;
+    border-color: var(--color-blue-200);
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+  .detail-button:disabled {
+    opacity: 50%;
+  }
+  @media (hover: hover) {
+    .detail-button:hover {
+      background-color: var(--color-blue-100);
+    }
+  }
+
+  .confirm-user {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 1rem;
+    padding-block: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.42857;
+    border-style: solid;
+    border-width: 1px;
+    border-radius: 0.75rem;
+    background-color: var(--color-slate-50);
+    border-color: var(--color-slate-200);
+  }
+
+  .confirm-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 1rem;
+    padding-block: 0.625rem;
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.42857;
+    border-style: solid;
+    border-width: 1px;
+    border-radius: 0.75rem;
+    background-color: var(--color-slate-50);
+    border-color: var(--color-slate-200);
+  }
+
+  .muted {
+    color: var(--color-slate-500);
+  }
+
+  .brand-strong {
+    font-weight: 600;
+    color: #0C5CA8;
+  }
+
+}
+
+button.menu-button-active {
+  background-image: linear-gradient(to bottom, var(--brand), var(--brand-dark));
+  box-shadow: 0 1px 2px rgba(7, 63, 120, 0.25);
+}
+button.menu-button-active:hover {
+  filter: brightness(1.08);
+}
+html[data-theme="dark"] .tab-active { color: #7db7ee; }
+html[data-theme="dark"] .error { color: #ffaab4; }
+html[data-theme="dark"] .dialog-icon { color: #6ff0bd; }
+button.copy-idle {
+  background-image: linear-gradient(to bottom, var(--brand), var(--brand-dark));
+  box-shadow: 0 1px 2px rgba(7, 63, 120, 0.25);
+}
+button.copy-idle:hover {
+  filter: brightness(1.08);
+}
+html[data-theme="dark"] .reject-button { color: #ffaab4; }
+html[data-theme="dark"] .detail-button { color: #7db7ee; }
+html[data-theme="dark"] .detail-button { border-color: rgba(96, 165, 250, 0.45); }
+html[data-theme="dark"] .brand-strong { color: #7db7ee; }
