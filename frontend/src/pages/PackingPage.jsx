@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { FileText, PackageCheck } from "lucide-react";
-import { getErrorMessage, getFiles, getFilePreview } from "../services/api";
+import { getErrorMessage, getFiles, getFilePreview, getPackingRecord, getPackingSummaries } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import {
   extractWeekNumber,
@@ -10,7 +10,7 @@ import {
   parseOrdersFromPreview,
   sheetCache,
 } from "../services/orders";
-import { formatEditorLabel, loadPackingRecord } from "../services/packingStorage";
+import { formatEditorLabel } from "../services/packingStorage";
 import Dropdown from "./Dropdown";
 import LoadingCenter from "./LoadingCenter";
 import PackingListModal from "./PackingListModal";
@@ -52,7 +52,7 @@ function groupOrdersForPacking(ordersList) {
     let urgentItem = null;
 
     group.items.forEach((item) => {
-      const st = orderState(item.status);
+      const st = orderState(item.statusPacked || item.status);
       if (st === "done") done += 1;
       else if (st === "progress") progress += 1;
       else if (st === "cancel") cancel += 1;
@@ -113,18 +113,34 @@ export default function PackingPage({ currentUser }) {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [activeSheetName, setActiveSheetName] = useState("");
   const [selectedGroup, setSelectedGroup] = useState(null);
   const [previewPacking, setPreviewPacking] = useState(null); // { group, boxes, savedAt, updatedBy }
-  const [, setSavedVersion] = useState(0);
+  const [fileInfo, setFileInfo] = useState({ id: null, sheet: "" });
+  const [packingMap, setPackingMap] = useState({}); // key -> สรุปสถานะ (draft/confirmed) จากฐานข้อมูล
+  const [packingError, setPackingError] = useState("");
 
-  const handleOpenSavedPackingList = (group) => {
-    const rec = loadPackingRecord(group.key);
+  const refreshPacking = async () => {
+    try {
+      const list = await getPackingSummaries();
+      setPackingMap(Object.fromEntries(list.map((r) => [r.key, r])));
+      setPackingError("");
+    } catch (err) {
+      setPackingError(getErrorMessage(err, "โหลดสถานะ Packing List ไม่สำเร็จ"));
+    }
+  };
+
+  const handleOpenSavedPackingList = async (group) => {
+    let rec = null;
+    try {
+      rec = await getPackingRecord(group.key);
+    } catch (err) {
+      setPackingError(getErrorMessage(err, "เปิด Packing List ไม่สำเร็จ"));
+    }
     if (!rec) return;
     setPreviewPacking({
       group,
       boxes: rec.boxes,
-      savedAt: rec.savedAt,
+      savedAt: rec.confirmedAt || rec.savedAt,
       updatedBy: rec.updatedBy || null,
     });
   };
@@ -153,7 +169,7 @@ export default function PackingPage({ currentUser }) {
         sheetCache.set(latestFile.id, sheets);
       }
       const targetSheet = findSheetForCategory(sheets, category);
-      setActiveSheetName(targetSheet || "");
+      setFileInfo({ id: latestFile.id, sheet: targetSheet || "" });
 
       // 4. ดึงข้อมูลจริงทั้งหมดจากไฟล์ล่าสุด
       const sheetData = await getFilePreview(latestFile.id, targetSheet, 0, 10000);
@@ -178,6 +194,7 @@ export default function PackingPage({ currentUser }) {
 
   useEffect(() => {
     fetchRealOrders(orderCategory);
+    refreshPacking();
   }, [orderCategory]);
 
   // รวมรายการเป็น 1 แถวต่อ 1 ใบสั่งซื้อ (ลูกค้า + PO)
@@ -220,7 +237,7 @@ export default function PackingPage({ currentUser }) {
 
   const categoryBadge = (
     <span
-      className="text-sm leading-5 font-bold px-2.5 py-0.5 rounded-full border bg-blue-50 text-[#0C5CA8] border-blue-200"
+      className={packingPageStyles.badge}
     >
       {orderCategory === "job_door" ? "Door Foam" : "Spare Part"}
     </span>
@@ -240,10 +257,10 @@ export default function PackingPage({ currentUser }) {
                   <span>รายการ Packing</span>
                   {categoryBadge}
                 </h1>
-                <p>
+                {/* <p>
                   เลือกใบสั่งซื้อ {orderCategory === "job_door" ? "Door Foam" : "Spare Part"} เพื่อเข้าสู่หน้าแพ็คสินค้า
                   {activeSheetName ? ` • Sheet: ${activeSheetName}` : ""}
-                </p>
+                </p> */}
               </div>
             </header>
 
@@ -289,7 +306,7 @@ export default function PackingPage({ currentUser }) {
                       value={selectedWeek}
                       onChange={setSelectedWeek}
                       title="เลือกสัปดาห์"
-                      className="min-w-44"
+                      className={packingPageStyles.filterMin}
                       options={[
                         { value: "all", label: <><span className={dropdownStyles.dropdownMark} />ทุกสัปดาห์</> },
                         ...availableWeeks.map((item, idx) => ({
@@ -334,7 +351,7 @@ export default function PackingPage({ currentUser }) {
                       </tr>
                     ) : error ? (
                       <tr>
-                        <td colSpan={5} className="empty-state" style={{ color: "var(--t-ef4444, #ef4444)" }}>
+                        <td colSpan={7} className="empty-state" style={{ color: "var(--t-ef4444, #ef4444)" }}>
                           {error}
                         </td>
                       </tr>
@@ -449,21 +466,20 @@ export default function PackingPage({ currentUser }) {
                           {/* ปุ่มเข้าหน้า Pack + ดู Packing List ที่บันทึกไว้ + ชื่อผู้แก้ไขล่าสุด */}
                           <td style={{ textAlign: "center", padding: "12px 16px", whiteSpace: "nowrap" }}>
                             {(() => {
-                              const savedRec = loadPackingRecord(group.key);
-                              const hasSaved = Boolean(
-                                savedRec?.boxes?.some((b) => Array.isArray(b.items) && b.items.length > 0)
-                              );
-                              const editorLabel = formatEditorLabel(savedRec?.updatedBy);
+                              const savedRec = packingMap[group.key];
+                              const hasSaved = Boolean(savedRec && savedRec.boxCount > 0);
+                              const confirmed = savedRec?.status === "confirmed";
+                              const editorLabel = formatEditorLabel(confirmed ? savedRec?.confirmedBy : savedRec?.updatedBy);
                               return (
-                                <div className="inline-flex flex-col items-center gap-1">
-                                  <div className="inline-flex items-center justify-center gap-2">
+                                <div className={packingPageStyles.stack}>
+                                  <div className={packingPageStyles.inlineRow}>
                                     <button
                                       type="button"
                                       className={packingPageStyles.packingPackButton}
                                       onClick={() => setSelectedGroup(group)}
                                     >
-                                      <PackageCheck className="w-3.5 h-3.5" />
-                                      <span>Pack</span>
+                                      <PackageCheck className={packingPageStyles.iconSm} />
+                                      <span>{confirmed ? "ดู" : "Pack"}</span>
                                     </button>
 
                                     {hasSaved && (
@@ -471,16 +487,17 @@ export default function PackingPage({ currentUser }) {
                                         type="button"
                                         className={packingPageStyles.packingListViewButton}
                                         onClick={() => handleOpenSavedPackingList(group)}
-                                        title={editorLabel ? `แก้ไขล่าสุดโดย ${editorLabel}` : "เปิดดูใบ Packing List ที่บันทึกไว้"}
+                                        title={editorLabel ? `${confirmed ? "ยืนยันโดย" : "แก้ไขล่าสุดโดย"} ${editorLabel}` : "เปิดดูใบ Packing List ที่บันทึกไว้"}
                                       >
-                                        <FileText className="w-3.5 h-3.5" />
+                                        <FileText className={packingPageStyles.iconSm} />
                                         <span>Packing List</span>
                                       </button>
                                     )}
                                   </div>
-                                  {hasSaved && editorLabel && (
-                                    <span className="text-[11px] text-slate-500">
-                                      แก้ไขโดย: <strong className="text-slate-700">{editorLabel}</strong>
+                                  {hasSaved && (
+                                    <span className={packingPageStyles.note}>
+                                      {confirmed ? "ยืนยันแล้ว" : "บันทึกร่าง"}
+                                      {editorLabel ? <> โดย <strong className={packingPageStyles.noteStrong}>{editorLabel}</strong></> : null}
                                     </span>
                                   )}
                                 </div>
@@ -494,6 +511,7 @@ export default function PackingPage({ currentUser }) {
                 </table>
               </div>
               <div className="table-footer">
+                {packingError && <span style={{ color: "var(--t-ef4444, #ef4444)" }}>{packingError}</span>}
                 <span>{loading || error ? "" : `แสดง ${filteredGroups.length.toLocaleString()} จาก ${groupedOrders.length.toLocaleString()} รายการ`}</span>
               </div>
               </div>
@@ -507,8 +525,15 @@ export default function PackingPage({ currentUser }) {
             group={selectedGroup}
             categoryBadge={categoryBadge}
             currentUser={currentUser}
-            onBack={() => setSelectedGroup(null)}
-            onSaved={() => setSavedVersion((v) => v + 1)}
+            fileId={fileInfo.id}
+            sheet={fileInfo.sheet}
+            onBack={() => {
+              setSelectedGroup(null);
+              // หลังยืนยันค่า Finshed ในไฟล์เปลี่ยน ต้องโหลดสถานะใหม่
+              fetchRealOrders(orderCategory);
+              refreshPacking();
+            }}
+            onSaved={refreshPacking}
           />
         )}
 

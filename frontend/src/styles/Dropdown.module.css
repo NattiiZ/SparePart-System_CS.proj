@@ -154,3 +154,7 @@
 html[data-theme="dark"] .dropdown-option-active {
   color: #8cc6f7;
 }
+
+.dropdown-chevron-open {
+  rotate: 180deg;
+}

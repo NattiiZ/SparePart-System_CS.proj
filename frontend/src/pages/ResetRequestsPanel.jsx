@@ -11,6 +11,7 @@ import {
 } from "../services/api";
 import { getParam, setParams } from "../services/route";
 
+import styles from "../styles/ResetRequestsPanel.module.css";
 // ข้อความในป็อปอัพยืนยันแต่ละแบบ
 const CONFIRM_TEXT = {
   approve: { tone: "primary", title: "อนุมัติคำขอรีเซ็ตรหัสผ่าน", message: "ระบบจะสร้างลิงก์ตั้งรหัสผ่านใหม่", confirmLabel: "อนุมัติ" },
@@ -116,15 +117,15 @@ export default function ResetRequestsPanel({ onLink }) {
   };
 
   return (
-    <div className="space-y-4 fit-grow">
-      <div className="flex gap-1 p-1 bg-slate-100 rounded-xl w-fit">
+    <div className={`${styles.panel} fit-grow`}>
+      <div className={styles.tabs}>
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => changeTab(t.id)}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg cursor-pointer ${
-              tab === t.id ? "bg-white text-[#0C5CA8] shadow-sm" : "text-slate-500 hover:text-slate-800"
+            className={`${styles.tab} ${
+              tab === t.id ? styles.tabActive : styles.tabIdle
             }`}
           >
             {t.label}
@@ -132,14 +133,14 @@ export default function ResetRequestsPanel({ onLink }) {
         ))}
       </div>
 
-      {tab === "approved" && (
+      {/* {tab === "approved" && (
         <p className="px-3 py-2 text-xs text-[#0C5CA8] bg-blue-50 border-l-4 border-[#0C5CA8] rounded-r-lg">อนุมัติแล้ว รอผู้ใช้ตั้งรหัสผ่านใหม่ผ่านลิงก์</p>
-      )}
+      )} */}
 
-      {error && <div className="px-4 py-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl">{error}</div>}
+      {error && <div className={styles.error}>{error}</div>}
 
       {!loading && rows.length === 0 && (
-        <div className="bg-white border border-slate-200 rounded-xl">
+        <div className={styles.empty}>
           <EmptyState
             icon={KeyRound}
             title={tab === "pending" ? "ไม่มีคำขอรีเซ็ตรหัสผ่านที่รออนุมัติ" : "ยังไม่มีคำขอที่อนุมัติแล้ว"}
@@ -148,7 +149,7 @@ export default function ResetRequestsPanel({ onLink }) {
         </div>
       )}
 
-      <div className="fit-list space-y-3">
+      <div className={`${styles.list} fit-list`}>
       {rows.map((row) => {
         const busy = busyId === row.id;
         const allMatch = row.matches && FIELDS.every((f) => row.matches[f.key]);
@@ -158,71 +159,71 @@ export default function ResetRequestsPanel({ onLink }) {
         const badge = !expandable
           ? null
           : !row.account
-          ? { label: "ไม่พบบัญชี", cls: "text-red-700 bg-red-50" }
+          ? { label: "ไม่พบบัญชี", cls: styles.badgeMissing }
           : allMatch
-            ? { label: "ข้อมูลตรงทั้งหมด", cls: "text-emerald-700 bg-emerald-50" }
-            : { label: "ข้อมูลไม่ตรงบางช่อง", cls: "text-amber-700 bg-amber-50" };
+            ? { label: "ข้อมูลตรงทั้งหมด", cls: styles.badgeMatch }
+            : { label: "ข้อมูลไม่ตรงบางช่อง", cls: styles.badgeMismatch };
 
         return (
-          <div key={row.id} className="overflow-hidden bg-white border border-slate-200 rounded-xl">
-            <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+          <div key={row.id} className={styles.card}>
+            <div className={styles.cardHead}>
               <button type="button" onClick={() => expandable && toggle(row.id)} aria-expanded={expandable ? open : undefined}
-                className={`flex flex-wrap items-center flex-1 min-w-[220px] gap-3 text-left ${expandable ? "cursor-pointer" : "cursor-default"}`}>
-                {expandable && <ChevronDown className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />}
-                <div className="min-w-0">
-                  <p className="text-sm truncate text-slate-800">
-                    <span className="font-mono font-bold">{row.submitted.employee_id}</span>
-                    <span className="ml-2">{row.submitted.first_name} {row.submitted.last_name}</span>
+                className={`${styles.cardToggle} ${expandable ? styles.clickable : styles.static}`}>
+                {expandable && <ChevronDown className={`${styles.chevron} ${open ? styles.chevronOpen : ""}`} />}
+                <div className={styles.shrinkBox}>
+                  <p className={styles.cardTitle}>
+                    <span className={styles.monoBold}>{row.submitted.employee_id}</span>
+                    <span className={styles.gapLeft}>{row.submitted.first_name} {row.submitted.last_name}</span>
                   </p>
-                  <p className="text-[11px] text-slate-400">ส่งคำขอ {formatDate(row.created_at)}</p>
+                  <p className={styles.cardMeta}>ส่งคำขอ {formatDate(row.created_at)}</p>
                 </div>
-                {badge && <span className={`shrink-0 px-2 py-0.5 text-[11px] font-bold rounded-full ${badge.cls}`}>{badge.label}</span>}
+                {badge && <span className={`${styles.badge} ${badge.cls}`}>{badge.label}</span>}
               </button>
 
-              <div className="flex justify-end gap-2 ml-auto shrink-0">
+              <div className={styles.cardActions}>
                 {tab === "pending" && (
                   <>
                     <button type="button" disabled={busy || !row.account} onClick={() => approve(row)}
-                      className="flex items-center justify-center w-20 gap-1 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 disabled:opacity-50 cursor-pointer">
-                      <Check className="w-3.5 h-3.5" /> อนุมัติ
+                      className={styles.approveButton}>
+                      <Check className={styles.iconSm} /> อนุมัติ
                     </button>
                     <button type="button" disabled={busy} onClick={() => reject(row)}
-                      className="flex items-center justify-center w-20 gap-1 py-1.5 text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 disabled:opacity-50 cursor-pointer">
-                      <X className="w-3.5 h-3.5" /> ปฏิเสธ
+                      className={styles.rejectButton}>
+                      <X className={styles.iconSm} /> ปฏิเสธ
                     </button>
                   </>
                 )}
                 {tab === "approved" && (
                   <button type="button" disabled={busy} onClick={() => reissue(row)}
-                    className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-[#0C5CA8] bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 disabled:opacity-50 cursor-pointer">
-                    <Link2 className="w-3.5 h-3.5" /> สร้างลิงก์ใหม่
+                    className={styles.detailButton}>
+                    <Link2 className={styles.iconSm} /> สร้างลิงก์ใหม่
                   </button>
                 )}
               </div>
             </div>
 
             {open && (
-              <div className="px-4 pt-1 pb-4 border-t border-slate-100 bg-slate-50/60">
-                <table className="w-full text-xs table-fixed">
-                  <thead className="text-left text-slate-500">
+              <div className={styles.cardBody}>
+                <table className={styles.compareTable}>
+                  <thead className={styles.compareHead}>
                     <tr>
-                      <th className="py-2 font-medium w-24">ข้อมูล</th>
-                      <th className="py-2 font-medium">ที่กรอกมา</th>
-                      <th className="py-2 font-medium">ในบัญชี</th>
-                      <th className="py-2 w-10"></th>
+                      <th className={styles.thField}>ข้อมูล</th>
+                      <th className={styles.th}>ที่กรอกมา</th>
+                      <th className={styles.th}>ในบัญชี</th>
+                      <th className={styles.thStatus}></th>
                     </tr>
                   </thead>
                   <tbody>
                     {FIELDS.map((f) => {
                       const ok = row.matches?.[f.key];
                       return (
-                        <tr key={f.key} className="border-t border-slate-200/70">
-                          <td className="py-2 text-slate-500">{f.label}</td>
-                          <td className="py-2 truncate">{row.submitted[f.key]}</td>
-                          <td className="py-2 truncate">{row.account ? row.account[f.key] : "-"}</td>
-                          <td className="py-2">
+                        <tr key={f.key} className={styles.compareRow}>
+                          <td className={styles.tdMuted}>{f.label}</td>
+                          <td className={styles.tdEllipsis}>{row.submitted[f.key]}</td>
+                          <td className={styles.tdEllipsis}>{row.account ? row.account[f.key] : "-"}</td>
+                          <td className={styles.td}>
                             {row.account &&
-                              (ok ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <XCircle className="w-4 h-4 text-red-500" />)}
+                              (ok ? <CheckCircle2 className={styles.matchIcon} /> : <XCircle className={styles.mismatchIcon} />)}
                           </td>
                         </tr>
                       );
@@ -250,9 +251,9 @@ export default function ResetRequestsPanel({ onLink }) {
           onConfirm={submitDelete}
           onCancel={() => setConfirmDel(null)}
         >
-          <div className="flex items-center justify-between px-4 py-3 text-sm border rounded-xl bg-slate-50 border-slate-200">
-            <span className="font-semibold text-slate-800">{confirmDel.row.submitted.first_name} {confirmDel.row.submitted.last_name}</span>
-            <span className="font-mono text-xs text-slate-500">{confirmDel.row.submitted.employee_id}</span>
+          <div className={styles.dialogUser}>
+            <span className={styles.dialogName}>{confirmDel.row.submitted.first_name} {confirmDel.row.submitted.last_name}</span>
+            <span className={styles.dialogId}>{confirmDel.row.submitted.employee_id}</span>
           </div>
         </ConfirmDialog>
       )}

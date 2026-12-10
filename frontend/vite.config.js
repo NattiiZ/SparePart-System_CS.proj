@@ -1,6 +1,5 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
 
 const frontendPort = Number(process.env.SP_FRONTEND_PORT) || 5173
 const backendPort = Number(process.env.SP_BACKEND_PORT) || 8080
@@ -21,7 +20,6 @@ const shared = {
 export default defineConfig({
   plugins: [
     react(),
-    tailwindcss(),
   ],
   css: {
     modules: {

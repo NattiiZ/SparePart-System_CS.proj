@@ -16,6 +16,7 @@ import {
 } from "./services/api";
 import { MENU_PATHS, menuFromPath } from "./services/route";
 
+import styles from "./styles/App.module.css";
 const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "scroll", "wheel", "touchstart"];
 
 function App() {
@@ -185,28 +186,28 @@ function App() {
 
   if (checking || connectionError) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 text-sm text-slate-600">
+      <div className={styles.centerPage}>
         {checking ? (
           <p>กำลังตรวจสอบการเข้าสู่ระบบ...</p>
         ) : (
-          <div role="alert" className="w-full max-w-sm p-6 text-center bg-white border border-slate-200 shadow-sm rounded-xl">
+          <div role="alert" className={styles.noticeCard}>
             {/* offline = เน็ตฝั่งผู้ใช้ / server = หน้าเว็บติดต่อได้แต่ backend ไม่พร้อม */}
             {connectionError === "offline" ? (
-              <WifiOff className="w-8 h-8 mx-auto mb-3 text-slate-400" />
+              <WifiOff className={styles.noticeIcon} />
             ) : (
-              <ServerOff className="w-8 h-8 mx-auto mb-3 text-slate-400" />
+              <ServerOff className={styles.noticeIcon} />
             )}
-            <h1 className="text-base font-bold text-slate-800">
+            <h1 className={styles.noticeTitle}>
               {connectionError === "offline" ? "ไม่มีการเชื่อมต่ออินเทอร์เน็ต" : "ไม่สามารถเชื่อมต่อระบบได้"}
             </h1>
-            <p className="mt-1 text-slate-500">
+            <p className={styles.noticeText}>
               {connectionError === "offline"
                 ? "กรุณาตรวจสอบเครือข่ายของคุณ แล้วลองใหม่อีกครั้ง"
                 : "กรุณาลองใหม่อีกครั้ง หรือติดต่อ Admin"}
             </p>            <button
               type="button"
               onClick={handleRetry}
-              className="w-full px-4 py-2 mt-5 bg-[#0C5CA8] hover:bg-[#0a4d8c] text-[#ffffff] font-bold rounded-lg cursor-pointer"
+              className={styles.noticeButton}
             >
               ลองใหม่
             </button>
@@ -222,7 +223,7 @@ function App() {
   }
 
   return (
-    <div className={`min-h-screen bg-[#f4f6fa] font-sans text-slate-800 ${entering ? "app-enter" : ""}`}>
+    <div className={`${styles.shell} ${entering ? "app-enter" : ""}`}>
       {/* แถบเมนูด้านข้าง (5 เมนู) และ Top Bar */}
       <Navbar
         currentMenu={menu}
@@ -232,7 +233,7 @@ function App() {
       />
 
       {/* เนื้อหาหน้าเว็บ ขยับหลบเมนูซ้าย ml-[200px] ตามขนาดเมนูใหม่ */}
-      <main key={`${menu}-${navKey}`} className="app-page lg:ml-[200px] min-h-[calc(100vh-64px)]">
+      <main key={`${menu}-${navKey}`} className={`${styles.pageArea} app-page`}>
         {menu === "overview" && (
           <OverviewPage onNavigate={navigate} currentUser={currentUser} />
         )}

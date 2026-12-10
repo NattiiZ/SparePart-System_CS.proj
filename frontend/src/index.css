@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "./styles/reset.css";
 
 * {
   box-sizing: border-box;
@@ -34,6 +34,8 @@ a {
 body {
   background: #f8fafc;
   color: #1e293b;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* Custom Scrollbars: กล่องเลื่อนภายในหน้า (ตาราง, ป็อปอัพ)

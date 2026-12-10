@@ -51,14 +51,12 @@
 }
 
 /* ปุ่มหลัก: ไล่เฉดเดียวกับเมนูซ้าย */
-button.bg-\[\#0C5CA8\],
 a.db-monitor-btn,
 button.upload-button {
   background-image: linear-gradient(to bottom, var(--brand), var(--brand-dark));
   box-shadow: 0 1px 2px rgba(7, 63, 120, 0.25);
 }
 
-button.bg-\[\#0C5CA8\]:hover,
 a.db-monitor-btn:hover,
 button.upload-button:hover {
   filter: brightness(1.08);

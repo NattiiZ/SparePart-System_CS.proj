@@ -190,7 +190,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
         title={isCollapsed ? "ขยายเมนู" : "ย่อเมนู"}
         aria-label={isCollapsed ? "ขยายเมนู" : "ย่อเมนู"}
       >
-        {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+        {isCollapsed ? <ChevronRight className={styles.iconSm} /> : <ChevronLeft className={styles.iconSm} />}
       </button>
       {isNavOpen && <div className={styles.sidebarBackdrop} onClick={() => setIsNavOpen(false)} />}
       <aside
@@ -300,10 +300,10 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
 
                   {item.badge && (
                     <span
-                      className={`text-[10px] px-2 py-0.5 rounded-full font-semibold transition ${
+                      className={`${styles.langPill} ${
                         isActive
-                          ? "bg-[#ffffff] text-[#0C5CA8] font-bold"
-                          : "bg-blue-900/60 text-blue-300 border border-blue-700/40"
+                          ? styles.langPillActive
+                          : styles.langPillIdle
                       }`}
                     >
                       {item.badge}

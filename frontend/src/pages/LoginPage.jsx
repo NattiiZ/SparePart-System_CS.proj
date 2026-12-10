@@ -59,7 +59,7 @@ function RoleSelect({ roles, value, onChange }) {
         <span className={selected ? styles.roleSelectValue : styles.roleSelectPlaceholder}>
           {selected ? roleLabel(selected) : "เลือกแผนก"}
         </span>
-        <ChevronDown className={`${styles.roleSelectChevron} ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`${styles.roleSelectChevron} ${open ? styles.chevronOpen : ""}`} />
       </button>
 
       {open && (
@@ -136,7 +136,7 @@ export default function LoginPage({ onLogin, notice }) {
     setError("");
 
     if (!username.trim()) {
-      setError("กรุณากรอกรหัสพนักงาน");
+      setError("กรุณากรอกรหัสผู้ใช้");
       return;
     }
 
@@ -161,7 +161,7 @@ export default function LoginPage({ onLogin, notice }) {
     setError("");
     setSuccess("");
 
-    if (!/^[0-9]{8}$/.test(fgEmployeeId.trim())) return setError("รหัสพนักงานต้องเป็นตัวเลข 8 หลัก");
+    if (!/^[0-9]{8}$/.test(fgEmployeeId.trim())) return setError("รหัสผู้ใช้ต้องเป็นตัวเลข 8 หลัก");
     if (!fgFirstName.trim() || !fgLastName.trim()) return setError("กรุณาระบุชื่อและนามสกุล");
     if (!fgEmail.trim()) return setError("กรุณาระบุอีเมล");
     if (!isValidEmail(fgEmail.trim())) return setError("รูปแบบอีเมลไม่ถูกต้อง");
@@ -198,7 +198,7 @@ export default function LoginPage({ onLogin, notice }) {
     setError("");
     setSuccess("");
 
-    if (!/^[0-9]{8}$/.test(regEmployeeId.trim())) return setError("รหัสพนักงานต้องเป็นตัวเลข 8 หลัก");
+    if (!/^[0-9]{8}$/.test(regEmployeeId.trim())) return setError("รหัสผู้ใช้ต้องเป็นตัวเลข 8 หลัก");
     if (!regFirstName.trim() || !regLastName.trim()) return setError("กรุณาระบุชื่อและนามสกุล");
     if (!regEmail.trim()) return setError("กรุณาระบุอีเมล");
     if (!isValidEmail(regEmail.trim())) return setError("รูปแบบอีเมลไม่ถูกต้อง");
@@ -290,10 +290,10 @@ export default function LoginPage({ onLogin, notice }) {
               setError("");
               setSuccess("");
             }}
-            className={`py-2 text-[13px] font-bold rounded-xl transition-all cursor-pointer ${
+            className={`${styles.modeTab} ${
               !isRegister
-                ? "bg-white text-[#0C5CA8] shadow-sm border border-slate-200/60"
-                : "text-slate-500 hover:text-slate-800"
+                ? styles.modeTabActive
+                : styles.modeTabIdle
             }`}
           >
             เข้าสู่ระบบ
@@ -305,10 +305,10 @@ export default function LoginPage({ onLogin, notice }) {
               setError("");
               setSuccess("");
             }}
-            className={`py-2 text-[13px] font-bold rounded-xl transition-all cursor-pointer ${
+            className={`${styles.modeTab} ${
               isRegister
-                ? "bg-white text-[#0C5CA8] shadow-sm border border-slate-200/60"
-                : "text-slate-500 hover:text-slate-800"
+                ? styles.modeTabActive
+                : styles.modeTabIdle
             }`}
           >
             ขอสิทธิ์ใช้งาน
@@ -344,7 +344,7 @@ export default function LoginPage({ onLogin, notice }) {
           /* ============================================================== */
           <form onSubmit={handleForgot} className={styles.registerForm}>
             <div>
-              <label className={styles.registerFieldLabel}>รหัสพนักงาน</label>
+              <label className={styles.registerFieldLabel}>รหัสผู้ใช้</label>
               <input
                 type="text"
                 inputMode="numeric"
@@ -402,10 +402,10 @@ export default function LoginPage({ onLogin, notice }) {
           /* 1. ฟอร์มเข้าสู่ระบบ (ธีม Haier Blue)                            */
           /* ============================================================== */
           <form onSubmit={handleSubmit} className={styles.loginForm}>
-            {/* ช่องกรอกรหัสพนักงาน */}
+            {/* ช่องกรอกรหัสผู้ใช้ */}
             <div>
               <label className={styles.loginFieldLabel}>
-                รหัสพนักงาน
+                รหัสผู้ใช้
               </label>
               <div className={styles.loginInputWrap}>
                 <div className={styles.loginInputIconWrap}>
@@ -415,7 +415,7 @@ export default function LoginPage({ onLogin, notice }) {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="รหัสพนักงาน"
+                  placeholder="รหัสผู้ใช้"
                   className={styles.loginInputUsername}
                 />
               </div>
@@ -499,7 +499,7 @@ export default function LoginPage({ onLogin, notice }) {
           /* ============================================================== */
           <form onSubmit={handleRegister} className={styles.registerForm}>
             <div>
-              <label className={styles.registerFieldLabel}>รหัสพนักงาน</label>
+              <label className={styles.registerFieldLabel}>รหัสผู้ใช้</label>
               <input
                 type="text"
                 inputMode="numeric"
@@ -631,7 +631,7 @@ export default function LoginPage({ onLogin, notice }) {
         <div className={styles.loginModalBackdrop}>
           <div className={styles.loginModal} role="dialog" aria-modal="true">
             <div className={`${styles.loginModalIcon} ${styles.loginModalIconWarn}`}>
-              <AlertCircle className="w-6 h-6" />
+              <AlertCircle className={styles.iconLg} />
             </div>
             <h2 className={styles.loginModalTitle}>ยืนยันการส่งคำขอ</h2>
             <p className={styles.loginModalText}>
@@ -641,8 +641,8 @@ export default function LoginPage({ onLogin, notice }) {
             </p>
             {confirmOpen === "forgot" ? (
               <dl className={styles.loginModalSummary}>
-                <dt>รหัสพนักงาน</dt>
-                <dd className="font-mono">{fgEmployeeId}</dd>
+                <dt>รหัสผู้ใช้</dt>
+                <dd className={styles.mono}>{fgEmployeeId}</dd>
                 <dt>ชื่อ-นามสกุล</dt>
                 <dd>{fgFirstName.trim()} {fgLastName.trim()}</dd>
                 <dt>อีเมล</dt>
@@ -650,8 +650,8 @@ export default function LoginPage({ onLogin, notice }) {
               </dl>
             ) : (
               <dl className={styles.loginModalSummary}>
-                <dt>รหัสพนักงาน</dt>
-                <dd className="font-mono">{regEmployeeId}</dd>
+                <dt>รหัสผู้ใช้</dt>
+                <dd className={styles.mono}>{regEmployeeId}</dd>
                 <dt>ชื่อ-นามสกุล</dt>
                 <dd>{regFirstName.trim()} {regLastName.trim()}</dd>
                 <dt>อีเมล</dt>
@@ -684,9 +684,9 @@ export default function LoginPage({ onLogin, notice }) {
 
       {doneOpen && (
         <div className={styles.loginModalBackdrop}>
-          <div className={`${styles.loginModal} text-center`} role="dialog" aria-modal="true">
+          <div className={`${styles.loginModal} ${styles.center}`} role="dialog" aria-modal="true">
             <div className={`${styles.loginModalIcon} ${styles.loginModalIconSuccess}`}>
-              <CheckCircle2 className="w-6 h-6" />
+              <CheckCircle2 className={styles.iconLg} />
             </div>
             <h2 className={styles.loginModalTitle}>ส่งคำขอเรียบร้อย</h2>
             <p className={styles.loginModalText}>
@@ -694,7 +694,7 @@ export default function LoginPage({ onLogin, notice }) {
                 ? "รอ Admin อนุมัติ เพื่อรับลิงก์ตั้งรหัสผ่านใหม่"
                 : "รอ Admin อนุมัติ เพื่อรับลิงก์ตั้งรหัสผ่าน"}
             </p>
-            <button type="button" onClick={backToLogin} className={`${styles.loginModalConfirm} w-full`}>
+            <button type="button" onClick={backToLogin} className={`${styles.loginModalConfirm} ${styles.full}`}>
               กลับไปหน้าเข้าสู่ระบบ
             </button>
           </div>

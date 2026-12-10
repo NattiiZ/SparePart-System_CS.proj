@@ -1,0 +1,145 @@
+/* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
+@layer utilities {
+  .page {
+    min-height: 100vh;
+    background-color: #f4f6fa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 24rem;
+    padding: 1.5rem;
+    background-color: var(--color-white);
+    border-style: solid;
+    border-width: 1px;
+    border-color: var(--color-slate-200);
+    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    border-radius: 0.75rem;
+  }
+  .card > :not(:last-child) {
+    margin-block-end: 1rem;
+  }
+
+  .header {
+    text-align: center;
+  }
+
+  .logo {
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-inline: auto;
+    margin-bottom: 0.5rem;
+    color: #0C5CA8;
+  }
+
+  .title {
+    font-size: 1.125rem;
+    line-height: 1.55556;
+    font-weight: 700;
+    color: var(--color-slate-800);
+  }
+
+  .subtitle {
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+    line-height: 1.33333;
+    color: var(--color-slate-500);
+  }
+
+  .error {
+    padding-inline: 0.75rem;
+    padding-block: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.33333;
+    color: var(--color-red-700);
+    border-style: solid;
+    border-width: 1px;
+    border-color: var(--color-red-200);
+    border-radius: 0.5rem;
+    background-color: var(--color-red-50);
+  }
+
+  .field {
+    display: block;
+  }
+  .field > :not(:last-child) {
+    margin-block-end: 0.375rem;
+  }
+
+  .label {
+    font-size: 0.75rem;
+    line-height: 1.33333;
+    font-weight: 600;
+    color: var(--color-slate-600);
+  }
+
+  .input-wrap {
+    position: relative;
+  }
+
+  .input-icon {
+    position: absolute;
+    width: 1rem;
+    height: 1rem;
+    translate: 0 -50%;
+    left: 0.75rem;
+    top: 50%;
+    color: var(--color-slate-400);
+  }
+
+  .input {
+    width: 100%;
+    padding-block: 0.625rem;
+    padding-left: 2.25rem;
+    padding-right: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.42857;
+    border-style: solid;
+    border-width: 1px;
+    border-radius: 0.5rem;
+    outline-style: none;
+    border-color: var(--color-slate-200);
+  }
+  .input:focus {
+    border-color: #0C5CA8;
+    box-shadow: 0 0 0 calc(2px + 0px) currentcolor;
+  }
+
+  .submit-button {
+    width: 100%;
+    padding-inline: 1rem;
+    padding-block: 0.625rem;
+    font-size: 0.875rem;
+    line-height: 1.42857;
+    font-weight: 700;
+    color: #ffffff;
+    background-color: #0C5CA8;
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+  .submit-button:disabled {
+    opacity: 50%;
+    cursor: not-allowed;
+  }
+  @media (hover: hover) {
+    .submit-button:hover {
+      background-color: #0a4d8c;
+    }
+  }
+
+}
+
+html[data-theme="dark"] .page { background-color: #081f38; }
+html[data-theme="dark"] .logo { color: #7db7ee; }
+html[data-theme="dark"] .error { color: #ffaab4; }
+button.submit-button {
+  background-image: linear-gradient(to bottom, var(--brand), var(--brand-dark));
+  box-shadow: 0 1px 2px rgba(7, 63, 120, 0.25);
+}
+button.submit-button:hover {
+  filter: brightness(1.08);
+}

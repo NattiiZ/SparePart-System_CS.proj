@@ -76,7 +76,7 @@ export default function Dropdown({
         <span className={selected ? styles.dropdownValue : styles.dropdownPlaceholder}>
           {selected ? selected.label : placeholder}
         </span>
-        <ChevronDown className={`${styles.dropdownChevron} ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`${styles.dropdownChevron} ${open ? styles.dropdownChevronOpen : ""}`} />
       </button>
 
       {open && pos && createPortal(

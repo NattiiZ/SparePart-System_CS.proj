@@ -9,6 +9,8 @@ import {
   Inbox,
   PackageOpen,
   UserCheck,
+  Users,
+  KeyRound,
 } from "lucide-react";
 import {
   getErrorMessage,
@@ -16,6 +18,7 @@ import {
   getFiles,
   getPasswordResetRequests,
   getRegisterRequests,
+  getUsers,
   isAdminRole,
 } from "../services/api";
 import { getIsoWeek, isOpen, loadAllOrders, summarize } from "../services/orders";
@@ -37,21 +40,21 @@ function buildView(role, d) {
   const week = d.workWeek ? `W${d.workWeek}` : "-";
 
   if (isAdminRole(role)) {
+    const u = d.users;
     return {
-      intro: "ภาพรวมงานค้างของทุกฝ่าย และคำขอที่รอคุณอนุมัติ",
-      listTitle: "งานเร่งด่วนของทุกฝ่าย",
+      intro: "ดูแลบัญชีผู้ใช้ อนุมัติคำขอสร้างบัญชี และรีเซ็ตรหัสผ่าน",
       cards: [
-        { key: "req", title: "คำขอรออนุมัติ", value: d.requestCount, unit: "รายการ", sub: "สร้างบัญชี / รีเซ็ตรหัสผ่าน", icon: UserCheck, tone: "blue", go: ["accounts", d.counts.register === 0 && d.counts.reset > 0 ? "?section=reset" : "?section=register"] },
-        { key: "open", title: "งานค้างทั้งหมด", value: d.open.length, unit: "งาน", sub: `กำลังดำเนินการ ${formatNumber(d.inProgress)} งาน`, icon: Inbox, tone: "slate", go: ["order"] },
-        { key: "late", title: "เกินกำหนด", value: d.overdue.length, unit: "งาน", sub: "ยังไม่เสร็จ และเลยวันกำหนดส่งแล้ว", icon: AlertTriangle, tone: "red", go: ["order"] },
-        { key: "today", title: "ต้องส่งวันนี้", value: d.dueToday.length, unit: "งาน", sub: "วันกำหนดส่งคือวันนี้", icon: CalendarClock, tone: "amber", go: ["order"] },
+        { key: "reg", title: "คำขอสร้างบัญชี", value: d.counts.register, unit: "รายการ", sub: "ผู้ใช้ใหม่ที่รอคุณอนุมัติ", icon: UserCheck, tone: "blue", go: ["accounts", "?section=register"] },
+        { key: "reset", title: "คำขอรีเซ็ตรหัสผ่าน", value: d.counts.reset, unit: "รายการ", sub: "ผู้ใช้ที่ลืมรหัสผ่าน", icon: KeyRound, tone: "amber", go: ["accounts", "?section=reset"] },
+        { key: "active", title: "ผู้ใช้ที่ใช้งานอยู่", value: u.active, unit: `/ ${formatNumber(u.total)} บัญชี`, sub: "ตั้งรหัสผ่านแล้ว และไม่ถูกระงับ", icon: Users, tone: "green", go: ["accounts", "?section=users"] },
+        { key: "pending", title: "รอตั้งรหัสผ่าน / ระงับ", value: u.pending + u.suspended, unit: "บัญชี", sub: `รอตั้งรหัส ${formatNumber(u.pending)} · ระงับ ${formatNumber(u.suspended)}`, icon: Clock, tone: "slate", go: ["accounts", "?section=users"] },
       ],
     };
   }
 
   if (role === "packer") {
     return {
-      intro: "งานที่ต้องแพ็ควันนี้ เรียงจากงานที่ใกล้ถึงกำหนดส่งที่สุด",
+      intro: "ตรวจสอบงานค้างและงานรอแพ็ค แพ็คงานที่ใกล้ถึงกำหนดส่งก่อน",
       listTitle: "งานที่ต้องแพ็คก่อน",
       cards: [
         { key: "wait", title: "งานรอแพ็ค", value: d.waiting, unit: "งาน", sub: `กำลังแพ็คอยู่ ${formatNumber(d.inProgress)} งาน`, icon: PackageOpen, tone: "blue", go: ["packing"] },
@@ -64,7 +67,7 @@ function buildView(role, d) {
 
   // ฝ่ายขาย และตำแหน่งอื่น ๆ
   return {
-    intro: "Order ที่ต้องติดตาม งานใกล้ถึงกำหนดส่ง และงานที่เลยกำหนดแล้ว",
+    intro: "ตรวจสอบสินค้าค้างส่ง ติดตาม Order ที่ใกล้ถึงกำหนดและเลยกำหนดแล้ว",
     listTitle: "Order ที่ต้องติดตาม",
     cards: [
       { key: "week", title: `Order สัปดาห์ ${week}`, value: d.week.total, unit: "งาน", sub: `รวม ${formatNumber(d.week.qty)} ชิ้น`, icon: Inbox, tone: "blue", go: ["order"] },
@@ -85,6 +88,8 @@ export default function OverviewPage({ onNavigate, currentUser }) {
   const [orders, setOrders] = useState([]);
   const [file, setFile] = useState(null);
   const [counts, setCounts] = useState({ register: 0, reset: 0 });
+  const [regRows, setRegRows] = useState([]);
+  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -100,8 +105,13 @@ export default function OverviewPage({ onNavigate, currentUser }) {
       .finally(() => !cancelled && setLoading(false));
 
     if (isAdmin) {
-      Promise.all([getRegisterRequests("pending"), getPasswordResetRequests("pending")])
-        .then(([reg, reset]) => !cancelled && setCounts({ register: reg.length, reset: reset.length }))
+      Promise.all([getRegisterRequests("pending"), getPasswordResetRequests("pending"), getUsers()])
+        .then(([reg, reset, all]) => {
+          if (cancelled) return;
+          setCounts({ register: reg.length, reset: reset.length });
+          setRegRows(reg);
+          setUsers(all);
+        })
         .catch(() => {});
     }
     return () => {
@@ -124,7 +134,12 @@ export default function OverviewPage({ onNavigate, currentUser }) {
     dueSoon,
     workWeek,
     counts,
-    requestCount: counts.register + counts.reset,
+    users: {
+      total: users.length,
+      active: users.filter((u) => u.is_active && u.has_password).length,
+      pending: users.filter((u) => u.is_active && !u.has_password).length,
+      suspended: users.filter((u) => !u.is_active).length,
+    },
     waiting: open.filter((o) => o.state === "pending").length,
     inProgress: open.filter((o) => o.state === "progress").length,
     week: summarize(orders.filter((o) => o.yw === latestYw)),
@@ -144,6 +159,15 @@ export default function OverviewPage({ onNavigate, currentUser }) {
     return { ...c, open: rows.length, late: rows.filter((o) => o.daysLeft !== null && o.daysLeft < 0).length };
   });
 
+  const byRole = Object.values(
+    users.reduce((acc, u) => {
+      const k = u.role_name_th || u.role;
+      acc[k] = acc[k] || { label: k, count: 0 };
+      acc[k].count += 1;
+      return acc;
+    }, {}),
+  ).sort((a, b) => b.count - a.count);
+
   const currentWeek = getIsoWeek(new Date());
   const missingUpload = isAdmin && !loading && (!file || (file.week_no || 0) < currentWeek);
   const show = (v) => (loading ? "…" : formatNumber(v));
@@ -153,11 +177,8 @@ export default function OverviewPage({ onNavigate, currentUser }) {
       <main className={`main-content ${styles.ovPage}`}>
         <header className="topbar">
           <div>
-            <h1>สวัสดี {currentUser?.name || ""}</h1>
-            <p>
-              {view.intro}
-              {file ? ` • ข้อมูลจากไฟล์ ${file.original_filename}` : ""}
-            </p>
+            <h1>ยินดีต้อนรับ{currentUser?.name ? `, ${currentUser.name}` : ""}</h1>
+            <p>{view.intro}</p>
           </div>
         </header>
 
@@ -188,7 +209,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                   </span>
                 </div>
                 <div className={styles.ovStatValueRow}>
-                  <span className={`${styles.ovStatValue} ${c.tone === "red" && c.value > 0 ? "text-red-600" : ""}`}>
+                  <span className={`${styles.ovStatValue} ${c.tone === "red" && c.value > 0 ? styles.statRed : ""}`}>
                     {show(c.value)}
                   </span>
                   <span className={styles.ovStatUnit}>{c.unit}</span>
@@ -199,6 +220,55 @@ export default function OverviewPage({ onNavigate, currentUser }) {
           })}
         </div>
 
+        {isAdmin ? (
+          <div className={styles.ovMainGrid}>
+            <section className={`ov-card ${styles.ovListCard}`}>
+              <div className={styles.ovRowBetween}>
+                <div>
+                  <h2 className="ov-section-title">คำขอสร้างบัญชีล่าสุด</h2>
+                  <p className={styles.ovSectionSub}>กดที่รายการเพื่อไปอนุมัติหรือปฏิเสธ</p>
+                </div>
+                <span className={styles.ovCountPill}>{formatNumber(counts.register)} รายการ</span>
+              </div>
+              <div className={`${styles.ovTableWrap} table-scroll`}>
+                <table className="ov-table">
+                  <thead>
+                    <tr><th>รหัสผู้ใช้</th><th>ชื่อ</th><th>ตำแหน่ง</th><th>ส่งคำขอ</th></tr>
+                  </thead>
+                  <tbody>
+                    {regRows.length === 0 && (
+                      <tr>
+                        <td colSpan="4" className={styles.ovEmpty}>
+                          <CheckCircle2 className={styles.ovEmptyIcon} />
+                          ไม่มีคำขอที่รออนุมัติ
+                        </td>
+                      </tr>
+                    )}
+                    {regRows.slice(0, 6).map((r) => (
+                      <tr key={r.id} className={styles.ovRow} onClick={() => onNavigate("accounts", "?section=register")}>
+                        <td className={styles.ovPartNo}>{r.employee_id}</td>
+                        <td>{r.first_name} {r.last_name}</td>
+                        <td className={styles.ovMuted}>{r.role_name_th || r.role}</td>
+                        <td className={styles.ovMuted}>{r.created_at ? new Date(r.created_at).toLocaleDateString("th-TH") : "-"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <aside className={styles.ovSide}>
+              <section className={`ov-card ${styles.ovSideCard}`}>
+                <h2 className="ov-section-title">ผู้ใช้ตามตำแหน่ง</h2>
+                {byRole.map((r) => (
+                  <div key={r.label} className={styles.ovSideRow}>
+                    <span className={styles.ovSideLabel}>{r.label}</span>
+                    <span className={styles.ovSideValue}><strong>{formatNumber(r.count)}</strong> บัญชี</span>
+                  </div>
+                ))}
+              </section>
+            </aside>
+          </div>
+        ) : (
         <div className={styles.ovMainGrid}>
           {/* รายการงานเร่งด่วน */}
           <section className={`ov-card ${styles.ovListCard}`}>
@@ -217,7 +287,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                     <th>ประเภท</th>
                     <th>Part No. / รายละเอียด</th>
                     <th>SO</th>
-                    <th className="text-right">จำนวน</th>
+                    <th className={styles.right}>จำนวน</th>
                     <th>Due Date</th>
                   </tr>
                 </thead>
@@ -251,7 +321,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                         <span className={styles.ovPartDesc} title={o.partDescription}>{o.partDescription}</span>
                       </td>
                       <td className={styles.ovMuted}>{o.so}</td>
-                      <td className="text-right font-semibold">{formatNumber(o.qty)}</td>
+                      <td className={styles.rightBold}>{formatNumber(o.qty)}</td>
                       <td>
                         <div className={styles.ovDueCell}>
                           <span className={styles.ovMuted}>{o.targetDelivery}</span>
@@ -268,7 +338,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
               <span>{loading ? "" : `แสดง ${formatNumber(Math.min(urgent.length, 8))} จาก ${formatNumber(urgent.length)} งาน`}</span>
               {urgent.length > 8 && (
                 <button type="button" className={styles.ovLink} onClick={() => onNavigate(role === "packer" ? "packing" : "order")}>
-                  ดูอีก {formatNumber(urgent.length - 8)} งาน <ArrowRight className="w-3.5 h-3.5" />
+                  ดูอีก {formatNumber(urgent.length - 8)} งาน <ArrowRight className={styles.iconSm} />
                 </button>
               )}
             </div>
@@ -283,7 +353,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                   key={c.id}
                   type="button"
                   className={`${styles.ovSideRow} group`}
-                  onClick={() => onNavigate("order", `?type=${c.type}`)}
+                  onClick={() => (role === "packer" ? onNavigate("packing") : onNavigate("order", `?type=${c.type}`))}
                 >
                   <span className={`${styles.ovTag} ${c.tag}`}>{c.label}</span>
                   <span className={styles.ovSideValue}>
@@ -295,30 +365,9 @@ export default function OverviewPage({ onNavigate, currentUser }) {
               ))}
             </section>
 
-            {isAdmin && (
-              <section className={`ov-card ${styles.ovSideCard}`}>
-                <h2 className="ov-section-title">คำขอรออนุมัติ</h2>
-                {[
-                  { section: "register", label: "คำขอสร้างบัญชี", count: counts.register },
-                  { section: "reset", label: "คำขอรีเซ็ตรหัสผ่าน", count: counts.reset },
-                ].map((r) => (
-                  <button
-                    key={r.section}
-                    type="button"
-                    className={`${styles.ovSideRow} group`}
-                    onClick={() => onNavigate("accounts", `?section=${r.section}`)}
-                  >
-                    <span className={styles.ovSideLabel}>{r.label}</span>
-                    <span className={styles.ovSideValue}>
-                      <strong className={r.count > 0 ? "text-[#0C5CA8]" : ""}>{formatNumber(r.count)}</strong> รายการ
-                    </span>
-                    <ArrowRight className={styles.ovSideArrow} />
-                  </button>
-                ))}
-              </section>
-            )}
           </aside>
         </div>
+        )}
       </main>
     </div>
   );
