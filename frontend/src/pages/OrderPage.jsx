@@ -1,10 +1,10 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, useDeferredValue } from "react";
-import { getErrorMessage, getFiles, getFilePreview } from "../services/api";
+import { getErrorMessage, getOrderSheet, getOrderSheets } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import Dropdown from "./Dropdown";
-import { CheckSquare, ClipboardList, FileCheck, FileX, Info, ChevronDown, ChevronUp, ChevronsUpDown, Eye, SearchX, TriangleAlert, X } from "lucide-react";
+import { CheckSquare, ClipboardList, FileCheck, FileX, FolderUp, Info, ChevronDown, ChevronUp, ChevronsUpDown, Eye, SearchX, TriangleAlert, X } from "lucide-react";
 
-import { extractWeekNumber, findSheetForCategory, orderState, parseDate, parseOrdersFromPreview, sheetCache } from "../services/orders";
+import { extractWeekNumber, findSheetForCategory, orderState, parseDate, parseOrdersFromPreview } from "../services/orders";
 import LoadingCenter from "./LoadingCenter";
 import EmptyState from "./EmptyState";
 import ResetFilterButton from "./ResetFilterButton";
@@ -71,7 +71,7 @@ function OrderDetailModal({ order, onClose }) {
               </div>
             ))}
           </dl>
-          <h3 className={orderPageStyles.detailSectionTitle}>All File Details</h3>
+          <h3 className={orderPageStyles.detailSectionTitle}>All Details</h3>
           <dl className={orderPageStyles.detailFields}>
             {(order.details || []).map(([label, value], i) => (
               <div key={i} className={orderPageStyles.detailRow}>
@@ -110,7 +110,7 @@ function StatusBadge({ value, onLink, linkTitle, kind }) {
         color,
         border: `1px ${state === "done" || state === "cancel" ? "dashed" : "solid"} ${border}`,
         padding: "3px 0",
-        borderRadius: "6px",
+        borderRadius: "4px",
         fontSize: "11px",
         fontWeight: "600",
         // ทุกแท็กกว้างเท่ากัน
@@ -232,7 +232,7 @@ const OrderRow = memo(function OrderRow({ order, idx, selectMode, checked, isJob
   );
 });
 
-function OrderPage() {
+function OrderPage({ onNavigate }) {
   const tableContainerRef = useRef(null);
 
   // หมวดหมู่เลือกจากเมนูย่อยใน Navbar (?type=spare|door) หน้าจะโหลดใหม่ทุกครั้งที่เปลี่ยน
@@ -283,46 +283,39 @@ function OrderPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [activeSheetName, setActiveSheetName] = useState("");
+  // ยังไม่มีไฟล์ Excel ในระบบ
+  const [noFile, setNoFile] = useState(false);
 
   const fetchRealOrders = async (category) => {
     try {
       setLoading(true);
       setError("");
+      setNoFile(false);
 
-      // 1. ดึงรายการไฟล์ทั้งหมดจาก Backend
-      const fileList = await getFiles();
-      if (!Array.isArray(fileList) || fileList.length === 0) {
-        setError("No Excel file found in the system. Please upload a file on the Files page first.");
+      // 1. ชีตที่มีข้อมูลในระบบ (DB) ว่าง = ยังไม่เคยนำเข้าไฟล์
+      const { sheets } = await getOrderSheets();
+      if (!Array.isArray(sheets) || sheets.length === 0) {
+        setNoFile(true);
         setOrders([]);
         return;
       }
 
-      // 2. ระบุไฟล์ล่าสุดในระบบ
-      const latestFile = fileList[0];
-
-      // 3. ขอรายชื่อ Sheet ทั้งหมดของไฟล์ล่าสุด
-      // จำรายชื่อ Sheet ของไฟล์ไว้ สลับหมวดครั้งถัดไปไม่ต้องถาม Backend ซ้ำ
-      let sheets = sheetCache.get(latestFile.id);
-      if (!sheets) {
-        const info = await getFilePreview(latestFile.id, null, 0, 1);
-        sheets = info.sheets;
-        sheetCache.set(latestFile.id, sheets);
-      }
+      // 2. เลือกชีตของหมวดนี้
       const targetSheet = findSheetForCategory(sheets, category);
       setActiveSheetName(targetSheet || "");
 
-      // 4. ดึงข้อมูลจริงทั้งหมดจากไฟล์ล่าสุด (สูงสุด 10,000 แถว เพื่อให้ครอบคลุมทุก Week)
-      const sheetData = await getFilePreview(latestFile.id, targetSheet, 0, 10000);
+      // 3. ดึงข้อมูลปัจจุบันทั้งหมดของชีตนั้น (สูงสุด 10,000 แถว เพื่อให้ครอบคลุมทุก Week)
+      const sheetData = await getOrderSheet(targetSheet, 0, 10000);
 
-      // 5. แปลงข้อมูลแถวลงตาราง
+      // 4. แปลงข้อมูลแถวลงตาราง
       const parsed = parseOrdersFromPreview(sheetData);
       setOrders(parsed);
 
-      // 6. เริ่มต้นแสดงทุกสัปดาห์
+      // 5. เริ่มต้นแสดงทุกสัปดาห์
       setSelectedWeek("all");
     } catch (err) {
       console.error("Error fetching real orders:", err);
-      setError(getErrorMessage(err, "Unable to load order data"));
+      setError(getErrorMessage(err, "Couldn't load order data"));
       setOrders([]);
     } finally {
       setLoading(false);
@@ -433,6 +426,9 @@ function OrderPage() {
     });
   };
 
+  // ไม่มีรายการให้เลือก/กรอง (กำลังโหลด, โหลดไม่ได้, ยังไม่มีไฟล์) → ปิดปุ่ม Select / Urgent
+  const noOrders = loading || !!error || noFile || orders.length === 0;
+
   // หัวคอลัมน์ที่กดเรียงได้ (น้อย→มาก, มาก→น้อย, ยกเลิก)
   const sortTh = (key, label, extra = {}) => {
     const active = sortUi.key === key;
@@ -443,7 +439,7 @@ function OrderPage() {
         className={extra.className}
         aria-sort={active ? (sortUi.dir === "asc" ? "ascending" : "descending") : "none"}
       >
-        <button type="button" className={`${orderPageStyles.sortBtn} ${active ? orderPageStyles.sortBtnOn : ""}`} onClick={() => toggleSort(key)} title="Click to sort">
+        <button type="button" className={`${orderPageStyles.sortBtn} ${active ? orderPageStyles.sortBtnOn : ""}`} onClick={() => toggleSort(key)} title="Sort">
           {label}
           <Icon className={orderPageStyles.sortIcon} />
         </button>
@@ -544,7 +540,7 @@ function OrderPage() {
                       padding: "2px 8px",
                       backgroundColor: "var(--t-eff6ff, #eff6ff)",
                       color: "var(--t-0c5ca8, #0C5CA8)",
-                      borderRadius: "6px",
+                      borderRadius: "4px",
                       fontSize: "12px",
                       fontWeight: "600",
                     }}
@@ -559,6 +555,8 @@ function OrderPage() {
                 type="button"
                 className={`${orderPageStyles.orderSelectButton} ${selectUi ? orderPageStyles.orderSelectButtonOn : ""}`}
                 aria-pressed={selectUi}
+                disabled={noOrders}
+                title={noOrders ? "No orders to select" : undefined}
                 style={{ width: align.selectW }}
                 onClick={() => { const on = !selectUi; setSelectUi(on); setSelected(new Set()); lastPicked.current = null; startTransition(() => setSelectMode(on)); }}
               >
@@ -572,7 +570,8 @@ function OrderPage() {
                 type="button"
                 className={`order-urgent-filter ${urgentUi ? orderPageStyles.orderUrgentFilterOn : ""}`}
                 aria-pressed={urgentUi}
-                title={urgentUi ? "Click to show all" : "Click to show urgent only"}
+                disabled={noOrders}
+                title={noOrders ? "No orders to filter" : urgentUi ? "Click to show all" : "Click to show urgent only"}
                 onClick={() => {
                   // ล็อกความกว้างคอลัมน์ตามตารางตอนนี้ไว้ ไม่ให้หดเมื่อเหลือแถวน้อยลง
                   setColWidths(urgentUi ? null : Array.from(tableContainerRef.current?.querySelectorAll("thead th") || [], (th) => th.getBoundingClientRect().width));
@@ -590,12 +589,12 @@ function OrderPage() {
 
             <div style={{ display: "flex", alignItems: "flex-end", gap: "10px", flexWrap: "wrap" }}>
               <div className={orderPageStyles.fieldCol}>
-                <span className={orderPageStyles.fieldCap}>Search</span>
+                {/* <span className={orderPageStyles.fieldCap}>Search</span> */}
                 <div className={orderPageStyles.orderFlexRow}>
                   <input
                     className="search-input"
                     type="text"
-                    placeholder="Search (Part No, SO, etc.)"
+                    placeholder="Search part no., SO..."
                     value={searchOrder}
                     onChange={(e) => setSearchOrder(e.target.value)}
                   />
@@ -640,7 +639,7 @@ function OrderPage() {
 
           <OrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} />
           <div className={`table-card ${urgentOnly ? orderPageStyles.urgentView : ""}`} style={{ position: "relative" }}>
-          {busy && <LoadingCenter>Sorting/filtering...</LoadingCenter>}
+          {busy && <LoadingCenter>Updating...</LoadingCenter>}
           <div ref={tableContainerRef} className="order-table-container" onScroll={onTableScroll} style={{ ...(selectMode ? { userSelect: "none" } : null), ...(busy ? { pointerEvents: "none" } : null) }}>
             <table
               className="order-table"
@@ -685,10 +684,10 @@ function OrderPage() {
                 {loading ? (
                   <tr>
                     <td colSpan={COLS} className="empty-state" style={{ padding: "32px 12px" }}>
-                      <LoadingCenter>Loading data from file...</LoadingCenter>
+                      <LoadingCenter>Loading orders...</LoadingCenter>
                     </td>
                   </tr>
-                ) : error || filteredOrders.length === 0 ? (
+                ) : noFile || error || filteredOrders.length === 0 ? (
                   // ข้อความจริงอยู่ใน overlay ด้านล่าง (กลางพื้นที่ที่มองเห็น) แถวนี้แค่กันความสูง
                   <tr className={orderPageStyles.emptyRow}>
                     <td colSpan={COLS} />
@@ -710,20 +709,25 @@ function OrderPage() {
               </tbody>
             </table>
           </div>
-          {!loading && (error || filteredOrders.length === 0) && (
+          {!loading && (noFile || error || filteredOrders.length === 0) && (
             <div className={`${orderPageStyles.emptyOverlay} ${error ? orderPageStyles.emptyOverlayError : ""}`}>
-              {error ? (
-                error.startsWith("No Excel")
-                  ? <EmptyState icon={FileX} title="No file uploaded" desc={error} />
-                  : <EmptyState icon={TriangleAlert} title="Unable to load orders" desc={error} />
+              {noFile ? (
+                <EmptyState
+                  icon={FileX}
+                  title="No file uploaded yet"
+                  desc="Upload an Excel file on the Files page first."
+                  action={onNavigate && { label: "Go to Files", icon: FolderUp, onClick: () => onNavigate("file") }}
+                />
+              ) : error ? (
+                <EmptyState icon={TriangleAlert} title="Couldn't load orders" desc={error} />
               ) : (
-                <EmptyState icon={SearchX} title="No orders found" desc="No orders match your search criteria" />
+                <EmptyState icon={SearchX} title="No orders found" desc="Try a different search or filter" />
               )}
             </div>
           )}
           <div className="table-footer">
-            <span>{loading || error ? "" : `${urgentOnly ? "Urgent only • " : ""}Showing ${filteredOrders.length.toLocaleString()} of ${orders.length.toLocaleString()} orders`}</span>
-            {selectMode && <span className={orderPageStyles.rowSelectHint}>Tick one row, then hold Shift and click another to select the whole range</span>}
+            <span>{loading || error || noFile ? "" : `${urgentOnly ? "Urgent only • " : ""}Showing ${filteredOrders.length.toLocaleString()} of ${orders.length.toLocaleString()} orders`}</span>
+            {selectMode && <span className={orderPageStyles.rowSelectHint}>Tip: Shift+click to select a range</span>}
           </div>
           </div>
         </section>

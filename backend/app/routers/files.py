@@ -15,10 +15,11 @@ from app.models.uploaded_file import UploadedFile
 from app.models.user import User
 from app.services.order_import import ImportProblem
 from app.schemas.uploaded_file import UploadedFileResponse
-from app.services.excel_service import (ExcelError, read_sheet, set_row_status)
+from app.services.excel_service import ExcelError, read_sheet
 from app.services.file_service import (save_excel_file, open_stored_file, remove_stored_file)
-from app.services.order_sync import import_on_upload, overlay_preview, tables_ready
+from app.services.order_sync import import_on_upload, latest_import_file_id, tables_ready
 from app.services.packing_export import build_packing_list_xlsx, safe_packing_filename
+from app.routers.orders import export_response
 
 
 router = APIRouter(
@@ -172,10 +173,9 @@ def get_file_detail(
 
 
 # 4. DOWNLOAD FILE
-#   version=working  = ไฟล์ที่ผ่านการแก้ไขในระบบแล้ว
-#   version=original = ไฟล์ตามที่อัปโหลดมา ไม่ผ่านการแก้ไข
-# TODO: ตอนนี้ยังเก็บไฟล์ไว้ชุดเดียว (แก้ทับไฟล์เดิม) ทั้งสองแบบจึงได้ไฟล์เดียวกัน
-#       ภายหลังต้องแยกเก็บไฟล์ต้นฉบับกับไฟล์ที่ copy ไปทำงาน แล้วเลือก path ตาม version
+#   version=original = ไฟล์ตามที่อัปโหลดมา (ไม่เคยถูกแก้)
+#   version=working  = ไฟล์ที่นำเข้าล่าสุด: ต้นฉบับ + ค่าปัจจุบันของระบบ (export)
+#                      ไฟล์เก่ากว่านั้นไม่ใช่ข้อมูลปัจจุบันแล้ว จึงได้ไฟล์ต้นฉบับ
 @router.get("/{file_id}/download")
 def download_file(
     file_id: int,
@@ -183,6 +183,9 @@ def download_file(
     db: Session = Depends(get_db)
 ):
     file = get_file_or_404(db, file_id)
+
+    if version == "working" and tables_ready(db) and file.id == latest_import_file_id(db):
+        return export_response(db)
 
     try:
         with open_stored_file(file.stored_filename) as path:
@@ -218,23 +221,14 @@ def preview_file(
         logger.exception("Unable to read file %s", file_id)
         raise HTTPException(400, "Unable to read Excel file")
 
-    # ไฟล์ที่นำเข้าล่าสุด: แสดง Finshed / Status Sent ตามค่าปัจจุบันของระบบ
-    data = overlay_preview(db, file.id, data)
+    # แสดงไฟล์ต้นฉบับตามจริง แก้ในตารางนี้ไม่ได้ (ข้อมูลที่ใช้งานอยู่ใน DB)
+    data.update(status_col=None, status_options=[], status_locked_rows=[])
 
     return {
         "file_id": file.id,
         "filename": file.original_filename,
         **data
     }
-
-
-class SheetRef(BaseModel):
-    sheet: str
-
-
-class StatusUpdate(SheetRef):
-    row: int = Field(ge=1)  # เลขแถวแบบ Excel (เริ่มที่ 1)
-    status: str = Field(max_length=100)
 
 
 def get_file_or_404(db, file_id):
@@ -246,44 +240,6 @@ def get_file_or_404(db, file_id):
         raise HTTPException(404, "File not found")
 
     return file
-
-
-def edit_file(db, file_id, action):
-    file = get_file_or_404(db, file_id)
-
-    try:
-        with open_stored_file(file.stored_filename, write=True) as path:
-            action(path)
-            file.file_size = path.stat().st_size
-
-        db.commit()
-
-    except FileNotFoundError:
-        raise HTTPException(404, "Stored file not found")
-
-    except ExcelError as error:
-        raise HTTPException(error.status_code, str(error))
-
-    except Exception:
-        db.rollback()
-        logger.exception("Unable to update file %s", file_id)
-        raise HTTPException(500, "Unable to update file")
-
-
-# 6. UPDATE ROW STATUS
-@router.patch("/{file_id}/status")
-def update_row_status(
-    file_id: int,
-    body: StatusUpdate,
-    db: Session = Depends(get_db)
-):
-    edit_file(
-        db,
-        file_id,
-        lambda path: set_row_status(path, body.sheet, body.row, body.status)
-    )
-
-    return {"row": body.row, "status": body.status}
 
 
 # 7. DELETE FILE
@@ -298,6 +254,11 @@ def delete_file(
 
     if not file:
         raise HTTPException(404, "File not found")
+
+    # ไฟล์ของการนำเข้าล่าสุดเป็นแม่แบบตอน export และใช้ย้อนดูข้อมูลชุดปัจจุบัน ลบไม่ได้
+    # (ข้อมูลที่นำเข้าแล้วอยู่ใน DB ไม่หายไปพร้อมไฟล์)
+    if tables_ready(db) and file.id == latest_import_file_id(db):
+        raise HTTPException(409, "This is the latest imported file. It is used to export the current data and cannot be deleted. Upload a newer file first")
 
     try:
         remove_stored_file(file.stored_filename)

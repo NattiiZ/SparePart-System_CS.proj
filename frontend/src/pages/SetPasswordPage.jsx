@@ -33,7 +33,7 @@ export default function SetPasswordPage({ onDone }) {
 
     checkSetupToken(token)
       .then((data) => !cancelled && setAccount(data))
-      .catch((err) => !cancelled && setError(getErrorMessage(err, "Unable to verify link")))
+      .catch((err) => !cancelled && setError(getErrorMessage(err, "Couldn't verify link")))
       .finally(() => !cancelled && setChecking(false));
 
     return () => {
@@ -55,7 +55,7 @@ export default function SetPasswordPage({ onDone }) {
       // ลบ token ออกจากแถบที่อยู่
       window.history.replaceState(null, "", "/set-password");
     } catch (err) {
-      setError(getErrorMessage(err, "Failed to set password"));
+      setError(getErrorMessage(err, "Couldn't set password"));
     } finally {
       setLoading(false);
     }

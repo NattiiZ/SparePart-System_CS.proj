@@ -50,7 +50,7 @@ export default function ImportReviewDialog({ batch, busy, error, onCommit, onCan
     let cancelled = false;
     Promise.all(tabs.map((t) => getImportRows(batch.id, t.id).then((list) => [t.id, list])))
       .then((pairs) => !cancelled && setRows(Object.fromEntries(pairs)))
-      .catch((err) => !cancelled && setLoadError(importErrorText(err, "Unable to load the review list")));
+      .catch((err) => !cancelled && setLoadError(importErrorText(err, "Couldn't load the review list")));
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [batch.id]);

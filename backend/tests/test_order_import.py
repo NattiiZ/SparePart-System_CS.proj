@@ -390,54 +390,41 @@ class SyncTests(Base_):
         svc.commit(self.db, b.id)
         self.fid = self.db.get(ImportBatch, b.id).file_id
 
-    def page(self, sheet="DOOR FOAM 2026"):
-        # รูปแบบเดียวกับ read_sheet: แถว 1 = title, 2 = header
-        return {"active_sheet": sheet, "offset": 0, "header_row": 2, "rows": [
-            ["title"] + [None] * 11, list(HEAD), row(1, fin=0), row(2, sd="2", fin=0)]}
-
-    def test_overlay_uses_db_values(self):
-        it = self.item(1)
-        it.finished_qty, it.status_sent = 3, "Sent"
-        self.db.commit()
-        d = self.sync.overlay_preview(self.db, self.fid, self.page())
-        self.assertEqual(d["rows"][2][7], 3)
-        self.assertEqual(d["rows"][2][8], "Sent")
-        self.assertEqual(d["rows"][3][7], 0)
-
-    def test_overlay_skips_other_file(self):
-        self.item(1).finished_qty = 3
-        self.db.commit()
-        d = self.sync.overlay_preview(self.db, self.fid + 1, self.page())
-        self.assertEqual(d["rows"][2][7], 0)
-
     def test_apply_and_restore(self):
         line = {"row": 3, "item": 1, "so": "100", "part": "M1", "value": 4}
-        out = self.sync.apply_packed(self.db, self.fid, "DOOR FOAM 2026", [line], "E1", "T")
+        out = self.sync.apply_packed(self.db, "DOOR FOAM 2026", [line], "E1", "T")
         self.db.commit()
         self.assertEqual(out[0]["after"], 4)
         self.assertEqual(float(self.item(1).finished_qty), 4)
         line["value"] = 99  # เกิน Pending ต้องถูกจำกัด
-        self.sync.apply_packed(self.db, self.fid, "DOOR FOAM 2026", [line])
+        self.sync.apply_packed(self.db, "DOOR FOAM 2026", [line])
         self.assertEqual(float(self.item(1).finished_qty), 10)
         line["value"] = 0
-        self.sync.apply_packed(self.db, self.fid, "DOOR FOAM 2026", [line])
+        self.sync.apply_packed(self.db, "DOOR FOAM 2026", [line])
         self.assertEqual(float(self.item(1).finished_qty), 0)
 
     def test_apply_rejects_mismatch_and_writes_nothing(self):
         good = {"row": 3, "item": 1, "so": "100", "part": "M1", "value": 4}
         bad = {"row": 4, "item": 2, "so": "WRONG", "part": "M1", "value": 1}
         with self.assertRaises(ValueError):
-            self.sync.apply_packed(self.db, self.fid, "DOOR FOAM 2026", [good, bad])
+            self.sync.apply_packed(self.db, "DOOR FOAM 2026", [good, bad])
         self.db.rollback()
         self.assertEqual(float(self.item(1).finished_qty), 0)
 
-    def test_apply_noop_for_non_import_file(self):
+    def test_apply_unknown_sheet_rejected(self):
         line = {"row": 3, "item": 1, "so": "100", "part": "M1", "value": 4}
-        self.assertEqual(self.sync.apply_packed(self.db, self.fid + 5, "DOOR FOAM 2026", [line]), [])
+        with self.assertRaises(ValueError):
+            self.sync.apply_packed(self.db, "Sheet1", [line])
+
+    def test_apply_matches_by_item_not_row(self):
+        line = {"row": 999, "item": 2, "so": "2", "part": "M1", "value": 3}
+        out = self.sync.apply_packed(self.db, "DOOR FOAM 2026", [line])
+        self.assertEqual((out[0]["item"], out[0]["after"]), (2, 3))
+        self.assertEqual(float(self.item(2).finished_qty), 3)
 
 
 class WiringTests(Base_):
-    """ปุ่มอัปเดิม + ยืนยัน/ยกเลิก packing ต้องเขียนทั้ง DB และไฟล์ Excel สอดคล้องกัน"""
+    """ปุ่มอัปเดิม + ยืนยัน/ยกเลิก packing เขียน DB อย่างเดียว ไฟล์ต้นฉบับไม่ถูกแก้"""
 
     def setUp(self):
         super().setUp()
@@ -456,10 +443,93 @@ class WiringTests(Base_):
         file_service.UPLOAD_DIR = self.up
         self.user = SimpleNamespace(user_id="E1", id="E1", full_name="Tester")
         self.UploadFile, self.Headers, self.asyncio = UploadFile, Headers, asyncio
+        from app.services import order_export
+        self.ex = order_export
+        self._old_cache = order_export.CACHE_DIR
+        order_export.CACHE_DIR = Path(self.tmp.name) / "cache"
 
     def tearDown(self):
         self.fs.UPLOAD_DIR = self._old
+        self.ex.CACHE_DIR = self._old_cache
         super().tearDown()
+
+    def export_rows(self):
+        from app.services.excel_service import read_sheet
+        content, _ = self.ex.export_latest(self.db)
+        p = Path(self.tmp.name) / "export.xlsx"
+        p.write_bytes(content)
+        return read_sheet(p, "DOOR FOAM 2026", 0, 50)["rows"]
+
+    def test_db_sheet_same_shape_as_file(self):
+        from app.services.excel_service import read_sheet
+        from app.services.order_view import read_db_sheet, sheets_info
+        f = self.upload_btn(make(self.f("a.xlsx"), [row(2, sd="2"), row(1, qty=10)]))
+        with self.fs.open_stored_file(f.stored_filename) as p:
+            file_rows = read_sheet(p, "DOOR FOAM 2026", 0, 50)["rows"]
+        self.assertEqual(sheets_info(self.db)["sheets"], ["DOOR FOAM 2026"])
+        d = read_db_sheet(self.db, None, 0, 50)
+        self.assertEqual((d["active_sheet"], d["header_row"], d["total_rows"]), ("DOOR FOAM 2026", 1, 3))
+        self.assertEqual(d["rows"][0], file_rows[1])          # หัวตาราง
+        self.assertEqual(d["rows"][1], file_rows[3])          # Item 1 (เรียงตาม Item)
+        self.assertEqual(d["rows"][2], file_rows[2])
+        self.assertEqual(d["rows"][1][2], "05/01/2026")       # วันที่แบบเดียวกับไฟล์
+        self.assertEqual(read_db_sheet(self.db, None, 2, 50)["rows"], [file_rows[2]])
+        self.item(1).finished_qty = 4
+        self.db.commit()
+        self.assertEqual(read_db_sheet(self.db, None, 0, 50)["rows"][1][7], 4)
+
+    def test_db_sheet_hides_missing_items(self):
+        from app.services.order_view import read_db_sheet
+        self.upload_btn(make(self.f("a.xlsx"), [row(1), row(2, sd="2")]))
+        self.upload_btn(make(self.f("b.xlsx"), [row(1)]), "b.xlsx")
+        self.assertTrue(self.item(2).missing)
+        rows = read_db_sheet(self.db, None, 0, 50)["rows"]
+        self.assertEqual([r[0] for r in rows[1:]], [1])
+
+    def test_sheets_follow_latest_file_only(self):
+        from openpyxl import load_workbook
+        from app.services.order_view import sheets_info
+        p = make(self.f("a.xlsx"), [row(1)])
+        wb = load_workbook(p)
+        ws = wb.create_sheet("Planning SP 2026")
+        ws.append(["title"])
+        ws.append(HEAD)
+        ws.append(row(1))
+        wb.save(p)
+        self.upload_btn(p)
+        self.assertEqual(sorted(sheets_info(self.db)["sheets"]), ["DOOR FOAM 2026", "Planning SP 2026"])
+        self.upload_btn(make(self.f("b.xlsx"), [row(1), row(2, sd="2")]), "b.xlsx")
+        self.assertEqual(sheets_info(self.db)["sheets"], ["DOOR FOAM 2026"])
+
+    def test_export_has_system_values_and_is_cached(self):
+        f = self.upload_btn(make(self.f("a.xlsx"), [row(1, qty=10), row(2, sd="2")]))
+        self.pr.confirm_packing(self.body(f.id, 8), self.db, self.user)
+        rows = self.export_rows()
+        self.assertEqual(str(rows[2][7]), "8")
+        self.assertEqual(str(self.excel_fin(f.id)), "0")      # ต้นฉบับไม่ถูกแก้
+
+        calls = []
+        real = self.ex.read_orders
+        self.ex.read_orders = lambda p: calls.append(p) or real(p)
+        try:
+            self.export_rows()
+            self.assertEqual(calls, [])                        # ข้อมูลไม่เปลี่ยน ใช้ไฟล์เดิม
+            self.pr.reopen_packing(self.pr.KeyBody(key="k1"), self.db)
+            self.assertEqual(str(self.export_rows()[2][7]), "0")
+            self.assertEqual(len(calls), 1)                    # ข้อมูลเปลี่ยน สร้างใหม่ครั้งเดียว
+        finally:
+            self.ex.read_orders = real
+        self.assertEqual(len(list(self.ex.CACHE_DIR.glob("*.xlsx"))), 1)
+
+    def test_delete_latest_file_blocked_data_kept(self):
+        from fastapi import HTTPException
+        a = self.upload_btn(make(self.f("a.xlsx"), [row(1)]))
+        with self.assertRaises(HTTPException) as c:
+            self.fr.delete_file(a.id, self.db)
+        self.assertEqual(c.exception.status_code, 409)
+        self.upload_btn(make(self.f("b.xlsx"), [row(1), row(2, sd="2")]), "b.xlsx")
+        self.fr.delete_file(a.id, self.db)
+        self.assertEqual(self.db.query(OrderItem).count(), 2)
 
     def upload_btn(self, path, name="a.xlsx"):
         h = open(path, "rb")
@@ -473,8 +543,55 @@ class WiringTests(Base_):
         P = self.pr
         return P.PackingBody(
             key="k1", file_id=fid, sheet="DOOR FOAM 2026", customer="c", po_no="p", so="100", week="W01",
-            boxes=[P.PackingBox(items=[P.PackingItem(qty=value, haierPartNo="M1")])],
-            lines=[P.PackingLine(row=3, item=item, so="100", haierPartNo="M1", pending=10, packed=value)])
+            boxes=[P.PackingBox(items=[P.PackingItem(itemKey="i1", qty=value, haierPartNo="M1")])],
+            lines=[P.PackingLine(itemKey="i1", row=3, item=item, so="100", haierPartNo="M1", pending=10, packed=value)])
+
+    def test_over_ordered_qty_rejected_on_save_and_confirm(self):
+        from fastapi import HTTPException
+        from app.models.packing_list import PackingList
+        f = self.upload_btn(make(self.f("a.xlsx"), [row(1, qty=10), row(2, sd="2")]))
+        over = self.body(f.id, 8)
+        over.boxes.append(self.pr.PackingBox(boxNo=2, items=[self.pr.PackingItem(itemKey="i1", qty=3)]))  # 8 + 3 > 10
+        for call in (lambda: self.pr.save_packing(over, self.db, self.user),
+                     lambda: self.pr.confirm_packing(over, self.db, self.user)):
+            with self.assertRaises(HTTPException) as c:
+                call()
+            self.assertEqual(c.exception.status_code, 400)
+        frac = self.body(f.id, 1.5)
+        with self.assertRaises(HTTPException):
+            self.pr.save_packing(frac, self.db, self.user)
+        self.assertEqual(self.db.query(PackingList).count(), 0)
+        self.assertEqual(float(self.item(1).finished_qty or 0), 0)
+
+    def test_identical_cartons_must_split_evenly(self):
+        from fastapi import HTTPException
+        f = self.upload_btn(make(self.f("a.xlsx"), [row(1, qty=10)]))
+        b = self.body(f.id, 7)
+        b.boxes[0].cartonCount = 2                       # 7 ชิ้น แบ่ง 2 กล่องไม่ลงตัว
+        with self.assertRaises(HTTPException) as c:
+            self.pr.save_packing(b, self.db, self.user)
+        self.assertEqual(c.exception.status_code, 400)
+        b = self.body(f.id, 8)
+        b.boxes[0].cartonCount = 2                       # 4 ชิ้น/กล่อง × 2
+        self.assertEqual(self.pr.save_packing(b, self.db, self.user)["status"], "draft")
+
+    def test_confirm_over_system_order_qty_rejected(self):
+        from fastapi import HTTPException
+        f = self.upload_btn(make(self.f("a.xlsx"), [row(1, qty=10), row(2, sd="2")]))
+        b = self.body(f.id, 12)
+        b.lines[0].pending = 12          # หน้าเว็บส่งจำนวนเก่ามา แต่ในระบบสั่งแค่ 10
+        with self.assertRaises(HTTPException) as c:
+            self.pr.confirm_packing(b, self.db, self.user)
+        self.assertEqual(c.exception.status_code, 409)
+        self.assertEqual(float(self.item(1).finished_qty or 0), 0)
+
+    def test_draft_keeps_empty_boxes(self):
+        f = self.upload_btn(make(self.f("a.xlsx"), [row(1, qty=10)]))
+        b = self.body(f.id, 4)
+        b.boxes.append(self.pr.PackingBox(boxNo=2))
+        out = self.pr.save_packing(b, self.db, self.user)
+        self.assertEqual((len(out["boxes"]), out["boxCount"], out["status"]), (2, 1, "draft"))
+        self.assertEqual((out["packedQty"], out["totalQty"]), (4, 10))
 
     def excel_fin(self, fid):
         from app.services.excel_service import read_sheet
@@ -503,7 +620,7 @@ class WiringTests(Base_):
         self.assertEqual(c.exception.status_code, 409)
         self.assertEqual(len(list(self.up.glob("*.xlsx"))), 1)
 
-    def test_confirm_reopen_keep_db_and_excel_in_step(self):
+    def test_confirm_reopen_db_only_original_untouched(self):
         f = self.upload_btn(make(self.f("a.xlsx"), [row(1, qty=10)]))
         it = self.item(1)
         it.finished_qty = 5  # DB ต่างจากไฟล์ Excel (ที่ยังเป็น 0)
@@ -511,7 +628,7 @@ class WiringTests(Base_):
         self.pr.confirm_packing(self.body(f.id, 8), self.db, self.user)
         self.db.expire_all()
         self.assertEqual(float(self.item(1).finished_qty), 8)
-        self.assertEqual(str(self.excel_fin(f.id)), "8")
+        self.assertEqual(str(self.excel_fin(f.id)), "0")  # ต้นฉบับไม่ถูกแก้
         self.pr.reopen_packing(self.pr.KeyBody(key="k1"), self.db)
         self.db.expire_all()
         self.assertEqual(float(self.item(1).finished_qty), 5)  # คืนค่า DB เดิม ไม่ใช่ 0 จากไฟล์
@@ -666,18 +783,15 @@ class ChoiceTests(Base_):
         with self.assertRaises(svc.ImportProblem):
             svc.commit(self.db, b.id, choices={"bulk": {"missing": "apply"}})
 
-    def test_write_back_makes_file_match(self):
-        from app.routers.order_import import _write_back
-        from app.services.excel_service import read_sheet
+    def test_choices_leave_original_file_untouched(self):
         p = make(self.f("b.xlsx"), [row(1, qty=20), row(2, sd="X2"), row(3, sd="3")])
+        before = p.read_bytes()
         b = self.upload(p, "b.xlsx")
         ch, c = self.rows_of(b, "changed"), self.rows_of(b, "conflict")
-        svc.commit(self.db, b.id, choices={"rows": {ch[1].id: {"action": "keep"}, c[2].id: {"action": "keep"}}},
-                   write_back=_write_back(p))
-        rows = read_sheet(p, "DOOR FOAM 2026", 0, 50)["rows"]
-        self.assertEqual(str(rows[2][6]), "10")      # Pending คงค่าระบบ
-        self.assertEqual(str(rows[3][4]), "2")       # Sales Document คงค่าระบบ
-        self.assertEqual(rows[3][2], read_sheet(p, "DOOR FOAM 2026", 0, 50)["rows"][3][2])
+        svc.commit(self.db, b.id, choices={"rows": {ch[1].id: {"action": "keep"}, c[2].id: {"action": "keep"}}})
+        self.assertEqual(p.read_bytes(), before)
+        self.assertEqual(float(self.item(1).order_qty), 10)   # คงค่าระบบ
+        self.assertEqual(self.item(2).sales_doc, "2")
 
 
 class NoticeTests(Base_):

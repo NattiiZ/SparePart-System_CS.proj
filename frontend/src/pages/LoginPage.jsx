@@ -128,7 +128,7 @@ export default function LoginPage({ onLogin, notice }) {
         setRoles(list);
         setRegRole((current) => current || list[0]?.name || "");
       })
-      .catch((err) => setError(getErrorMessage(err, "Unable to load departments")));
+      .catch((err) => setError(getErrorMessage(err, "Couldn't load departments")));
   }, [isRegister, roles.length]);
 
 
@@ -188,7 +188,7 @@ export default function LoginPage({ onLogin, notice }) {
       setFgLastName("");
     } catch (err) {
       setConfirmOpen(false);
-      setError(getErrorMessage(err, "Failed to submit request. Please try again."));
+      setError(getErrorMessage(err, "Couldn't submit request. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -228,7 +228,7 @@ export default function LoginPage({ onLogin, notice }) {
       setRegEmail("");
     } catch (err) {
       setConfirmOpen(false);
-      setError(getErrorMessage(err, "Failed to submit request. Please try again."));
+      setError(getErrorMessage(err, "Couldn't submit request. Please try again."));
     } finally {
       setLoading(false);
     }

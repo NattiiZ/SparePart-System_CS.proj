@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle2, Download, Eye, FileSpreadsheet, Trash2 } from "lucide-react";
-import { getFiles, getFilePreview, deleteFile, updateRowStatus, downloadFile, downloadTemplate, getErrorMessage } from "../services/api";
+import { CheckCircle2, Download, Eye, FileSpreadsheet, FileUp, SearchX, Trash2 } from "lucide-react";
+import { getFiles, getFilePreview, deleteFile, downloadFile, downloadTemplate, getErrorMessage } from "../services/api";
 import Dropdown from "./Dropdown";
 import ConfirmDialog from "./ConfirmDialog";
 import LoadingCenter from "./LoadingCenter";
+import EmptyState from "./EmptyState";
 import ResetFilterButton from "./ResetFilterButton";
 import ImportReviewDialog from "./ImportReviewDialog";
 import { cancelImport, commitImport, getImportRows, importErrorText, previewUpload } from "../services/orderImport";
@@ -94,7 +95,7 @@ function FileManager()
             setFiles(data);
         } 
         catch (err) {
-            setError(getErrorMessage(err, "Unable to load file list"));
+            setError(getErrorMessage(err, "Couldn't load file list"));
         } 
         finally {
             setLoading(false);
@@ -156,7 +157,7 @@ function FileManager()
         }
         catch (err) {
             setPendingUpload(null);
-            setError(importErrorText(err, "Failed to upload file"));
+            setError(importErrorText(err, "Couldn't upload file"));
         }
         finally {
             setUploading(false);
@@ -175,7 +176,7 @@ function FileManager()
             await fetchFiles();
         }
         catch (err) {
-            setReviewError(importErrorText(err, "Failed to save"));
+            setReviewError(importErrorText(err, "Couldn't save"));
         }
         finally {
             setUploading(false);
@@ -200,7 +201,7 @@ function FileManager()
         } 
         catch (err) {
             setSelectedFile(null);
-            setError(err.response?.data?.detail || "Unable to open file preview");
+            setError(err.response?.data?.detail || "Couldn't open file preview");
         }
     };
 
@@ -220,50 +221,21 @@ function FileManager()
 
     const handleSheetChange = (sheetName) => {
         if (sheetName !== preview.active_sheet)
-            loadPreview(sheetName, 0, "Unable to open this sheet");
+            loadPreview(sheetName, 0, "Couldn't open this sheet");
     };
 
     const handlePageChange = (offset) => {
-        loadPreview(preview.active_sheet, offset, "Unable to load this page");
+        loadPreview(preview.active_sheet, offset, "Couldn't load this page");
     };
 
-    const handleStatusChange = async (rowIndex, status) => {
-        try {
-            setSheetLoading(true);
-            setError("");
-            await updateRowStatus(
-                selectedFile.id,
-                preview.active_sheet,
-                preview.offset + rowIndex + 1,
-                status,
-            );
-
-            // อัปเดตค่าในตารางทันที ไม่ต้องโหลดใหม่
-            setPreview((prev) => prev && ({
-                ...prev,
-                rows: prev.rows.map((row, i) =>
-                    i === rowIndex
-                        ? row.map((cell, c) => (c === prev.status_col - 1 ? status : cell))
-                        : row,
-                ),
-            }));
-        }
-        catch (err) {
-            setError(err.response?.data?.detail || "Failed to update status");
-        }
-        finally {
-            setSheetLoading(false);
-        }
-    };
-
-    // version: "working" = ไฟล์ที่ทำงานผ่านระบบแล้ว, "original" = ไฟล์ตามที่อัปโหลดมา
+    // version: "working" = ไฟล์ล่าสุด + ข้อมูลปัจจุบันของระบบ (ไฟล์เก่าได้ต้นฉบับ), "original" = ไฟล์ตามที่อัปโหลดมา
     const handleDownload = async (file, version) => {
         try {
             setError("");
             await downloadFile(file.id, file.original_filename, version);
         }
         catch (err) {
-            setError(getErrorMessage(err, "Failed to download file"));
+            setError(getErrorMessage(err, "Couldn't download file"));
         }
     };
 
@@ -273,7 +245,7 @@ function FileManager()
             await downloadTemplate();
         }
         catch (err) {
-            setError(getErrorMessage(err, "Failed to download template"));
+            setError(getErrorMessage(err, "Couldn't download template"));
         }
     };
 
@@ -295,7 +267,7 @@ function FileManager()
         }
         catch (err) {
             setPendingDelete(null);
-            setError(err.response?.data?.detail || "Failed to delete file");
+            setError(err.response?.data?.detail || "Couldn't delete file");
         }
         finally {
             setDeleting(false);
@@ -304,7 +276,6 @@ function FileManager()
 
     // ไฟล์ที่ระบบใช้แสดงข้อมูลอยู่ = ไฟล์ที่อัปโหลดล่าสุด (backend เรียงล่าสุดก่อน)
     const activeFile = files[0] || null;
-    const nextActiveFile = files[1] || null;
 
     // ช่องค้นหา = ชื่อไฟล์อย่างเดียว ส่วนสัปดาห์เลือกจากดรอปดาวน์
     // ทุกคำที่พิมพ์ (คั่นด้วยเว้นวรรค) ต้องอยู่ในชื่อไฟล์
@@ -364,7 +335,7 @@ function FileManager()
                         <button
                             className="refresh-button"
                             onClick={handleDownloadTemplate}
-                            title="Download Excel template for data entry"
+                            title="Download Excel template"
                         >
                             ↓ Template
                         </button>
@@ -436,7 +407,7 @@ function FileManager()
                                 />
                             </div>
 
-                            <ResetFilterButton active={!!hasFilter} onClick={clearFilters} title="Clear Filter" />
+                            <ResetFilterButton active={!!hasFilter} onClick={clearFilters} title="Reset filters" />
                         </div>
                         
                     </div>
@@ -472,8 +443,18 @@ function FileManager()
                             </tr>
                             ) : filteredFiles.length === 0 ? (
                             <tr>
-                                <td colSpan="6" className="empty-state">
-                                {files.length === 0 ? "No Excel files uploaded yet" : "No files match your search"}
+                                <td colSpan="6" className={fileManagerPageStyles.fmEmptyCell}>
+                                {files.length === 0 ? (
+                                    // ยังไม่มีไฟล์เลย: ชวนอัปโหลดก่อน (ทุกหน้าใช้ข้อมูลจากไฟล์นี้)
+                                    <EmptyState
+                                        icon={FileSpreadsheet}
+                                        title="No Excel file uploaded yet"
+                                        desc="Upload this week's Excel file. Orders, Packing and Overview all use its data."
+                                        // action={{ label: uploading ? "Uploading..." : "Upload File", icon: FileUp, onClick: () => !uploading && fileInputRef.current?.click() }}
+                                    />
+                                ) : (
+                                    <EmptyState icon={SearchX} title="No files found" desc="No files match your search" />
+                                )}
                                 </td>
                             </tr>
                             ) : (
@@ -485,7 +466,7 @@ function FileManager()
                                     <div className={fileManagerPageStyles.fmNameWrap}>
                                         <span className={fileManagerPageStyles.fmNameText} title={file.original_filename}>{file.original_filename}</span>
                                         {file.id === activeFile?.id && (
-                                            <span className={fileManagerPageStyles.filemanagerActiveBadge} title="Currently active file used across the system">
+                                            <span className={fileManagerPageStyles.filemanagerActiveBadge} title="Active file (used across the system)">
                                                 <CheckCircle2 className={fileManagerPageStyles.iconXs} /> Active
                                             </span>
                                         )}
@@ -511,7 +492,9 @@ function FileManager()
                                     <button
                                         className={`${fileManagerPageStyles.filemanagerBtn} ${fileManagerPageStyles.filemanagerBtnLatest}`}
                                         onClick={() => handleDownload(file, "working")}
-                                        title="Download latest version with system updates"
+                                        title={file.id === activeFile?.id
+                                            ? "Download this file with the latest system data"
+                                            : "Download the original file as uploaded"}
                                     >
                                         <Download className={fileManagerPageStyles.iconSm} /> Download
                                     </button>
@@ -519,7 +502,10 @@ function FileManager()
                                     <button
                                         className={`action-button delete ${fileManagerPageStyles.filemanagerIconButton}`}
                                         onClick={() => setPendingDelete(file)}
-                                        title="Delete file"
+                                        disabled={file.id === activeFile?.id}
+                                        title={file.id === activeFile?.id
+                                            ? "The active file cannot be deleted. Upload a newer file first"
+                                            : "Delete file"}
                                         aria-label="Delete file"
                                     >
                                         <Trash2 className={fileManagerPageStyles.icon} />
@@ -582,35 +568,10 @@ function FileManager()
                                         {preview.rows?.map((row, rowIndex) => (
                                         <tr key={rowIndex}>
                                             <td className={fileManagerPageStyles.rowNum}>{preview.offset + rowIndex + 1}</td>
-                                            {row.map((cell, colIndex) => {
-                                            const current = cell == null ? "" : String(cell);
-                                            const rowNumber = preview.offset + rowIndex + 1;
-                                            const isStatusCell =
-                                                colIndex + 1 === preview.status_col &&
-                                                rowNumber > preview.header_row &&
-                                                !preview.status_locked_rows.includes(rowNumber);
-
-                                            if (!isStatusCell) {
-                                                return <td key={colIndex}>{current}</td>;
-                                            }
-
-                                            const options =
-                                                current && !preview.status_options.includes(current)
-                                                    ? [...preview.status_options, current]
-                                                    : preview.status_options;
-
-                                            return (
-                                                <td key={colIndex}>
-                                                <Dropdown
-                                                    value={current}
-                                                    disabled={sheetLoading}
-                                                    onChange={(v) => handleStatusChange(rowIndex, v)}
-                                                    options={[{ value: "", label: "-" }, ...options.map((opt) => ({ value: opt, label: opt }))]}
-                                                    className={fileManagerPageStyles.selectFull}
-                                                />
-                                                </td>
-                                            );
-                                            })}
+                                            {/* แสดงไฟล์ต้นฉบับตามจริง อ่านอย่างเดียว (ข้อมูลที่ใช้งานอยู่ในระบบ) */}
+                                            {row.map((cell, colIndex) => (
+                                                <td key={colIndex}>{cell == null ? "" : String(cell)}</td>
+                                            ))}
                                         </tr>
                                         ))}
                                     </tbody>
@@ -667,7 +628,7 @@ function FileManager()
                 <ConfirmDialog
                     open={!!pendingUpload}
                     title="Confirm File Upload"
-                    message="After uploading, the system will immediately switch to using data from this file."
+                    message="The system will start using this file's data right away."
                     confirmLabel="Upload"
                     busy={uploading}
                     onConfirm={handleUpload}
@@ -693,7 +654,7 @@ function FileManager()
                     open={!!pendingDelete}
                     tone="danger"
                     title="Confirm File Deletion"
-                    message="This file will be permanently deleted and cannot be recovered."
+                    message="The original file will be permanently deleted and cannot be recovered. Order data already imported into the system is kept."
                     confirmLabel="Delete File"
                     busy={deleting}
                     onConfirm={handleDelete}
@@ -705,13 +666,6 @@ function FileManager()
                                 <FileSpreadsheet className={fileManagerPageStyles.toastIconError} />
                                 <span className={fileManagerPageStyles.filemanagerConfirmName}>{pendingDelete.original_filename}</span>
                             </div>
-                            {pendingDelete.id === activeFile?.id && (
-                                <p className={fileManagerPageStyles.filemanagerConfirmWarn}>
-                                    This file is currently active. {nextActiveFile
-                                        ? <>After deletion, the system will switch to <b>{nextActiveFile.original_filename}</b>.</>
-                                        : "After deletion, no active data will be displayed."}
-                                </p>
-                            )}
                         </div>
                     )}
                 </ConfirmDialog>

@@ -5,7 +5,7 @@
 }
 
 html[data-theme="dark"] .login-page {
-  --login-field-bg: #0a2542;
+  --login-field-bg: #0d1a2b;
   --login-field-border: #3a6a9e;
 }
 
@@ -65,7 +65,7 @@ html[data-theme="dark"] .login-page {
   z-index: 10;
   width: 100%;
   max-width: 28rem;
-  border-radius: var(--radius-3xl);
+  border-radius: 6px;
   border-style: solid;
   border-width: 1px;
   border-color: color-mix(in oklab, var(--color-blue-400) 30%, transparent);
@@ -93,7 +93,7 @@ html[data-theme="dark"] .login-page {
   width: 3rem;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-2xl);
+  border-radius: 6px;
   border-style: solid;
   border-width: 1px;
   border-color: color-mix(in oklab, var(--color-blue-300) 30%, transparent);
@@ -132,7 +132,7 @@ html[data-theme="dark"] .login-page {
   margin-bottom: 1.25rem;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-radius: var(--radius-2xl);
+  border-radius: 6px;
   border-style: solid;
   border-width: 1px;
   border-color: var(--login-field-border);
@@ -154,7 +154,7 @@ html[data-theme="dark"] .login-page {
   padding-block: 0.625rem;
   font-size: 0.75rem;
   line-height: calc(1 / 0.75);
-  color: var(--color-red-700);
+  color: var(--tone-bad, var(--color-red-700));
 }
 
 .login-alert-icon {
@@ -761,7 +761,7 @@ html[data-theme="dark"] .login-page {
 .login-modal {
   width: 100%;
   max-width: 28rem;
-  border-radius: var(--radius-2xl);
+  border-radius: 6px;
   background-color: var(--color-white);
   padding: 1.75rem;
   box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
@@ -926,7 +926,7 @@ html[data-theme="dark"] .login-card {
 
 html[data-theme="dark"] .login-title { color: #ffffff; }
 
-html[data-theme="dark"] .login-brand-name { color: #8cc6f7; }
+html[data-theme="dark"] .login-brand-name { color: #93bfe8; }
 
 html[data-theme="dark"] .login-subtitle { color: #c4d8ec; }
 
@@ -961,7 +961,7 @@ html[data-theme="dark"] .login-card dt,
 html[data-theme="dark"] .login-card dd { color: #dbe8f6; }
 
 html[data-theme="dark"] .login-forgot-button,
-html[data-theme="dark"] .login-switch-button { color: #8cc6f7; }
+html[data-theme="dark"] .login-switch-button { color: #93bfe8; }
 
 html[data-theme="dark"] .login-alert-success,
 html[data-theme="dark"] .login-alert-success-icon { color: #9fd0f8; }
@@ -974,16 +974,16 @@ html[data-theme="dark"] .login-alert-success {
 html[data-theme="dark"] .login-alert-error {
   background: rgba(248, 113, 113, 0.16);
   border-color: rgba(248, 113, 113, 0.4);
-  color: #ffc2c8;
+  color: #f7c9ce;
 }
 
-html[data-theme="dark"] .login-alert-icon { color: #ffc2c8; }
+html[data-theme="dark"] .login-alert-icon { color: #f7c9ce; }
 
 html[data-theme="dark"] .login-forgot-button,
 html[data-theme="dark"] .login-switch-button,
 html[data-theme="dark"] .login-footer-icon,
 html[data-theme="dark"] .role-select-option-active {
-  color: #8cc6f7;
+  color: #93bfe8;
 }
 
 html[data-theme="dark"] .login-tabs button:global(.bg-white) {
@@ -1004,9 +1004,9 @@ html[data-theme="dark"] .login-submit-button:hover:not(:disabled) {
   filter: brightness(1.12);
 }
 
-html[data-theme="dark"] .login-modal-icon-warn { background: rgba(251, 191, 36, 0.2); color: #ffd98a; }
+html[data-theme="dark"] .login-modal-icon-warn { background: rgba(251, 191, 36, 0.2); color: #e6c27f; }
 
-html[data-theme="dark"] .login-modal-icon-success { background: rgba(52, 211, 153, 0.22); color: #6ff0bd; }
+html[data-theme="dark"] .login-modal-icon-success { background: rgba(52, 211, 153, 0.22); color: #7fd4a9; }
 
 /* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
 @layer utilities {
@@ -1018,7 +1018,7 @@ html[data-theme="dark"] .login-modal-icon-success { background: rgba(52, 211, 15
     padding-block: 0.5rem;
     font-size: 13px;
     font-weight: 700;
-    border-radius: 0.75rem;
+    border-radius: 6px;
     transition-property: all;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms;
@@ -1062,7 +1062,7 @@ html[data-theme="dark"] .login-modal-icon-success { background: rgba(52, 211, 15
 
 }
 
-html[data-theme="dark"] .mode-tab-active { color: #7db7ee; }
+html[data-theme="dark"] .mode-tab-active { color: #93bfe8; }
 
 /* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
 @layer utilities {
@@ -1083,7 +1083,7 @@ html[data-theme="dark"] .mode-tab-active { color: #7db7ee; }
   }
 
   .rule-ok {
-    color: var(--color-emerald-600);
+    color: var(--tone-ok, var(--color-emerald-600));
   }
 
   .rule-idle {
@@ -1098,4 +1098,4 @@ html[data-theme="dark"] .mode-tab-active { color: #7db7ee; }
 
 }
 
-html[data-theme="dark"] .rule-ok { color: #6ff0bd; }
+html[data-theme="dark"] .rule-ok { color: #7fd4a9; }

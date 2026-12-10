@@ -16,6 +16,7 @@ from app.routers.auth import router as auth_router
 from app.routers.display import router as display_router
 from app.routers.files import router as files_router
 from app.routers.order_import import router as order_import_router
+from app.routers.orders import router as orders_router
 from app.routers.packing import router as packing_router
 from app.routers.storage import router as storage_router
 
@@ -50,6 +51,7 @@ app.include_router(auth_router)
 app.include_router(admin_router)
 app.include_router(files_router)
 app.include_router(order_import_router)
+app.include_router(orders_router)
 app.include_router(packing_router)
 app.include_router(storage_router)
 app.include_router(display_router)

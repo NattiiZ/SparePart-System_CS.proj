@@ -544,7 +544,7 @@
   margin-top: 0.5rem;
   width: 16rem;
   overflow: hidden;
-  border-radius: var(--radius-2xl);
+  border-radius: 6px;
   border-style: solid;
   border-width: 1px;
   border-color: var(--color-slate-200);
@@ -625,7 +625,7 @@
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  border-radius: 9999px;
+  border-radius: 3px;
   background-color: color-mix(in oklab, var(--brand) 10%, transparent);
   padding-inline: 0.625rem;
   padding-block: 0.25rem;
@@ -744,7 +744,7 @@
   padding-block: 0.5rem;
   text-align: left;
   font-weight: 600;
-  color: var(--color-red-600);
+  color: var(--tone-bad, var(--color-red-600));
   transition-property: var(--transition-base);
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
@@ -813,7 +813,7 @@
   z-index: 20;
   margin-top: 0.5rem;
   width: 16rem;
-  border-radius: var(--radius-2xl);
+  border-radius: 6px;
   border-style: solid;
   border-width: 1px;
   border-color: var(--color-slate-200);
@@ -866,14 +866,14 @@
 .notify-item-count {
   height: 1.25rem;
   min-width: 1.25rem;
-  border-radius: 9999px;
+  border-radius: 3px;
   background-color: var(--color-red-50);
   padding-inline: 0.375rem;
   text-align: center;
   font-size: 10px;
   line-height: 1.25rem;
   font-weight: 700;
-  color: var(--color-red-600);
+  color: var(--tone-bad, var(--color-red-600));
 }
 
 @media (width < 64rem) {
@@ -1183,7 +1183,7 @@
 /* ===== ธีมมืด (ใช้เมื่อ <html data-theme="dark">) ===== */
 html[data-theme="dark"] .profile-card-role,
 html[data-theme="dark"] .profile-card-avatar {
-  color: #7db7ee;
+  color: #93bfe8;
 }
 
 html[data-theme="dark"] .profile-card-role,
@@ -1218,17 +1218,17 @@ html[data-theme="dark"] .sidebar-subnav-item-active * {
 html[data-theme="dark"] .topbar-icon-button,
 html[data-theme="dark"] .topbar-breadcrumb-home,
 html[data-theme="dark"] .profile-avatar {
-  color: #8cc6f7;
+  color: #93bfe8;
 }
 
 html[data-theme="dark"] .topbar-icon-button {
-  background-color: #123a63;
-  border-color: #4b80b8;
-  color: #a9d4fa;
+  background-color: #172a42;
+  border-color: #4a6a90;
+  color: #93bfe8;
 }
 
 html[data-theme="dark"] .topbar-icon-button:hover {
-  background-color: #1a4b7d;
+  background-color: #22395a;
   border-color: #6bb0ee;
   color: #ffffff;
 }
@@ -1250,7 +1250,7 @@ html[data-theme="dark"] :global(.nav-collapsed) .sidebar-nav-parent-active {
 
 html[data-theme="dark"] .profile-logout-button,
 html[data-theme="dark"] .profile-logout-icon,
-html[data-theme="dark"] .notify-item-count { color: #ffb0b8; }
+html[data-theme="dark"] .notify-item-count { color: #f0a4ad; }
 
 html[data-theme="dark"] .sidebar-edge-toggle {
   background: #0f2f52;
@@ -1274,7 +1274,7 @@ html[data-theme="dark"] .sidebar-edge-toggle:hover {
     font-size: 10px;
     padding-inline: 0.5rem;
     padding-block: 0.125rem;
-    border-radius: calc(infinity * 1px);
+    border-radius: 3px;
     font-weight: 600;
     transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, content-visibility, overlay, pointer-events;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);

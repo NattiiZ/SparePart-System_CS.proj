@@ -8,15 +8,13 @@ from datetime import date
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import inspect
-from sqlalchemy.orm import Session, object_session
+from sqlalchemy.orm import Session
 
 from app.core.auth import get_current_user
 from app.database.connection import get_db
 from app.models.order_import import ImportBatch, ImportRow, ItemHistory, OrderItem, SheetColumn
-from app.models.uploaded_file import UploadedFile
 from app.models.user import User
 from app.services import order_import as service
-from app.services.excel_service import set_cells
 from app.services.file_service import open_stored_file, remove_stored_file, save_excel_file
 from app.services.order_import import ImportProblem
 from app.services.order_reader import ReaderError, read_orders
@@ -327,26 +325,6 @@ class CommitBody(BaseModel):
     rows: list[RowChoice] = Field(default_factory=list)
 
 
-def _write_back(path):
-    def write(batch, patches):
-        sheets = {
-            (s["source"], s["plan_year"]): (s["sheet"], {c["key"]: c["position"] for c in s["columns"]})
-            for s in batch.summary["sheets"]
-        }
-        changes = []
-        for source, year, row_no, key, value in patches:
-            sheet, columns = sheets[(source, year)]
-            if key in columns:
-                changes.append((sheet, row_no, columns[key], value))
-        set_cells(path, changes)
-        batch.file_size = path.stat().st_size
-        db_file = batch.file_id
-        if db_file:
-            object_session(batch).get(UploadedFile, db_file).file_size = batch.file_size
-
-    return write
-
-
 # 8. บันทึกจริง (ธุรกรรมเดียว + อ่านกลับตรวจ)
 @router.post("/{batch_id}/commit")
 def commit_batch(
@@ -362,15 +340,7 @@ def commit_batch(
     }
 
     try:
-        if choices is None:
-            applied = service.commit(db, batch_id, user_id, user_name)
-        else:
-            stored = _get_batch(db, batch_id).stored_filename
-            if not stored:
-                raise ImportProblem("This upload was already saved or cancelled", 409)
-            db.rollback()  # ดาวน์โหลดไฟล์ (อาจช้า) ต้องอยู่นอกธุรกรรม
-            with open_stored_file(stored, write=True) as path:
-                applied = service.commit(db, batch_id, user_id, user_name, choices, _write_back(path))
+        applied = service.commit(db, batch_id, user_id, user_name, choices)
     except HTTPException:
         raise
     except ImportProblem as error:

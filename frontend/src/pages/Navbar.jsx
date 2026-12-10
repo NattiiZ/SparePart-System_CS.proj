@@ -61,9 +61,10 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
   const toggleTheme = () => {
     setTheme(theme === "dark" ? "light" : "dark");
   };
-  const [isCollapsed, setIsCollapsed] = useState(() => localStorage.getItem("navCollapsed") === "1");
+  // เปิดเว็บใหม่ = เมนูกางเสมอ (จำการหุบ/กางแค่ในแท็บนี้)
+  const [isCollapsed, setIsCollapsed] = useState(() => sessionStorage.getItem("navCollapsed") === "1");
   useEffect(() => {
-    localStorage.setItem("navCollapsed", isCollapsed ? "1" : "0");
+    sessionStorage.setItem("navCollapsed", isCollapsed ? "1" : "0");
     document.body.classList.toggle("nav-collapsed", isCollapsed);
     return () => document.body.classList.remove("nav-collapsed");
   }, [isCollapsed]);

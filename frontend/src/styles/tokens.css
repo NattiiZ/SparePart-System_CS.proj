@@ -46,9 +46,9 @@
   --color-slate-900: oklch(20.8% 0.042 265.755);
   --color-slate-950: oklch(12.9% 0.042 264.695);
   --color-white: #fff;
-  --radius-3xl: 1.5rem;
-  --radius-lg: .5rem;
-  --radius-md: .375rem;
-  --radius-sm: .25rem;
+  --radius-3xl: 0.5rem;
+  --radius-lg: 4px;
+  --radius-md: 4px;
+  --radius-sm: 2px;
   --transition-base: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, content-visibility, overlay, pointer-events;
 }

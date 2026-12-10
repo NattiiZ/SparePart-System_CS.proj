@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { FileSpreadsheet, UserPen, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileSpreadsheet, Loader2, UserPen, X } from "lucide-react";
 import { downloadPackingList, getErrorMessage } from "../services/api";
 import { formatEditorLabel } from "../services/packingStorage";
 
 import styles from "../styles/PackingPage.module.css";
+import wsStyles from "../styles/PackingWorkstation.module.css";
 function formatDotDate(isoOrNow) {
   const d = isoOrNow ? new Date(isoOrNow) : new Date();
   if (Number.isNaN(d.getTime())) return "-";
@@ -120,7 +121,12 @@ function buildPackingRows(boxes, group) {
   };
 }
 
-export default function PackingListModal({ open, group, boxes, savedAt, updatedBy, onClose }) {
+// mode="review": ตรวจใบก่อนยืนยันออกใบ (มีปุ่มยืนยันด้านล่าง ไม่มีปุ่ม Export เพราะยังไม่ได้ออกใบ)
+export default function PackingListModal({
+  open, group, boxes, savedAt, updatedBy, onClose,
+  mode = "view", onConfirm, confirming = false, reviewNote = "", reviewNoteTone = "ok",
+}) {
+  const review = mode === "review";
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
 
@@ -130,11 +136,11 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
       return;
     }
     const onKey = (e) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !confirming) onClose();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, confirming]);
 
   const { rows, totals } = useMemo(() => buildPackingRows(boxes, group), [boxes, group]);
 
@@ -151,23 +157,23 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
       // ออกไฟล์จากข้อมูลที่บันทึกในระบบ (รูปแบบเดียวกับไฟล์ตัวอย่าง)
       await downloadPackingList(group.key);
     } catch (err) {
-      setExportError(getErrorMessage(err, "Failed to export Excel file"));
+      setExportError(getErrorMessage(err, "Couldn't export Excel file"));
     } finally {
       setExporting(false);
     }
   };
 
   return createPortal(
-    <div className={styles.plModalOverlay} onClick={onClose}>
+    <div className={styles.plModalOverlay} onClick={() => !confirming && onClose()}>
       <div className={styles.plModal} onClick={(e) => e.stopPropagation()}>
         {/* แถบปุ่มจัดการด้านบน */}
         <div className={`${styles.plToolbar} ${styles.noPrint}`}>
           <div>
-            <h3 className={styles.plHeadTitle}>Packing List Preview</h3>
+            <h3 className={styles.plHeadTitle}>{review ? "Review Packing List" : "Packing List"}</h3>
             <p className={styles.plHeadSub}>
               {group.customer} • {group.week} • PO: {group.poNo}
             </p>
-            {(editorText || savedTimeText) && (
+            {!review && (editorText || savedTimeText) && (
               <p className={styles.plHeadLink}>
                 <UserPen className={styles.plIconSm} />
                 <span>
@@ -178,6 +184,7 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
             )}
           </div>
           <div className={styles.plActions}>
+            {!review && (
             <button
               type="button"
               disabled={exporting || rows.length === 0}
@@ -187,6 +194,7 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
               <FileSpreadsheet className={styles.plIcon} />
               <span>{exporting ? "Generating Excel..." : "Export Excel (.xlsx)"}</span>
             </button>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -311,7 +319,7 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
               </tbody>
             </table>
 
-            {(editorText || savedTimeText) && (
+            {!review && (editorText || savedTimeText) && (
               <div className={styles.plFooter}>
                 <span>
                   Last edited by: <strong className={styles.plFooterStrong}>{editorText || "-"}</strong>
@@ -321,6 +329,24 @@ export default function PackingListModal({ open, group, boxes, savedAt, updatedB
             )}
           </div>
         </div>
+
+        {review && (
+          <div className={`${wsStyles.reviewFoot} ${styles.noPrint}`}>
+            <span className={`${wsStyles.reviewNote} ${reviewNoteTone === "warn" ? wsStyles.reviewNoteWarn : ""}`}>
+              {reviewNoteTone === "warn" ? <AlertTriangle className={wsStyles.icon} /> : <CheckCircle2 className={wsStyles.icon} />}
+              {reviewNote}
+            </span>
+            <div className={wsStyles.reviewActions}>
+              <button type="button" className={wsStyles.secondaryBtn} onClick={onClose} disabled={confirming}>
+                Back to editing
+              </button>
+              <button type="button" className={wsStyles.primaryBtn} onClick={onConfirm} disabled={confirming || rows.length === 0}>
+                {confirming ? <Loader2 className={`${wsStyles.icon} ${wsStyles.spin}`} /> : <CheckCircle2 className={wsStyles.icon} />}
+                <span>{confirming ? "Issuing…" : "Confirm & issue packing list"}</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>,
     document.body

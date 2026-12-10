@@ -14,8 +14,8 @@ import {
 } from "lucide-react";
 import {
   getErrorMessage,
-  getFilePreview,
-  getFiles,
+  getOrderSheet,
+  getOrderSheets,
   getPasswordResetRequests,
   getRegisterRequests,
   getUsers,
@@ -52,9 +52,9 @@ function buildView(role, d) {
     return {
       intro: "Manage user accounts, approve access requests, and handle password resets",
       cards: [
-        { key: "reg", title: "Account Requests", value: d.counts.register, unit: "pending", sub: "New users awaiting your approval", icon: UserCheck, tone: "blue", go: ["accounts", "?section=register"] },
+        { key: "reg", title: "Account Requests", value: d.counts.register, unit: "pending", sub: "Waiting for your approval", icon: UserCheck, tone: "blue", go: ["accounts", "?section=register"] },
         { key: "reset", title: "Password Reset Requests", value: d.counts.reset, unit: "pending", sub: "Users requesting a password reset", icon: KeyRound, tone: "amber", go: ["accounts", "?section=reset"] },
-        { key: "active", title: "Active Users", value: u.active, unit: `/ ${formatNumber(u.total)} accounts`, sub: "Password set and account active", icon: Users, tone: "green", go: ["accounts", "?section=users"] },
+        { key: "active", title: "Active Users", value: u.active, unit: `/ ${formatNumber(u.total)} accounts`, sub: "Accounts in use", icon: Users, tone: "green", go: ["accounts", "?section=users"] },
         { key: "pending", title: "Pending / Suspended", value: u.pending + u.suspended, unit: "accounts", sub: `Pending ${formatNumber(u.pending)} · Suspended ${formatNumber(u.suspended)}`, icon: Clock, tone: "slate", go: ["accounts", "?section=users"] },
       ],
     };
@@ -66,8 +66,8 @@ function buildView(role, d) {
       listTitle: "Priority Packing Jobs",
       cards: [
         { key: "wait", title: "Pending Packing", value: d.waiting, unit: "orders", sub: `${formatNumber(d.inProgress)} orders in progress`, icon: PackageOpen, tone: "blue", go: ["packing"] },
-        { key: "today", title: "Due Today", value: d.dueToday.length, unit: "orders", sub: "Complete packing by today", icon: CalendarClock, tone: "amber", go: ["packing"] },
-        { key: "late", title: "Overdue", value: d.overdue.length, unit: "orders", sub: "Should be packed first", icon: AlertTriangle, tone: "red", go: ["packing"] },
+        { key: "today", title: "Due Today", value: d.dueToday.length, unit: "orders", sub: "Must be packed today", icon: CalendarClock, tone: "amber", go: ["packing"] },
+        { key: "late", title: "Overdue", value: d.overdue.length, unit: "orders", sub: "Pack these first", icon: AlertTriangle, tone: "red", go: ["packing"] },
         { key: "done", title: `Packed in ${week}`, value: d.week.done, unit: `/ ${formatNumber(d.week.active)} orders`, sub: `${d.week.percent}% completed`, icon: CheckCircle2, tone: "green", go: ["dashboard"] },
       ],
     };
@@ -80,7 +80,7 @@ function buildView(role, d) {
     cards: [
       { key: "week", title: `${week} Orders`, value: d.week.total, unit: "orders", sub: `${formatNumber(d.week.qty)} pcs total`, icon: Inbox, tone: "blue", go: ["order"] },
       { key: "soon", title: "Due Soon", value: d.dueSoon.length + d.dueToday.length, unit: "orders", sub: "Within the next 3 days", icon: Clock, tone: "amber", go: ["order"] },
-      { key: "late", title: "Overdue", value: d.overdue.length, unit: "orders", sub: "Incomplete and past due date", icon: AlertTriangle, tone: "red", go: ["order"] },
+      { key: "late", title: "Overdue", value: d.overdue.length, unit: "orders", sub: "Not packed and past due", icon: AlertTriangle, tone: "red", go: ["order"] },
       { key: "done", title: `Completed in ${week}`, value: d.week.done, unit: `/ ${formatNumber(d.week.active)} orders`, sub: `${d.week.percent}% completed`, icon: CheckCircle2, tone: "green", go: ["dashboard"] },
     ],
   };
@@ -103,13 +103,13 @@ export default function OverviewPage({ onNavigate, currentUser }) {
 
   useEffect(() => {
     let cancelled = false;
-    loadAllOrders(getFiles, getFilePreview)
+    loadAllOrders(getOrderSheets, getOrderSheet)
       .then((res) => {
         if (cancelled) return;
         setFile(res.file);
         setOrders(res.orders);
       })
-      .catch((err) => !cancelled && setError(getErrorMessage(err, "Unable to load order data")))
+      .catch((err) => !cancelled && setError(getErrorMessage(err, "Couldn't load order data")))
       .finally(() => !cancelled && setLoading(false));
 
     if (isAdmin) {
@@ -177,7 +177,11 @@ export default function OverviewPage({ onNavigate, currentUser }) {
   ).sort((a, b) => b.count - a.count);
 
   const currentWeek = getIsoWeek(new Date());
-  const missingUpload = isAdmin && !loading && (!file || (file.week_no || 0) < currentWeek);
+  // ยังไม่มีไฟล์ Excel ในระบบเลย = ยังไม่มีข้อมูลออเดอร์ให้สรุป
+  const noFile = !loading && !error && !file;
+  const missingUpload = isAdmin && !loading && file && (file.week_no || 0) < currentWeek;
+  // ตัวเลขที่มาจากออเดอร์: ยังไม่มีไฟล์ให้แสดง "-" แทน 0
+  const showOrders = (v) => (loading ? "…" : noFile ? "-" : formatNumber(v));
   const show = (v) => (loading ? "…" : formatNumber(v));
 
   return (
@@ -191,6 +195,18 @@ export default function OverviewPage({ onNavigate, currentUser }) {
         </header>
 
         {error && <div className="error-message">{error}</div>}
+
+        {/* ยังไม่มีไฟล์ในระบบ: แจ้งทุกตำแหน่ง กดไปหน้า Files เพื่ออัปโหลด */}
+        {noFile && (
+          <button type="button" className={styles.ovAlert} onClick={() => onNavigate("file")}>
+            <FileWarning className={styles.ovAlertIcon} />
+            <span className={styles.ovAlertText}>
+              <strong>No order data yet</strong>
+              <span>No Excel file yet. Click to upload one on the Files page.</span>
+            </span>
+            <ArrowRight className={styles.ovAlertArrow} />
+          </button>
+        )}
 
         {/* แจ้งเตือนแอดมิน: ยังไม่มีไฟล์ของสัปดาห์นี้ */}
         {missingUpload && (
@@ -218,11 +234,11 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                 </div>
                 <div className={styles.ovStatValueRow}>
                   <span className={`${styles.ovStatValue} ${c.tone === "red" && c.value > 0 ? styles.statRed : ""}`}>
-                    {show(c.value)}
+                    {isAdmin ? show(c.value) : showOrders(c.value)}
                   </span>
                   <span className={styles.ovStatUnit}>{c.unit}</span>
                 </div>
-                <p className={styles.ovStatSub}>{c.sub}</p>
+                <p className={styles.ovStatSub}>{!isAdmin && noFile ? "No data yet" : c.sub}</p>
               </button>
             );
           })}
@@ -283,9 +299,9 @@ export default function OverviewPage({ onNavigate, currentUser }) {
             <div className={styles.ovRowBetween}>
               <div>
                 <h2 className="ov-section-title">{view.listTitle}</h2>
-                <p className={styles.ovSectionSub}>Open orders due within 3 days, including overdue orders</p>
+                <p className={styles.ovSectionSub}>Open orders due in the next 3 days, including overdue</p>
               </div>
-              <span className={styles.ovCountPill}>{show(urgent.length)} orders</span>
+              <span className={styles.ovCountPill}>{showOrders(urgent.length)} orders</span>
             </div>
 
             <div className={`${styles.ovTableWrap} table-scroll`}>
@@ -308,8 +324,17 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                   {!loading && urgent.length === 0 && (
                     <tr>
                       <td colSpan="5" className={styles.ovEmpty}>
-                        <CheckCircle2 className={styles.ovEmptyIcon} />
-                        No urgent orders at this time
+                        {noFile ? (
+                          <>
+                            <FileWarning className={styles.ovEmptyIcon} />
+                            No order data yet. Upload a file first.
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 className={styles.ovEmptyIcon} />
+                            No urgent orders at this time
+                          </>
+                        )}
                       </td>
                     </tr>
                   )}
@@ -343,7 +368,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
             </div>
 
             <div className="table-footer">
-              <span>{loading ? "" : `Showing ${formatNumber(Math.min(urgent.length, 8))} of ${formatNumber(urgent.length)} orders`}</span>
+              <span>{loading || noFile ? "" : `Showing ${formatNumber(Math.min(urgent.length, 8))} of ${formatNumber(urgent.length)} orders`}</span>
               {urgent.length > 8 && (
                 <button type="button" className={styles.ovLink} onClick={() => onNavigate(role === "packer" ? "packing" : "order")}>
                   View {formatNumber(urgent.length - 8)} more <ArrowRight className={styles.iconSm} />
@@ -365,7 +390,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                 >
                   <span className={`${styles.ovTag} ${c.tag}`}>{c.label}</span>
                   <span className={styles.ovSideValue}>
-                    <strong>{show(c.open)}</strong> orders
+                    <strong>{showOrders(c.open)}</strong> orders
                     {c.late > 0 && <span className={styles.ovSideLate}>{formatNumber(c.late)} overdue</span>}
                   </span>
                   <ArrowRight className={styles.ovSideArrow} />

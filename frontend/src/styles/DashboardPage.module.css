@@ -65,10 +65,10 @@
   align-items: center;
   gap: 0.25rem;
   font-weight: 600;
-  color: var(--color-red-600);
+  color: var(--tone-bad, var(--color-red-600));
   &:hover {
     @media (hover: hover) {
-      color: var(--color-red-700);
+      color: var(--tone-bad, var(--color-red-700));
     }
   }
 }
@@ -77,13 +77,13 @@
   height: 0.625rem;
   width: 100%;
   overflow: hidden;
-  border-radius: 9999px;
+  border-radius: 2px;
   background-color: var(--color-slate-100);
 }
 
 .db-bar-fill {
   height: 100%;
-  border-radius: 9999px;
+  border-radius: 2px;
   transition-property: all;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 500ms;
@@ -543,22 +543,22 @@
 /* ===== ธีมมืด (ใช้เมื่อ <html data-theme="dark">) ===== */
 html[data-theme="dark"] .db-axis-selected,
 html[data-theme="dark"] .db-icon-btn {
-  color: #8cc6f7;
+  color: #93bfe8;
 }
 
 html[data-theme="dark"] .db-icon-btn {
-  background-color: #123a63;
-  border-color: #4b80b8;
-  color: #a9d4fa;
+  background-color: #172a42;
+  border-color: #4a6a90;
+  color: #93bfe8;
 }
 
 html[data-theme="dark"] .db-icon-btn:hover {
-  background-color: #1a4b7d;
+  background-color: #22395a;
   border-color: #6bb0ee;
   color: #ffffff;
 }
 
-html[data-theme="dark"] .db-overdue { color: #ffb0b8; }
+html[data-theme="dark"] .db-overdue { color: #f0a4ad; }
 
 /* ===== พอดีหน้าจอ (จอคอม): ไม่ให้เลื่อนหน้า กราฟยืดเต็มพื้นที่ที่เหลือ ===== */
 @media (width >= 64rem) and (height >= 560px) {
