@@ -210,5 +210,6 @@ database\
 - **สร้างใหม่ได้เอง ลบได้:** `backend\.venv\`, `frontend\node_modules\`, `frontend\dist\`, `__pycache__\`
 - **แก้หน้าเว็บ** ที่ `frontend\index.html`, `public\`, `src\` เท่านั้น — อย่าแก้ใน `dist\`
 - **แก้โครงสร้างตาราง:** แก้ใน `backend\app\models\` และรันคำสั่งแก้ตารางบน DB จริงด้วย `sp_admin` / `postgres` แล้วอัปเดต `sql\2_create_tables.sql` ให้ตรงด้วย (`sp_dev` แก้ตารางไม่ได้)
-- **Connection ของ `sp_dev`:** ถ้าปล่อยไว้เฉยๆ (idle) เกิน 3 ชม. server จะตัดให้อัตโนมัติ (`idle_session_timeout` / `idle_in_transaction_session_timeout`) กัน connection ค้างจนเต็ม `max_connections` — ฝั่ง backend จะต่อใหม่เองด้วย `pool_pre_ping`
+- **Connection ของ `sp_dev`:** ใช้ได้สูงสุด 55 (`CONNECTION LIMIT`) และถ้าปล่อยไว้เฉยๆ เกิน 5 นาที (ค้างกลาง transaction เกิน 2 นาที) server จะตัดให้อัตโนมัติ (`idle_session_timeout` / `idle_in_transaction_session_timeout`) กัน connection ค้างจนเต็ม `max_connections` (100) แล้ว server ที่ใช้ `sp_admin` ต่อไม่ได้ — ฝั่ง backend จะต่อใหม่เองด้วย `pool_pre_ping`
+- **ปิด backend ตอน dev:** ใช้ `STOP-Local.bat` หรือกดกากบาทปิดหน้าต่าง — อย่า End task แค่ `python.exe` ตัวเดียวใน Task Manager เพราะตัวลูกจะค้าง (ยังถือพอร์ต 8000 และ connection อยู่)
 - **มีการเปลี่ยนแปลงระบบ** (โครงสร้าง, ขั้นตอนติดตั้ง, พอร์ต, ตัวแปร .env, สคริปต์) ให้อัปเดต README นี้ไปพร้อมกัน
