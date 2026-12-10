@@ -233,7 +233,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
               <div className={`${styles.ovTableWrap} table-scroll`}>
                 <table className="ov-table">
                   <thead>
-                    <tr><th>รหัสผู้ใช้</th><th>ชื่อ</th><th>ตำแหน่ง</th><th>ส่งคำขอ</th></tr>
+                    <tr><th>รหัสผู้ใช้งาน</th><th>ชื่อ</th><th>ตำแหน่ง</th><th>ส่งคำขอ</th></tr>
                   </thead>
                   <tbody>
                     {regRows.length === 0 && (

@@ -136,7 +136,7 @@ export default function LoginPage({ onLogin, notice }) {
     setError("");
 
     if (!username.trim()) {
-      setError("กรุณากรอกรหัสผู้ใช้");
+      setError("กรุณากรอกรหัสผู้ใช้งาน");
       return;
     }
 
@@ -161,7 +161,7 @@ export default function LoginPage({ onLogin, notice }) {
     setError("");
     setSuccess("");
 
-    if (!/^[0-9]{8}$/.test(fgEmployeeId.trim())) return setError("รหัสผู้ใช้ต้องเป็นตัวเลข 8 หลัก");
+    if (!/^[0-9]{8}$/.test(fgEmployeeId.trim())) return setError("รหัสผู้ใช้งานต้องเป็นตัวเลข 8 หลัก");
     if (!fgFirstName.trim() || !fgLastName.trim()) return setError("กรุณาระบุชื่อและนามสกุล");
     if (!fgEmail.trim()) return setError("กรุณาระบุอีเมล");
     if (!isValidEmail(fgEmail.trim())) return setError("รูปแบบอีเมลไม่ถูกต้อง");
@@ -198,7 +198,7 @@ export default function LoginPage({ onLogin, notice }) {
     setError("");
     setSuccess("");
 
-    if (!/^[0-9]{8}$/.test(regEmployeeId.trim())) return setError("รหัสผู้ใช้ต้องเป็นตัวเลข 8 หลัก");
+    if (!/^[0-9]{8}$/.test(regEmployeeId.trim())) return setError("รหัสผู้ใช้งานต้องเป็นตัวเลข 8 หลัก");
     if (!regFirstName.trim() || !regLastName.trim()) return setError("กรุณาระบุชื่อและนามสกุล");
     if (!regEmail.trim()) return setError("กรุณาระบุอีเมล");
     if (!isValidEmail(regEmail.trim())) return setError("รูปแบบอีเมลไม่ถูกต้อง");
@@ -344,7 +344,7 @@ export default function LoginPage({ onLogin, notice }) {
           /* ============================================================== */
           <form onSubmit={handleForgot} className={styles.registerForm}>
             <div>
-              <label className={styles.registerFieldLabel}>รหัสผู้ใช้</label>
+              <label className={styles.registerFieldLabel}>รหัสผู้ใช้งาน</label>
               <input
                 type="text"
                 inputMode="numeric"
@@ -402,10 +402,10 @@ export default function LoginPage({ onLogin, notice }) {
           /* 1. ฟอร์มเข้าสู่ระบบ (ธีม Haier Blue)                            */
           /* ============================================================== */
           <form onSubmit={handleSubmit} className={styles.loginForm}>
-            {/* ช่องกรอกรหัสผู้ใช้ */}
+            {/* ช่องกรอกรหัสผู้ใช้งาน */}
             <div>
               <label className={styles.loginFieldLabel}>
-                รหัสผู้ใช้
+                รหัสผู้ใช้งาน
               </label>
               <div className={styles.loginInputWrap}>
                 <div className={styles.loginInputIconWrap}>
@@ -415,7 +415,7 @@ export default function LoginPage({ onLogin, notice }) {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="รหัสผู้ใช้"
+                  placeholder="รหัสผู้ใช้งาน"
                   className={styles.loginInputUsername}
                 />
               </div>
@@ -499,7 +499,7 @@ export default function LoginPage({ onLogin, notice }) {
           /* ============================================================== */
           <form onSubmit={handleRegister} className={styles.registerForm}>
             <div>
-              <label className={styles.registerFieldLabel}>รหัสผู้ใช้</label>
+              <label className={styles.registerFieldLabel}>รหัสผู้ใช้งาน</label>
               <input
                 type="text"
                 inputMode="numeric"
@@ -641,7 +641,7 @@ export default function LoginPage({ onLogin, notice }) {
             </p>
             {confirmOpen === "forgot" ? (
               <dl className={styles.loginModalSummary}>
-                <dt>รหัสผู้ใช้</dt>
+                <dt>รหัสผู้ใช้งาน</dt>
                 <dd className={styles.mono}>{fgEmployeeId}</dd>
                 <dt>ชื่อ-นามสกุล</dt>
                 <dd>{fgFirstName.trim()} {fgLastName.trim()}</dd>
@@ -650,7 +650,7 @@ export default function LoginPage({ onLogin, notice }) {
               </dl>
             ) : (
               <dl className={styles.loginModalSummary}>
-                <dt>รหัสผู้ใช้</dt>
+                <dt>รหัสผู้ใช้งาน</dt>
                 <dd className={styles.mono}>{regEmployeeId}</dd>
                 <dt>ชื่อ-นามสกุล</dt>
                 <dd>{regFirstName.trim()} {regLastName.trim()}</dd>

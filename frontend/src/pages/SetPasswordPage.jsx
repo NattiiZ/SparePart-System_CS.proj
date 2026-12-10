@@ -74,7 +74,7 @@ export default function SetPasswordPage({ onDone }) {
           <p className={styles.loginBrandName}>Spare Part System</p>
           {account && (
             <p className={styles.loginSubtitle}>
-              {account.full_name} · รหัสผู้ใช้ <b>{account.user_id}</b>
+              {account.full_name} · รหัสผู้ใช้งาน <b>{account.user_id}</b>
             </p>
           )}
         </div>
@@ -92,7 +92,7 @@ export default function SetPasswordPage({ onDone }) {
           <>
             <div className={styles.loginAlertSuccess}>
               <CheckCircle2 className={styles.loginAlertSuccessIcon} />
-              <span>ตั้งรหัสผ่านเรียบร้อยแล้ว เข้าสู่ระบบด้วยรหัสผู้ใช้ {account?.user_id}</span>
+              <span>ตั้งรหัสผ่านเรียบร้อยแล้ว เข้าสู่ระบบด้วยรหัสผู้ใช้งาน {account?.user_id}</span>
             </div>
             <button type="button" onClick={onDone} className={styles.loginSubmitButton}>
               <span>ไปหน้าเข้าสู่ระบบ</span>

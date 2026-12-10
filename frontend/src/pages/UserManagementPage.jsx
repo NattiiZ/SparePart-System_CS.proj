@@ -258,7 +258,7 @@ export default function UserManagementPage({ currentUser }) {
         <table className={styles.table}>
           <thead className={styles.theadRow}>
             <tr>
-              <th className={styles.cell}>รหัสผู้ใช้</th>
+              <th className={styles.cell}>รหัสผู้ใช้งาน</th>
               <th className={styles.cell}>ชื่อ - นามสกุล</th>
               <th className={styles.cell}>อีเมล</th>
               <th className={styles.cell}>แผนก</th>
