@@ -206,7 +206,7 @@ const OrderRow = memo(function OrderRow({ order, idx, selectMode, checked, isJob
                       <td style={{ textAlign: "center" }}><StatusBadge value={order.statusSent} onLink={(st) => onStatusLink(order, "sent", st)} linkTitle={LINK_TITLES.sent} kind="sent" /></td>
                       <td style={{ textAlign: "center" }}>
                         {order.agingLevel === "muted" || order.aging === "-" ? (
-                          <span style={{ color: "var(--color-slate-300)" }}>-</span>
+                          <span style={{ color: "#0f172a", fontWeight: 600, fontSize: "18px", lineHeight: 1 }}>-</span>
                         ) : (
                           <span style={{ fontWeight: 600, color: AGING_COLORS[order.agingLevel] || "var(--color-slate-700)" }}>{agingText(order)}</span>
                         )}
