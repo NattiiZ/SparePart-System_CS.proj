@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CheckCircle2, Download, Eye, FileSpreadsheet, Trash2 } from "lucide-react";
 import { getFiles, uploadFile, getFilePreview, deleteFile, updateRowStatus, downloadFile, downloadTemplate, getErrorMessage } from "../services/api";
 import Dropdown from "./Dropdown";
@@ -468,7 +469,7 @@ function FileManager()
                     </div>
                 </section>
 
-                {selectedFile && (
+                {selectedFile && createPortal(
                     <div className={fileManagerPageStyles.modalOverlay} onClick={closePreview}>
                         <div className={fileManagerPageStyles.previewModal} onClick={(e) => e.stopPropagation()}>
                         <div className={fileManagerPageStyles.modalHeader}>
@@ -580,7 +581,8 @@ function FileManager()
                             </>
                         )}
                         </div>
-                    </div>
+                    </div>,
+                    document.body
                 )}
                 <ConfirmDialog
                     open={!!pendingUpload}
