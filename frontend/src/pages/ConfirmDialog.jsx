@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { AlertTriangle, Info } from "lucide-react";
 
 import styles from "../styles/ConfirmDialog.module.css";
@@ -28,7 +29,8 @@ export default function ConfirmDialog({
   const danger = tone === "danger";
   const Icon = danger ? AlertTriangle : Info;
 
-  return (
+  // วาดที่ body: ฉากเบลอคลุมทั้งจอ ไม่ถูกกรอบของหน้า (main) ตัดครึ่งล่าง
+  return createPortal(
     <div
       className={styles.overlay}
       onMouseDown={(e) => e.target === e.currentTarget && !busy && onCancel()}
@@ -63,6 +65,7 @@ export default function ConfirmDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

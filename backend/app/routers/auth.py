@@ -41,7 +41,7 @@ def create_register_request(body: RegisterRequestCreate, db: Session = Depends(g
         raise HTTPException(400, str(error))
 
     # ตอบเหมือนกันทุกกรณี ไม่ส่ง id / status ที่ใช้แยกได้ว่ามีบัญชีอยู่แล้ว
-    return {"message": "ส่งคำขอแล้ว รอแอดมินอนุมัติ"}
+    return {"message": "Request submitted. Waiting for admin approval"}
 
 
 # 1.1 ตั้งรหัสผ่านจากลิงก์ (token ส่งใน body ไม่ใส่ใน URL ของ API เพื่อไม่ให้ติด log)
@@ -84,7 +84,7 @@ def create_reset_request(body: ResetRequestBody, db: Session = Depends(get_db)):
     except ValueError as error:
         raise HTTPException(400, str(error))
 
-    return {"message": "ส่งคำขอแล้ว ผู้ดูแลระบบจะตรวจสอบข้อมูลและส่งลิงก์ตั้งรหัสผ่านใหม่ให้"}
+    return {"message": "Request submitted. An administrator will review it and send a new password link"}
 
 
 @router.post("/login", response_model=LoginResponse)
@@ -95,7 +95,7 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
         raise HTTPException(403, str(error))
 
     if not user:
-        raise HTTPException(401, "รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง")
+        raise HTTPException(401, "Invalid employee ID or password")
 
     token = create_session(db, user, body.remember)
     return {"access_token": token, "user": user}

@@ -145,7 +145,7 @@ def _write_packing_sheet(ws, payload: dict) -> None:
     headers = {
         "A4": "C / NO.", "B4": "ITEM NO.", "C4": "ITEM PLAN", "D4": "Customer PO", "E4": "PART P/O",
         "F4": "PART HTC", "G4": "PART NAME", "H4": "Q'ty\n/Box", "I4": "Q'ty",
-        "J4": "Size W x L x H  (CM)\nกล่องกระดาษ", "O4": "Net Weight (Kg)", "P4": "GrossWeight (Kg)",
+        "J4": "Size W x L x H  (CM)\nCarton", "O4": "Net Weight (Kg)", "P4": "GrossWeight (Kg)",
         "Q4": "Q'ty\nbox", "R4": "TOTAL    Net Weight (Kg)", "S4": "TOTAL  Gross Weight    (Kg)", "T4": "VOLUME",
     }
     for ref, text in headers.items():
@@ -210,7 +210,7 @@ def _write_packing_sheet(ws, payload: dict) -> None:
         ws.cell(tr, col, f"=SUM({letter}{d1}:{letter}{d2})")
     ws.cell(r_sign + 1, 1, "CHECKED BY : …………………………………..")
     ws.cell(r_sign + 1, 8, "PACKED  BY:………………………………..")
-    ws.cell(r_recv + 1, 1, "ผู้รับของ :…………………………………………..")
+    ws.cell(r_recv + 1, 1, "Received by :…………………………………………..")
 
     for c, width in COL_WIDTHS.items():
         ws.column_dimensions[get_column_letter(c + 1)].width = width

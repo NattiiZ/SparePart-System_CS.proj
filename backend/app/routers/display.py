@@ -40,7 +40,7 @@ def check_key(x_display_key: str | None = Header(default=None)):
         raise HTTPException(404, "Not found", headers=NO_STORE)
 
     if not x_display_key or not secrets.compare_digest(x_display_key, DISPLAY_API_KEY):
-        raise HTTPException(401, "กุญแจหน้าจอแสดงผลไม่ถูกต้อง", headers=NO_STORE)
+        raise HTTPException(401, "Invalid display key", headers=NO_STORE)
 
 
 def _clean(value):

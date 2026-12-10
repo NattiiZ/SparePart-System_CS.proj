@@ -14,27 +14,27 @@ import { getParam, setParams } from "../services/route";
 import styles from "../styles/ResetRequestsPanel.module.css";
 // ข้อความในป็อปอัพยืนยันแต่ละแบบ
 const CONFIRM_TEXT = {
-  approve: { tone: "primary", title: "อนุมัติคำขอรีเซ็ตรหัสผ่าน", message: "ระบบจะสร้างลิงก์ตั้งรหัสผ่านใหม่", confirmLabel: "อนุมัติ" },
-  approveMismatch: { tone: "danger", title: "อนุมัติทั้งที่ข้อมูลไม่ตรง", confirmLabel: "อนุมัติ" },
-  reject: { tone: "danger", title: "ลบคำขอรีเซ็ตรหัสผ่าน", message: "คำขอนี้จะถูกลบออกจากระบบ", confirmLabel: "ลบคำขอ" },
-  reissue: { tone: "primary", title: "สร้างลิงก์ตั้งรหัสผ่านใหม่", message: "ลิงก์เดิมจะใช้งานไม่ได้", confirmLabel: "สร้างลิงก์ใหม่" },
+  approve: { tone: "primary", title: "Approve password reset request", message: "A new password link will be generated", confirmLabel: "Approve" },
+  approveMismatch: { tone: "danger", title: "Approve despite mismatched data", confirmLabel: "Approve" },
+  reject: { tone: "danger", title: "Delete password reset request", message: "This request will be removed from the system", confirmLabel: "Delete request" },
+  reissue: { tone: "primary", title: "Generate new password link", message: "The previous link will stop working", confirmLabel: "Generate new link" },
 };
 
 const TABS = [
-  { id: "pending", label: "รออนุมัติ" },
-  { id: "approved", label: "อนุมัติแล้ว" },
+  { id: "pending", label: "Pending" },
+  { id: "approved", label: "Approved" },
 ];
 
 const FIELDS = [
-  { key: "email", label: "อีเมล" },
-  { key: "first_name", label: "ชื่อ" },
-  { key: "last_name", label: "นามสกุล" },
+  { key: "email", label: "Email" },
+  { key: "first_name", label: "First name" },
+  { key: "last_name", label: "Last name" },
 ];
 
 const formatDate = (value) =>
   value ? new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-";
 
-// แสดงลิงก์ที่ได้หลังอนุมัติ ใช้ตัวเดียวกับหน้าคำขอสร้างบัญชี
+// แสดงลิงก์ที่ได้หลังอนุมัติ ใช้ตัวเดียวกับหน้าAccount requests
 export default function ResetRequestsPanel({ onLink }) {
   // แท็บอ่าน/เก็บใน URL (?tab=approved)
   const [tab, setTab] = useState(() => getParam("tab", TABS, "pending"));
@@ -57,7 +57,7 @@ export default function ResetRequestsPanel({ onLink }) {
 
     getPasswordResetRequests(tab)
       .then((data) => !cancelled && setRows(data))
-      .catch((err) => !cancelled && setError(getErrorMessage(err, "โหลดรายการไม่สำเร็จ")))
+      .catch((err) => !cancelled && setError(getErrorMessage(err, "Failed to load list")))
       .finally(() => !cancelled && setLoading(false));
 
     return () => {
@@ -86,7 +86,7 @@ export default function ResetRequestsPanel({ onLink }) {
       await action();
       load();
     } catch (err) {
-      setError(getErrorMessage(err, "ดำเนินการไม่สำเร็จ"));
+      setError(getErrorMessage(err, "Action failed"));
     } finally {
       setBusyId(null);
     }
@@ -134,7 +134,7 @@ export default function ResetRequestsPanel({ onLink }) {
       </div>
 
       {/* {tab === "approved" && (
-        <p className="px-3 py-2 text-xs text-[#0C5CA8] bg-blue-50 border-l-4 border-[#0C5CA8] rounded-r-lg">อนุมัติแล้ว รอผู้ใช้ตั้งรหัสผ่านใหม่ผ่านลิงก์</p>
+        <p className="px-3 py-2 text-xs text-[#0C5CA8] bg-blue-50 border-l-4 border-[#0C5CA8] rounded-r-lg">Approved. Waiting for the user to set a new password via the link</p>
       )} */}
 
       {error && <div className={styles.error}>{error}</div>}
@@ -143,8 +143,8 @@ export default function ResetRequestsPanel({ onLink }) {
         <div className={styles.empty}>
           <EmptyState
             icon={KeyRound}
-            title={tab === "pending" ? "ไม่มีคำขอรีเซ็ตรหัสผ่านที่รออนุมัติ" : "ยังไม่มีคำขอที่อนุมัติแล้ว"}
-            desc={tab === "pending" ? "เมื่อมีผู้ขอรีเซ็ตรหัสผ่าน รายการจะแสดงที่นี่" : "คำขอที่อนุมัติแล้วจะแสดงที่นี่"}
+            title={tab === "pending" ? "No pending password reset requests" : "No approved requests yet"}
+            desc={tab === "pending" ? "Password reset requests will appear here" : "Approved requests will appear here"}
           />
         </div>
       )}
@@ -153,16 +153,16 @@ export default function ResetRequestsPanel({ onLink }) {
       {rows.map((row) => {
         const busy = busyId === row.id;
         const allMatch = row.matches && FIELDS.every((f) => row.matches[f.key]);
-        // แท็บอนุมัติแล้ว แสดงแบบย่ออย่างเดียว ไม่ต้องขยาย
+        // แท็บApproved แสดงแบบย่ออย่างเดียว ไม่ต้องขยาย
         const expandable = tab === "pending";
         const open = expandable && expanded.has(row.id);
         const badge = !expandable
           ? null
           : !row.account
-          ? { label: "ไม่พบบัญชี", cls: styles.badgeMissing }
+          ? { label: "Account not found", cls: styles.badgeMissing }
           : allMatch
-            ? { label: "ข้อมูลตรงทั้งหมด", cls: styles.badgeMatch }
-            : { label: "ข้อมูลไม่ตรงบางช่อง", cls: styles.badgeMismatch };
+            ? { label: "All data matches", cls: styles.badgeMatch }
+            : { label: "Some fields do not match", cls: styles.badgeMismatch };
 
         return (
           <div key={row.id} className={styles.card}>
@@ -175,7 +175,7 @@ export default function ResetRequestsPanel({ onLink }) {
                     <span className={styles.monoBold}>{row.submitted.employee_id}</span>
                     <span className={styles.gapLeft}>{row.submitted.first_name} {row.submitted.last_name}</span>
                   </p>
-                  <p className={styles.cardMeta}>ส่งคำขอ {formatDate(row.created_at)}</p>
+                  <p className={styles.cardMeta}>Requested {formatDate(row.created_at)}</p>
                 </div>
                 {badge && <span className={`${styles.badge} ${badge.cls}`}>{badge.label}</span>}
               </button>
@@ -185,18 +185,18 @@ export default function ResetRequestsPanel({ onLink }) {
                   <>
                     <button type="button" disabled={busy || !row.account} onClick={() => approve(row)}
                       className={styles.approveButton}>
-                      <Check className={styles.iconSm} /> อนุมัติ
+                      <Check className={styles.iconSm} /> Approve
                     </button>
                     <button type="button" disabled={busy} onClick={() => reject(row)}
                       className={styles.rejectButton}>
-                      <X className={styles.iconSm} /> ปฏิเสธ
+                      <X className={styles.iconSm} /> Reject
                     </button>
                   </>
                 )}
                 {tab === "approved" && (
                   <button type="button" disabled={busy} onClick={() => reissue(row)}
                     className={styles.detailButton}>
-                    <Link2 className={styles.iconSm} /> สร้างลิงก์ใหม่
+                    <Link2 className={styles.iconSm} /> Generate new link
                   </button>
                 )}
               </div>
@@ -207,9 +207,9 @@ export default function ResetRequestsPanel({ onLink }) {
                 <table className={styles.compareTable}>
                   <thead className={styles.compareHead}>
                     <tr>
-                      <th className={styles.thField}>ข้อมูล</th>
-                      <th className={styles.th}>ที่กรอกมา</th>
-                      <th className={styles.th}>ในบัญชี</th>
+                      <th className={styles.thField}>Field</th>
+                      <th className={styles.th}>Submitted</th>
+                      <th className={styles.th}>In account</th>
                       <th className={styles.thStatus}></th>
                     </tr>
                   </thead>
@@ -238,14 +238,14 @@ export default function ResetRequestsPanel({ onLink }) {
 
       </div>
 
-      {!loading && <div className="table-footer list-footer">แสดง {rows.length} จาก {rows.length} รายการ</div>}
+      {!loading && <div className="table-footer list-footer">Showing {rows.length} of {rows.length}</div>}
 
       {confirmDel && (
         <ConfirmDialog
           open
           {...CONFIRM_TEXT[confirmDel.kind]}
           message={confirmDel.kind === "approveMismatch"
-            ? `ข้อมูลไม่ตรงกับบัญชี: ${confirmDel.mismatched.join(", ")}`
+            ? `Data does not match the account: ${confirmDel.mismatched.join(", ")}`
             : CONFIRM_TEXT[confirmDel.kind].message}
           busy={busyId === confirmDel.row.id}
           onConfirm={submitDelete}

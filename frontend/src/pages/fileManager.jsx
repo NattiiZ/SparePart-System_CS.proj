@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, Download, Eye, FileSpreadsheet, Trash2 } from "lucide-react";
-import { getFiles, uploadFile, getFilePreview, deleteFile, updateRowStatus, downloadFile, downloadTemplate, getErrorMessage } from "../services/api";
+import { getFiles, getFilePreview, deleteFile, updateRowStatus, downloadFile, downloadTemplate, getErrorMessage } from "../services/api";
 import Dropdown from "./Dropdown";
 import ConfirmDialog from "./ConfirmDialog";
 import LoadingCenter from "./LoadingCenter";
 import ResetFilterButton from "./ResetFilterButton";
+import ImportReviewDialog from "./ImportReviewDialog";
+import { cancelImport, commitImport, getImportRows, importErrorText, previewUpload } from "../services/orderImport";
 
 
 import dropdownStyles from "../styles/Dropdown.module.css";
@@ -79,6 +81,9 @@ function FileManager()
     const [pendingUpload, setPendingUpload] = useState(null);   // ไฟล์ที่รอยืนยันอัปโหลด
     const [pendingDelete, setPendingDelete] = useState(null);   // ไฟล์ที่รอยืนยันลบ
     const [deleting, setDeleting] = useState(false);
+    const [review, setReview] = useState(null);                 // รอบนำเข้าที่รอผู้ใช้เลือกรายการ
+    const [reviewError, setReviewError] = useState("");
+    const [notices, setNotices] = useState([]);                  // คำเตือนหลังบันทึก (ไม่ใช่ข้อผิดพลาด)
     const fileInputRef = useRef(null);
 
     const fetchFiles = async () => {
@@ -123,17 +128,64 @@ function FileManager()
         try {
             setUploading(true);
             setError("");
-            await uploadFile(file);
+            setNotices([]);
+            const batch = await previewUpload(file);
             setPendingUpload(null);
+
+            if (batch?.blocked) {
+                // ไฟล์มีแถวผิด: แสดงข้อผิดพลาด แล้วยกเลิกรอบนี้
+                const bad = await getImportRows(batch.id, "error").catch(() => []);
+                await cancelImport(batch.id).catch(() => {});
+                const lines = bad.slice(0, 8).map((r) => `${r.source} row ${r.row_no}: ${(r.messages || []).join("; ")}`);
+                setError(`The file has ${batch.summary.total.error} invalid row(s) and was not imported. ${lines.join(" | ")}`);
+                return;
+            }
+
+            const t = batch?.summary?.total || {};
+            if (batch && (t.changed || t.conflict || t.missing)) {
+                setReviewError("");
+                setReview(batch);
+                return;
+            }
+
+            if (batch) {
+                await commitImport(batch.id);
+                setNotices(batch.summary?.file_warnings || []);
+            }
             await fetchFiles();
         }
         catch (err) {
             setPendingUpload(null);
-            setError(err.response?.data?.detail || "Failed to upload file");
+            setError(importErrorText(err, "Failed to upload file"));
         }
         finally {
             setUploading(false);
         }
+    };
+
+    const handleReviewCommit = async (body) => {
+        try {
+            setUploading(true);
+            setReviewError("");
+            const result = await commitImport(review.id, body);
+            setReview(null);
+            const skipped = result.applied?.delete_skipped || [];
+            if (skipped.length)
+                setError(`Saved. ${skipped.length} packed item(s) were kept instead of deleted: ${skipped.slice(0, 10).join(", ")}`);
+            await fetchFiles();
+        }
+        catch (err) {
+            setReviewError(importErrorText(err, "Failed to save"));
+        }
+        finally {
+            setUploading(false);
+        }
+    };
+
+    const handleReviewCancel = async () => {
+        const batch = review;
+        setReview(null);
+        await cancelImport(batch.id).catch(() => {});
     };
 
     const handlePreview = async (file) => {
@@ -286,6 +338,18 @@ function FileManager()
         setPreview(null);
     };
 
+    // Esc ปิดหน้าดูข้อมูลไฟล์ (ถ้า Esc ถูกใช้ปิดเมนู Dropdown ไปแล้วจะไม่ปิดซ้ำ)
+    useEffect(() => {
+        if (!selectedFile) return;
+        const onKey = (e) => {
+            if (e.key !== "Escape" || e.defaultPrevented) return;
+            setSelectedFile(null);
+            setPreview(null);
+        };
+        document.addEventListener("keydown", onKey);
+        return () => document.removeEventListener("keydown", onKey);
+    }, [selectedFile]);
+
 
     return (
         <div className="app-container page-fit">
@@ -327,6 +391,16 @@ function FileManager()
                     <div className="error-message">
                         {error}
                         <button onClick={() => setError("")}>×</button>
+                    </div>
+                )}
+
+                {notices.length > 0 && (
+                    <div className={`error-message ${fileManagerPageStyles.notice}`}>
+                        <div>
+                            <b>File saved. Notes:</b>
+                            {notices.map((n, i) => <div key={i}>{n.sheet}: {n.message}</div>)}
+                        </div>
+                        <button onClick={() => setNotices([])}>×</button>
                     </div>
                 )}
 
@@ -580,6 +654,15 @@ function FileManager()
                         </div>
                     </div>,
                     document.body
+                )}
+                {review && (
+                    <ImportReviewDialog
+                        batch={review}
+                        busy={uploading}
+                        error={reviewError}
+                        onCommit={handleReviewCommit}
+                        onCancel={handleReviewCancel}
+                    />
                 )}
                 <ConfirmDialog
                     open={!!pendingUpload}

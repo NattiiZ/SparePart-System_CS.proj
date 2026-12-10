@@ -15,6 +15,7 @@ from app.models.packing_list import PackingList
 from app.models.uploaded_file import UploadedFile
 from app.models.user import User
 from app.services.excel_service import ExcelError, set_finished_quantities
+from app.services.order_sync import apply_packed
 from app.services.file_service import open_stored_file
 from app.services.packing_export import build_packing_list_xlsx, safe_packing_filename
 
@@ -29,7 +30,7 @@ def require_table(db: Session = Depends(get_db)):
         if not inspect(db.get_bind()).has_table(PackingList.__tablename__):
             raise HTTPException(
                 503,
-                "ยังไม่มีตาราง packing_lists ในฐานข้อมูล ให้ผู้ดูแลรันไฟล์ sql/3_add_packing_lists.sql ก่อน"
+                "The packing_lists table does not exist. Ask an administrator to run sql/3_add_packing_lists.sql first"
             )
         _table_ready = True
 
@@ -182,7 +183,7 @@ def list_packing(db: Session = Depends(get_db)):
 def get_packing(key: str = Query(min_length=1), db: Session = Depends(get_db)):
     rec = _get(db, key)
     if not rec:
-        raise HTTPException(404, "ยังไม่มีการบันทึกของใบสั่งซื้อนี้")
+        raise HTTPException(404, "No saved record for this purchase order")
     return _detail(rec)
 
 
@@ -192,7 +193,7 @@ def save_packing(body: PackingBody, db: Session = Depends(get_db), user: User = 
     rec = _get(db, body.key)
 
     if rec and rec.status == "confirmed":
-        raise HTTPException(409, "ใบนี้ยืนยันแล้ว แก้ไขไม่ได้ ถ้าต้องแก้ให้กด \"ยกเลิกการยืนยัน\" ก่อน")
+        raise HTTPException(409, "This list is already confirmed and cannot be edited. Click \"Unconfirm\" first to edit it")
 
     if not rec:
         rec = PackingList(group_key=body.key, status="draft", boxes=[])
@@ -210,17 +211,17 @@ def confirm_packing(body: PackingBody, db: Session = Depends(get_db), user: User
     rec = _get(db, body.key)
 
     if rec and rec.status == "confirmed":
-        raise HTTPException(409, "ใบนี้ยืนยันแล้ว")
+        raise HTTPException(409, "This list is already confirmed")
 
     if not any(b.items for b in body.boxes):
-        raise HTTPException(400, "ยังไม่มีสินค้าในกล่อง ยืนยันไม่ได้")
+        raise HTTPException(400, "No items in the boxes. Cannot confirm")
 
     bad = [
         i for b in body.boxes for i in b.items
         if i.qty <= 0
     ]
     if bad:
-        raise HTTPException(400, "มีรายการที่จำนวนเป็น 0 ในกล่อง กรุณาตรวจสอบ")
+        raise HTTPException(400, "Some items in the boxes have a quantity of 0. Please check")
 
     updates = [
         {"row": ln.row, "so": ln.so, "part": ln.haierPartNo, "value": ln.packed}
@@ -231,20 +232,41 @@ def confirm_packing(body: PackingBody, db: Session = Depends(get_db), user: User
     applied = []
     if updates:
         if not body.file_id or not body.sheet:
-            raise HTTPException(400, "ไม่ทราบไฟล์/ชีตที่จะอัปเดตสถานะ")
+            raise HTTPException(400, "Unknown file/sheet to update the status")
 
         file = db.query(UploadedFile).filter(UploadedFile.id == body.file_id).first()
         if not file:
-            raise HTTPException(404, "ไม่พบไฟล์ Excel ของใบสั่งซื้อนี้")
+            raise HTTPException(404, "Excel file for this purchase order not found")
+
+        # ไฟล์ที่นำเข้าลง DB: อัปเดตจำนวนที่แพ็คใน DB ก่อนแตะไฟล์ Excel
+        # (ยังไม่ commit ถ้าขั้นถัดไปล้มเหลว DB จะย้อนกลับเอง ไฟล์ Excel จะไม่ถูกแก้)
+        try:
+            db_applied = apply_packed(
+                db, body.file_id, body.sheet,
+                [{"row": ln.row, "item": ln.item, "so": ln.so, "part": ln.haierPartNo, "value": ln.packed}
+                 for ln in body.lines if ln.row],
+                *_editor(user),
+            )
+        except ValueError as error:
+            db.rollback()
+            raise HTTPException(409, str(error))
 
         try:
             with open_stored_file(file.stored_filename, write=True) as path:
                 applied = set_finished_quantities(path, body.sheet, updates)
                 file.file_size = path.stat().st_size
         except FileNotFoundError:
+            db.rollback()
             raise HTTPException(404, "Stored file not found")
         except ExcelError as error:
+            db.rollback()
             raise HTTPException(error.status_code, str(error))
+
+        # เก็บค่า DB ก่อนยืนยันไว้คืนตอนยกเลิก (ค่าใน DB อาจต่างจากไฟล์ Excel ที่เก็บไว้)
+        before_db = {a["row"]: a["before"] for a in db_applied}
+        for entry in applied:
+            if entry["row"] in before_db:
+                entry["db_before"] = before_db[entry["row"]]
 
     if not rec:
         rec = PackingList(group_key=body.key, boxes=[])
@@ -263,7 +285,7 @@ def confirm_packing(body: PackingBody, db: Session = Depends(get_db), user: User
     except Exception:
         db.rollback()
         logger.exception("Unable to confirm packing list")
-        raise HTTPException(500, "บันทึกการยืนยันไม่สำเร็จ")
+        raise HTTPException(500, "Failed to save the confirmation")
 
     db.refresh(rec)
     return _detail(rec)
@@ -274,9 +296,9 @@ def confirm_packing(body: PackingBody, db: Session = Depends(get_db), user: User
 def reopen_packing(body: KeyBody, db: Session = Depends(get_db)):
     rec = _get(db, body.key)
     if not rec:
-        raise HTTPException(404, "ไม่พบใบนี้")
+        raise HTTPException(404, "Packing list not found")
     if rec.status != "confirmed":
-        raise HTTPException(409, "ใบนี้ยังไม่ได้ยืนยัน")
+        raise HTTPException(409, "This list has not been confirmed")
 
     applied = rec.applied or []
     if applied and rec.file_id and rec.sheet:
@@ -287,13 +309,28 @@ def reopen_packing(body: KeyBody, db: Session = Depends(get_db)):
                 {"row": a["row"], "so": lines.get(a["row"], {}).get("so"), "part": lines.get(a["row"], {}).get("haierPartNo"), "value": a["before"]}
                 for a in applied
             ]
+            # คืนค่าใน DB ก่อน (ไม่ commit จนกว่าไฟล์ Excel จะคืนสำเร็จ) ใช้ค่า DB เดิมก่อนยืนยัน
+            try:
+                apply_packed(
+                    db, rec.file_id, rec.sheet,
+                    [{"row": a["row"], "item": lines.get(a["row"], {}).get("item"),
+                      "so": lines.get(a["row"], {}).get("so"),
+                      "part": lines.get(a["row"], {}).get("haierPartNo"), "value": a["db_before"]}
+                     for a in applied if "db_before" in a],
+                )
+            except ValueError as error:
+                db.rollback()
+                raise HTTPException(409, str(error))
+
             try:
                 with open_stored_file(file.stored_filename, write=True) as path:
                     set_finished_quantities(path, rec.sheet, restore)
                     file.file_size = path.stat().st_size
             except FileNotFoundError:
+                db.rollback()
                 raise HTTPException(404, "Stored file not found")
             except ExcelError as error:
+                db.rollback()
                 raise HTTPException(error.status_code, str(error))
 
     rec.status = "draft"
@@ -311,5 +348,5 @@ def reopen_packing(body: KeyBody, db: Session = Depends(get_db)):
 def export_packing(key: str = Query(min_length=1), db: Session = Depends(get_db)):
     rec = _get(db, key)
     if not rec:
-        raise HTTPException(404, "ยังไม่มีการบันทึกของใบสั่งซื้อนี้")
+        raise HTTPException(404, "No saved record for this purchase order")
     return _xlsx(rec)
