@@ -203,7 +203,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
           {/* ส่วนหัวแบรนด์: โลโก้และชื่อระบบ Spare Part System */}
           <div className={styles.sidebarBrand}>
             <div className={styles.sidebarLogo}>
-              {/* โลโก้ระบบ: กล่องพัสดุทรงหกเหลี่ยมแบบน็อต มีรูน็อตตรงกลาง (ไฟล์ต้นฉบับ /brand/logo-mark.svg) */}
+              {/* โลโก้ระบบ: กล่องพัสดุทรงหกเหลี่ยมแบบน็อต มีรูน็อตตรงกลาง */}
               <svg className={styles.sidebarLogoMark} viewBox="0 0 64 64" aria-hidden="true">
                 <path d="M32 5.5 L55 18.75 L32 32 L9 18.75 Z" fill="#FFFFFF" />
                 <path d="M9 18.75 L32 32 L32 58.5 L9 45.25 Z" fill="#CFE3F7" />

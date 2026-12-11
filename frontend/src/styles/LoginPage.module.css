@@ -85,25 +85,29 @@ html[data-theme="dark"] .login-page {
   text-align: center;
 }
 
-.login-logo {
-  margin-inline: auto;
-  margin-bottom: 0.875rem;
+/* แถวแบรนด์: โลโก้ + ชื่อระบบ วางกลาง ไม่มีกล่องรอบโลโก้ */
+.login-brand {
+  margin-bottom: 1rem;
   display: flex;
-  height: 3rem;
-  width: 3rem;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
-  border-style: solid;
-  border-width: 1px;
-  border-color: color-mix(in oklab, var(--color-blue-300) 30%, transparent);
-  background-image: linear-gradient(to top right in oklab, var(--brand) 0%, #1472cb 100%);
-  font-size: 1.25rem;
-  line-height: 1.4;
-  font-weight: 900;
-  color: #ffffff;
-  box-shadow: 0 10px 15px -3px color-mix(in oklab, var(--color-blue-900) 40%, transparent), 0 4px 6px -4px color-mix(in oklab, var(--color-blue-900) 40%, transparent);
+  gap: 0.5rem;
 }
+
+.login-logo-mark {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+}
+
+/* ธีมมืด: การ์ดเป็นน้ำเงินเข้ม ใช้โลโก้หน้าขาวแบบเมนูซ้ายธีมสว่าง */
+html[data-theme="dark"] .login-logo-mark path:nth-of-type(1) { fill: #ffffff; }
+html[data-theme="dark"] .login-logo-mark path:nth-of-type(2) { fill: #cfe3f7; }
+html[data-theme="dark"] .login-logo-mark path:nth-of-type(3) { fill: #93bfe8; }
+html[data-theme="dark"] .login-logo-mark path:nth-of-type(4) { stroke: #0a4d8c; }
+html[data-theme="dark"] .login-logo-mark circle:nth-of-type(1) { fill: #0a4d8c; }
+html[data-theme="dark"] .login-logo-mark circle:nth-of-type(2) { fill: #ffffff; }
 
 .login-title {
   font-size: 1.25rem;
@@ -114,10 +118,10 @@ html[data-theme="dark"] .login-page {
 }
 
 .login-brand-name {
-  margin-top: 0.125rem;
-  font-size: 0.75rem;
-  line-height: calc(1 / 0.75);
+  font-size: 0.9375rem;
+  line-height: 1.25;
   font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--brand);
 }
 
@@ -1062,7 +1066,20 @@ html[data-theme="dark"] .login-modal-icon-success { background: rgba(52, 211, 15
 
 }
 
-html[data-theme="dark"] .mode-tab-active { color: #93bfe8; }
+/* แท็บ Login / Request ธีมมืด: แท็บที่เลือกเป็นปุ่มน้ำเงินตัวขาว แท็บที่ไม่เลือกเป็นตัวฟ้าอ่อน */
+html[data-theme="dark"] .mode-tab-active {
+  background-color: #1f5c96;
+  border-color: #4f8fc9;
+  color: #ffffff;
+  box-shadow: 0 2px 6px -2px rgb(0 0 0 / 0.5);
+}
+
+html[data-theme="dark"] .mode-tab-idle { color: #a9c4e0; }
+
+html[data-theme="dark"] .mode-tab-idle:hover {
+  color: #ffffff;
+  background-color: rgba(147, 191, 232, 0.08);
+}
 
 /* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
 @layer utilities {
@@ -1099,3 +1116,29 @@ html[data-theme="dark"] .mode-tab-active { color: #93bfe8; }
 }
 
 html[data-theme="dark"] .rule-ok { color: #7fd4a9; }
+
+/* สลับแท็บ Sign In / Request / Forgot: หัวข้อค่อยๆ จางเข้า ฟอร์มเลื่อนขึ้นเล็กน้อย */
+.mode-switch-fade {
+  animation: mode-switch-fade 0.25s ease-out both;
+}
+
+.mode-switch-in {
+  animation: mode-switch-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mode-switch-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes mode-switch-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-switch-fade,
+  .mode-switch-in {
+    animation: none;
+  }
+}

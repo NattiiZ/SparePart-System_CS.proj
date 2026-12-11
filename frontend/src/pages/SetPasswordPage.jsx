@@ -69,9 +69,18 @@ export default function SetPasswordPage({ onDone }) {
 
       <div className={`${styles.loginCard} animate-in fade-in`}>
         <div className={styles.loginHeader}>
-          <div className={styles.loginLogo}>SP</div>
+          <div className={styles.loginBrand}>
+            <svg className={styles.loginLogoMark} viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M32 5.5 L55 18.75 L32 32 L9 18.75 Z" fill="#93BFE8" />
+              <path d="M9 18.75 L32 32 L32 58.5 L9 45.25 Z" fill="#0C5CA8" />
+              <path d="M55 18.75 L55 45.25 L32 58.5 L32 32 Z" fill="#073F78" />
+              <path d="M9 18.75 L32 32 L55 18.75 M32 32 L32 58.5" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinejoin="round" />
+              <circle cx="32" cy="32" r="8.5" fill="#FFFFFF" />
+              <circle cx="32" cy="32" r="4.6" fill="#0C5CA8" />
+            </svg>
+            <span className={styles.loginBrandName}>Spare Part System</span>
+          </div>
           <h1 className={styles.loginTitle}>Set Password</h1>
-          <p className={styles.loginBrandName}>Spare Part System</p>
           {account && (
             <p className={styles.loginSubtitle}>
               {account.full_name} · User ID <b>{account.user_id}</b>

@@ -263,21 +263,33 @@ export default function LoginPage({ onLogin, notice }) {
       <div className={`${styles.loginCard} animate-in fade-in`}>
         {/* โลโก้และชื่อระบบ Spare Part System */}
         <div className={styles.loginHeader}>
-          <div className={styles.loginLogo}>
-            SP
+          {/* โลโก้ + ชื่อระบบในบรรทัดเดียว (โลโก้ชุดเดียวกับเมนูซ้าย ใช้สีน้ำเงินเพราะวางบนการ์ดสีขาว) */}
+          <div className={styles.loginBrand}>
+            <svg className={styles.loginLogoMark} viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M32 5.5 L55 18.75 L32 32 L9 18.75 Z" fill="#93BFE8" />
+              <path d="M9 18.75 L32 32 L32 58.5 L9 45.25 Z" fill="#0C5CA8" />
+              <path d="M55 18.75 L55 45.25 L32 58.5 L32 32 Z" fill="#073F78" />
+              <path d="M9 18.75 L32 32 L55 18.75 M32 32 L32 58.5" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinejoin="round" />
+              <circle cx="32" cy="32" r="8.5" fill="#FFFFFF" />
+              <circle cx="32" cy="32" r="4.6" fill="#0C5CA8" />
+            </svg>
+            <span className={styles.loginBrandName}>Spare Part System</span>
           </div>
-          <h1 className={styles.loginTitle}>
+          <h1
+            key={isRegister ? "register" : isForgot ? "forgot" : "login"}
+            className={`${styles.loginTitle} ${styles.modeSwitchFade}`}
+          >
             {isRegister ? "Request Access" : isForgot ? "Forgot Password" : "Sign In"}
           </h1>
-          <p className={styles.loginBrandName}>
-            Spare Part System
-          </p>
-          <p className={styles.loginSubtitle}>
+          <p
+            key={isRegister ? "register-sub" : isForgot ? "forgot-sub" : "login-sub"}
+            className={`${styles.loginSubtitle} ${styles.modeSwitchFade}`}
+          >
             {isRegister
               ? "Fill in your details to request Admin approval"
               : isForgot
               ? "Enter your account details to request Admin approval"
-              : "Spare Part Order Tracking System"}
+              : "Please sign in to continue."}
           </p>
         </div>
 
@@ -343,7 +355,7 @@ export default function LoginPage({ onLogin, notice }) {
           /* ============================================================== */
           /* ฟอร์มลืมรหัสผ่าน: กรอกข้อมูลเดิมให้แอดมินตรวจ                     */
           /* ============================================================== */
-          <form onSubmit={handleForgot} className={styles.registerForm}>
+          <form key="forgot" onSubmit={handleForgot} className={`${styles.registerForm} ${styles.modeSwitchIn}`}>
             <div>
               <label className={styles.registerFieldLabel}>User ID</label>
               <input
@@ -402,7 +414,7 @@ export default function LoginPage({ onLogin, notice }) {
           /* ============================================================== */
           /* 1. ฟอร์มเข้าสู่ระบบ (ธีม Haier Blue)                            */
           /* ============================================================== */
-          <form onSubmit={handleSubmit} className={styles.loginForm}>
+          <form key="login" onSubmit={handleSubmit} className={`${styles.loginForm} ${styles.modeSwitchIn}`}>
             {/* ช่องกรอกรหัสผู้ใช้งาน */}
             <div>
               <label className={styles.loginFieldLabel}>
@@ -498,7 +510,7 @@ export default function LoginPage({ onLogin, notice }) {
           /* ============================================================== */
           /* 2. ฟอร์มสมัครบัญชีใหม่                                          */
           /* ============================================================== */
-          <form onSubmit={handleRegister} className={styles.registerForm}>
+          <form key="register" onSubmit={handleRegister} className={`${styles.registerForm} ${styles.modeSwitchIn}`}>
             <div>
               <label className={styles.registerFieldLabel}>User ID</label>
               <input
