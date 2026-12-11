@@ -1264,7 +1264,8 @@ html[data-theme="dark"] .sidebar-subnav-item-active,
 html[data-theme="dark"] .sidebar-subnav-item-active:hover {
   background: #04203d;
   color: #ffffff;
-  box-shadow: inset 3px 0 0 #93bfe8;
+  /* กรอบบางจางรอบเมนูที่เลือก (ใช้ inset shadow ขนาดปุ่มจึงไม่ขยับ) */
+  box-shadow: inset 0 0 0 1px rgba(168, 208, 245, 0.5);
 }
 
 html[data-theme="dark"] .sidebar-nav-item-active *,
@@ -1318,6 +1319,7 @@ html[data-theme="dark"] .sidebar-flyout-item-active:hover {
   background: #04203d;
   color: #ffffff;
   font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(168, 208, 245, 0.5);
 }
 
 html[data-theme="dark"] .sidebar-flyout-item { color: #e8f2fc; }
@@ -1326,6 +1328,7 @@ html[data-theme="dark"] .sidebar-flyout-title { color: rgba(214, 232, 250, 0.7);
 
 html[data-theme="dark"] :global(.nav-collapsed) .sidebar-nav-parent-active {
   background: #04203d;
+  box-shadow: inset 0 0 0 1px rgba(168, 208, 245, 0.5);
 }
 
 html[data-theme="dark"] .profile-logout-button,
