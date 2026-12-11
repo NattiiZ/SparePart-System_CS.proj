@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.auth import get_current_user
 from app.core.config import TEMPLATE_FILE
 from app.database.connection import get_db
+from app.models.order_import import ImportBatch, ImportRow, ItemHistory, OrderItem, SheetColumn
 from app.models.uploaded_file import UploadedFile
 from app.models.user import User
 from app.services.order_import import ImportProblem
@@ -255,14 +256,24 @@ def delete_file(
     if not file:
         raise HTTPException(404, "File not found")
 
-    # ไฟล์ของการนำเข้าล่าสุดเป็นแม่แบบตอน export และใช้ย้อนดูข้อมูลชุดปัจจุบัน ลบไม่ได้
-    # (ข้อมูลที่นำเข้าแล้วอยู่ใน DB ไม่หายไปพร้อมไฟล์)
-    if tables_ready(db) and file.id == latest_import_file_id(db):
-        raise HTTPException(409, "This is the latest imported file. It is used to export the current data and cannot be deleted. Upload a newer file first")
-
     try:
-        remove_stored_file(file.stored_filename)
+        # ลบข้อมูลที่นำเข้าจากไฟล์นี้ด้วย: รายการที่ไฟล์นี้นำเข้ามาครั้งแรก (ประวัติลบตาม),
+        # รอบนำเข้าของไฟล์ (import_rows ลบตาม) และหัวตารางของชีตที่ไม่เหลือรายการแล้ว
+        if tables_ready(db):
+            batch_ids = [b for (b,) in db.query(ImportBatch.id).filter(ImportBatch.file_id == file.id)]
+            if batch_ids:
+                items = db.query(OrderItem.id).filter(OrderItem.first_batch_id.in_(batch_ids))
+                item_ids = [i for (i,) in items]
+                if item_ids:
+                    db.query(ItemHistory).filter(ItemHistory.item_id.in_(item_ids)).delete(synchronize_session=False)
+                    db.query(OrderItem).filter(OrderItem.id.in_(item_ids)).delete(synchronize_session=False)
+                db.query(ImportRow).filter(ImportRow.batch_id.in_(batch_ids)).delete(synchronize_session=False)
+                db.query(ImportBatch).filter(ImportBatch.id.in_(batch_ids)).delete(synchronize_session=False)
+                for source, year in db.query(SheetColumn.source, SheetColumn.plan_year).distinct().all():
+                    if not db.query(OrderItem.id).filter(OrderItem.source == source, OrderItem.plan_year == year).first():
+                        db.query(SheetColumn).filter(SheetColumn.source == source, SheetColumn.plan_year == year).delete(synchronize_session=False)
 
+        remove_stored_file(file.stored_filename)
         db.delete(file)
         db.commit()
 

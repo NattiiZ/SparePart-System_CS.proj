@@ -502,10 +502,7 @@ function FileManager()
                                     <button
                                         className={`action-button delete ${fileManagerPageStyles.filemanagerIconButton}`}
                                         onClick={() => setPendingDelete(file)}
-                                        disabled={file.id === activeFile?.id}
-                                        title={file.id === activeFile?.id
-                                            ? "The active file cannot be deleted. Upload a newer file first"
-                                            : "Delete file"}
+                                        title="Delete file"
                                         aria-label="Delete file"
                                     >
                                         <Trash2 className={fileManagerPageStyles.icon} />
@@ -654,7 +651,7 @@ function FileManager()
                     open={!!pendingDelete}
                     tone="danger"
                     title="Confirm File Deletion"
-                    message="The original file will be permanently deleted and cannot be recovered. Order data already imported into the system is kept."
+                    message="The original file will be permanently deleted and cannot be recovered. Order data imported from this file (and edits made to it) will be deleted too."
                     confirmLabel="Delete File"
                     busy={deleting}
                     onConfirm={handleDelete}
