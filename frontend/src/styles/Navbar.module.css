@@ -40,13 +40,23 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-lg);
-  background-color: var(--color-white);
-  font-size: 15px;
-  font-weight: 900;
-  color: var(--brand);
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
 }
+
+/* โลโก้วางบนพื้นน้ำเงินตรง ๆ ไม่มีกรอบ ใช้หน้ากล่องโทนขาว + เงาบาง ๆ ให้แยกจากพื้นหลัง */
+.sidebar-logo-mark {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.25));
+}
+
+/* ธีมมืด: เปลี่ยนโลโก้เป็นโทนน้ำเงิน (ธีมสว่างใช้สีขาวตามที่เขียนใน Navbar.jsx) */
+html[data-theme="dark"] .sidebar-logo-mark path:nth-of-type(1) { fill: #93bfe8; }
+html[data-theme="dark"] .sidebar-logo-mark path:nth-of-type(2) { fill: #0c5ca8; }
+html[data-theme="dark"] .sidebar-logo-mark path:nth-of-type(3) { fill: #073f78; }
+html[data-theme="dark"] .sidebar-logo-mark path:nth-of-type(4) { stroke: #ffffff; }
+html[data-theme="dark"] .sidebar-logo-mark circle:nth-of-type(1) { fill: #ffffff; }
+html[data-theme="dark"] .sidebar-logo-mark circle:nth-of-type(2) { fill: #0c5ca8; }
 
 .sidebar-brand-text {
   display: flex;
@@ -419,16 +429,23 @@
 }
 
 .topbar-breadcrumb-current {
-  border-radius: var(--radius-lg);
-  border-style: solid;
-  border-width: 1px;
-  border-color: var(--color-blue-100);
-  background-color: var(--color-blue-50);
-  padding-inline: 0.625rem;
-  padding-block: 0.25rem;
-  font-weight: 700;
-  color: var(--brand);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  padding-inline: 0.5rem;
+  padding-block: 0.1875rem;
+  font: inherit;
+  font-weight: 500;
+  color: var(--color-slate-500);
   text-transform: capitalize;
+}
+
+/* หน้าปัจจุบัน: กรอบบางสีเทา */
+.topbar-breadcrumb-last {
+  border-color: var(--color-slate-200);
+  background-color: var(--color-white);
+  font-weight: 600;
+  color: var(--color-slate-700);
 }
 
 .topbar-date {
@@ -1191,28 +1208,91 @@ html[data-theme="dark"] .profile-card-avatar {
   background: rgba(125, 183, 238, 0.14);
 }
 
+/* วงกลมผู้ใช้ในเมนูซ้าย: โทนเดียวกับรูปโปรไฟล์ขวาบนในธีมมืด (พื้นกรมท่า ไอคอนฟ้าอ่อน) */
 html[data-theme="dark"] .sidebar-user-avatar {
-  background: #e2e8f0;
-  color: #0c5ca8;
+  background: #172a42;
+  color: #93bfe8;
 }
 
 html[data-theme="dark"] .topbar-breadcrumb-current {
+  color: #94a3b8;
+  background: transparent;
+}
+
+html[data-theme="dark"] .topbar-breadcrumb-last {
+  color: #e2e8f0;
+  background: rgba(148, 163, 184, 0.08);
+  border-color: #334155;
+}
+
+
+/* ===== เมนูซ้ายธีมมืด: พื้นกรมท่าเข้มเรียบ ตัวอักษรเทาอมฟ้า เมนูที่เลือกมีแถบฟ้าด้านซ้าย ===== */
+html[data-theme="dark"] :global(.sidebar-root) {
+  background-image: linear-gradient(to bottom in oklab, #0a3b6e 0%, #062646 100%);
+  background-color: #072d55;
+  border-right: 1px solid #164170;
+}
+
+html[data-theme="dark"] .sidebar-brand-subtitle,
+html[data-theme="dark"] .sidebar-section-label,
+html[data-theme="dark"] .sidebar-version {
+  color: #8fb3d9;
+}
+
+html[data-theme="dark"] .sidebar-nav-item,
+html[data-theme="dark"] .sidebar-subnav-item {
+  color: #d2e2f3;
+}
+
+html[data-theme="dark"] .sidebar-nav-icon-wrap {
+  color: #9cc2e8;
+}
+
+html[data-theme="dark"] .sidebar-nav-item:hover,
+html[data-theme="dark"] .sidebar-subnav-item:hover {
+  background-color: rgba(147, 191, 232, 0.08);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .sidebar-nav-item:hover .sidebar-nav-icon-wrap {
   color: #cfe3f7;
-  background: rgba(96, 165, 250, 0.14);
-  border-color: rgba(96, 165, 250, 0.3);
 }
 
 html[data-theme="dark"] .sidebar-nav-item-active,
 html[data-theme="dark"] .sidebar-nav-item-active:hover,
 html[data-theme="dark"] .sidebar-subnav-item-active,
 html[data-theme="dark"] .sidebar-subnav-item-active:hover {
-  background: #04203a;
+  background: #04203d;
   color: #ffffff;
+  box-shadow: inset 3px 0 0 #93bfe8;
 }
 
 html[data-theme="dark"] .sidebar-nav-item-active *,
 html[data-theme="dark"] .sidebar-subnav-item-active * {
   color: #ffffff;
+}
+
+html[data-theme="dark"] .sidebar-nav-item-active .sidebar-nav-icon-wrap,
+html[data-theme="dark"] .sidebar-nav-icon-wrap-active {
+  color: #93bfe8;
+}
+
+html[data-theme="dark"] .sidebar-nav-parent-active,
+html[data-theme="dark"] .sidebar-nav-parent-active .sidebar-nav-icon-wrap {
+  color: #e1e8ef;
+}
+
+html[data-theme="dark"] :global(.sidebar-nav)::before,
+html[data-theme="dark"] .sidebar-bottom::before {
+  background: rgba(147, 191, 232, 0.16);
+}
+
+html[data-theme="dark"] .sidebar-user-role {
+  color: #a9c4e2;
+}
+
+html[data-theme="dark"] .sidebar-online-dot {
+  border-color: #072d55;
 }
 
 html[data-theme="dark"] .topbar-icon-button,
@@ -1235,7 +1315,7 @@ html[data-theme="dark"] .topbar-icon-button:hover {
 
 html[data-theme="dark"] .sidebar-flyout-item-active,
 html[data-theme="dark"] .sidebar-flyout-item-active:hover {
-  background: #04203a;
+  background: #04203d;
   color: #ffffff;
   font-weight: 700;
 }
@@ -1245,7 +1325,7 @@ html[data-theme="dark"] .sidebar-flyout-item { color: #e8f2fc; }
 html[data-theme="dark"] .sidebar-flyout-title { color: rgba(214, 232, 250, 0.7); }
 
 html[data-theme="dark"] :global(.nav-collapsed) .sidebar-nav-parent-active {
-  background: #04203a;
+  background: #04203d;
 }
 
 html[data-theme="dark"] .profile-logout-button,
