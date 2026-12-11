@@ -203,7 +203,15 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
           {/* ส่วนหัวแบรนด์: โลโก้และชื่อระบบ Spare Part System */}
           <div className={styles.sidebarBrand}>
             <div className={styles.sidebarLogo}>
-              SP
+              {/* โลโก้ระบบ: กล่องพัสดุทรงหกเหลี่ยมแบบน็อต มีรูน็อตตรงกลาง (ไฟล์ต้นฉบับ /brand/logo-mark.svg) */}
+              <svg className={styles.sidebarLogoMark} viewBox="0 0 64 64" aria-hidden="true">
+                <path d="M32 5.5 L55 18.75 L32 32 L9 18.75 Z" fill="#FFFFFF" />
+                <path d="M9 18.75 L32 32 L32 58.5 L9 45.25 Z" fill="#CFE3F7" />
+                <path d="M55 18.75 L55 45.25 L32 58.5 L32 32 Z" fill="#93BFE8" />
+                <path d="M9 18.75 L32 32 L55 18.75 M32 32 L32 58.5" fill="none" stroke="#0A4D8C" strokeWidth="2.5" strokeLinejoin="round" />
+                <circle cx="32" cy="32" r="9" fill="#0A4D8C" />
+                <circle cx="32" cy="32" r="4.8" fill="#FFFFFF" />
+              </svg>
             </div>
             <div>
               <h2 className={styles.sidebarBrandTitle}>Spare Part</h2>
@@ -383,13 +391,19 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
               <Home className={styles.topbarBreadcrumbHomeIcon} />
             </button>
             <span className={styles.topbarBreadcrumbSep}>/</span>
-            <span className={styles.topbarBreadcrumbCurrent}>
+            <span
+              className={`${styles.topbarBreadcrumbCurrent} ${!currentSubType ? styles.topbarBreadcrumbLast : ""}`}
+              aria-current={!currentSubType ? "page" : undefined}
+            >
               {menuList.find((m) => m.id === currentMenu)?.label || "Overview"}
             </span>
             {currentSubType && (
               <>
                 <span className={styles.topbarBreadcrumbSep}>/</span>
-                <span className={styles.topbarBreadcrumbCurrent}>
+                <span
+                  className={`${styles.topbarBreadcrumbCurrent} ${styles.topbarBreadcrumbLast}`}
+                  aria-current="page"
+                >
                   {ORDER_TYPES.find((t) => t.id === currentSubType)?.label}
                 </span>
               </>
