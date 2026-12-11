@@ -1682,15 +1682,20 @@ button.pw-progress-open:hover {
 }
 .action-icon-pl:hover { background: var(--color-emerald-100); }
 .action-icon-price {
-  background: var(--color-amber-50);
-  border-color: var(--color-amber-200);
-  color: var(--color-amber-700);
+  background: #f0fdfa;
+  border-color: #99f6e4;
+  color: #0f766e;
 }
-.action-icon-price:hover { background: var(--color-amber-100); }
+.action-icon-price:hover { background: #ccfbf1; }
 html[data-theme="dark"] .action-main:not(.action-main-view) { background: #1b6fc0; }
 html[data-theme="dark"] .action-main-view { color: #93bfe8; border-color: rgba(96, 165, 250, 0.45); }
 html[data-theme="dark"] .action-icon-pl { color: #7fd4a9; }
-html[data-theme="dark"] .action-icon-price { color: #e6c27f; }
+html[data-theme="dark"] .action-icon-price {
+  background: #132f31;
+  border-color: #256366;
+  color: #5eead4;
+}
+html[data-theme="dark"] .action-icon-price:hover { background: #183d40; }
 
 /* ===== สถานะ + ความคืบหน้า ===== */
 .status-stack { display: inline-flex; flex-direction: column; align-items: center; gap: 5px; }
@@ -1764,7 +1769,7 @@ html[data-theme="dark"] .action-icon-price { color: #e6c27f; }
 .progress-pop dd { margin: 0; font-weight: 600; color: var(--color-slate-800); }
 
 /* ปุ่มหลักของฝ่ายขาย (Price) */
-.action-main-price { background: var(--color-amber-500, #f59e0b); }
+.action-main-price { background: #0f766e; }
 .action-main:disabled {
   background: var(--color-slate-100);
   border-color: var(--color-slate-200);
@@ -1772,7 +1777,7 @@ html[data-theme="dark"] .action-icon-price { color: #e6c27f; }
   filter: none;
   cursor: not-allowed;
 }
-html[data-theme="dark"] .action-main.action-main-price:not(:disabled) { background: #c98a12; }
+html[data-theme="dark"] .action-main.action-main-price:not(:disabled) { background: #0d9488; }
 
 /* ป้ายสถานะ + ปุ่ม i ในบรรทัดเดียว */
 .status-inline { display: inline-flex; align-items: center; gap: 4px; }
