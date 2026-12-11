@@ -1308,6 +1308,21 @@ html[data-theme="dark"] .topbar-icon-button {
   color: #93bfe8;
 }
 
+/* วงกลมผู้ใช้ (ขวาบน + เมนูซ้ายล่าง): มีขอบแบบเดียวกับปุ่มกระดิ่ง */
+html[data-theme="dark"] .profile-avatar,
+html[data-theme="dark"] .sidebar-user-avatar {
+  background-color: #172a42;
+  box-shadow: inset 0 0 0 1px #4a6a90;
+  transition: background-color 150ms, box-shadow 150ms, color 150ms;
+}
+
+html[data-theme="dark"] .profile-button:hover .profile-avatar,
+html[data-theme="dark"] .sidebar-user-card:hover .sidebar-user-avatar {
+  background-color: #22395a;
+  box-shadow: inset 0 0 0 1px #6bb0ee;
+  color: #ffffff;
+}
+
 html[data-theme="dark"] .topbar-icon-button:hover {
   background-color: #22395a;
   border-color: #6bb0ee;
