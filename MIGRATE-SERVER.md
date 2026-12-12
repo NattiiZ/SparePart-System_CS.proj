@@ -110,6 +110,10 @@ git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\SparePar
    netstat -an | findstr ":5432"          # ต้องเห็น 0.0.0.0:5432 LISTENING (ไม่ใช่แค่ 127.0.0.1)
    Get-NetFirewallRule -DisplayName 'PostgreSQL 5432' | Select DisplayName, Enabled, Profile, Action
    ```
+   - [ ] **MTU 1400** ที่การ์ดแลนของ server (path ไป dev ผ่าน packet ได้แค่ ~1400 — ถ้าไม่ตั้ง dev จะต่อ 8980 แล้วค้าง/หลุด; ตั้งที่ server แล้ว dev ไม่ต้องแก้อะไร) — PowerShell แบบ admin, ชื่อการ์ดดูจาก `netsh interface ipv4 show subinterfaces`
+     ```powershell
+     netsh interface ipv4 set subinterface "Ethernet 3" mtu=1400 store=persistent
+     ```
 7. **ทดสอบจากเครื่องนอกวง LAN** (เช่น แชร์เน็ตมือถือ — จากในบ้านเรียกชื่อ DDNS อาจไม่ติดถ้า router ไม่รองรับ NAT loopback)
    ```powershell
    Test-NetConnection mikar9987.thddns.net -Port 8980   # TcpTestSucceeded : True
