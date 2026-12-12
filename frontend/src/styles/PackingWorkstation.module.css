@@ -655,3 +655,133 @@ html[data-theme="dark"] .add-btn:hover { background: #1b6fc0; }
 }
 .field > .hint { white-space: normal; font-weight: 600; color: var(--t-b45309, #b45309); }
 .box-fields { overflow: visible; }
+
+/* หัวรายการฝั่งขวา: ปุ่มแสดงรายการยกเลิก + ปุ่มเพิ่มทั้งหมด */
+.head-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.cancel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--t-fecaca, #fecaca);
+  border-radius: 999px;
+  background: var(--t-fef2f2, #fef2f2);
+  color: var(--t-b91c1c, #b91c1c);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cancel-toggle:hover, .cancel-toggle-on { background: var(--t-fee2e2, #fee2e2); border-color: var(--t-fca5a5, #fca5a5); }
+
+/* แถวรายการที่ยกเลิก: พื้นแดงจาง + แถบซ้าย ตัวหนังสือจาง */
+.item-cancelled {
+  background: color-mix(in oklab, var(--t-fef2f2, #fef2f2) 70%, transparent);
+  box-shadow: inset 3px 0 0 var(--t-f87171, #f87171);
+}
+.item-cancelled .item-code,
+.item-cancelled .item-desc { color: var(--ws-muted); text-decoration: line-through; text-decoration-color: color-mix(in oklab, currentColor 50%, transparent); }
+.item-cancelled .item-progress { display: none; }
+
+.cancel-tag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--t-b91c1c, #b91c1c);
+  white-space: nowrap;
+}
+.reason-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.75;
+  cursor: pointer;
+}
+.reason-btn svg { width: 14px; height: 14px; }
+.reason-btn:hover, .reason-btn[aria-expanded="true"] { opacity: 1; background: var(--t-fee2e2, #fee2e2); }
+.reason-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 180px;
+  max-width: 260px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 4px;
+  background: var(--color-white);
+  box-shadow: 0 8px 20px rgb(15 23 42 / 12%);
+  color: var(--color-slate-700);
+  font-weight: 500;
+  white-space: normal;
+}
+.reason-pop strong { font-size: 11px; color: var(--color-slate-500); text-transform: uppercase; letter-spacing: 0.04em; }
+html[data-theme="dark"] .item-cancelled { background: color-mix(in oklab, #7f1d1d 22%, transparent); }
+html[data-theme="dark"] .cancel-toggle, html[data-theme="dark"] .cancel-tag { color: #fca5a5; }
+html[data-theme="dark"] .cancel-toggle { background: color-mix(in oklab, #7f1d1d 30%, transparent); border-color: #7f1d1d; }
+
+/* ปุ่มรอง: มีขอบ/พื้นจางๆ ดูเป็นปุ่ม แต่ไม่เด่นเท่าปุ่มหลัก */
+.soft-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--color-blue-200);
+  border-radius: 4px;
+  background: var(--color-blue-50);
+  color: var(--ws-brand);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.soft-btn:hover { background: var(--color-blue-100); border-color: var(--color-blue-300, #93c5fd); }
+
+/* ข้อมูลกล่องไม่ครบ/ไม่ถูกต้อง */
+.field input[aria-invalid="true"] { border-color: var(--t-f59e0b, #f59e0b); background: var(--t-fffbeb, #fffbeb); }
+.box-issue { display: block; margin: 0 0 6px; font-size: 11px; font-weight: 600; color: var(--t-b45309, #b45309); }
+
+/* ป้ายเตือนข้อมูลกล่องไม่ครบ อยู่บนหัวกล่องข้างชื่อ */
+.issue-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border: 1px solid var(--t-fde68a, #fde68a);
+  border-radius: 999px;
+  background: var(--t-fffbeb, #fffbeb);
+  color: var(--t-b45309, #b45309);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* แถบล่าง: Preview (ซ้าย) | คำแนะนำ + Confirm & issue (ขวา) */
+.foot-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: flex-end; }
+.issue-wrap { display: flex; align-items: center; gap: 10px; padding-left: 16px; border-left: 1px solid var(--color-slate-200); }
+.issue-wrap > span { font-size: 12px; font-weight: 600; white-space: nowrap; }
+
+/* คำแนะนำอยู่เหนือปุ่ม Confirm & issue ชิดขวา ปุ่มไม่ขยับตามความยาวข้อความ */
+.issue-wrap { flex-direction: column; align-items: flex-end; gap: 4px; }
+.issue-wrap > span { font-size: 11px; line-height: 1.2; }
+
+/* สถานะบันทึกอัตโนมัติ */
+.save-chip-saving { color: var(--ws-brand); }
+.save-chip-saved { color: var(--t-047857, #047857); }
+
+/* ปุ่ม Preview ชิดล่างให้อยู่แนวเดียวกับปุ่ม Confirm & issue (ซึ่งมีบรรทัดคำแนะนำอยู่ด้านบน) */
+.foot-actions { align-items: flex-end; }
+.issue-wrap { padding-left: 16px; }

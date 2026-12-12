@@ -326,10 +326,7 @@ function FileManager()
         <div className="app-container page-fit">
             <main className="main-content fit-grow">
                 <header className="topbar">
-                    <div>
-                        <h1>Excel File Manager</h1>
-                        {/* <p>อัปโหลด เรียกดู ค้นหา และดาวน์โหลดไฟล์ Excel ประจำสัปดาห์ที่บันทึกอยู่ในระบบ</p> */}
-                    </div>
+                    <div />
 
                     <div className={fileManagerPageStyles.filemanagerHeaderActions}>
                         <button

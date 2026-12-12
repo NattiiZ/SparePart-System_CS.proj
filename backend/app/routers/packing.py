@@ -163,7 +163,7 @@ def _fill(rec: PackingList, body: PackingBody, user: User) -> None:
     rec.saved_at = datetime.now(timezone.utc)
 
 
-def _check_quantities(body: PackingBody, *, require_items: bool) -> None:
+def _check_quantities(body: PackingBody, *, require_items: bool, require_complete: bool = False) -> None:
     """จำนวนในกล่องต้องเป็นจำนวนเต็มบวก และรวมทุกกล่องแล้วต้องไม่เกินจำนวนที่สั่ง (Pending) ของแต่ละรายการ"""
     ordered = {ln.itemKey: ln.pending for ln in body.lines if ln.itemKey}
     packed: dict[str, float] = {}
@@ -185,6 +185,25 @@ def _check_quantities(body: PackingBody, *, require_items: bool) -> None:
 
     if require_items and not has_item:
         raise HTTPException(400, "No items in the boxes. Cannot confirm")
+
+    if require_complete:
+        # ข้อมูลกล่องต้องครบและถูกต้อง: ขนาด > 0, Net > 0, Gross > 0, Gross >= Net
+        def num(v):
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return 0.0
+        for box in body.boxes:
+            if not box.items:
+                continue
+            if min(num(box.width), num(box.length), num(box.height), num(box.netWeight), num(box.grossWeight)) <= 0:
+                raise HTTPException(400, f"Box {box.boxNo}: fill in size (W × L × H) and net / gross weight")
+            if num(box.grossWeight) < num(box.netWeight):
+                raise HTTPException(400, f"Box {box.boxNo}: gross weight must not be less than net weight")
+
+        short = [k for k, need in ordered.items() if need > 0 and packed.get(k, 0) < need]
+        if short:
+            raise HTTPException(400, f"{len(short)} item(s) are not fully packed yet. Pack every item before issuing the packing list")
 
     for key, qty in packed.items():
         if qty > ordered[key]:
@@ -238,6 +257,15 @@ def save_packing(body: PackingBody, db: Session = Depends(get_db), user: User = 
 
     _check_quantities(body, require_items=False)
 
+    # ไม่มีของในกล่องเลย = ล้างใบทิ้ง กลับเป็น "ยังไม่ได้ทำ"
+    if not any(box.items for box in body.boxes):
+        if rec:
+            db.delete(rec)
+            db.commit()
+        return {"key": body.key, "status": "none", "boxCount": 0, "packedQty": 0, "totalQty": 0,
+                "savedAt": None, "updatedBy": None, "confirmedAt": None, "confirmedBy": None,
+                "boxes": [], "lines": []}
+
     if not rec:
         rec = PackingList(group_key=body.key, status="draft", boxes=[])
         db.add(rec)
@@ -256,7 +284,8 @@ def confirm_packing(body: PackingBody, db: Session = Depends(get_db), user: User
     if rec and rec.status == "confirmed":
         raise HTTPException(409, "This list is already confirmed")
 
-    _check_quantities(body, require_items=True)
+    # ออกใบได้เฉพาะเมื่อแพ็คครบทุกรายการ (ไม่ครบ = บันทึกร่าง/ดูตัวอย่างได้อย่างเดียว)
+    _check_quantities(body, require_items=True, require_complete=True)
 
     # รายการที่แพ็คลงกล่อง (หน้าเว็บส่ง row มาเฉพาะรายการที่แพ็ค) ตั้งเป็น Finshed ใน DB
     # หาด้วยเลข Item ไม่ใช้เลขแถว

@@ -3,8 +3,13 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  CloudCheck,
   CloudOff,
+  RefreshCw,
+  Eye,
+  EyeOff,
   FileText,
+  Info,
   Loader2,
   Lock,
   Minus,
@@ -73,6 +78,8 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
         week: row.week,
         reqDate: row.targetDelivery,
         loading: (row.details || []).find(([h]) => /^loading$/i.test(h))?.[1] ?? "",
+        // เหตุผลที่ยกเลิก: ยังไม่มีช่องในระบบ เผื่อไว้ก่อน (ถ้ามีคอลัมน์ cancel reason ในไฟล์จะใช้ค่านั้น)
+        cancelReason: (row.details || []).find(([h]) => /cancel.*reason/i.test(h))?.[1] ?? "",
       }));
   }, [group]);
 
@@ -104,6 +111,8 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
   const [viewOpen, setViewOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [reopenOpen, setReopenOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [openingReview, setOpeningReview] = useState(false);
   const [reopening, setReopening] = useState(false);
   const [deleteBoxId, setDeleteBoxId] = useState(null);
   const [leaving, setLeaving] = useState(false);
@@ -151,9 +160,20 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
       packed,
       remaining: Math.max(it.qty - packed, 0),
       over: Math.max(packed - it.qty, 0),
-      done: it.qty > 0 && packed >= it.qty,
+      // จำนวน 0 (ยกเลิก) ไม่มีของให้แพ็ค ถือว่าครบแล้ว ไม่ขวางการออกใบ
+      done: it.qty <= 0 || packed >= it.qty,
     };
   }), [packableItems, packedByItem]);
+
+  // รายการที่ยกเลิก (จำนวน 0): ซ่อนจากรายการ แสดงแค่บรรทัดบอกจำนวน กดดูได้
+  // ซ่อนแค่ตอนแสดงผล ข้อมูล/รหัสรายการไม่เปลี่ยน ใบที่บันทึกไว้จึงไม่พัง
+  const [showCancelled, setShowCancelled] = useState(false);
+  const [reasonOpen, setReasonOpen] = useState(null); // itemKey ที่เปิดดูเหตุผลอยู่
+  const cancelledCount = itemRows.filter((r) => r.qty <= 0).length;
+  // กดแสดง: รายการที่ยกเลิกขึ้นบนสุด ตามด้วยรายการปกติ
+  const listRows = showCancelled
+    ? [...itemRows.filter((r) => r.qty <= 0), ...itemRows.filter((r) => r.qty > 0)]
+    : itemRows.filter((r) => r.qty > 0);
 
   const rowByKey = useMemo(() => new Map(itemRows.map((r) => [r.itemKey, r])), [itemRows]);
 
@@ -189,8 +209,34 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
     [boxes]
   );
 
+  // ข้อมูลกล่องต้องครบและถูกต้องก่อนออกใบ: ขนาด W/L/H > 0, Net > 0, Gross > 0 และ Gross ≥ Net
+  const boxIssues = useMemo(() => {
+    const map = new Map();
+    boxes.filter((b) => b.items.length > 0).forEach((b) => {
+      const num = (v) => Number(v);
+      const bad = new Set(["width", "length", "height", "netWeight", "grossWeight"].filter((f) => !(num(b[f]) > 0)));
+      let msg = bad.size ? "Fill in size and weight" : "";
+      if (!bad.size && num(b.grossWeight) < num(b.netWeight)) {
+        bad.add("grossWeight");
+        msg = "Gross must be ≥ Net";
+      }
+      if (bad.size) map.set(b.id, { fields: bad, msg });
+    });
+    return map;
+  }, [boxes]);
+
   const hasProblem = summary.overItems > 0 || unknownKeys.size > 0 || unevenBoxes.size > 0;
   const hasAnyItem = boxes.some((b) => b.items.length > 0);
+  // เหตุผลสั้นๆ ที่ยังออกใบไม่ได้ (ว่าง = พร้อมออกใบ)
+  const issueHint = !hasAnyItem
+    ? "Add items to a box first"
+    : hasProblem
+      ? "Fix the items marked in red"
+      : summary.remainingItems > 0
+        ? `Pack all items first · ${summary.remainingItems} left`
+        : boxIssues.size > 0
+          ? `Fill in size & weight · ${boxIssues.size} box${boxIssues.size === 1 ? "" : "es"}`
+          : "";
   const activeBox = boxes.find((b) => b.id === activeBoxId) || boxes[0] || null;
 
   // ---------- ข้อมูลที่ส่งให้ backend ----------
@@ -238,7 +284,20 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
       }
       const v = versionRef.current;
       setSaveState("saving");
-      const req = savePackingDraft(buildBody(boxesRef.current));
+      // เน็ตไปฐานข้อมูลหลุดเป็นช่วงๆ: ลองใหม่เองสูงสุด 2 ครั้งก่อนแจ้งว่าบันทึกไม่สำเร็จ
+      const body = buildBody(boxesRef.current);
+      const req = (async () => {
+        for (let attempt = 0; ; attempt += 1) {
+          try {
+            return await savePackingDraft(body);
+          } catch (err) {
+            const status = err?.response?.status;
+            const retryable = !status || status >= 500;
+            if (!retryable || attempt >= 2) throw err;
+            await new Promise((res) => setTimeout(res, 1200 * (attempt + 1)));
+          }
+        }
+      })();
       inflightRef.current = req;
       try {
         const rec = await req;
@@ -497,10 +556,13 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
 
   const handleOpenReview = async () => {
     if (!hasAnyItem || hasProblem) return;
+    setOpeningReview(true);
     try {
       await flush();
     } catch {
       return;
+    } finally {
+      setOpeningReview(false);
     }
     setReviewOpen(true);
   };
@@ -539,12 +601,20 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
   };
 
   // ---------- ส่วนแสดงผล ----------
-  // บันทึกอัตโนมัติแบบเงียบ: แสดงเฉพาะตอนบันทึกไม่สำเร็จ ให้กดลองใหม่ได้
-  const saveError = !locked && saveState === "error" && (
+  // สถานะบันทึกอัตโนมัติ: กำลังบันทึก (ไอคอนหมุน) → บันทึกแล้ว (ซิงค์แล้ว) / ไม่สำเร็จ กดลองใหม่ได้
+  const saveError = locked ? null : saveState === "error" ? (
     <button type="button" className={`${styles.saveChip} ${styles.saveChipError}`} onClick={() => flush().catch(() => {})}>
       <CloudOff className={styles.iconXs} /> Not saved · Retry
     </button>
-  );
+  ) : saveState === "saving" ? (
+    <span className={`${styles.saveChip} ${styles.saveChipSaving}`} role="status">
+      <RefreshCw className={`${styles.iconXs} ${styles.spin}`} /> Saving…
+    </span>
+  ) : saveState === "saved" ? (
+    <span className={`${styles.saveChip} ${styles.saveChipSaved}`} role="status" title={savedAt ? `Synced ${new Date(savedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : "Synced"}>
+      <CloudCheck className={styles.iconXs} /> Saved
+    </span>
+  ) : null;
 
   const deleteBox = boxes.find((b) => b.id === deleteBoxId);
 
@@ -589,7 +659,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
             {formatEditorLabel(confirmedBy) ? ` by ${formatEditorLabel(confirmedBy)}` : ""}. Boxes are locked.
           </span>
           <button type="button" className={styles.linkBtn} onClick={() => setReopenOpen(true)}>
-            <RotateCcw className={styles.iconXs} /> Reopen to edit
+            <RotateCcw className={styles.iconXs} /> Reopen
           </button>
         </div>
       )}
@@ -606,22 +676,36 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
               <div>
                 <h2 className={styles.panelTitle}>Items</h2>
                 <p className={styles.panelSub}>
-                  {summary.doneItems} of {summary.totalItems} fully packed
+                  {summary.doneItems - cancelledCount} of {summary.totalItems - cancelledCount} fully packed
                 </p>
               </div>
+              <div className={styles.headTools}>
+              {cancelledCount > 0 && (
+                <button
+                  type="button"
+                  className={`${styles.cancelToggle} ${showCancelled ? styles.cancelToggleOn : ""}`}
+                  onClick={() => setShowCancelled((v) => !v)}
+                  aria-pressed={showCancelled}
+                  title={showCancelled ? "Hide cancelled items" : "Show cancelled items"}
+                >
+                  {showCancelled ? <EyeOff className={styles.iconXs} /> : <Eye className={styles.iconXs} />}
+                  {cancelledCount} cancelled
+                </button>
+              )}
               {!locked && summary.remainingItems > 0 && (
                 <div className={styles.addWrap}>
-                  <button type="button" className={styles.ghostBtn} onClick={addAllRemaining}>
-                    Add all remaining to Box {activeBox?.boxNo || 1}
+                  <button type="button" className={styles.softBtn} onClick={addAllRemaining}>
+                    Add all to Box {activeBox?.boxNo || 1}
                   </button>
                   {hint?.key === "__all" && <span className={styles.hint}>{hint.text}</span>}
                 </div>
               )}
+              </div>
             </div>
 
             <ul className={styles.itemList}>
-              {itemRows.length === 0 && <li className={styles.emptyNote}>No items to pack in this order</li>}
-              {itemRows.map((row) => {
+              {itemRows.length === cancelledCount && <li className={styles.emptyNote}>No items to pack in this order</li>}
+              {listRows.map((row) => {
                 const pct = row.qty > 0 ? Math.min(100, (row.packed / row.qty) * 100) : 0;
                 const n = cartonsOf(activeBox);
                 const maxPer = Math.floor(row.remaining / n);
@@ -629,7 +713,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                 return (
                   <li
                     key={row.itemKey}
-                    className={`${styles.item} ${row.done ? styles.itemDone : ""} ${row.over ? styles.itemOver : ""}`}
+                    className={`${styles.item} ${row.qty <= 0 ? styles.itemCancelled : row.done ? styles.itemDone : ""} ${row.over ? styles.itemOver : ""}`}
                   >
                     <div className={styles.itemInfo}>
                       <span className={styles.itemCode}>{row.haierPartNo !== "-" ? row.haierPartNo : row.partNo}</span>
@@ -649,7 +733,26 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                       )}
                     </div>
 
-                    {row.done ? (
+                    {row.qty <= 0 ? (
+                      <span className={styles.cancelTag}>
+                        Cancelled
+                        <button
+                          type="button"
+                          className={styles.reasonBtn}
+                          onClick={() => setReasonOpen((k) => (k === row.itemKey ? null : row.itemKey))}
+                          aria-expanded={reasonOpen === row.itemKey}
+                          title="Cancel reason"
+                        >
+                          <Info />
+                        </button>
+                        {reasonOpen === row.itemKey && (
+                          <span className={styles.reasonPop} role="note">
+                            <strong>Reason</strong>
+                            {row.cancelReason || "No reason recorded yet"}
+                          </span>
+                        )}
+                      </span>
+                    ) : row.done ? (
                       <span className={styles.doneTag}>
                         <CheckCircle2 className={styles.iconXs} /> Packed
                       </span>
@@ -736,6 +839,12 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                         <strong>Box {box.boxNo}</strong>
                         {n > 1 && <span className={styles.cartonTag}>× {n} cartons</span>}
                         {active && <span className={styles.activeTag}>Packing here</span>}
+                        {!locked && boxIssues.get(box.id) && (
+                          <span className={styles.issueTag} title={boxIssues.get(box.id).msg}>
+                            <AlertCircle className={styles.iconXs} />
+                            {boxIssues.get(box.id).msg === "Gross must be ≥ Net" ? "Gross < Net" : "Size / weight"}
+                          </span>
+                        )}
                       </div>
                       <span className={styles.boxMeta}>
                         {box.items.length} item{box.items.length === 1 ? "" : "s"} · {pcs.toLocaleString()} pcs{n > 1 ? " total" : ""}
@@ -846,6 +955,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                               placeholder={locked ? "–" : ["W", "L", "H"][i]}
                               value={box[f] ?? ""}
                               disabled={locked}
+                              aria-invalid={!locked && boxIssues.get(box.id)?.fields.has(f) ? true : undefined}
                               onChange={(e) => updateBoxField(box.id, f, e.target.value)}
                             />
                           ))}
@@ -856,6 +966,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                         <input
                           type="number" min="0" step="0.01" placeholder={locked ? "–" : "0.00"}
                           value={box.netWeight ?? ""} disabled={locked}
+                          aria-invalid={!locked && boxIssues.get(box.id)?.fields.has("netWeight") ? true : undefined}
                           onChange={(e) => updateBoxField(box.id, "netWeight", e.target.value)}
                         />
                       </label>
@@ -864,6 +975,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                         <input
                           type="number" min="0" step="0.01" placeholder={locked ? "–" : "0.00"}
                           value={box.grossWeight ?? ""} disabled={locked}
+                          aria-invalid={!locked && boxIssues.get(box.id)?.fields.has("grossWeight") ? true : undefined}
                           onChange={(e) => updateBoxField(box.id, "grossWeight", e.target.value)}
                         />
                       </label>
@@ -922,18 +1034,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
               <span> / {summary.totalPieces.toLocaleString()} pcs packed</span>
               <span className={styles.dot}>·</span>
               <span>{summary.cartons} carton{summary.cartons === 1 ? "" : "s"}</span>
-              {summary.remainingItems > 0 && !hasProblem && (
-                <>
-                  <span className={styles.dot}>·</span>
-                  <span className={styles.warnText}>{summary.remainingItems} item{summary.remainingItems === 1 ? "" : "s"} not fully packed</span>
-                </>
-              )}
-              {hasProblem && (
-                <>
-                  <span className={styles.dot}>·</span>
-                  <span className={styles.errorText}>Fix the items marked in red before review</span>
-                </>
-              )}
+
             </div>
             <div className={styles.footBar}>
               <div
@@ -949,16 +1050,36 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
               <span>View packing list</span>
             </button>
           ) : (
-            <button
-              type="button"
-              className={styles.primaryBtn}
-              disabled={!hasAnyItem || hasProblem || saveState === "saving"}
-              onClick={handleOpenReview}
-              title={!hasAnyItem ? "Add items to a box first" : undefined}
-            >
-              <FileText className={styles.icon} />
-              <span>Review packing list</span>
-            </button>
+            <div className={styles.footActions}>
+              {/* ดูตัวอย่างได้ทุกเมื่อ (มีของในกล่อง) */}
+              <button
+                type="button"
+                className={styles.secondaryBtn}
+                disabled={!hasAnyItem}
+                onClick={() => setPreviewOpen(true)}
+                title={!hasAnyItem ? "Add items to a box first" : undefined}
+              >
+                <Eye className={styles.icon} />
+                <span>Preview</span>
+              </button>
+              {/* ยืนยันออกใบ: ต้องแพ็คครบ + ข้อมูลกล่องครบ */}
+              <div className={styles.issueWrap}>
+                {/* เว้นที่ไว้ตลอด ข้อความขึ้น/หายแล้วปุ่มไม่เด้ง */}
+                <span className={hasProblem ? styles.errorText : styles.warnText} style={{ visibility: issueHint ? "visible" : "hidden" }} aria-hidden={!issueHint}>
+                  {issueHint || "Ready"}
+                </span>
+                <button
+                  type="button"
+                  className={styles.primaryBtn}
+                  // ไม่ล็อกตอนบันทึกอัตโนมัติ (เดิมปุ่มกระพริบกดไม่ได้ระหว่างบันทึก) ตอนกดจะรอบันทึกให้เสร็จก่อนเอง
+                  disabled={!!issueHint || openingReview}
+                  onClick={handleOpenReview}
+                >
+                  {openingReview ? <Loader2 className={`${styles.icon} ${styles.spin}`} /> : <CheckCircle2 className={styles.icon} />}
+                  <span>Confirm & issue</span>
+                </button>
+              </div>
+            </div>
           )}
         </footer>
       )}
@@ -974,12 +1095,18 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
         onClose={() => !confirming && setReviewOpen(false)}
         onConfirm={handleConfirm}
         confirming={confirming}
-        reviewNote={
-          summary.remainingItems > 0
-            ? `${summary.remainingItems} item${summary.remainingItems === 1 ? " is" : "s are"} not fully packed and will stay pending.`
-            : "All items are fully packed."
-        }
-        reviewNoteTone={summary.remainingItems > 0 ? "warn" : "ok"}
+        canConfirm={!issueHint}
+        reviewNote={issueHint || "All items packed. Ready to issue."}
+        reviewNoteTone={issueHint ? "warn" : "ok"}
+      />
+
+      {/* ดูตัวอย่าง (ยังไม่ออกใบ ไม่มีปุ่ม Export) */}
+      <PackingListModal
+        open={previewOpen}
+        group={group}
+        boxes={boxes}
+        canExport={false}
+        onClose={() => setPreviewOpen(false)}
       />
 
       <PackingListModal

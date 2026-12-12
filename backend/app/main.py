@@ -2,6 +2,7 @@ import logging
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from sqlalchemy.exc import ProgrammingError
 
 from app.database.connection import Base, engine
@@ -45,6 +46,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
+
+# บีบอัด response ที่ใหญ่กว่า 1 KB (ตารางคำสั่งซื้อหลายพันแถวเล็กลงหลายเท่า)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 app.include_router(auth_router)
