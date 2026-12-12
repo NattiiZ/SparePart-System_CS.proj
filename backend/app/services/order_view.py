@@ -10,7 +10,7 @@
 - Finshed / Status Sent ใช้ค่าปัจจุบันของระบบ
 - รายการที่ไม่อยู่ในไฟล์ล่าสุดแล้ว (missing) ไม่แสดง เหมือนตอนที่หน้าเว็บอ่านจากไฟล์ล่าสุด
 """
-from datetime import datetime, time, timedelta
+from datetime import datetime, time, timedelta, timezone
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -18,6 +18,10 @@ from sqlalchemy.orm import Session
 from app.models.order_import import ImportBatch, ItemHistory, OrderItem, SheetColumn
 from app.services.excel_service import display_value
 from app.services.order_reader import base_key, is_formula_cell
+
+
+FINISH_DATE_HEADER = "Finish Date (system)"
+LOCAL_TZ = timezone(timedelta(hours=7))
 
 
 class SheetNotFound(Exception):
@@ -138,7 +142,9 @@ def read_db_sheet(db: Session, sheet: str | None, offset: int, limit: int) -> di
         .order_by(SheetColumn.position)
         .all()
     )
-    max_col = max((c.position for c in columns), default=0)
+    data_cols = max((c.position for c in columns), default=0)
+    # คอลัมน์เสริมท้ายตาราง: วันที่แก้จำนวนแพ็ค/สถานะส่งครั้งล่าสุด (หน้าเว็บแสดงเฉพาะงานที่เสร็จแล้ว)
+    max_col = data_cols + 1
 
     query = (
         db.query(OrderItem)
@@ -151,16 +157,30 @@ def read_db_sheet(db: Session, sheet: str | None, offset: int, limit: int) -> di
         header = [None] * max_col
         for c in columns:
             header[c.position - 1] = c.header
+        header[data_cols] = FINISH_DATE_HEADER
         rows.append(header)
 
     first = max(offset - 1, 0)
     count = limit - len(rows)
     if count > 0:
-        for item in query.order_by(OrderItem.item_no).offset(first).limit(count):
+        items = query.order_by(OrderItem.item_no).offset(first).limit(count).all()
+        finished_at = dict(
+            db.query(ItemHistory.item_id, func.max(ItemHistory.changed_at))
+            .join(OrderItem, OrderItem.id == ItemHistory.item_id)
+            .filter(
+                OrderItem.source == source, OrderItem.plan_year == year,
+                ItemHistory.field.in_(("Finshed", "Finished", "Status Sent")),
+            )
+            .group_by(ItemHistory.item_id)
+            .all()
+        ) if items else {}
+        for item in items:
             cells = item.cells or {}
             row = [None] * max_col
             for c in columns:
                 row[c.position - 1] = display_value(_live_value(item, c.col_key, cells.get(c.col_key)))
+            done_at = finished_at.get(item.id)
+            row[data_cols] = display_value(done_at.astimezone(LOCAL_TZ).date()) if done_at else None
             rows.append(row)
 
     return {

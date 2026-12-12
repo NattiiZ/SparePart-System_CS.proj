@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, CheckCircle2, FileSpreadsheet, Loader2, UserPen, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileSpreadsheet, Loader2, X } from "lucide-react";
 import { downloadPackingList, getErrorMessage } from "../services/api";
-import { formatEditorLabel } from "../services/packingStorage";
 
 import styles from "../styles/PackingPage.module.css";
 import wsStyles from "../styles/PackingWorkstation.module.css";
@@ -13,19 +12,6 @@ function formatDotDate(isoOrNow) {
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const yyyy = d.getFullYear();
   return `${dd}.${mm}.${yyyy}`;
-}
-
-function formatSavedDateTime(iso) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 function fmt2(n) {
@@ -124,7 +110,7 @@ function buildPackingRows(boxes, group) {
 // mode="review": ตรวจใบก่อนยืนยันออกใบ (มีปุ่มยืนยันด้านล่าง ไม่มีปุ่ม Export เพราะยังไม่ได้ออกใบ)
 export default function PackingListModal({
   open, group, boxes, savedAt, updatedBy, onClose,
-  mode = "view", onConfirm, confirming = false, reviewNote = "", reviewNoteTone = "ok",
+  mode = "view", onConfirm, confirming = false, reviewNote = "", reviewNoteTone = "ok", canConfirm = true, canExport = true,
 }) {
   const review = mode === "review";
   const [exporting, setExporting] = useState(false);
@@ -147,8 +133,6 @@ export default function PackingListModal({
   if (!open || !group) return null;
 
   const dateText = formatDotDate(savedAt);
-  const editorText = formatEditorLabel(updatedBy);
-  const savedTimeText = formatSavedDateTime(savedAt);
 
   const handleExportExcel = async () => {
     try {
@@ -169,22 +153,13 @@ export default function PackingListModal({
         {/* แถบปุ่มจัดการด้านบน */}
         <div className={`${styles.plToolbar} ${styles.noPrint}`}>
           <div>
-            <h3 className={styles.plHeadTitle}>{review ? "Review Packing List" : "Packing List"}</h3>
+            <h3 className={styles.plHeadTitle}>{review ? (canConfirm ? "Review Packing List" : "Packing List Preview") : "Packing List"}</h3>
             <p className={styles.plHeadSub}>
               {group.customer} • {group.week} • PO: {group.poNo}
             </p>
-            {!review && (editorText || savedTimeText) && (
-              <p className={styles.plHeadLink}>
-                <UserPen className={styles.plIconSm} />
-                <span>
-                  Last edited by: <strong>{editorText || "-"}</strong>
-                  {savedTimeText ? ` • ${savedTimeText}` : ""}
-                </span>
-              </p>
-            )}
           </div>
           <div className={styles.plActions}>
-            {!review && (
+            {!review && canExport && (
             <button
               type="button"
               disabled={exporting || rows.length === 0}
@@ -192,7 +167,7 @@ export default function PackingListModal({
               className={styles.plExportButton}
             >
               <FileSpreadsheet className={styles.plIcon} />
-              <span>{exporting ? "Generating Excel..." : "Export Excel (.xlsx)"}</span>
+              <span>{exporting ? "Exporting…" : "Export Excel"}</span>
             </button>
             )}
             <button
@@ -319,14 +294,6 @@ export default function PackingListModal({
               </tbody>
             </table>
 
-            {!review && (editorText || savedTimeText) && (
-              <div className={styles.plFooter}>
-                <span>
-                  Last edited by: <strong className={styles.plFooterStrong}>{editorText || "-"}</strong>
-                </span>
-                {savedTimeText && <span>Saved at: {savedTimeText}</span>}
-              </div>
-            )}
           </div>
         </div>
 
@@ -338,12 +305,14 @@ export default function PackingListModal({
             </span>
             <div className={wsStyles.reviewActions}>
               <button type="button" className={wsStyles.secondaryBtn} onClick={onClose} disabled={confirming}>
-                Back to editing
+                Back
               </button>
+              {canConfirm && (
               <button type="button" className={wsStyles.primaryBtn} onClick={onConfirm} disabled={confirming || rows.length === 0}>
                 {confirming ? <Loader2 className={`${wsStyles.icon} ${wsStyles.spin}`} /> : <CheckCircle2 className={wsStyles.icon} />}
-                <span>{confirming ? "Issuing…" : "Confirm & issue packing list"}</span>
+                <span>{confirming ? "Issuing…" : "Confirm & issue"}</span>
               </button>
+              )}
             </div>
           </div>
         )}

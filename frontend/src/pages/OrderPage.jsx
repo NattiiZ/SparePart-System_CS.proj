@@ -4,7 +4,7 @@ import { ORDER_TYPES, getParam } from "../services/route";
 import Dropdown from "./Dropdown";
 import { CheckSquare, ClipboardList, FileCheck, FileX, FolderUp, Info, ChevronDown, ChevronUp, ChevronsUpDown, Eye, SearchX, TriangleAlert, X } from "lucide-react";
 
-import { extractWeekNumber, findSheetForCategory, orderState, parseDate, parseOrdersFromPreview } from "../services/orders";
+import { cachedOrdersFor, extractWeekNumber, findSheetForCategory, orderState, parseDate, parseOrdersFromPreview } from "../services/orders";
 import LoadingCenter from "./LoadingCenter";
 import EmptyState from "./EmptyState";
 import ResetFilterButton from "./ResetFilterButton";
@@ -108,7 +108,7 @@ function StatusBadge({ value, onLink, linkTitle, kind }) {
       style={{
         background,
         color,
-        border: `1px ${state === "done" || state === "cancel" ? "dashed" : "solid"} ${border}`,
+        border: `1px ${state === "done" || state === "cancel" ? "dashed" : "solid"} ${state === "done" || state === "cancel" ? "currentColor" : border}`,
         padding: "3px 0",
         borderRadius: "4px",
         fontSize: "11px",
@@ -207,7 +207,7 @@ const OrderRow = memo(function OrderRow({ order, idx, selectMode, checked, isJob
                       <td style={{ textAlign: "center" }}><StatusBadge value={order.statusSent} onLink={(st) => onStatusLink(order, "sent", st)} linkTitle={LINK_TITLES.sent} kind="sent" /></td>
                       <td style={{ textAlign: "center" }}>
                         {order.agingLevel === "muted" || order.aging === "-" ? (
-                          <span style={{ color: "#0f172a", fontWeight: 600, fontSize: "18px", lineHeight: 1 }}>-</span>
+                          <span className={orderPageStyles.dash}>-</span>
                         ) : (
                           <span style={{ fontWeight: 600, color: AGING_COLORS[order.agingLevel] || "var(--color-slate-700)" }}>{agingText(order)}</span>
                         )}
@@ -222,7 +222,9 @@ const OrderRow = memo(function OrderRow({ order, idx, selectMode, checked, isJob
                         <td style={{ textAlign: "center", fontFamily: "monospace" }}>{order.jobNo || "-"}</td>
                       )}
                       <td style={{ textAlign: "center", color: "var(--color-slate-500)", fontWeight: 600 }}>{order.week}</td>
-                      <td style={{ textAlign: "center", color: "var(--color-slate-500)" }}>{order.submitDate}</td>
+                      <td style={{ textAlign: "center", color: "var(--color-slate-500)", fontWeight: 600 }}>
+                        {order.submitDate === "-" ? <span className={orderPageStyles.dash}>-</span> : order.submitDate}
+                      </td>
                       <td style={{ textAlign: "center", color: "var(--color-slate-500)" }}>{order.startDate}</td>
                       <td className={`col-key ${orderPageStyles.colTarget}`} style={{ textAlign: "center", fontWeight: 600 }}>{order.targetDelivery}</td>
                       <td style={{ color: "var(--color-slate-500)", maxWidth: "330px", overflow: "hidden", textOverflow: "ellipsis" }}>{order.customer}</td>
@@ -277,7 +279,9 @@ function OrderPage({ onNavigate }) {
   };
 
   // ข้อมูลจริงจาก Backend
-  const [orders, setOrders] = useState([]);
+  // เคยโหลดแล้วแสดงข้อมูลที่จำไว้ทันที (ค่อยเช็กของใหม่เบื้องหลัง)
+  const [cached] = useState(() => cachedOrdersFor(orderCategory));
+  const [orders, setOrders] = useState(() => cached?.orders ?? []);
   const [detailOrder, setDetailOrder] = useState(null);
   const COLS = orderCategory === "job_door" ? 20 : 19;
   const [loading, setLoading] = useState(false);
@@ -288,12 +292,13 @@ function OrderPage({ onNavigate }) {
 
   const fetchRealOrders = async (category) => {
     try {
-      setLoading(true);
+      // มีข้อมูลที่จำไว้ = ไม่ต้องขึ้นหน้าโหลด ตารางยังแสดงอยู่ระหว่างเช็กของใหม่
+      if (!cached) setLoading(true);
       setError("");
       setNoFile(false);
 
       // 1. ชีตที่มีข้อมูลในระบบ (DB) ว่าง = ยังไม่เคยนำเข้าไฟล์
-      const { sheets } = await getOrderSheets();
+      const { sheets, version } = await getOrderSheets();
       if (!Array.isArray(sheets) || sheets.length === 0) {
         setNoFile(true);
         setOrders([]);
@@ -305,7 +310,7 @@ function OrderPage({ onNavigate }) {
       setActiveSheetName(targetSheet || "");
 
       // 3. ดึงข้อมูลปัจจุบันทั้งหมดของชีตนั้น (สูงสุด 10,000 แถว เพื่อให้ครอบคลุมทุก Week)
-      const sheetData = await getOrderSheet(targetSheet, 0, 10000);
+      const sheetData = await getOrderSheet(targetSheet, 0, 10000, version);
 
       // 4. แปลงข้อมูลแถวลงตาราง
       const parsed = parseOrdersFromPreview(sheetData);
@@ -384,9 +389,9 @@ function OrderPage({ onNavigate }) {
 
   // ปุ่ม Urgent: นับงานด่วนorders by week/คำค้นที่เลือก กดเพื่อดูเฉพาะงานด่วน
   const urgentOrders = useMemo(() => matchedOrders.filter(isUrgent), [matchedOrders]);
-  // เรนเดอร์ทีละชุด (เลื่อนลงแล้วเพิ่มเอง) ตารางใหญ่จึงไม่ค้างตอนกรอง/เรียง
-  const PAGE = 120;
-  const [visible, setVisible] = useState(PAGE);
+  // แบ่งหน้าแบบหน้า Preview ไฟล์: แสดงทีละ PAGE แถว ตารางใหญ่จึงเลื่อนลื่น
+  const PAGE = 300;
+  const [pageStart, setPageStart] = useState(0);
   const baseOrders = urgentOnly ? urgentOrders : matchedOrders;
   const filteredOrders = useMemo(() => {
     if (!sort.key) return baseOrders;
@@ -400,14 +405,12 @@ function OrderPage({ onNavigate }) {
   }, [baseOrders, sort]);
   // ชุดข้อมูลเปลี่ยน (กรอง/เรียง) → เริ่มแสดงจากชุดแรกและเลื่อนกลับบนสุด
   useEffect(() => {
-    setVisible(PAGE);
+    setPageStart(0);
     if (tableContainerRef.current) tableContainerRef.current.scrollTop = 0;
   }, [filteredOrders]);
-  const onTableScroll = (e) => {
-    const el = e.currentTarget;
-    if (!busy && visible < filteredOrders.length && el.scrollHeight - el.scrollTop - el.clientHeight < 600) {
-      setVisible((v) => v + PAGE);
-    }
+  const goPage = (start) => {
+    setPageStart(start);
+    if (tableContainerRef.current) tableContainerRef.current.scrollTop = 0;
   };
 
   // รีเซ็ตตัวกรอง/การเรียงทั้งหมดกลับค่าเริ่มต้น (ทุกสัปดาห์, ไม่กรองสถานะ, ไม่เรียง, ไม่ดูเฉพาะ Urgent)
@@ -428,6 +431,9 @@ function OrderPage({ onNavigate }) {
 
   // ไม่มีรายการให้เลือก/กรอง (กำลังโหลด, โหลดไม่ได้, ยังไม่มีไฟล์) → ปิดปุ่ม Select / Urgent
   const noOrders = loading || !!error || noFile || orders.length === 0;
+  // กรองแล้วไม่เหลือรายการที่เลือกได้ / ไม่มีงานด่วน → ปิดปุ่ม (ถ้าเปิดค้างอยู่ ยังกดปิดได้)
+  const selectOff = !selectUi && (noOrders || !filteredOrders.some((o) => !isCancelled(o)));
+  const urgentOff = !urgentUi && (noOrders || urgentOrders.length === 0);
 
   // หัวคอลัมน์ที่กดเรียงได้ (น้อย→มาก, มาก→น้อย, ยกเลิก)
   const sortTh = (key, label, extra = {}) => {
@@ -465,7 +471,12 @@ function OrderPage({ onNavigate }) {
   // ส่งให้แถวแบบอ้างอิงคงที่ เพื่อให้ memo ของแถวไม่หลุดทุกครั้งที่เลือก
   // ลิงก์จากแท็กสถานะ: เตรียมจุดเชื่อมไว้ก่อน ยังไม่นำทาง/ไม่เปิด popup จริง
   // (packed+done → Packing List, sent+done → หน้าคำยืนยัน, cancel → popup เหตุผล)
-  const handleStatusLink = useCallback(() => {}, []);
+  // Finish ของ Packed: ไปหน้า Packing แล้วเปิดใบ PL ที่รายการนี้อยู่
+  const handleStatusLink = useCallback((order, kind, state) => {
+    if (kind !== "packed" || state !== "done" || !onNavigate) return;
+    const type = orderCategory === "job_door" ? "door" : "spare";
+    onNavigate("packing", `?type=${type}&item=${encodeURIComponent(order.item)}`);
+  }, [onNavigate, orderCategory]);
   const pickRowRef = useRef(pickRow);
   pickRowRef.current = pickRow;
   const stablePick = useCallback((i, shift) => pickRowRef.current(i, shift || shiftHeld.current), []);
@@ -510,23 +521,6 @@ function OrderPage({ onNavigate }) {
   return (
     <div className="app-container page-fit">
       <main className="main-content fit-grow">
-        <header className="topbar">
-          <div>
-            <h1 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
-              <span>Orders</span>
-              <span
-                className={orderPageStyles.badge}
-              >
-                {orderCategory === "job_door" ? "Door Foam" : "Spare Part"}
-              </span>
-            </h1>
-            {/* <p>
-              View, search and filter {orderCategory === "job_door" ? "Door Foam" : "Spare Part"} orders by week
-              {activeSheetName ? ` • Sheet: ${activeSheetName}` : ""}
-            </p> */}
-          </div>
-        </header>
-
         <section className="file-section fit-grow">
           <div className="section-header">
             <div>
@@ -555,8 +549,8 @@ function OrderPage({ onNavigate }) {
                 type="button"
                 className={`${orderPageStyles.orderSelectButton} ${selectUi ? orderPageStyles.orderSelectButtonOn : ""}`}
                 aria-pressed={selectUi}
-                disabled={noOrders}
-                title={noOrders ? "No orders to select" : undefined}
+                disabled={selectOff}
+                title={selectOff ? "No orders to select" : undefined}
                 style={{ width: align.selectW }}
                 onClick={() => { const on = !selectUi; setSelectUi(on); setSelected(new Set()); lastPicked.current = null; startTransition(() => setSelectMode(on)); }}
               >
@@ -570,8 +564,8 @@ function OrderPage({ onNavigate }) {
                 type="button"
                 className={`order-urgent-filter ${urgentUi ? orderPageStyles.orderUrgentFilterOn : ""}`}
                 aria-pressed={urgentUi}
-                disabled={noOrders}
-                title={noOrders ? "No orders to filter" : urgentUi ? "Click to show all" : "Click to show urgent only"}
+                disabled={urgentOff}
+                title={urgentOff ? "No urgent orders" : urgentUi ? "Click to show all" : "Click to show urgent only"}
                 onClick={() => {
                   // ล็อกความกว้างคอลัมน์ตามตารางตอนนี้ไว้ ไม่ให้หดเมื่อเหลือแถวน้อยลง
                   setColWidths(urgentUi ? null : Array.from(tableContainerRef.current?.querySelectorAll("thead th") || [], (th) => th.getBoundingClientRect().width));
@@ -640,7 +634,7 @@ function OrderPage({ onNavigate }) {
           <OrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} />
           <div className={`table-card ${urgentOnly ? orderPageStyles.urgentView : ""}`} style={{ position: "relative" }}>
           {busy && <LoadingCenter>Updating...</LoadingCenter>}
-          <div ref={tableContainerRef} className="order-table-container" onScroll={onTableScroll} style={{ ...(selectMode ? { userSelect: "none" } : null), ...(busy ? { pointerEvents: "none" } : null) }}>
+          <div ref={tableContainerRef} className="order-table-container" style={{ ...(selectMode ? { userSelect: "none" } : null), ...(busy ? { pointerEvents: "none" } : null) }}>
             <table
               className="order-table"
               style={urgentOnly && colWidths
@@ -693,11 +687,11 @@ function OrderPage({ onNavigate }) {
                     <td colSpan={COLS} />
                   </tr>
                 ) : (
-                  filteredOrders.slice(0, visible).map((order, idx) => (
+                  filteredOrders.slice(pageStart, pageStart + PAGE).map((order, i) => (
                     <OrderRow
-                      key={`${order.item}-${idx}`}
+                      key={`${order.item}-${pageStart + i}`}
                       order={order}
-                      idx={idx}
+                      idx={pageStart + i}
                       selectMode={selectMode}
                       checked={selectMode && selected.has(order)}
                       isJobDoor={orderCategory === "job_door"}
@@ -728,6 +722,13 @@ function OrderPage({ onNavigate }) {
           <div className="table-footer">
             <span>{loading || error || noFile ? "" : `${urgentOnly ? "Urgent only • " : ""}Showing ${filteredOrders.length.toLocaleString()} of ${orders.length.toLocaleString()} orders`}</span>
             {selectMode && <span className={orderPageStyles.rowSelectHint}>Tip: Shift+click to select a range</span>}
+            {!loading && !error && !noFile && filteredOrders.length > PAGE && (
+              <span className={orderPageStyles.pager}>
+                <button type="button" onClick={() => goPage(Math.max(pageStart - PAGE, 0))} disabled={busy || pageStart === 0}>‹ Previous</button>
+                Rows {(pageStart + 1).toLocaleString()}–{Math.min(pageStart + PAGE, filteredOrders.length).toLocaleString()} of {filteredOrders.length.toLocaleString()}
+                <button type="button" onClick={() => goPage(pageStart + PAGE)} disabled={busy || pageStart + PAGE >= filteredOrders.length}>Next ›</button>
+              </span>
+            )}
           </div>
           </div>
         </section>

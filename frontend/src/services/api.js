@@ -17,6 +17,8 @@ export const getToken = () =>
   localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
 
 export const clearToken = () => {
+  // ออกจากระบบแล้วไม่เก็บข้อมูลของผู้ใช้ก่อนหน้าไว้
+  memo.clear();
   for (const storage of [localStorage, sessionStorage]) {
     storage.removeItem(TOKEN_KEY);
     storage.removeItem(ACTIVITY_KEY);
@@ -276,7 +278,7 @@ export const uploadFile = async (file) => {
   return response.data;
 };
 
-export const getFilePreview = async (fileId, sheet, offset = 0, limit = 10000) => {
+export const getFilePreview = async (fileId, sheet, offset = 0, limit = 500) => {
   const params = { offset, limit };
   if (sheet) params.sheet = sheet;
 
@@ -286,13 +288,35 @@ export const getFilePreview = async (fileId, sheet, offset = 0, limit = 10000) =
 
 // ---------- ข้อมูลคำสั่งซื้อปัจจุบัน (อ่านจาก DB ไม่ใช่จากไฟล์) ----------
 // { sheets: [ชื่อชีต], file: การนำเข้าล่าสุด | null, version }
-export const getOrderSheets = async () => (await api.get("/orders/sheets")).data;
+// จำข้อมูลที่โหลดแล้วไว้ในหน่วยความจำ: สลับหน้ากลับมาแสดงได้ทันที แล้วค่อยเช็กของใหม่เบื้องหลัง
+// ตารางของชีตผูกกับ version จาก /orders/sheets (เปลี่ยนเมื่อมีนำเข้า/แพ็ค/ลบ) ถ้าไม่เปลี่ยนไม่ต้องดึงซ้ำ
+const memo = new Map();
+export const peekOrderSheets = () => memo.get("sheets") ?? null;
+export const peekOrderSheet = (sheet) => {
+  const hit = memo.get(`sheet:${sheet || ""}`);
+  return hit && hit.version === peekOrderSheets()?.version ? hit.data : null;
+};
+export const peekPackingSummaries = () => memo.get("packing") ?? null;
+export const clearDataCache = () => memo.clear();
+
+export const getOrderSheets = async () => {
+  const data = (await api.get("/orders/sheets")).data;
+  memo.set("sheets", data);
+  return data;
+};
 
 // รูปแบบเดียวกับ getFilePreview (ใช้กับ parseOrdersFromPreview ได้เลย)
-export const getOrderSheet = async (sheet, offset = 0, limit = 10000) => {
+// version: ส่งมาจะคืนข้อมูลที่จำไว้ถ้ายังเป็นเวอร์ชันเดียวกัน (เฉพาะโหลดทั้งชีตจากแถวแรก)
+export const getOrderSheet = async (sheet, offset = 0, limit = 10000, version) => {
+  const key = `sheet:${sheet || ""}`;
+  const full = offset === 0 && limit === 10000;
+  const hit = memo.get(key);
+  if (full && version && hit?.version === version) return hit.data;
   const params = { offset, limit };
   if (sheet) params.sheet = sheet;
-  return (await api.get("/orders/sheet", { params })).data;
+  const data = (await api.get("/orders/sheet", { params })).data;
+  if (full && version) memo.set(key, { version, data });
+  return data;
 };
 
 // ลิงก์ธรรมดาแนบ token ไม่ได้ จึงโหลดผ่าน axios แล้วสั่ง browser บันทึก
@@ -360,7 +384,11 @@ export const exportPackingListExcel = async (payload, fallbackFilename = "Packin
 
 
 // ---------- Packing List (เก็บในฐานข้อมูล ใช้ร่วมกันทุกเครื่อง) ----------
-export const getPackingSummaries = async () => (await api.get("/packing/")).data;
+export const getPackingSummaries = async () => {
+  const data = (await api.get("/packing/")).data;
+  memo.set("packing", data);
+  return data;
+};
 
 export const getPackingRecord = async (key) => {
   try {
