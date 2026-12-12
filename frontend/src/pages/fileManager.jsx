@@ -75,6 +75,9 @@ function FileManager()
     const [weekFilter, setWeekFilter] = useState("");
     const [selectedFile, setSelectedFile] = useState(null);
     const [preview, setPreview] = useState(null);
+    // เปลี่ยนหน้า (Previous/Next): ล็อกความกว้างคอลัมน์ตามหน้าปัจจุบัน ตารางไม่ขยับ เปลี่ยนแค่ข้อมูล
+    const [pageWidths, setPageWidths] = useState(null);
+    const previewGridRef = useRef(null);
     const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [sheetLoading, setSheetLoading] = useState(false);
@@ -194,6 +197,7 @@ function FileManager()
             setError("");
             setSelectedFile(file);
             setPreview(null);
+            setPageWidths(null);
 
             const data = await getFilePreview(file.id);
             
@@ -220,11 +224,15 @@ function FileManager()
     };
 
     const handleSheetChange = (sheetName) => {
-        if (sheetName !== preview.active_sheet)
+        if (sheetName !== preview.active_sheet) {
+            setPageWidths(null);
             loadPreview(sheetName, 0, "Couldn't open this sheet");
+        }
     };
 
     const handlePageChange = (offset) => {
+        if (!pageWidths)
+            setPageWidths(Array.from(previewGridRef.current?.querySelectorAll("thead th") || [], (th) => th.getBoundingClientRect().width));
         loadPreview(preview.active_sheet, offset, "Couldn't load this page");
     };
 
@@ -545,15 +553,16 @@ function FileManager()
                             <>
                             <div className={fileManagerPageStyles.previewGridFrame}>
                             <div
+                                ref={previewGridRef}
                                 className={`preview-table-wrapper ${fileManagerPageStyles.sheetGrid}`}
                                 key={`${preview.active_sheet}-${preview.offset}`}
                             >
-                                <table>
+                                <table style={pageWidths && pageWidths.length === (preview.column_count || 0) + 1 ? { tableLayout: "fixed", width: pageWidths.reduce((x, y) => x + y, 0) } : undefined}>
                                     <thead>
                                         <tr>
-                                        <th className={fileManagerPageStyles.rowNum}></th>
+                                        <th className={fileManagerPageStyles.rowNum} style={pageWidths ? { width: pageWidths[0], minWidth: pageWidths[0], boxSizing: "border-box" } : undefined}></th>
                                         {Array.from({ length: preview.column_count || 0 }, (_, index) => (
-                                            <th key={index}>{columnLetter(index)}</th>
+                                            <th key={index} style={pageWidths?.[index + 1] ? { width: pageWidths[index + 1], minWidth: pageWidths[index + 1], boxSizing: "border-box" } : undefined}>{columnLetter(index)}</th>
                                         ))}
                                         </tr>
                                     </thead>

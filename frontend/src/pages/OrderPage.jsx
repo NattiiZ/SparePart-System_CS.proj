@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, useDeferredValue } from "react";
-import { getErrorMessage, getOrderSheet, getOrderSheets } from "../services/api";
+import { getErrorMessage, getOrderSheet, getOrderSheets, peekOrderSheet, watchOrderVersion } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import Dropdown from "./Dropdown";
 import { CheckSquare, ClipboardList, FileCheck, FileX, FolderUp, Info, ChevronDown, ChevronUp, ChevronsUpDown, Eye, SearchX, TriangleAlert, X } from "lucide-react";
@@ -173,14 +173,14 @@ const LINK_TITLES = {
 // แถวที่มี Cancel (Packed หรือ Sent) = เทา เลือกไม่ได้
 const isCancelled = (o) => orderState(o.statusPacked) === "cancel" || orderState(o.statusSent) === "cancel";
 
-const OrderRow = memo(function OrderRow({ order, idx, selectMode, checked, isJobDoor, onOpen, onStatusLink }) {
+const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen, onStatusLink }) {
   return (
-                    <tr data-idx={idx} data-cancelled={isCancelled(order) || undefined} className={`${orderPageStyles.orderRow} ${isCancelled(order) ? orderPageStyles.rowCancelled : ""}`} onDoubleClick={selectMode ? undefined : () => onOpen(order)}>
+                    <tr data-idx={idx} data-cancelled={isCancelled(order) || undefined} className={`${orderPageStyles.orderRow} ${isCancelled(order) ? orderPageStyles.rowCancelled : ""}`} onDoubleClick={() => onOpen(order)}>
                       <td className={orderPageStyles.orderDetailCol}>
                         <span className={orderPageStyles.detailSlot}>
-                        {selectMode ? (
-                          <input type="checkbox" checked={checked} disabled={isCancelled(order)} readOnly aria-label="Select row" />
-                        ) : (
+                        {/* ช่องติ๊กกับปุ่มดูรายละเอียดมีอยู่ตลอด สลับการแสดงด้วย CSS (class selecting บนกรอบตาราง)
+                            กดปุ่ม Select แล้วไม่ต้องวาดแถวใหม่ทั้งตาราง จึงไม่ต้องขึ้นโหลด */}
+                        <input type="checkbox" className={orderPageStyles.rowCheck} checked={checked} disabled={isCancelled(order)} readOnly aria-label="Select row" />
                         <button
                           type="button"
                           onClick={() => onOpen(order)}
@@ -190,7 +190,6 @@ const OrderRow = memo(function OrderRow({ order, idx, selectMode, checked, isJob
                         >
                           <Eye className={orderPageStyles.icon} />
                         </button>
-                        )}
                         </span>
                       </td>
                       <td style={{ textAlign: "center", color: "var(--color-slate-400)" }}>{order.item}</td>
@@ -280,9 +279,12 @@ function OrderPage({ onNavigate }) {
 
   // ข้อมูลจริงจาก Backend
   // เคยโหลดแล้วแสดงข้อมูลที่จำไว้ทันที (ค่อยเช็กของใหม่เบื้องหลัง)
-  const [cached] = useState(() => cachedOrdersFor(orderCategory));
-  const [orders, setOrders] = useState(() => cached?.orders ?? []);
+  const [orders, setOrders] = useState(() => cachedOrdersFor(orderCategory)?.orders ?? []);
   const [detailOrder, setDetailOrder] = useState(null);
+  // โหมดเลือก: ดับเบิลคลิกแถวไม่เปิดรายละเอียด (อ่านจาก ref แถวจะได้ไม่ต้องวาดใหม่ตอนสลับโหมด)
+  const selectModeRef = useRef(false);
+  useLayoutEffect(() => { selectModeRef.current = selectMode; }, [selectMode]);
+  const openDetail = useCallback((o) => { if (!selectModeRef.current) setDetailOrder(o); }, []);
   const COLS = orderCategory === "job_door" ? 20 : 19;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -290,10 +292,25 @@ function OrderPage({ onNavigate }) {
   // ยังไม่มีไฟล์ Excel ในระบบ
   const [noFile, setNoFile] = useState(false);
 
-  const fetchRealOrders = async (category) => {
+  // ข้อมูลดิบชุดที่ตารางแสดงอยู่ตอนนี้
+  const shownData = useRef(null);
+  // silent = รีเฟรชเบื้องหลังเพราะมีข้อมูลใหม่: ไม่ขึ้นโหลด ไม่ล้างตาราง ไม่รีเซ็ต Week ที่ผู้ใช้เลือกไว้
+  const fetchRealOrders = async (category, silent = false) => {
     try {
-      // มีข้อมูลที่จำไว้ = ไม่ต้องขึ้นหน้าโหลด ตารางยังแสดงอยู่ระหว่างเช็กของใหม่
-      if (!cached) setLoading(true);
+      if (!silent) {
+        // เช็กข้อมูลที่จำไว้ของหมวดนี้ทุกครั้งที่สลับหมวด
+        // มี = แสดงทันที แล้วเช็กของใหม่เบื้องหลัง / ไม่มี = ขึ้นหน้าโหลด
+        const cached = cachedOrdersFor(category);
+        if (cached) {
+          setOrders(cached.orders);
+          setActiveSheetName(cached.sheet);
+          shownData.current = peekOrderSheet(cached.sheet);
+        } else {
+          shownData.current = null;
+          setOrders([]);
+          setLoading(true);
+        }
+      }
       setError("");
       setNoFile(false);
 
@@ -302,6 +319,7 @@ function OrderPage({ onNavigate }) {
       if (!Array.isArray(sheets) || sheets.length === 0) {
         setNoFile(true);
         setOrders([]);
+        shownData.current = null;
         return;
       }
 
@@ -313,15 +331,21 @@ function OrderPage({ onNavigate }) {
       const sheetData = await getOrderSheet(targetSheet, 0, 10000, version);
 
       // 4. แปลงข้อมูลแถวลงตาราง
-      const parsed = parseOrdersFromPreview(sheetData);
-      setOrders(parsed);
+      // ข้อมูลชุดเดิมกับที่แสดงอยู่ (version ไม่เปลี่ยน) ไม่ต้องวาดตารางใหม่
+      if (sheetData !== shownData.current) {
+        shownData.current = sheetData;
+        setOrders(parseOrdersFromPreview(sheetData));
+      }
 
-      // 5. เริ่มต้นแสดงทุกสัปดาห์
-      setSelectedWeek("all");
+      // 5. เริ่มต้นแสดงทุกสัปดาห์ (เฉพาะตอนเปิดหน้า/สลับหมวด)
+      if (!silent) setSelectedWeek("all");
     } catch (err) {
       console.error("Error fetching real orders:", err);
+      // รีเฟรชเบื้องหลังพลาด = เก็บตารางเดิมไว้ รอบหน้าค่อยลองใหม่
+      if (silent) return;
       setError(getErrorMessage(err, "Couldn't load order data"));
       setOrders([]);
+      shownData.current = null;
     } finally {
       setLoading(false);
     }
@@ -329,6 +353,8 @@ function OrderPage({ onNavigate }) {
 
   useEffect(() => {
     fetchRealOrders(orderCategory);
+    // มีคนนำเข้า/แพ็ค/ลบข้อมูล (version เปลี่ยน) = โหลดใหม่เบื้องหลังเอง
+    return watchOrderVersion(() => fetchRealOrders(orderCategory, true));
   }, [orderCategory]);
 
   // รายการ Week ทั้งหมดที่มีในไฟล์ เรียงจากสัปดาห์ล่าสุด (มากไปน้อย เช่น W46, W45, ...)
@@ -406,12 +432,17 @@ function OrderPage({ onNavigate }) {
   // ชุดข้อมูลเปลี่ยน (กรอง/เรียง) → เริ่มแสดงจากชุดแรกและเลื่อนกลับบนสุด
   useEffect(() => {
     setPageStart(0);
+    setPageWidths(null);
     if (tableContainerRef.current) tableContainerRef.current.scrollTop = 0;
   }, [filteredOrders]);
+  // เปลี่ยนหน้า: ล็อกความกว้างคอลัมน์ตามหน้าปัจจุบัน ตารางไม่ขยับ เปลี่ยนแค่ข้อมูล + แสดงโหลดหมุนระหว่างเรนเดอร์
+  const [pageWidths, setPageWidths] = useState(null);
   const goPage = (start) => {
-    setPageStart(start);
+    if (!pageWidths) setPageWidths(Array.from(tableContainerRef.current?.querySelectorAll("thead th") || [], (th) => th.getBoundingClientRect().width));
     if (tableContainerRef.current) tableContainerRef.current.scrollTop = 0;
+    startTransition(() => setPageStart(start));
   };
+  const lockWidths = urgentOnly && colWidths ? colWidths : pageWidths;
 
   // รีเซ็ตตัวกรอง/การเรียงทั้งหมดกลับค่าเริ่มต้น (ทุกสัปดาห์, ไม่กรองสถานะ, ไม่เรียง, ไม่ดูเฉพาะ Urgent)
   const filtersDirty = !!searchOrder || (selectedWeek && selectedWeek !== "all") || packedFilter !== "all" || sentFilter !== "all" || urgentUi || !!sortUi.key;
@@ -486,11 +517,11 @@ function OrderPage({ onNavigate }) {
     const ths = tableContainerRef.current?.querySelectorAll("thead th");
     if (!ths) return;
     ths.forEach((th, i) => {
-      if (urgentOnly && colWidths && colWidths[i]) {
+      if (lockWidths && lockWidths[i]) {
         if (th.dataset.w === undefined) th.dataset.w = th.style.width || "-";
         th.style.boxSizing = "border-box";
-        th.style.width = `${colWidths[i]}px`;
-        th.style.minWidth = `${colWidths[i]}px`;
+        th.style.width = `${lockWidths[i]}px`;
+        th.style.minWidth = `${lockWidths[i]}px`;
       } else if (th.dataset.w !== undefined) {
         th.style.width = th.dataset.w === "-" ? "" : th.dataset.w;
         th.style.minWidth = "";
@@ -552,7 +583,7 @@ function OrderPage({ onNavigate }) {
                 disabled={selectOff}
                 title={selectOff ? "No orders to select" : undefined}
                 style={{ width: align.selectW }}
-                onClick={() => { const on = !selectUi; setSelectUi(on); setSelected(new Set()); lastPicked.current = null; startTransition(() => setSelectMode(on)); }}
+                onClick={() => { const on = !selectUi; setSelectUi(on); setSelected(new Set()); lastPicked.current = null; setSelectMode(on); }}
               >
                 <CheckSquare className={orderPageStyles.orderSelectIcon} />
                 Select
@@ -634,11 +665,11 @@ function OrderPage({ onNavigate }) {
           <OrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} />
           <div className={`table-card ${urgentOnly ? orderPageStyles.urgentView : ""}`} style={{ position: "relative" }}>
           {busy && <LoadingCenter>Updating...</LoadingCenter>}
-          <div ref={tableContainerRef} className="order-table-container" style={{ ...(selectMode ? { userSelect: "none" } : null), ...(busy ? { pointerEvents: "none" } : null) }}>
+          <div ref={tableContainerRef} className={`order-table-container ${selectMode ? orderPageStyles.selecting : ""}`} style={{ ...(selectMode ? { userSelect: "none" } : null), ...(busy ? { pointerEvents: "none" } : null) }}>
             <table
               className="order-table"
-              style={urgentOnly && colWidths
-                ? { width: colWidths.reduce((x, y) => x + y, 0), tableLayout: "fixed", borderCollapse: "collapse" }
+              style={lockWidths
+                ? { width: lockWidths.reduce((x, y) => x + y, 0), tableLayout: "fixed", borderCollapse: "collapse" }
                 : { width: "max-content", minWidth: "100%", borderCollapse: "collapse" }}
             >
               <thead>
@@ -692,10 +723,9 @@ function OrderPage({ onNavigate }) {
                       key={`${order.item}-${pageStart + i}`}
                       order={order}
                       idx={pageStart + i}
-                      selectMode={selectMode}
-                      checked={selectMode && selected.has(order)}
+                      checked={selected.has(order)}
                       isJobDoor={orderCategory === "job_door"}
-                      onOpen={setDetailOrder}
+                      onOpen={openDetail}
                       onStatusLink={handleStatusLink}
                     />
                   ))
