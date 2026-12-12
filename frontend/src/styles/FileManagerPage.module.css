@@ -125,6 +125,10 @@
   white-space: nowrap;
   min-width: 70px;
   max-width: 280px;
+}
+
+/* ตัดเฉพาะช่องข้อความยาว (fileManager.jsx PreviewCell) ไม่ตัดทุกช่อง เลื่อนตารางลื่นกว่ามาก */
+.sheet-grid .cell-clip {
   overflow: hidden;
   text-overflow: ellipsis;
 }

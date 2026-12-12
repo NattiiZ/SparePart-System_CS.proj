@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import {
   getErrorMessage,
-  getOrderSheet,
+  getLatestOrderSheet,
   getOrderSheets,
   getPasswordResetRequests,
   getRegisterRequests,
@@ -103,7 +103,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
 
   useEffect(() => {
     let cancelled = false;
-    loadAllOrders(getOrderSheets, getOrderSheet)
+    loadAllOrders(getOrderSheets, getLatestOrderSheet)
       .then((res) => {
         if (cancelled) return;
         setFile(res.file);

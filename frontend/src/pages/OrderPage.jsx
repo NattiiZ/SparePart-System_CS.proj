@@ -1,4 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, useDeferredValue } from "react";
+import useAfterDelay from "../services/useAfterDelay";
+import useDelayedFlag from "../services/useDelayedFlag";
 import { getErrorMessage, getOrderSheet, getOrderSheets, peekOrderSheet, watchOrderVersion } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import Dropdown from "./Dropdown";
@@ -18,6 +20,10 @@ const BADGE_COLORS = {
   progress: ["var(--badge-progress-bg, #dbeafe)", "var(--badge-progress-fg, #1d4ed8)", "var(--badge-progress-bd, #93c5fd)"],
   pending: ["var(--badge-pending-bg, #fefce8)", "var(--badge-pending-fg, #a16207)", "var(--badge-pending-bd, #fde68a)"],
 };
+
+const NO_ROWS = { start: 0, rows: [] };
+// ยาวกว่าแอนิเมชันเมนูย่อยหดใน Navbar (350ms) นิดหน่อย
+const MENU_ANIM_MS = 380;
 
 const AGING_COLORS = { overdue: "var(--aging-overdue, #dc2626)", urgent: "var(--aging-urgent, #d97706)", ok: "var(--aging-ok, #059669)" };
 
@@ -416,7 +422,7 @@ function OrderPage({ onNavigate }) {
   // ปุ่ม Urgent: นับงานด่วนorders by week/คำค้นที่เลือก กดเพื่อดูเฉพาะงานด่วน
   const urgentOrders = useMemo(() => matchedOrders.filter(isUrgent), [matchedOrders]);
   // แบ่งหน้าแบบหน้า Preview ไฟล์: แสดงทีละ PAGE แถว ตารางใหญ่จึงเลื่อนลื่น
-  const PAGE = 300;
+  const PAGE = 100;
   const [pageStart, setPageStart] = useState(0);
   const baseOrders = urgentOnly ? urgentOrders : matchedOrders;
   const filteredOrders = useMemo(() => {
@@ -435,12 +441,13 @@ function OrderPage({ onNavigate }) {
     setPageWidths(null);
     if (tableContainerRef.current) tableContainerRef.current.scrollTop = 0;
   }, [filteredOrders]);
-  // เปลี่ยนหน้า: ล็อกความกว้างคอลัมน์ตามหน้าปัจจุบัน ตารางไม่ขยับ เปลี่ยนแค่ข้อมูล + แสดงโหลดหมุนระหว่างเรนเดอร์
+  // เปลี่ยนหน้า: ล็อกความกว้างคอลัมน์ตามหน้าปัจจุบัน ตารางไม่ขยับ เปลี่ยนแค่ข้อมูล
+  // แถวชุดเดิมโชว์ไว้ระหว่างวาดชุดใหม่ (useDeferredValue) นานเกิน 300ms ค่อยขึ้นโหลด
   const [pageWidths, setPageWidths] = useState(null);
   const goPage = (start) => {
     if (!pageWidths) setPageWidths(Array.from(tableContainerRef.current?.querySelectorAll("thead th") || [], (th) => th.getBoundingClientRect().width));
     if (tableContainerRef.current) tableContainerRef.current.scrollTop = 0;
-    startTransition(() => setPageStart(start));
+    setPageStart(start);
   };
   const lockWidths = urgentOnly && colWidths ? colWidths : pageWidths;
 
@@ -463,6 +470,21 @@ function OrderPage({ onNavigate }) {
   // ไม่มีรายการให้เลือก/กรอง (กำลังโหลด, โหลดไม่ได้, ยังไม่มีไฟล์) → ปิดปุ่ม Select / Urgent
   const noOrders = loading || !!error || noFile || orders.length === 0;
   // กรองแล้วไม่เหลือรายการที่เลือกได้ / ไม่มีงานด่วน → ปิดปุ่ม (ถ้าเปิดค้างอยู่ ยังกดปิดได้)
+  // แถวของหน้านี้ วาดแบบไม่บล็อกหน้าจอ (React แบ่งงานเป็นช่วงสั้น ๆ ระหว่างนั้นเมนู/แอนิเมชันยังลื่น)
+  // แล้วแสดงทีเดียวครบทุกแถว ตารางไม่เด้ง / ตอนเปิดหน้าเริ่มจากว่างก่อน หน้าโผล่ทันที
+  const pageRows = useMemo(
+    () => ({ start: pageStart, rows: filteredOrders.slice(pageStart, pageStart + PAGE) }),
+    [filteredOrders, pageStart],
+  );
+  // เลขแถว (start) มากับชุดแถวเดียวกัน ไม่คลาดกันระหว่างรอวาด
+  // เปิดหน้า: รอเมนูย่อยหดเสร็จก่อนค่อยวาดแถว (เมนูลื่น) หลังจากนั้นวาดตามปกติ
+  const afterMenuAnim = useAfterDelay(MENU_ANIM_MS);
+  const shownPage = useDeferredValue(afterMenuAnim ? pageRows : NO_ROWS, NO_ROWS);
+  const { start: shownStart, rows: shownRows } = shownPage;
+  // ยังวาดชุดใหม่ไม่เสร็จ (ระหว่างนี้แถวชุดเดิมยังโชว์อยู่) / เกิน 300ms ค่อยขึ้นโหลด เร็วกว่านั้นสลับเลย
+  const pageStale = afterMenuAnim && shownPage !== pageRows;
+  const showBusy = useDelayedFlag(busy || pageStale, 300);
+
   const selectOff = !selectUi && (noOrders || !filteredOrders.some((o) => !isCancelled(o)));
   const urgentOff = !urgentUi && (noOrders || urgentOrders.length === 0);
 
@@ -664,8 +686,8 @@ function OrderPage({ onNavigate }) {
 
           <OrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} />
           <div className={`table-card ${urgentOnly ? orderPageStyles.urgentView : ""}`} style={{ position: "relative" }}>
-          {busy && <LoadingCenter>Updating...</LoadingCenter>}
-          <div ref={tableContainerRef} className={`order-table-container ${selectMode ? orderPageStyles.selecting : ""}`} style={{ ...(selectMode ? { userSelect: "none" } : null), ...(busy ? { pointerEvents: "none" } : null) }}>
+          {showBusy && <LoadingCenter>Updating...</LoadingCenter>}
+          <div ref={tableContainerRef} className={`order-table-container ${selectMode ? orderPageStyles.selecting : ""}`} style={{ ...(selectMode ? { userSelect: "none" } : null), ...(showBusy ? { pointerEvents: "none" } : null) }}>
             <table
               className="order-table"
               style={lockWidths
@@ -706,7 +728,8 @@ function OrderPage({ onNavigate }) {
                   if (tr) pickRow(Number(tr.dataset.idx), e.shiftKey || shiftHeld.current);
                 }}
               >
-                {loading ? (
+                {/* มีข้อมูลแล้วแต่แถวยังวาดไม่เสร็จ (ตอนเปิดหน้า) = โชว์โหลดหมุนแทนตารางว่าง */}
+                {loading || (filteredOrders.length > 0 && shownRows.length === 0) ? (
                   <tr>
                     <td colSpan={COLS} className="empty-state" style={{ padding: "32px 12px" }}>
                       <LoadingCenter>Loading orders...</LoadingCenter>
@@ -718,11 +741,11 @@ function OrderPage({ onNavigate }) {
                     <td colSpan={COLS} />
                   </tr>
                 ) : (
-                  filteredOrders.slice(pageStart, pageStart + PAGE).map((order, i) => (
+                  shownRows.map((order, i) => (
                     <OrderRow
-                      key={`${order.item}-${pageStart + i}`}
+                      key={`${order.item}-${shownStart + i}`}
                       order={order}
-                      idx={pageStart + i}
+                      idx={shownStart + i}
                       checked={selected.has(order)}
                       isJobDoor={orderCategory === "job_door"}
                       onOpen={openDetail}

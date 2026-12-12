@@ -12,9 +12,10 @@ import LoginPage from "./pages/LoginPage";
 import SetPasswordPage from "./pages/SetPasswordPage";
 import UserManagementPage from "./pages/UserManagementPage";
 import {
-  IDLE_MS, getConnectionProblem, getCurrentUser, getLastActivity, getToken, isAdminRole, logout, markActivity
+  IDLE_MS, getConnectionProblem, getCurrentUser, getLastActivity, getLatestOrderSheet, getOrderSheets, getToken, isAdminRole, logout, markActivity
 } from "./services/api";
 import { MENU_PATHS, menuFromPath } from "./services/route";
+import { loadAllOrders } from "./services/orders";
 
 import styles from "./styles/App.module.css";
 const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "scroll", "wheel", "touchstart"];
@@ -88,6 +89,16 @@ function App() {
       window.removeEventListener("popstate", handlePopState);
     };
   }, []);
+
+  // โหลดข้อมูลคำสั่งซื้อทุกหมวด (Spare Part + Door Foam) ล่วงหน้าเบื้องหลังหลังเข้าสู่ระบบ
+  // เปิดหน้า Orders / Packing ครั้งแรกจะขึ้นทันที / มีข้อมูลเวอร์ชันนี้แล้วไม่ดึงซ้ำ / หน้าที่โหลดชีตเดียวกันอยู่ใช้คำขอเดียวกัน
+  useEffect(() => {
+    if (!currentUser) return;
+    const run = () => loadAllOrders(getOrderSheets, getLatestOrderSheet).catch(() => {});
+    // รอให้หน้าแรกวาดเสร็จก่อน ไม่แย่งงานตอนเปิดเว็บ
+    const id = window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 1500 }) : setTimeout(run, 500);
+    return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
+  }, [currentUser]);
 
   // ไม่ได้ใช้งานเกิน 30 นาที ออกจากระบบทันทีโดยไม่เตือน (backend ก็ตัด session เองด้วย)
   useEffect(() => {

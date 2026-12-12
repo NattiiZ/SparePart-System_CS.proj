@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Ban, CheckCircle2, Clock, ExternalLink, Loader, Maximize, RefreshCw } from "lucide-react";
-import { getDisplaySheet, getDisplaySheets, getErrorMessage, getOrderSheet, getOrderSheets } from "../services/api";
+import { getDisplaySheet, getDisplaySheets, getErrorMessage, getLatestOrderSheet, getOrderSheets } from "../services/api";
 import { CATEGORIES, MONTHS_TH, getIsoWeek, loadAllOrders, monthOfWeek, summarize, weekKey, weekText } from "../services/orders";
 import Dropdown from "./Dropdown";
 import ResetFilterButton from "./ResetFilterButton";
@@ -115,7 +115,7 @@ export default function DashboardPage({ onNavigate, display = false, onKeyInvali
   // โหลดข้อมูล (ครั้งแรกแสดง "…" ครั้งต่อไปคงตัวเลขเดิมไว้จนข้อมูลใหม่มา)
   const load = useCallback(
     () =>
-      (display ? loadAllOrders(getDisplaySheets, getDisplaySheet) : loadAllOrders(getOrderSheets, getOrderSheet))
+      (display ? loadAllOrders(getDisplaySheets, getDisplaySheet) : loadAllOrders(getOrderSheets, getLatestOrderSheet))
         .then((res) => {
           setFile(res.file);
           setOrders(res.orders);

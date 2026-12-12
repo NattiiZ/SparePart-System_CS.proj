@@ -64,9 +64,22 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
   const [isCollapsed, setIsCollapsed] = useState(() => sessionStorage.getItem("navCollapsed") === "1");
   useEffect(() => {
     sessionStorage.setItem("navCollapsed", isCollapsed ? "1" : "0");
+    // หด/ขยายเมนู: เนื้อหาหน้าย้ายไปตำแหน่งใหม่ทันที (จัดวางใหม่ครั้งเดียว) แล้วเลื่อนเข้าที่ด้วย transform
+    // แทนการค่อยๆ เปลี่ยน margin ซึ่งทำให้ตารางใหญ่ต้องจัดวางใหม่ทุกเฟรม = กระตุก
+    const page = document.querySelector(".app-page");
+    const before = page?.getBoundingClientRect().left;
     document.body.classList.toggle("nav-collapsed", isCollapsed);
-    return () => document.body.classList.remove("nav-collapsed");
+    const after = page?.getBoundingClientRect().left;
+    const shift = before - after;
+    if (page && shift && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      page.animate([{ transform: `translateX(${shift}px)` }, { transform: "none" }], {
+        duration: 450,
+        easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+      });
+    }
   }, [isCollapsed]);
+  // ออกจากระบบ (Navbar หายไป) ค่อยล้าง class / ไม่ล้างทุกครั้งที่สลับ ไม่งั้นวัดตำแหน่งก่อนหน้าผิด
+  useEffect(() => () => document.body.classList.remove("nav-collapsed"), []);
   // ย่อเมนูอยู่: เมนูย่อยเฟดออกมาจากขอบแถบเมนู (null = ปิด, closing = กำลังเฟดกลับ)
   const [flyout, setFlyout] = useState(null);
   const flyoutTimer = useRef(null);

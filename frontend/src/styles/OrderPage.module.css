@@ -332,6 +332,11 @@
   scrollbar-color: var(--color-slate-400) var(--color-slate-100);
 }
 
+/* โหมดเลือก: โชว์ช่องติ๊กแทนปุ่มดูรายละเอียด */
+.row-check { display: none; }
+.selecting .row-check { display: inline-block; }
+.selecting .row-detail-icon { display: none; }
+
 .detail-slot {
   display: flex;
   align-items: center;

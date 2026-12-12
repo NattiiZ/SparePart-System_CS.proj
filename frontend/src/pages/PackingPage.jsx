@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import useAfterDelay from "../services/useAfterDelay";
+import useDelayedFlag from "../services/useDelayedFlag";
 import { createPortal } from "react-dom";
 import { CheckCircle2, ChevronDown, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, PackageCheck, SearchX, TriangleAlert, X } from "lucide-react";
-import { getErrorMessage, getOrderSheet, getOrderSheets, getPackingRecord, getPackingSummaries, peekPackingSummaries } from "../services/api";
+import { getErrorMessage, getOrderSheet, getOrderSheets, getPackingRecord, getPackingSummaries, peekPackingSummaries, watchOrderVersion } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import {
   extractWeekNumber,
@@ -23,6 +25,12 @@ import packingPageStyles from "../styles/PackingPage.module.css";
 import orderPageStyles from "../styles/OrderPage.module.css";
 import wsStyles from "../styles/PackingWorkstation.module.css";
 // รวมรายการอะไหล่เป็นกลุ่มตามใบสั่งซื้อ (1 แถว = 1 ลูกค้า / 1 SO / 1 PO ในสัปดาห์นั้น)
+const NO_GROUPS = [];
+// ยาวกว่าแอนิเมชันเมนูย่อยหดใน Navbar (350ms) นิดหน่อย
+const MENU_ANIM_MS = 380;
+// จำนวนใบสั่งซื้อต่อหน้า
+const PAGE = 100;
+
 function groupOrdersForPacking(ordersList) {
   const map = new Map();
   
@@ -225,6 +233,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
   // ยังไม่มีไฟล์ Excel ในระบบ
   const [noFile, setNoFile] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState(null);
+  const selectedGroupRef = useRef(null);
+  useEffect(() => { selectedGroupRef.current = selectedGroup; }, [selectedGroup]);
   const [previewPacking, setPreviewPacking] = useState(null); // { group, boxes, savedAt, updatedBy }
   const [fileInfo, setFileInfo] = useState(() => ({ id: cached?.file?.id ?? null, sheet: cached?.sheet ?? "" }));
   const [packingMap, setPackingMap] = useState(() => Object.fromEntries((peekPackingSummaries() ?? []).map((r) => [r.key, r]))); // key -> สรุปสถานะ (draft/confirmed) จากฐานข้อมูล
@@ -238,10 +248,13 @@ export default function PackingPage({ currentUser, onNavigate }) {
   }, [toast]);
   
 
+  // สถานะการแพ็คมาแล้ว (จากที่จำไว้หรือโหลดเสร็จ) ค่อยแสดงรายการ คอลัมน์สถานะจะไม่ขยับทีหลัง
+  const [packingReady, setPackingReady] = useState(() => peekPackingSummaries() != null);
   const refreshPacking = async () => {
     try {
       const list = await getPackingSummaries();
       setPackingMap(Object.fromEntries(list.map((r) => [r.key, r])));
+      setPackingReady(true);
       setPackingError("");
     } catch (err) {
       setPackingError(getErrorMessage(err, "Couldn't load packing status"));
@@ -265,7 +278,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
     });
   };
 
-  const fetchRealOrders = async (category) => {
+  // silent = รีเฟรชเบื้องหลังเพราะมีข้อมูลใหม่: พลาดก็เก็บตารางเดิมไว้
+  const fetchRealOrders = async (category, silent = false) => {
     try {
       // มีข้อมูลที่จำไว้ = ไม่ต้องขึ้นหน้าโหลด ตารางยังแสดงอยู่ระหว่างเช็กของใหม่
       if (!cached) setLoading(true);
@@ -291,6 +305,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
 
     } catch (err) {
       console.error("Error fetching packing orders:", err);
+      if (silent) return;
       setError(getErrorMessage(err, "Couldn't load packing data"));
       setOrders([]);
     } finally {
@@ -301,6 +316,13 @@ export default function PackingPage({ currentUser, onNavigate }) {
   useEffect(() => {
     fetchRealOrders(orderCategory);
     refreshPacking();
+    // มีคนนำเข้า/แพ็ค/ลบข้อมูล (version เปลี่ยน) = โหลดใหม่เบื้องหลังเอง
+    // ระหว่างเปิดหน้าแพ็คใบใดใบหนึ่งอยู่ไม่รีเฟรช กันข้อมูลเปลี่ยนใต้มือคนที่กำลังแพ็ค (ปิดกลับมาค่อยรีเฟรช)
+    return watchOrderVersion(() => {
+      if (selectedGroupRef.current) return;
+      fetchRealOrders(orderCategory, true);
+      refreshPacking();
+    });
   }, [orderCategory]);
 
   // รวมรายการเป็น 1 แถวต่อ 1 ใบสั่งซื้อ (ลูกค้า + PO)
@@ -379,6 +401,41 @@ export default function PackingPage({ currentUser, onNavigate }) {
       return m * (x - y);
     });
   }, [matchedGroups, urgentOnly, sort]);
+  // วาดรายการแบบไม่บล็อกหน้าจอ แล้วแสดงทีเดียวครบ (ไม่เด้ง) / เปิดหน้าเริ่มจากว่างก่อน หน้าโผล่ทันที
+  // แบ่งหน้าละ PAGE ใบ (เหมือนหน้า Orders) วาดน้อยลง เปิดหน้า/สลับเมนูไม่ค้าง
+  const [pageStart, setPageStart] = useState(0);
+  const tableScrollRef = useRef(null);
+  // ตัวกรอง/เรียงเปลี่ยน → กลับหน้าแรกและเลื่อนขึ้นบนสุด
+  // เปลี่ยนหน้า: ล็อกความกว้างคอลัมน์ตามหน้าปัจจุบัน ตารางไม่ขยับ (เหมือนหน้า Orders) / กรองใหม่ปลดล็อก
+  const [pageWidths, setPageWidths] = useState(null);
+  useEffect(() => {
+    setPageStart(0);
+    setPageWidths(null);
+    if (tableScrollRef.current) tableScrollRef.current.scrollTop = 0;
+  }, [filteredGroups]);
+  const goPage = (start) => {
+    if (!pageWidths) {
+      const ths = tableScrollRef.current?.querySelectorAll("thead th") || [];
+      setPageWidths(Array.from(ths, (th) => th.getBoundingClientRect().width));
+    }
+    setPageStart(start);
+    if (tableScrollRef.current) tableScrollRef.current.scrollTop = 0;
+  };
+  const pageGroups = useMemo(() => filteredGroups.slice(pageStart, pageStart + PAGE), [filteredGroups, pageStart]);
+  // เปิดหน้า: รอเมนูย่อยหดเสร็จ + สถานะการแพ็คมาก่อน ค่อยวาดรายการ (เมนูลื่น ตารางไม่ขยับ) หลังจากนั้นวาดตามปกติ
+  const afterMenuAnim = useAfterDelay(MENU_ANIM_MS);
+  const packingKnown = packingReady || !!packingError;
+  const shownGroups = useDeferredValue(afterMenuAnim && packingKnown ? pageGroups : NO_GROUPS, NO_GROUPS);
+  // ยังวาดหน้าใหม่ไม่เสร็จ (ชุดเดิมยังโชว์) / เกิน 300ms ค่อยขึ้นโหลด เร็วกว่านั้นสลับเลย
+  const showBusy = useDelayedFlag(afterMenuAnim && packingKnown && shownGroups !== pageGroups, 300);
+  useLayoutEffect(() => {
+    const ths = tableScrollRef.current?.querySelectorAll("thead th");
+    ths?.forEach((th, i) => {
+      const w = pageWidths?.[i];
+      th.style.boxSizing = w ? "border-box" : "";
+      th.style.width = w ? `${w}px` : "";
+    });
+  }, [pageWidths]);
 
   const filtersDirty = !!searchText || selectedWeek !== defaultWeek || statusFilter !== "all" || urgentOnly || !!sort.key;
   const resetFilters = () => {
@@ -517,8 +574,11 @@ export default function PackingPage({ currentUser, onNavigate }) {
               </div>
 
               <div className="table-card" style={{ position: "relative" }}>
-              <div className={`table-scroll ${packingPageStyles.packingScroll}`}>
-                <table>
+              {showBusy && <LoadingCenter>Updating...</LoadingCenter>}
+              <div ref={tableScrollRef} className={`table-scroll ${packingPageStyles.packingScroll}`} style={showBusy ? { pointerEvents: "none" } : undefined}>
+                <table
+                  style={pageWidths ? { width: pageWidths.reduce((x, y) => x + y, 0), tableLayout: "fixed" } : undefined}
+                >
                   <thead>
                     <tr>
                       <th style={{ minWidth: "220px", padding: "12px 16px" }}>
@@ -535,7 +595,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
                   </thead>
 
                   <tbody>
-                    {loading ? (
+                    {/* มีข้อมูลแล้วแต่รายการยังวาดไม่เสร็จ (ตอนเปิดหน้า) = โชว์โหลดหมุนแทนตารางว่าง */}
+                    {loading || (filteredGroups.length > 0 && shownGroups.length === 0) ? (
                       <tr>
                         <td colSpan={8} className="empty-state" style={{ padding: "32px 12px" }}>
                           <LoadingCenter>Loading orders...</LoadingCenter>
@@ -547,7 +608,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                         <td colSpan={8} />
                       </tr>
                     ) : (
-                      filteredGroups.map((group) => (
+                      shownGroups.map((group) => (
                         <tr key={group.key} className={packingPageStyles.packingRow}>
                           {/* ชื่อผู้สั่ง + รายละเอียดใบสั่งซื้อย่อย (SO + PO) */}
                           <td style={{ padding: "12px 16px" }}>
@@ -717,6 +778,13 @@ export default function PackingPage({ currentUser, onNavigate }) {
               <div className="table-footer">
                 {packingError && <span style={{ color: "var(--t-ef4444, #ef4444)" }}>{packingError}</span>}
                 <span>{loading || error || noFile ? "" : `Showing ${filteredGroups.length.toLocaleString()} of ${groupedOrders.length.toLocaleString()} orders`}</span>
+                {!loading && !error && !noFile && filteredGroups.length > PAGE && (
+                  <span className={orderPageStyles.pager}>
+                    <button type="button" onClick={() => goPage(Math.max(pageStart - PAGE, 0))} disabled={pageStart === 0}>‹ Previous</button>
+                    Rows {(pageStart + 1).toLocaleString()}–{Math.min(pageStart + PAGE, filteredGroups.length).toLocaleString()} of {filteredGroups.length.toLocaleString()}
+                    <button type="button" onClick={() => goPage(pageStart + PAGE)} disabled={pageStart + PAGE >= filteredGroups.length}>Next ›</button>
+                  </span>
+                )}
               </div>
               </div>
             </section>

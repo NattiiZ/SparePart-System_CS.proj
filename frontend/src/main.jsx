@@ -9,6 +9,7 @@ import './styles/common.css'
 import './styles/theme.css'
 import './styles/dark.css'
 import { applyTheme, getTheme } from './services/theme'
+import { hydrateDataCache } from './services/api'
 
 // ใช้ธีมที่เลือกไว้ก่อนวาดหน้า ทุกหน้า รวมหน้าล็อกอิน (กันจอวาบสว่าง)
 applyTheme(getTheme())
@@ -17,8 +18,13 @@ applyTheme(getTheme())
 const isMonitor = window.location.pathname === '/monitor'
 
 
-createRoot(document.getElementById('root')).render(
+// ดึงข้อมูลที่เก็บไว้ในเครื่องก่อนวาดหน้า (รอไม่เกิน 300ms ช้ากว่านั้นก็วาดเลย)
+const hydrated = isMonitor
+  ? Promise.resolve()
+  : Promise.race([hydrateDataCache().catch(() => {}), new Promise((r) => setTimeout(r, 300))])
+
+hydrated.then(() => createRoot(document.getElementById('root')).render(
   <StrictMode>
     {isMonitor ? <MonitorPage /> : <App />}
   </StrictMode>,
-)
+))
