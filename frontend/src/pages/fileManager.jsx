@@ -68,6 +68,17 @@ function columnLetter(index)
     return result;
 }
 
+// ช่องข้อความยาวเท่านั้นที่ตัดด้วย … (มี title ให้ชี้ดูเต็ม) ช่องสั้นไม่ต้องตัด
+// การตัดข้อความทุกช่อง (overflow: hidden + ellipsis) ในตารางหลายหมื่นช่องทำให้เลื่อนตารางกระตุก
+const LONG_CELL = 28;
+// แถวต่อหน้าของตาราง preview (ชีตกว้างหลายสิบคอลัมน์ วาดทีละ 500 แถวทำให้ค้างตอนเปลี่ยนหน้า)
+const PREVIEW_ROWS = 200;
+function PreviewCell({ value }) {
+    const text = value == null ? "" : String(value);
+    if (text.length <= LONG_CELL) return <td>{text}</td>;
+    return <td className={fileManagerPageStyles.cellClip} title={text}>{text}</td>;
+}
+
 function FileManager()
 {
     const [files, setFiles] = useState([]);
@@ -199,7 +210,7 @@ function FileManager()
             setPreview(null);
             setPageWidths(null);
 
-            const data = await getFilePreview(file.id);
+            const data = await getFilePreview(file.id, undefined, 0, PREVIEW_ROWS);
             
             setPreview(data);
         } 
@@ -213,7 +224,7 @@ function FileManager()
         try {
             setSheetLoading(true);
             setError("");
-            setPreview(await getFilePreview(selectedFile.id, sheetName, offset));
+            setPreview(await getFilePreview(selectedFile.id, sheetName, offset, PREVIEW_ROWS));
         }
         catch (err) {
             setError(err.response?.data?.detail || errorMessage);
@@ -573,7 +584,7 @@ function FileManager()
                                             <td className={fileManagerPageStyles.rowNum}>{preview.offset + rowIndex + 1}</td>
                                             {/* แสดงไฟล์ต้นฉบับตามจริง อ่านอย่างเดียว (ข้อมูลที่ใช้งานอยู่ในระบบ) */}
                                             {row.map((cell, colIndex) => (
-                                                <td key={colIndex}>{cell == null ? "" : String(cell)}</td>
+                                                <PreviewCell key={colIndex} value={cell} />
                                             ))}
                                         </tr>
                                         ))}

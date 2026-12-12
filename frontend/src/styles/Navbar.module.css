@@ -910,7 +910,8 @@ html[data-theme="dark"] .sidebar-logo-mark circle:nth-of-type(2) { fill: #0c5ca8
   body {
     --nav-ease: 0.45s cubic-bezier(0.65, 0, 0.35, 1);
   }
-  :global(.topbar-root), :global(.app-page) {
+  /* เนื้อหาหน้า (.app-page) ไม่ใช้ transition ของ margin: Navbar.jsx เลื่อนด้วย transform แทน (ลื่นกว่ามากเมื่อมีตารางใหญ่) */
+  :global(.topbar-root) {
     transition: margin-left var(--nav-ease);
   }
   :global(.sidebar-root) {

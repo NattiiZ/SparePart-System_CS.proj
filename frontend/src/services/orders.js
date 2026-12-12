@@ -50,7 +50,21 @@ function calcStatusPacked(pending, finished) {
 }
 
 // ฟังก์ชันแปลงแถวข้อมูลดิบจาก Excel ให้เป็น Object สำหรับแสดงในตาราง
+// ข้อมูลชุดเดียวกัน (object เดิมจาก cache) แปลงครั้งเดียว ได้ array เดิมกลับไป
+// หน้าเดิมเลยไม่ต้องจัดกลุ่ม/วาดตารางใหม่ตอนเช็กแล้วพบว่าข้อมูลไม่เปลี่ยน
+const parsedCache = new WeakMap();
 export function parseOrdersFromPreview(previewData) {
+  if (previewData && typeof previewData === "object") {
+    const hit = parsedCache.get(previewData);
+    if (hit) return hit;
+    const parsed = parseOrdersFromPreviewRaw(previewData);
+    parsedCache.set(previewData, parsed);
+    return parsed;
+  }
+  return parseOrdersFromPreviewRaw(previewData);
+}
+
+function parseOrdersFromPreviewRaw(previewData) {
   if (!previewData || !previewData.rows || previewData.rows.length === 0) {
     return [];
   }

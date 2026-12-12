@@ -80,13 +80,26 @@ def sheet_list(db: Session):
 
 
 def data_version(db: Session) -> str:
-    """เลขเวอร์ชันของข้อมูล เปลี่ยนทุกครั้งที่ order_items เปลี่ยน (นำเข้า / แพ็ค / ลบรายการ)"""
-    batch = db.query(func.max(ImportBatch.id)).filter(ImportBatch.state == "committed").scalar() or 0
-    history = db.query(func.max(ItemHistory.id)).scalar() or 0
-    items = db.query(func.count(OrderItem.id)).scalar() or 0
-    changed = db.query(func.max(OrderItem.updated_at)).scalar()
-    stamp = int(changed.timestamp()) if changed else 0
-    return f"{batch}-{history}-{items}-{stamp}"
+    """เลขเวอร์ชันของข้อมูล เปลี่ยนทุกครั้งที่ order_items เปลี่ยน (นำเข้า / แพ็ค / ลบรายการ)
+
+    ใช้เป็นกุญแจ cache ทั้งฝั่งหน้าเว็บและ server จึงต้องไม่พลาดการเปลี่ยนแปลงใดเลย:
+    - นับจำนวนประวัติด้วย (ไม่ใช่แค่ id สูงสุด) เผื่อสองคนแพ็คพร้อมกันแล้วรายการ id น้อยกว่า commit ทีหลัง
+    - เวลาแก้ล่าสุดละเอียดถึงไมโครวินาที (แก้สองครั้งในวินาทีเดียวกันก็เปลี่ยน)
+    - รวมเป็นคำสั่งเดียว ไปกลับฐานข้อมูลรอบเดียว
+    """
+    batch = (
+        db.query(func.max(ImportBatch.id)).filter(ImportBatch.state == "committed").scalar_subquery()
+    )
+    row = db.query(
+        batch,
+        db.query(func.max(ItemHistory.id)).scalar_subquery(),
+        db.query(func.count(ItemHistory.id)).scalar_subquery(),
+        db.query(func.count(OrderItem.id)).scalar_subquery(),
+        db.query(func.max(OrderItem.updated_at)).scalar_subquery(),
+    ).one()
+    batch_id, history_max, history_count, items, changed = row
+    stamp = changed.isoformat() if changed else "0"
+    return f"{batch_id or 0}-{history_max or 0}-{history_count or 0}-{items or 0}-{stamp}"
 
 
 def sheets_info(db: Session) -> dict:

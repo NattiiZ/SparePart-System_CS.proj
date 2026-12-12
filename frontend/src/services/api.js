@@ -17,8 +17,8 @@ export const getToken = () =>
   localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
 
 export const clearToken = () => {
-  // ออกจากระบบแล้วไม่เก็บข้อมูลของผู้ใช้ก่อนหน้าไว้
-  memo.clear();
+  // ออกจากระบบแล้วไม่เก็บข้อมูลของผู้ใช้ก่อนหน้าไว้ (ทั้งในหน่วยความจำและในเครื่อง)
+  clearDataCache();
   for (const storage of [localStorage, sessionStorage]) {
     storage.removeItem(TOKEN_KEY);
     storage.removeItem(ACTIVITY_KEY);
@@ -291,22 +291,100 @@ export const getFilePreview = async (fileId, sheet, offset = 0, limit = 500) => 
 // จำข้อมูลที่โหลดแล้วไว้ในหน่วยความจำ: สลับหน้ากลับมาแสดงได้ทันที แล้วค่อยเช็กของใหม่เบื้องหลัง
 // ตารางของชีตผูกกับ version จาก /orders/sheets (เปลี่ยนเมื่อมีนำเข้า/แพ็ค/ลบ) ถ้าไม่เปลี่ยนไม่ต้องดึงซ้ำ
 const memo = new Map();
+
+// เก็บสำเนาไว้ใน IndexedDB ด้วย: เปิดเว็บใหม่ / รีเฟรช ตารางขึ้นทันทีจากของเดิม แล้วค่อยเช็ก version กับ server
+// (ข้อมูลถูกต้องเสมอ เพราะทุกหน้ายังเช็ก version ใหม่ทุกครั้ง ของเก่าแค่โชว์ระหว่างรอ)
+const IDB_NAME = "sparepart-cache";
+const IDB_STORE = "kv";
+let idbPromise = null;
+const openIdb = () =>
+  (idbPromise ??= new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  }));
+const idbRun = (mode, fn) =>
+  openIdb().then(
+    (db) =>
+      db &&
+      new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, mode);
+        const out = fn(tx.objectStore(IDB_STORE));
+        tx.oncomplete = () => resolve(out);
+        tx.onerror = tx.onabort = () => resolve(null);
+      }),
+  ).catch(() => null);
+const remember = (key, value) => {
+  memo.set(key, value);
+  idbRun("readwrite", (st) => st.put(value, key));
+};
+
+// เรียกครั้งเดียวก่อนวาดหน้า: ดึงข้อมูลที่เก็บในเครื่องกลับมาไว้ในหน่วยความจำ
+// ไม่มี token (ออกจากระบบ / ปิดแท็บแบบไม่จดจำ) = ลบทิ้ง ไม่ให้ข้อมูลค้างในเครื่อง
+export const hydrateDataCache = async () => {
+  if (!getToken()) {
+    await idbRun("readwrite", (st) => st.clear());
+    return;
+  }
+  const res = await idbRun("readonly", (st) => ({ keys: st.getAllKeys(), values: st.getAll() }));
+  if (!res) return;
+  res.keys.result.forEach((k, i) => {
+    if (!memo.has(k)) memo.set(k, res.values.result[i]);
+  });
+};
 export const peekOrderSheets = () => memo.get("sheets") ?? null;
 export const peekOrderSheet = (sheet) => {
   const hit = memo.get(`sheet:${sheet || ""}`);
   return hit && hit.version === peekOrderSheets()?.version ? hit.data : null;
 };
 export const peekPackingSummaries = () => memo.get("packing") ?? null;
-export const clearDataCache = () => memo.clear();
+export const clearDataCache = () => {
+  memo.clear();
+  idbRun("readwrite", (st) => st.clear());
+};
+
+// เช็กว่ามีข้อมูลใหม่หรือไม่ (เรียก /orders/sheets ซึ่งเล็กมาก) ทุก 1 นาที และทันทีที่กลับมาที่แท็บ
+// version เปลี่ยน (มีนำเข้า/แพ็ค/ลบ) จึงเรียก onChange ให้หน้าโหลดข้อมูลใหม่ / แท็บซ่อนอยู่ไม่เช็ก
+export const watchOrderVersion = (onChange, intervalMs = 60000) => {
+  let last = peekOrderSheets()?.version;
+  let busy = false;
+  const check = async () => {
+    if (document.hidden || busy) return;
+    busy = true;
+    try {
+      const { version } = await getOrderSheets();
+      if (last !== undefined && version !== last) onChange();
+      last = version;
+    } catch {
+      // เน็ตหลุดชั่วคราว รอบหน้าค่อยลองใหม่
+    } finally {
+      busy = false;
+    }
+  };
+  const onVisible = () => !document.hidden && check();
+  const timer = setInterval(check, intervalMs);
+  document.addEventListener("visibilitychange", onVisible);
+  return () => {
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", onVisible);
+  };
+};
 
 export const getOrderSheets = async () => {
   const data = (await api.get("/orders/sheets")).data;
-  memo.set("sheets", data);
+  remember("sheets", data);
   return data;
 };
 
 // รูปแบบเดียวกับ getFilePreview (ใช้กับ parseOrdersFromPreview ได้เลย)
 // version: ส่งมาจะคืนข้อมูลที่จำไว้ถ้ายังเป็นเวอร์ชันเดียวกัน (เฉพาะโหลดทั้งชีตจากแถวแรก)
+// ชีตเดียวกันเวอร์ชันเดียวกันที่กำลังโหลดอยู่ (เช่น โหลดล่วงหน้าเบื้องหลัง + เปิดหน้าพอดี) ใช้คำขอเดียวกัน ไม่ดึงซ้ำ
+const inflight = new Map();
 export const getOrderSheet = async (sheet, offset = 0, limit = 10000, version) => {
   const key = `sheet:${sheet || ""}`;
   const full = offset === 0 && limit === 10000;
@@ -314,10 +392,25 @@ export const getOrderSheet = async (sheet, offset = 0, limit = 10000, version) =
   if (full && version && hit?.version === version) return hit.data;
   const params = { offset, limit };
   if (sheet) params.sheet = sheet;
-  const data = (await api.get("/orders/sheet", { params })).data;
-  if (full && version) memo.set(key, { version, data });
-  return data;
+  if (!(full && version)) return (await api.get("/orders/sheet", { params })).data;
+
+  const flightKey = `${key}|${version}`;
+  if (!inflight.has(flightKey)) {
+    const req = api
+      .get("/orders/sheet", { params })
+      .then((res) => {
+        remember(key, { version, data: res.data });
+        return res.data;
+      })
+      .finally(() => inflight.delete(flightKey));
+    inflight.set(flightKey, req);
+  }
+  return inflight.get(flightKey);
 };
+
+// ใช้กับ loadAllOrders (Overview / Dashboard / โหลดล่วงหน้า): ผูกกับ version ล่าสุดจาก getOrderSheets ที่เพิ่งเรียก
+// ทำให้ทุกหน้าใช้ข้อมูลที่จำไว้ชุดเดียวกัน เปิดหน้าไหนก่อนก็ช่วยให้หน้าอื่นขึ้นทันที
+export const getLatestOrderSheet = (sheet) => getOrderSheet(sheet, 0, 10000, peekOrderSheets()?.version);
 
 // ลิงก์ธรรมดาแนบ token ไม่ได้ จึงโหลดผ่าน axios แล้วสั่ง browser บันทึก
 const saveBlob = (blob, filename) => {
@@ -386,7 +479,7 @@ export const exportPackingListExcel = async (payload, fallbackFilename = "Packin
 // ---------- Packing List (เก็บในฐานข้อมูล ใช้ร่วมกันทุกเครื่อง) ----------
 export const getPackingSummaries = async () => {
   const data = (await api.get("/packing/")).data;
-  memo.set("packing", data);
+  remember("packing", data);
   return data;
 };
 
