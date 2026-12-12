@@ -505,8 +505,8 @@ td {
   border-radius: 6px;
 }
 
-/* จอคอม: หน้าที่มีตารางสูงพอดีจอ เลื่อนเฉพาะในตาราง (จอเตี้ยมากจึงจะเลื่อนทั้งหน้าได้) */
-@media (min-width: 768px) {
+/* ทุกขนาดจอ: หน้าที่มีตารางสูงพอดีจอ เลื่อนเฉพาะในตาราง (จอเตี้ยมากจึงจะเลื่อนทั้งหน้าได้) */
+@media all {
   .page-fit {
     display: flex;
     flex-direction: column;
@@ -561,8 +561,8 @@ td {
   }
 }
 
-/* แท็บเล็ต: แถบบนสูง 56px */
-@media (min-width: 768px) and (max-width: 1023px) {
+/* มือถือ/แท็บเล็ต: แถบบนสูง 56px */
+@media (max-width: 1023px) {
   .page-fit {
     height: calc(100dvh - 56px);
   }
@@ -619,5 +619,54 @@ td {
   .list-footer {
     padding: 8px 12px;
     font-size: 12px;
+  }
+}
+
+/* ===== มือถือ: พื้นที่ทำงานมากที่สุด ===== */
+@media (max-width: 767px) {
+  .main-content {
+    padding: 6px;
+  }
+
+  .file-section {
+    padding: 8px;
+  }
+
+  /* ชื่อตารางซ้ำกับชื่อหน้าบนแถบบน */
+  .section-header h1,
+  .section-header h2 {
+    display: none !important;
+  }
+
+  .section-header {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  /* ตารางแน่นขึ้น เห็นหลายคอลัมน์/แถวกว่าเดิม */
+  .order-table th,
+  .order-table td,
+  .table-scroll th,
+  .table-scroll td {
+    padding: 7px 8px !important;
+    font-size: 12px !important;
+  }
+
+  .table-card > .table-footer,
+  .list-footer {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    padding: 6px 8px;
+  }
+}
+
+/* แท็บเล็ต: ขอบเล็กลง */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .main-content {
+    padding: 10px;
+  }
+
+  .file-section {
+    padding: 12px;
   }
 }

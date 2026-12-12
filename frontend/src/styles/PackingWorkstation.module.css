@@ -785,3 +785,43 @@ html[data-theme="dark"] .cancel-toggle { background: color-mix(in oklab, #7f1d1d
 /* ปุ่ม Preview ชิดล่างให้อยู่แนวเดียวกับปุ่ม Confirm & issue (ซึ่งมีบรรทัดคำแนะนำอยู่ด้านบน) */
 .foot-actions { align-items: flex-end; }
 .issue-wrap { padding-left: 16px; }
+
+/* ใบรวมหลาย SO: เลข SO ของแต่ละรายการ */
+.itemSo {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--t-eff6ff, #eff6ff);
+  color: var(--t-0c5ca8, #0C5CA8);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* แท็บเล็ต/มือถือ (คอลัมน์เดียว): เลื่อนทั้งหน้า แต่ละรายการสูงได้ไม่เกินจอ แถบสรุปติดล่างจอ */
+@media (max-width: 1000px) {
+  .ws { flex: none; gap: 10px; }
+  .grid { flex: none; gap: 10px; }
+  .item-list,
+  .box-list { max-height: 62dvh; }
+  .foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    box-shadow: 0 -6px 16px -8px rgb(15 23 42 / .25);
+  }
+}
+
+/* มือถือ: หัวเพจกะทัดรัด ชื่อ PO ยาวตัดบรรทัดได้ ไม่ล้นจอ */
+@media (max-width: 767px) {
+  .head { gap: 8px 10px; }
+  .back-btn { height: 32px; padding: 0 10px; }
+  .head-main { flex-basis: 100%; order: 2; }
+  .head-side { order: 1; margin-left: auto; }
+  .head-title h1 { font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+  .meta-tag { height: 28px; padding: 0 8px; }
+  .panel-head { padding: 10px 12px; }
+  .item { gap: 10px; padding: 10px 12px; }
+  .box-list { padding: 10px; gap: 10px; }
+  .foot { gap: 10px; padding: 10px 12px; }
+  .foot .primary-btn { flex-shrink: 0; }
+}

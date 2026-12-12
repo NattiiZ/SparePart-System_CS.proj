@@ -4,7 +4,7 @@ import useDelayedFlag from "../services/useDelayedFlag";
 import { getErrorMessage, getOrderSheet, getOrderSheets, peekOrderSheet, watchOrderVersion } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import Dropdown from "./Dropdown";
-import { CheckSquare, ClipboardList, FileCheck, FileX, FolderUp, Info, ChevronDown, ChevronUp, ChevronsUpDown, Eye, SearchX, TriangleAlert, X } from "lucide-react";
+import { Ban, CheckSquare, ClipboardList, FileCheck, FileX, FolderUp, Info, ChevronDown, ChevronUp, ChevronsUpDown, Eye, SearchX, TriangleAlert, X } from "lucide-react";
 
 import { cachedOrdersFor, extractWeekNumber, findSheetForCategory, orderState, parseDate, parseOrdersFromPreview } from "../services/orders";
 import LoadingCenter from "./LoadingCenter";
@@ -181,12 +181,17 @@ const isCancelled = (o) => orderState(o.statusPacked) === "cancel" || orderState
 
 const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen, onStatusLink }) {
   return (
-                    <tr data-idx={idx} data-cancelled={isCancelled(order) || undefined} className={`${orderPageStyles.orderRow} ${isCancelled(order) ? orderPageStyles.rowCancelled : ""}`} onDoubleClick={() => onOpen(order)}>
+                    <tr data-idx={idx} data-cancelled={isCancelled(order) || undefined} className={`${orderPageStyles.orderRow} ${isCancelled(order) ? orderPageStyles.rowCancelled : ""} ${checked ? orderPageStyles.rowPicked : ""}`} onDoubleClick={() => onOpen(order)}>
                       <td className={orderPageStyles.orderDetailCol}>
                         <span className={orderPageStyles.detailSlot}>
                         {/* ช่องติ๊กกับปุ่มดูรายละเอียดมีอยู่ตลอด สลับการแสดงด้วย CSS (class selecting บนกรอบตาราง)
                             กดปุ่ม Select แล้วไม่ต้องวาดแถวใหม่ทั้งตาราง จึงไม่ต้องขึ้นโหลด */}
-                        <input type="checkbox" className={orderPageStyles.rowCheck} checked={checked} disabled={isCancelled(order)} readOnly aria-label="Select row" />
+                        {isCancelled(order) ? (
+                          // ยกเลิกแล้ว = เลือกไม่ได้: แสดงไอคอนห้ามแทนช่องติ๊ก
+                          <Ban className={`${orderPageStyles.rowCheck} ${orderPageStyles.rowBan}`} aria-label="Cancelled, can't be selected" />
+                        ) : (
+                          <input type="checkbox" className={orderPageStyles.rowCheck} checked={checked} readOnly aria-label="Select row" />
+                        )}
                         <button
                           type="button"
                           onClick={() => onOpen(order)}

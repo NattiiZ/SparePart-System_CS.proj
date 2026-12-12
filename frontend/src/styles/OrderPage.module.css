@@ -806,11 +806,12 @@ html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr { background
 .field-col { display: flex; flex-direction: column; gap: 3px; }
 .field-cap { font-size: 10.5px; font-weight: 700; color: var(--color-slate-500); letter-spacing: 0.02em; padding-left: 2px; }
 
-/* แถวที่ Cancel: ลายเส้นเฉียงเทาฟ้า ตัวอักษรหม่น เลือกไม่ได้ (ปุ่มดูเหตุผลยังกดได้) */
+/* แถวที่ Cancel: พื้นเทาจาง ตัวอักษรหม่น เลือกไม่ได้ (ปุ่มดูเหตุผลยังกดได้) */
 .row-cancelled,
 .urgent-view :global(.order-table) tbody tr.row-cancelled {
-  background-color: color-mix(in oklab, var(--color-slate-400) 5%, transparent);
-  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-slate-400) 20%, transparent) 0 2px, transparent 2px 16px);
+  /* พื้นเทาอุ่น (ไม่อมฟ้า จึงไม่กลืนกับหัวตาราง) ไม่มีลายเส้น */
+  background-color: #f4f3f1;
+  background-image: none;
 }
 .row-cancelled > td:first-child { box-shadow: inset 3px 0 0 var(--color-slate-400); }
 .row-cancelled > td { color: var(--color-slate-500) !important; }
@@ -821,8 +822,8 @@ html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr { background
 /* โหมดมืด: ลายเส้นเฉียงโทนฟ้าอ่อนของธีมบนพื้นเดิม ตัวอักษรอ่านออก แท็กคงสีแค่จางลง */
 html[data-theme="dark"] .row-cancelled,
 html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr.row-cancelled {
-  background-color: transparent;
-  background-image: repeating-linear-gradient(135deg, rgba(170, 196, 224, 0.14) 0 2px, transparent 2px 16px);
+  background-color: #16283f; /* น้ำเงินโทนธีม สว่างกว่าแถวปกตินิดเดียว + ลายเฉียง แยกจาก hover (เข้มลง) */
+  background-image: none;
 }
 html[data-theme="dark"] .row-cancelled > td:first-child { box-shadow: inset 3px 0 0 #7f9fc4; }
 html[data-theme="dark"] .row-cancelled > td { color: #9fb6cf !important; }
@@ -939,4 +940,54 @@ html[data-theme="dark"] .urgent-view { background: rgba(248, 113, 113, 0.08); }
   color: var(--color-slate-500);
   font-weight: 800;
   -webkit-text-stroke: 0.6px currentColor;
+}
+
+/* แถวที่เลือก (โหมด Select): พื้นฟ้า + แถบซ้ายสีแบรนด์ แบบเดียวกับแถวที่ติ๊กในหน้า Packing */
+.row-picked > td { background-color: color-mix(in srgb, var(--brand, #0c5ca8) 17%, var(--color-white)) !important; transition: background-color .2s; }
+.row-picked > td:first-child { box-shadow: inset 3px 0 0 var(--brand, #0c5ca8) !important; }
+html[data-theme="dark"] .row-picked > td { background-color: rgba(59, 130, 246, .2) !important; }
+html[data-theme="dark"] .row-picked > td:first-child { box-shadow: inset 3px 0 0 #60a5fa !important; }
+
+/* แถว Cancel ตอนชี้: ใช้สี hover เดียวกับแถวปกติ (ทั้งสองธีม) */
+.order-row.row-cancelled:hover,
+html[data-theme="dark"] .order-row.row-cancelled:hover { background-color: color-mix(in oklab, var(--color-slate-50) 80%, transparent); }
+html[data-theme="dark"] .row-cancelled > td:first-child { box-shadow: inset 3px 0 0 #6f86a3; }
+
+/* แถว Cancel: ลายเฉียงบาง (1px) จางมาก ห่างกัน ไม่ลายตา บนพื้นเทาอุ่นเดิม ไม่มีกรอบ */
+.order-row.row-cancelled,
+.urgent-view :global(.order-table) tbody tr.order-row.row-cancelled {
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-slate-400) 16%, transparent) 0 1px, transparent 1px 11px);
+}
+html[data-theme="dark"] .order-row.row-cancelled,
+html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr.order-row.row-cancelled {
+  background-image: repeating-linear-gradient(135deg, rgba(147, 191, 232, 0.12) 0 1px, transparent 1px 11px);
+}
+
+/* ไอคอนห้ามแทนช่องติ๊กของแถว Cancel (โชว์เฉพาะโหมดเลือก) */
+.row-ban { width: 15px; height: 15px; color: var(--color-slate-400); cursor: not-allowed; flex: none; }
+.selecting .row-ban { display: inline-block; }
+
+/* มือถือ: ตัวกรองเป็นตาราง 3 ช่อง + ปุ่มรีเซ็ต อยู่บรรทัดเดียว ประหยัดความสูง */
+@media (max-width: 767px) {
+  :global(.section-header):has(.title-actions) > div:last-child {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    gap: 6px !important;
+    align-items: end;
+    width: 100%;
+  }
+  :global(.section-header):has(.title-actions) > div:last-child > .field-col:first-child {
+    grid-column: 1 / -1;
+  }
+  .field-col {
+    min-width: 0;
+  }
+  .filter-min,
+  .filter-status {
+    width: 100%;
+    min-width: 0;
+  }
+  .title-actions {
+    padding-left: 0 !important;
+  }
 }
