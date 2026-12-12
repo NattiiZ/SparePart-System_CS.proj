@@ -534,3 +534,24 @@ html[data-theme="dark"] .ov-alert-text strong { color: #93bfe8; }
 }
 
 html[data-theme="dark"] .stat-red { color: #f0a4ad; }
+
+/* มือถือ: การ์ดตัวเลข 2 ช่องต่อแถว ขนาดกะทัดรัด */
+@media (max-width: 639px) {
+  .ov-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .ov-stat {
+    padding: 0.75rem;
+    gap: 0.125rem;
+  }
+  .ov-stat-value {
+    font-size: 1.5rem;
+  }
+  .ov-stat-sub {
+    display: none;
+  }
+  :global(.ov-stat-title) {
+    font-size: 12px;
+  }
+}

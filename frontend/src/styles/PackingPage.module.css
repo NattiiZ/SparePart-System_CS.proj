@@ -1848,3 +1848,329 @@ html[data-theme="dark"] .action-main.action-main-price:not(:disabled) { backgrou
 .qty-progress .qty-total { justify-self: start; font-size: 13px; font-weight: 600; color: var(--color-slate-500); }
 .qty-progress .qty-bar { width: 100%; height: 4px; }
 .qty-long .qty-packed, .qty-long .qty-total { font-size: 12px; }
+
+/* ===== แถว PO ที่รวมหลาย SO / หลายสัปดาห์ (กดกางดูใบย่อย) ===== */
+.poRow { cursor: pointer; }
+.poCount {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--t-eff6ff, #eff6ff);
+  color: var(--t-0c5ca8, #0C5CA8);
+  font-size: 12px;
+}
+.poToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 8px;
+  background: var(--color-white);
+  color: var(--color-slate-700);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.poToggle:hover { border-color: var(--t-0c5ca8, #0C5CA8); color: var(--t-0c5ca8, #0C5CA8); }
+.poToggle svg { transition: transform 0.2s ease; }
+.poChevronOpen { transform: rotate(180deg); }
+
+.subRow td { background: var(--color-slate-50); }
+.subRowHit td { background: var(--color-amber-50); }
+.subLabel {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-slate-600);
+  font-variant-numeric: tabular-nums;
+}
+.subBranch {
+  width: 12px;
+  height: 10px;
+  margin: -6px 8px 0 4px;
+  border-left: 2px solid var(--color-slate-300);
+  border-bottom: 2px solid var(--color-slate-300);
+  border-bottom-left-radius: 4px;
+}
+.subHidden {
+  padding: 8px 16px 8px 58px !important;
+  font-size: 12px;
+  color: var(--color-slate-500);
+  font-style: italic;
+}
+
+.soWarn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--t-dc2626, #dc2626);
+}
+.soWarnIcon { width: 13px; height: 13px; flex: none; }
+
+/* ===== SO ในแถว PO (ด่วน = สีส้ม) / แพ็ครวมหลาย SO ===== */
+.soChips { display: inline-flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
+.soChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--color-slate-100);
+  color: var(--color-slate-700);
+  font-size: 12px;
+}
+.soChipUrgent { background: var(--color-amber-50); color: var(--color-amber-700); box-shadow: inset 0 0 0 1px var(--color-amber-200); }
+.soChipIcon { width: 12px; height: 12px; flex: none; }
+.soChipMore { font-size: 12px; color: var(--color-slate-500); }
+.subPick { margin: 0 8px 0 0; width: 15px; height: 15px; cursor: pointer; accent-color: var(--t-0c5ca8, #0C5CA8); }
+.subPick:disabled { cursor: not-allowed; opacity: 0.4; }
+.comboTag {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--t-eff6ff, #eff6ff);
+  color: var(--t-0c5ca8, #0C5CA8);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ===== คอลัมน์ Actions: ปุ่มหลัก + ปุ่ม ⋯ งานรอง อยู่กลางช่อง ตรงแนวทุกแถว ===== */
+.action-group { display: flex; align-items: center; justify-content: center; }
+.action-anchor { position: relative; display: inline-flex; }
+.action-anchor > .action-more { position: absolute; left: calc(100% + 6px); top: 0; }
+.action-slot { display: inline-block; width: 30px; height: 30px; flex-shrink: 0; }
+.action-more {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; flex-shrink: 0;
+  border: 1px solid var(--color-slate-200, #e2e8f0); border-radius: 4px;
+  background: var(--color-white); color: var(--color-slate-500, #64748b);
+  cursor: pointer; transition: background-color .15s, color .15s, border-color .15s;
+}
+.action-more:hover, .action-more-on { background: var(--color-slate-100, #f1f5f9); color: var(--color-slate-700, #334155); border-color: var(--color-slate-300, #cbd5e1); }
+.row-menu {
+  position: fixed; z-index: 1000; min-width: 160px; padding: 4px;
+  background: var(--color-white); border: 1px solid var(--color-slate-200, #e2e8f0); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .12);
+}
+.row-menu button {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 8px 10px; border: 0; border-radius: 6px; background: none;
+  color: var(--color-slate-700, #334155); font-size: 13px; font-weight: 500; text-align: left; cursor: pointer;
+}
+.row-menu button:hover { background: var(--color-slate-100, #f1f5f9); }
+html[data-theme="dark"] .action-more { background: transparent; }
+html[data-theme="dark"] .row-menu { background: var(--color-slate-800, #1e293b); border-color: var(--color-slate-700, #334155); }
+html[data-theme="dark"] .row-menu button { color: var(--color-slate-200, #e2e8f0); }
+html[data-theme="dark"] .row-menu button:hover { background: var(--color-slate-700, #334155); }
+/* แถว PO: ปุ่มแพ็ครวมกว้างเท่าปุ่มหลัก + ปุ่ม ⋯ */
+.po-wide { width: 112px; }
+
+/* ปุ่มกาง/หุบ SO ของแถว PO (ช่อง Actions): ปุ่มเส้นขอบ ขนาดเท่าปุ่มหลัก */
+.po-expand {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  width: 76px; height: 30px; padding: 0; border: 1px solid var(--color-slate-300, #cbd5e1); border-radius: 4px;
+  background: var(--color-white); color: var(--color-slate-700, #334155);
+  font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color .15s, border-color .15s;
+}
+.po-expand:hover { background: var(--color-slate-100, #f1f5f9); }
+.po-expand[aria-expanded="true"] { background: var(--color-slate-100, #f1f5f9); border-color: var(--color-slate-400, #94a3b8); }
+.po-expand-icon { width: 14px; height: 14px; transition: transform .2s ease; }
+.po-expand-open { transform: rotate(180deg); }
+html[data-theme="dark"] .po-expand { background: transparent; color: var(--color-slate-700); border-color: var(--color-slate-300); }
+html[data-theme="dark"] .po-expand:hover, html[data-theme="dark"] .po-expand[aria-expanded="true"] { background: var(--color-slate-100); border-color: var(--color-slate-400); }
+
+/* ป้ายสถานะกว้างเท่ากันทุกแถว (รวม "2/3 Finish") */
+.status-inline .status-tag { min-width: 84px; }
+
+/* ค่าที่สรุปจากหลาย SO ในแถว PO (SO / Week / Aging): พื้นจางสีเดียวกับตัวเลข + เส้นประใต้ = ค่ารวม ชี้ดูรายละเอียด */
+.multi-val {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  cursor: help;
+  font-weight: 700;
+  text-decoration: underline dotted currentColor;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+/* แถว PO ที่มีหลาย SO: แถบสีแบรนด์บางๆ ด้านซ้าย + พื้นฟ้าจางมาก (กลมกลืนแต่รู้ว่ามีหลาย SO) */
+.poRow td { background: var(--color-white); }
+.poRow td:first-child { box-shadow: inset 3px 0 0 var(--brand, #0c5ca8); }
+.poRowOpen td { background: var(--color-white); border-bottom-color: color-mix(in srgb, var(--brand, #0c5ca8) 25%, transparent); }
+.subRow td:first-child { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--brand, #0c5ca8) 35%, transparent); }
+
+/* ===== แพ็ค SO ที่เลือก: สีเขียวของระบบ (แยกจากปุ่ม Pack สีน้ำเงิน) + กล่องยืนยัน ===== */
+.combo-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  width: 76px; height: 30px; padding: 0; border: 1px solid var(--color-emerald-700, #047857); border-radius: 4px;
+  background: var(--color-emerald-600, #059669); color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap;
+  cursor: pointer;
+  animation: comboIn .2s ease;
+  transition: filter .15s, box-shadow .15s;
+}
+.combo-btn:hover { filter: brightness(1.1); }
+@keyframes comboIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+/* SO ที่ติ๊กไว้แพ็ครวม: ปุ่ม Pack เดี่ยวเป็น "Selected" เส้นขอบฟ้า (โทนเดียวกับแถวที่เลือก) กดไม่ได้ */
+.action-main-picked, .action-main-picked:hover {
+  background: var(--color-white); border-color: var(--color-blue-200, #bfdbfe); color: var(--brand, #0c5ca8); filter: none; cursor: default;
+}
+html[data-theme="dark"] .action-main-picked { background: transparent; border-color: rgba(96, 165, 250, .4); color: #93bfe8; }
+
+.confirm-backdrop {
+  position: fixed; inset: 0; z-index: 1100; display: flex; align-items: center; justify-content: center;
+  background: rgba(15, 23, 42, .45);
+}
+.confirm-box {
+  width: min(440px, calc(100vw - 32px)); padding: 24px; border-radius: 12px;
+  background: var(--color-white); box-shadow: 0 20px 48px rgba(15, 23, 42, .25);
+}
+.confirm-icon {
+  display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-bottom: 12px;
+  border-radius: 10px; background: var(--color-blue-50, #eff6ff); color: var(--brand, #0c5ca8);
+}
+.confirm-icon svg { width: 20px; height: 20px; }
+.confirm-box h3 { margin: 0 0 4px; font-size: 16px; color: var(--color-slate-900); }
+.confirm-box p { margin: 0; font-size: 13px; color: var(--color-slate-600, #475569); }
+.confirm-list { margin: 14px 0; padding: 0; list-style: none; border: 1px solid var(--color-slate-200, #e2e8f0); border-radius: 8px; }
+.confirm-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; font-size: 13px; }
+.confirm-list li + li { border-top: 1px solid var(--color-slate-100, #f1f5f9); }
+.confirm-list li span:first-child { font-weight: 700; color: var(--color-slate-900); }
+.confirm-list li span:last-child { color: var(--color-slate-500, #64748b); }
+.confirm-note { font-size: 12px !important; color: var(--color-slate-500, #64748b) !important; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.confirm-cancel {
+  height: 30px; padding: 0 14px; border: 1px solid var(--color-slate-300, #cbd5e1); border-radius: 4px;
+  background: var(--color-white); color: var(--color-slate-700, #334155); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.confirm-cancel:hover { background: var(--color-slate-100, #f1f5f9); }
+html[data-theme="dark"] .confirm-box { background: var(--color-slate-800, #1e293b); }
+html[data-theme="dark"] .confirm-box h3, html[data-theme="dark"] .confirm-list li span:first-child { color: var(--color-slate-100, #f1f5f9); }
+html[data-theme="dark"] .confirm-cancel { background: transparent; color: var(--color-slate-200, #e2e8f0); }
+
+/* ไอคอน ⓘ ในค่าสรุป Week / Aging = ชี้ดูรายละเอียด */
+.hint-anchor { position: relative; display: inline-flex; align-items: center; }
+.hint-edge {
+  position: absolute; left: calc(100% + 5px); top: 50%; transform: translateY(-50%);
+  display: inline-flex; color: var(--color-slate-400, #94a3b8); cursor: help; transition: color .15s;
+}
+.hint-edge svg { width: 13px; height: 13px; }
+.hint-edge:hover { color: var(--color-slate-600, #475569); }
+
+/* แถว SO ใต้ PO: [ติ๊ก] ↳ SO xxx ⚠ / of PO xxx */
+.sub-pick-slot { display: inline-flex; align-items: center; justify-content: flex-start; width: 26px; margin-right: 6px; flex: none; }
+.sub-pick-slot .sub-pick { margin: 0; }
+.sub-arrow { width: 14px; height: 14px; margin: 0 6px 0 2px; flex: none; color: var(--color-slate-400, #94a3b8); }
+.sub-text { display: inline-flex; flex-direction: column; line-height: 1.3; }
+.sub-so { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--color-slate-700, #334155); font-variant-numeric: tabular-nums; }
+.sub-urgent { width: 13px; height: 13px; color: var(--aging-urgent, #d97706); flex: none; }
+.sub-of { font-size: 11px; color: var(--color-slate-400, #94a3b8); max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subLabel { cursor: pointer; }
+.subLabel .comboTag { margin-left: 2px; }
+
+/* แถว SO ค่อยๆ โผล่ตอนกาง PO */
+.subRow td { animation: subIn .22s ease; }
+@keyframes subIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ปุ่ม Show/Hide: เปลี่ยนสีนุ่มๆ */
+.po-expand { transition: background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease; }
+.po-expand:active { transform: scale(.97); }
+.po-expand[aria-expanded="true"] { box-shadow: inset 0 1px 2px rgba(15, 23, 42, .08); }
+
+/* ดูเฉพาะ Urgent: พื้นแถวแดงจางแบบหน้า Orders */
+.urgent-rows tbody tr > td { background-color: #fffafa; }
+html[data-theme="dark"] .urgent-rows tbody tr > td { background-color: rgba(248, 113, 113, 0.13); }
+
+/* ป้าย Urgent เล็กในแถว SO */
+.sub-tag-urgent {
+  padding: 0 6px; border-radius: 999px; line-height: 16px;
+  background: #fff7ed; color: var(--aging-urgent, #c2410c); box-shadow: inset 0 0 0 1px #fed7aa;
+  font-size: 10px; font-weight: 700;
+}
+html[data-theme="dark"] .sub-tag-urgent { background: rgba(251, 146, 60, .12); box-shadow: inset 0 0 0 1px rgba(251, 146, 60, .35); }
+
+/* หุบ PO: แถว SO ค่อยๆ หายขึ้นไป */
+.subRowOut td { animation: subOut .2s ease forwards; }
+@keyframes subOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px); } }
+
+/* ปุ่มแพ็คที่เลือก: จำนวนเป็นป้ายขาว ตัวเขียวเข้ม */
+.combo-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 5px; margin: 0 -1px;
+  border-radius: 999px; background: #fff; color: var(--color-emerald-700, #047857);
+  font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1;
+}
+
+/* แถว SO ที่ติ๊กเลือก: พื้นฟ้าเข้มกว่าแถว SO ปกติ + แถบซ้ายสีแบรนด์เต็ม (โทนเดียวกับกลุ่ม PO) */
+.subRowPicked td { background: color-mix(in srgb, var(--brand, #0c5ca8) 17%, var(--color-white)) !important; transition: background-color .2s; }
+.subRowPicked td:first-child { box-shadow: inset 3px 0 0 var(--brand, #0c5ca8) !important; }
+.subRowPicked .sub-so { color: var(--brand, #0c5ca8); }
+html[data-theme="dark"] .subRowPicked td { background: rgba(59, 130, 246, .16) !important; }
+
+/* Items / Q'TY ของแถว PO หลาย SO: กรอบสรุปแบบเดียวกับ Week / Aging */
+.multi-num { text-decoration: none; cursor: default; }
+
+/* แถว SO ใต้ PO: บรรทัดล่าง สัปดาห์ · PO (ตัวเล็ก) */
+.sub-po { color: var(--color-slate-400); font-weight: 500; }
+.subLabel { user-select: none; }
+
+/* รายการที่ยกเลิก (Packing): ตัวจางเรียบๆ ไม่มีลาย */
+.rowCancel td { color: var(--color-slate-400) !important; }
+.rowCancel td > * { opacity: .75; }
+.rowCancel .sub-so { color: var(--color-slate-400); }
+
+/* โหมดมืด: แถว PO / แถว SO / แถวที่เลือก */
+html[data-theme="dark"] .poRow td { background: var(--color-white); }
+html[data-theme="dark"] .poRowOpen td { background: var(--color-white); }
+html[data-theme="dark"] .poRow td:first-child { box-shadow: inset 3px 0 0 #60a5fa; }
+html[data-theme="dark"] .subRow td { background: var(--color-slate-50); }
+html[data-theme="dark"] .subRow td:first-child { box-shadow: inset 3px 0 0 rgba(96, 165, 250, .35); }
+html[data-theme="dark"] .subRowPicked td { background: rgba(59, 130, 246, .2) !important; }
+html[data-theme="dark"] .subRowPicked td:first-child { box-shadow: inset 3px 0 0 #60a5fa !important; }
+html[data-theme="dark"] .subRowPicked .sub-so { color: #93bfe8; }
+html[data-theme="dark"] .multi-val { background: rgba(148, 163, 184, .14); }
+html[data-theme="dark"] .combo-count { background: #ecfdf5; }
+html[data-theme="dark"] .confirm-icon { background: rgba(59, 130, 246, .15); color: #93bfe8; }
+html[data-theme="dark"] .confirm-list li + li { border-top-color: var(--color-slate-200); }
+html[data-theme="dark"] .action-main-picked,
+html[data-theme="dark"] .action-main-picked:disabled { background: transparent !important; border-color: rgba(147, 191, 232, .45) !important; color: #93bfe8 !important; box-shadow: none !important; }
+
+/* แถว PO หลาย SO: พื้นขาวเหมือนแถวปกติ (ไม่ใช้ฟ้าให้กลืนกับหัวตาราง) แยกด้วยแถบซ้ายสีแบรนด์ + ตัวหนา
+   แถว SO ย่อยใช้พื้นเทาอ่อน (ไม่อมฟ้า) ให้ต่างจากทั้งหัวตารางและแถว PO */
+.poRow:hover td { background: var(--color-slate-50); }
+.subRow td { background: #f7f8f9; }
+html[data-theme="dark"] .poRow:hover td { background: #172a43; }
+html[data-theme="dark"] .subRow td { background: #0f1d30; }
+
+/* Q'TY รวมของแถว PO: กล่องพื้นจางแบบเดียวกับ Items/Week/Aging (แถบความคืบหน้าอยู่ในกล่อง) ต่างจากแถว SO ปกติ */
+.qty-roll { padding: 4px 8px 5px; border-radius: 5px; background: color-mix(in srgb, var(--color-slate-500) 10%, transparent); cursor: help; }
+.qty-roll .qty-bar { background: color-mix(in srgb, var(--color-slate-500) 22%, transparent); }
+html[data-theme="dark"] .qty-roll { background: rgba(148, 163, 184, .14); }
+html[data-theme="dark"] .qty-roll.qty-full .qty-packed { color: #6ee7b7; }
+
+/* มือถือ: ค้นหาเต็มบรรทัด ตัวกรอง + Urgent + รีเซ็ต อยู่บรรทัดเดียว */
+@media (max-width: 767px) {
+  :global(.section-header):has(.packing-file-search) > div:last-child {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+    gap: 6px !important;
+    width: 100%;
+  }
+  :global(.section-header):has(.packing-file-search) > div:last-child > .packing-file-search {
+    grid-column: 1 / -1;
+  }
+  :global(.section-header):has(.packing-file-search) > div:last-child > div,
+  :global(.section-header):has(.packing-file-search) > div:last-child > div > *,
+  :global(.section-header):has(.packing-file-search) > div:last-child > button:not(:last-child) {
+    min-width: 0 !important;
+    width: 100%;
+  }
+  .packing-scroll th:first-child,
+  .packing-scroll td:first-child {
+    min-width: 170px !important;
+    max-width: 200px;
+  }
+}

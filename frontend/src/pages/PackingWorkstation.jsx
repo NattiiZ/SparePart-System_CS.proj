@@ -253,6 +253,8 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
       po_no: group.poNo || "-",
       so: String(group.so || "-"),
       week: group.week || "-",
+      // ใบรวมหลาย SO ของ PO เดียวกัน
+      ...(group.members ? { members: group.members } : {}),
       boxes: outBoxes,
       lines: packableItems.map((it) => ({
         itemKey: it.itemKey,
@@ -635,7 +637,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
         </div>
         <div className={styles.headSide}>
           {saveError}
-          <span className={styles.metaTag}><small>SO</small>{group.so}</span>
+          <span className={styles.metaTag} title={group.so}><small>{group.members ? `${group.members.length} SO` : "SO"}</small>{group.so}</span>
           <span className={styles.metaTag}><small>Week</small>{group.week}</span>
         </div>
       </header>
@@ -716,7 +718,11 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
                     className={`${styles.item} ${row.qty <= 0 ? styles.itemCancelled : row.done ? styles.itemDone : ""} ${row.over ? styles.itemOver : ""}`}
                   >
                     <div className={styles.itemInfo}>
-                      <span className={styles.itemCode}>{row.haierPartNo !== "-" ? row.haierPartNo : row.partNo}</span>
+                      <span className={styles.itemCode}>
+                        {row.haierPartNo !== "-" ? row.haierPartNo : row.partNo}
+                        {/* ใบรวมหลาย SO: บอกว่าชิ้นนี้มาจาก SO ไหน */}
+                        {group.members && <small className={styles.itemSo}>SO {row.so}</small>}
+                      </span>
                       <span className={styles.itemDesc} title={row.description}>{row.description}</span>
                       <div className={styles.itemProgress}>
                         <div className={styles.bar}>

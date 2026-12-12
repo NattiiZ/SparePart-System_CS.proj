@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import inspect
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
 from app.core.auth import get_current_user
 from app.database.connection import get_db
@@ -18,6 +18,16 @@ from app.services.packing_export import build_packing_list_xlsx, safe_packing_fi
 
 
 _table_ready = False
+_members_ready: bool | None = None
+
+
+def _has_members(db: Session) -> bool:
+    """มีคอลัมน์ members แล้วหรือยัง (sql/5_add_packing_members.sql)"""
+    global _members_ready
+    if not _members_ready:
+        cols = {c["name"] for c in inspect(db.get_bind()).get_columns(PackingList.__tablename__)}
+        _members_ready = "members" in cols
+    return _members_ready
 
 
 def require_table(db: Session = Depends(get_db)):
@@ -92,6 +102,8 @@ class PackingBody(BaseModel):
     po_no: str = "-"
     so: str = "-"
     week: str = "-"
+    # ใบรวมหลาย SO: คีย์ใบย่อย (สัปดาห์ + PO + SO + ลูกค้า) ที่อยู่ในใบนี้ / ใบปกติไม่ส่ง
+    members: list[str] | None = None
     boxes: list[PackingBox] = Field(default_factory=list)
     lines: list[PackingLine] = Field(default_factory=list)
 
@@ -114,10 +126,11 @@ def _qty_sum(lines, field: str) -> float:
     return int(total) if total.is_integer() else total
 
 
-def _summary(rec: PackingList) -> dict:
+def _summary(rec: PackingList, with_members: bool = False) -> dict:
     boxes = rec.boxes or []
     return {
         "key": rec.group_key,
+        "members": (rec.members or None) if with_members else None,
         "status": rec.status,
         "boxCount": sum(1 for b in boxes if b.get("items")),
         # ความคืบหน้าของใบนี้ (ชิ้นที่ลงกล่องแล้ว / ชิ้นที่สั่ง) ใช้แสดงในหน้ารายการ
@@ -130,9 +143,9 @@ def _summary(rec: PackingList) -> dict:
     }
 
 
-def _detail(rec: PackingList) -> dict:
+def _detail(rec: PackingList, with_members: bool = False) -> dict:
     return {
-        **_summary(rec),
+        **_summary(rec, with_members),
         "fileId": rec.file_id,
         "sheet": rec.sheet,
         "customer": rec.customer,
@@ -144,8 +157,40 @@ def _detail(rec: PackingList) -> dict:
     }
 
 
+def _query(db: Session):
+    q = db.query(PackingList)
+    return q.options(undefer(PackingList.members)) if _has_members(db) else q
+
+
 def _get(db: Session, key: str) -> PackingList | None:
-    return db.query(PackingList).filter(PackingList.group_key == key).first()
+    return _query(db).filter(PackingList.group_key == key).first()
+
+
+def _out(db: Session, rec: PackingList) -> dict:
+    return _detail(rec, _has_members(db))
+
+
+def _check_members(db: Session, body: PackingBody) -> None:
+    """ใบย่อย 1 ใบอยู่ได้แค่ใบเดียว: ใบรวมห้ามเอาใบย่อยที่มีใบของตัวเอง/อยู่ในใบรวมอื่นแล้ว และใบปกติห้ามแพ็คซ้ำกับใบรวม"""
+    members = [k for k in (body.members or []) if k]
+    if members and not _has_members(db):
+        raise HTTPException(
+            503,
+            "Combined packing is not set up yet. Ask an administrator to run sql/5_add_packing_members.sql first"
+        )
+    if not _has_members(db):
+        return
+    if body.members is not None and len(set(members)) < 2:
+        raise HTTPException(400, "Select at least 2 SOs to pack together")
+    others = [r for r in _query(db).filter(PackingList.members.isnot(None)).all() if r.group_key != body.key]
+    taken = {k: r for r in others for k in (r.members or [])}
+    if not members:
+        if body.key in taken:
+            raise HTTPException(409, "This SO is already in a combined packing list. Open it from the combined list instead")
+        return
+    for k in members:
+        if k in taken or _get(db, k):
+            raise HTTPException(409, "One of the selected SOs already has its own packing list. Refresh the page and select again")
 
 
 def _fill(rec: PackingList, body: PackingBody, user: User) -> None:
@@ -154,8 +199,11 @@ def _fill(rec: PackingList, body: PackingBody, user: User) -> None:
     rec.sheet = body.sheet
     rec.customer = body.customer
     rec.po_no = body.po_no
-    rec.so = body.so
-    rec.week = body.week
+    # ใบรวม: SO หลายใบต่อกัน ตัดให้พอดีความยาวคอลัมน์
+    rec.so = (body.so or "-")[:100]
+    rec.week = (body.week or "-")[:20]
+    if body.members:
+        rec.members = sorted(set(body.members))
     rec.boxes = [b.model_dump() for b in body.boxes]
     rec.lines = [ln.model_dump() for ln in body.lines]
     rec.updated_by_id = uid
@@ -236,7 +284,8 @@ def _xlsx(rec: PackingList) -> Response:
 # รายการสถานะของทุกใบสั่งซื้อที่เคยบันทึก (ใช้แสดงในตารางหน้า Packing)
 @router.get("/")
 def list_packing(db: Session = Depends(get_db)):
-    return [_summary(r) for r in db.query(PackingList).all()]
+    with_members = _has_members(db)
+    return [_summary(r, with_members) for r in _query(db).all()]
 
 
 @router.get("/record")
@@ -244,7 +293,7 @@ def get_packing(key: str = Query(min_length=1), db: Session = Depends(get_db)):
     rec = _get(db, key)
     if not rec:
         raise HTTPException(404, "No saved record for this purchase order")
-    return _detail(rec)
+    return _out(db, rec)
 
 
 # บันทึกร่าง (ยังไม่ยืนยัน) แก้ไขได้เรื่อยๆ
@@ -256,6 +305,7 @@ def save_packing(body: PackingBody, db: Session = Depends(get_db), user: User = 
         raise HTTPException(409, "This list is already confirmed and cannot be edited. Click \"Unconfirm\" first to edit it")
 
     _check_quantities(body, require_items=False)
+    _check_members(db, body)
 
     # ไม่มีของในกล่องเลย = ล้างใบทิ้ง กลับเป็น "ยังไม่ได้ทำ"
     if not any(box.items for box in body.boxes):
@@ -273,7 +323,7 @@ def save_packing(body: PackingBody, db: Session = Depends(get_db), user: User = 
     _fill(rec, body, user)
     db.commit()
     db.refresh(rec)
-    return _detail(rec)
+    return _out(db, rec)
 
 
 # ยืนยัน: ล็อกใบ + ตั้งค่า Finshed ใน DB เป็นจำนวนที่แพ็คแล้ว
@@ -286,6 +336,7 @@ def confirm_packing(body: PackingBody, db: Session = Depends(get_db), user: User
 
     # ออกใบได้เฉพาะเมื่อแพ็คครบทุกรายการ (ไม่ครบ = บันทึกร่าง/ดูตัวอย่างได้อย่างเดียว)
     _check_quantities(body, require_items=True, require_complete=True)
+    _check_members(db, body)
 
     # รายการที่แพ็คลงกล่อง (หน้าเว็บส่ง row มาเฉพาะรายการที่แพ็ค) ตั้งเป็น Finshed ใน DB
     # หาด้วยเลข Item ไม่ใช้เลขแถว
@@ -331,7 +382,7 @@ def confirm_packing(body: PackingBody, db: Session = Depends(get_db), user: User
         raise HTTPException(500, "Failed to save the confirmation")
 
     db.refresh(rec)
-    return _detail(rec)
+    return _out(db, rec)
 
 
 # ยกเลิกการยืนยัน: คืนค่า Finshed ใน DB เป็นค่าเดิมก่อนยืนยัน แล้วกลับเป็นร่างให้แก้ไขได้
@@ -374,7 +425,7 @@ def reopen_packing(body: KeyBody, db: Session = Depends(get_db)):
     rec.confirmed_by_name = None
     db.commit()
     db.refresh(rec)
-    return _detail(rec)
+    return _out(db, rec)
 
 
 # ดาวน์โหลดไฟล์ Packing List (.xlsx) จากข้อมูลที่บันทึกไว้

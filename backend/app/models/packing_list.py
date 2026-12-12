@@ -1,4 +1,5 @@
 from sqlalchemy import JSON, Column, DateTime, Integer, String
+from sqlalchemy.orm import deferred
 from sqlalchemy.sql import func
 
 from app.database.connection import Base
@@ -25,6 +26,10 @@ class PackingList(Base):
     # กล่องทั้งหมด + รายการทั้งหมดของ PO (ใช้ออกไฟล์ Packing List ซ้ำได้โดยไม่ต้องโหลดไฟล์ Excel)
     boxes = Column(JSON, nullable=False)
     lines = Column(JSON, nullable=True)
+
+    # ใบที่รวมหลาย SO ของ PO เดียวกัน: คีย์ใบย่อยที่รวมอยู่ (ใบปกติ = NULL)
+    # deferred: ไม่อยู่ใน SELECT ปกติ ฐานข้อมูลที่ยังไม่รัน sql/5_add_packing_members.sql ยังใช้งานใบปกติได้
+    members = deferred(Column(JSON, nullable=True))
 
     # draft = บันทึกร่าง แก้ไขได้ / confirmed = ยืนยันแล้ว (ล็อก และอัปเดต Finshed ในไฟล์ Excel แล้ว)
     status = Column(String(20), nullable=False, server_default="draft")
