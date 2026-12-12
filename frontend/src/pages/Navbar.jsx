@@ -15,7 +15,6 @@ import {
   ShieldCheck,
   Store,
   Package,
-  Home,
   X,
   ChevronLeft,
   ChevronRight,
@@ -180,6 +179,11 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
       ? [{ id: "accounts", label: "Users", icon: Users }]
       : []),
   ];
+
+  // หัวข้อบน topbar: ชื่อเมนูหลัก และชื่อหน้าย่อย (ถ้ามี)
+  const currentItem = menuList.find((m) => m.id === currentMenu);
+  const pageTitle = currentItem?.label;
+  const pageSubTitle = currentItem?.children?.find((c) => c.id === currentSubType)?.label;
 
   return (
     <>
@@ -375,40 +379,23 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
 
       {/* 2. แถบสีขาวด้านบน (Glassmorphism Top Bar) */}
       <header className="topbar-root">
-        {/* ฝั่งซ้าย: Breadcrumbs & วันที่ปัจจุบัน */}
+        {/* ฝั่งซ้าย: ปุ่มเปิดเมนู */}
         <div className={styles.navbarFlexCol}>
           <button type="button" onClick={toggleNav} className={styles.topbarMenuButton} title="Open menu" aria-label="Open menu">
             <Menu className={styles.topbarIcon} />
           </button>
-          <div className={styles.topbarBreadcrumb}>
-            <button
-              type="button"
-              onClick={() => onSelectMenu("overview")}
-              className={styles.topbarBreadcrumbHome}
-              title="Home"
-              aria-label="Home"
-            >
-              <Home className={styles.topbarBreadcrumbHomeIcon} />
-            </button>
-            <span className={styles.topbarBreadcrumbSep}>/</span>
-            <span
-              className={`${styles.topbarBreadcrumbCurrent} ${!currentSubType ? styles.topbarBreadcrumbLast : ""}`}
-              aria-current={!currentSubType ? "page" : undefined}
-            >
-              {menuList.find((m) => m.id === currentMenu)?.label || "Overview"}
-            </span>
-            {currentSubType && (
-              <>
-                <span className={styles.topbarBreadcrumbSep}>/</span>
-                <span
-                  className={`${styles.topbarBreadcrumbCurrent} ${styles.topbarBreadcrumbLast}`}
-                  aria-current="page"
-                >
-                  {ORDER_TYPES.find((t) => t.id === currentSubType)?.label}
-                </span>
-              </>
-            )}
-          </div>
+          {/* หัวข้อหน้าปัจจุบัน + หน้าย่อย */}
+          {pageTitle && (
+            <div className={styles.topbarTitle}>
+              <h1 className={styles.topbarTitleMain}>{pageTitle}</h1>
+              {pageSubTitle && (
+                <>
+                  <ChevronRight className={styles.topbarTitleSep} aria-hidden="true" />
+                  <span className={styles.topbarTitleSub}>{pageSubTitle}</span>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {/* ฝั่งขวา: วันที่, แจ้งเตือน, Profile */}

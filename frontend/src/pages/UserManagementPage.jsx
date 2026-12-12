@@ -31,13 +31,13 @@ const CONFIRM_TEXT = {
   approve: { tone: "primary", title: "Approve account request", message: "An account and a password link will be created", confirmLabel: "Approve" },
   reject: { tone: "danger", title: "Delete account request", message: "This request will be removed from the system", confirmLabel: "Delete request" },
   remove: { tone: "danger", title: "Cancel unconfirmed account", message: "The account will be permanently deleted and the old link will stop working", confirmLabel: "Cancel account" },
-  reissue: { tone: "primary", title: "Generate new password link", message: "The previous link will stop working", confirmLabel: "Generate new link" },
+  reissue: { tone: "primary", title: "Generate new password link", message: "The previous link will stop working", confirmLabel: "New link" },
 };
 
 const SECTIONS = [
   { id: "users", label: "User list", title: "User management", desc: "Manage user accounts and their access" },
   { id: "register", label: "Account requests", title: "Account requests", desc: "Approve or reject new account requests" },
-  { id: "reset", label: "Password reset requests", title: "Password reset requests", desc: "Approve requests and send users a new password link" },
+  { id: "reset", label: "Password resets", title: "Password reset requests", desc: "Approve requests and send users a new password link" },
 ];
 
 export default function UserManagementPage({ currentUser }) {
@@ -316,7 +316,7 @@ export default function UserManagementPage({ currentUser }) {
                       {tab === "approved" && (
                         <button type="button" disabled={busy} onClick={() => reissue(row)}
                           className={styles.detailButton}>
-                          <Link2 className={styles.iconSm} /> Generate new link
+                          <Link2 className={styles.iconSm} /> New link
                         </button>
                       )}
                       {tab === "approved" && (

@@ -17,7 +17,7 @@ const CONFIRM_TEXT = {
   approve: { tone: "primary", title: "Approve password reset request", message: "A new password link will be generated", confirmLabel: "Approve" },
   approveMismatch: { tone: "danger", title: "Approve despite mismatched data", confirmLabel: "Approve" },
   reject: { tone: "danger", title: "Delete password reset request", message: "This request will be removed from the system", confirmLabel: "Delete request" },
-  reissue: { tone: "primary", title: "Generate new password link", message: "The previous link will stop working", confirmLabel: "Generate new link" },
+  reissue: { tone: "primary", title: "Generate new password link", message: "The previous link will stop working", confirmLabel: "New link" },
 };
 
 const TABS = [
@@ -196,7 +196,7 @@ export default function ResetRequestsPanel({ onLink }) {
                 {tab === "approved" && (
                   <button type="button" disabled={busy} onClick={() => reissue(row)}
                     className={styles.detailButton}>
-                    <Link2 className={styles.iconSm} /> Generate new link
+                    <Link2 className={styles.iconSm} /> New link
                   </button>
                 )}
               </div>

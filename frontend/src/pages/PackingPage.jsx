@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, ChevronDown, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, PackageCheck, SearchX, TriangleAlert, X } from "lucide-react";
-import { getErrorMessage, getOrderSheet, getOrderSheets, getPackingRecord, getPackingSummaries } from "../services/api";
+import { getErrorMessage, getOrderSheet, getOrderSheets, getPackingRecord, getPackingSummaries, peekPackingSummaries } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import {
   extractWeekNumber,
   findSheetForCategory,
   orderState,
   parseOrdersFromPreview,
+  cachedOrdersFor,
 } from "../services/orders";
 import { formatEditorLabel } from "../services/packingStorage";
 import Dropdown from "./Dropdown";
@@ -171,12 +172,11 @@ function PackingInfo({ rec }) {
       </button>
       {open && pos && createPortal(
         <div ref={popRef} className={packingPageStyles.progressPop} style={{ top: pos.top, left: pos.left }} role="dialog">
-          <strong>{issued ? "Packing list issued" : "Packing in progress"}</strong>
-          <span>{prog.packed.toLocaleString()}/{prog.total.toLocaleString()} pcs packed</span>
+          <strong>{issued ? "Issued" : "In progress"} · {prog.packed.toLocaleString()}/{prog.total.toLocaleString()} pcs</strong>
           <dl>
-            <dt>{issued ? "Issued by" : "Last edit"}</dt>
+            <dt>By</dt>
             <dd>{by || "-"}</dd>
-            <dt>Time</dt>
+            <dt>At</dt>
             <dd>{at || "-"}</dd>
           </dl>
         </div>,
@@ -217,15 +217,17 @@ export default function PackingPage({ currentUser, onNavigate }) {
     setSort((cur) => (cur.key !== key ? { key, dir: "asc" } : cur.dir === "asc" ? { key, dir: "desc" } : { key: null, dir: "asc" }));
 
   // ข้อมูลจริงจาก Backend (เหมือนหน้า Orders)
-  const [orders, setOrders] = useState([]);
+  // เคยโหลดแล้วแสดงข้อมูลที่จำไว้ทันที (ค่อยเช็กของใหม่เบื้องหลัง)
+  const [cached] = useState(() => cachedOrdersFor(orderCategory));
+  const [orders, setOrders] = useState(() => cached?.orders ?? []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   // ยังไม่มีไฟล์ Excel ในระบบ
   const [noFile, setNoFile] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState(null);
   const [previewPacking, setPreviewPacking] = useState(null); // { group, boxes, savedAt, updatedBy }
-  const [fileInfo, setFileInfo] = useState({ id: null, sheet: "" });
-  const [packingMap, setPackingMap] = useState({}); // key -> สรุปสถานะ (draft/confirmed) จากฐานข้อมูล
+  const [fileInfo, setFileInfo] = useState(() => ({ id: cached?.file?.id ?? null, sheet: cached?.sheet ?? "" }));
+  const [packingMap, setPackingMap] = useState(() => Object.fromEntries((peekPackingSummaries() ?? []).map((r) => [r.key, r]))); // key -> สรุปสถานะ (draft/confirmed) จากฐานข้อมูล
   const [packingError, setPackingError] = useState("");
   const [toast, setToast] = useState(null); // { text, sub } แจ้งเตือนหลังออกใบ Packing List
 
@@ -258,18 +260,20 @@ export default function PackingPage({ currentUser, onNavigate }) {
       group,
       boxes: rec.boxes,
       savedAt: rec.confirmedAt || rec.savedAt,
+      canExport: rec.status === "confirmed",
       updatedBy: rec.updatedBy || null,
     });
   };
 
   const fetchRealOrders = async (category) => {
     try {
-      setLoading(true);
+      // มีข้อมูลที่จำไว้ = ไม่ต้องขึ้นหน้าโหลด ตารางยังแสดงอยู่ระหว่างเช็กของใหม่
+      if (!cached) setLoading(true);
       setError("");
       setNoFile(false);
 
       // 1. ชีตที่มีข้อมูลในระบบ (DB) ว่าง = ยังไม่เคยนำเข้าไฟล์
-      const { sheets, file } = await getOrderSheets();
+      const { sheets, file, version } = await getOrderSheets();
       if (!Array.isArray(sheets) || sheets.length === 0) {
         setNoFile(true);
         setOrders([]);
@@ -281,7 +285,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
       setFileInfo({ id: file?.id ?? null, sheet: targetSheet || "" });
 
       // 3. ดึงข้อมูลปัจจุบันทั้งหมดของชีตนั้น
-      const sheetData = await getOrderSheet(targetSheet, 0, 10000);
+      const sheetData = await getOrderSheet(targetSheet, 0, 10000, version);
       const parsed = parseOrdersFromPreview(sheetData);
       setOrders(parsed);
 
@@ -301,6 +305,26 @@ export default function PackingPage({ currentUser, onNavigate }) {
 
   // รวมรายการเป็น 1 แถวต่อ 1 ใบสั่งซื้อ (ลูกค้า + PO)
   const groupedOrders = useMemo(() => groupOrdersForPacking(orders), [orders]);
+
+  // มาจากหน้า Orders (?item=...) เปิดใบ PL ที่รายการนั้นอยู่ทันทีหลังโหลดข้อมูลเสร็จ
+  // เปิดใบ PL จากลิงก์หน้า Orders: กดปิดแล้วย้อนกลับไปหน้า Orders
+  const cameFromOrdersRef = useRef(false);
+  const linkItemRef = useRef(new URLSearchParams(window.location.search).get("item"));
+  useEffect(() => {
+    const item = linkItemRef.current;
+    if (!item || loading || groupedOrders.length === 0) return;
+    const group = groupedOrders.find((g) => g.items.some((r) => String(r.item) === item));
+    // รอสถานะ packing โหลดเสร็จ (รายการที่ Finish ต้องมีใบ PL บันทึกไว้)
+    if (group && !packingMap[group.key]) return;
+    linkItemRef.current = null;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("item");
+    window.history.replaceState(null, "", url.pathname + url.search);
+    if (group) {
+      cameFromOrdersRef.current = true;
+      handleOpenSavedPackingList(group);
+    }
+  }, [loading, groupedOrders, packingMap]);
 
   const canPack = currentUser?.role !== "sales";
   const canPrice = ["superadmin", "admin", "sales"].includes(currentUser?.role);
@@ -402,19 +426,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
           /* 1. หน้ารายการ Packing (รูปทรงเหมือนหน้า Order — รวมตามใบสั่งซื้อ) */
           /* ============================================================== */
           <>
-            <header className="topbar">
-              <div>
-                <h1 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
-                  <span>Packing</span>
-                  {categoryBadge}
-                </h1>
-                {/* <p>
-                  Select {orderCategory === "job_door" ? "Door Foam" : "Spare Part"} purchase order to open the packing screen
-                  {activeSheetName ? ` • Sheet: ${activeSheetName}` : ""}
-                </p> */}
-              </div>
-            </header>
-
             <section className="file-section fit-grow">
               <div className="section-header">
                 <div>
@@ -513,13 +524,13 @@ export default function PackingPage({ currentUser, onNavigate }) {
                       <th style={{ minWidth: "220px", padding: "12px 16px" }}>
                         <span className={orderPageStyles.orderDotSlot} />Customer
                       </th>
-                      <th style={{ textAlign: "center", minWidth: "110px", padding: "12px 16px" }}>SO</th>
-                      <th style={{ textAlign: "center", minWidth: "90px", padding: "12px 16px" }}>Part</th>
+                      <th style={{ textAlign: "center", minWidth: "100px", padding: "12px 8px" }}>SO</th>
+                      <th style={{ textAlign: "center", minWidth: "90px", padding: "12px 16px" }} title="Number of different parts in this order">Items</th>
                       <th style={{ textAlign: "center", minWidth: "90px", padding: "12px 16px" }}>Q'TY</th>
                       {sortTh("week", "Week", "90px")}
-                      {sortTh("aging", "Aging", "110px")}
+                      {sortTh("aging", "Aging (days)", "110px")}
                       <th style={{ textAlign: "center", minWidth: "140px", padding: "12px 16px" }}>Status Packed</th>
-                      <th style={{ textAlign: "right", minWidth: "150px", padding: "12px 22px" }}>Actions</th>
+                      <th style={{ textAlign: "right", minWidth: "190px", padding: "12px 22px 12px 40px" }}>Actions</th>
                     </tr>
                   </thead>
 
@@ -559,7 +570,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                             </div>
                           </td>
 
-                          <td style={{ textAlign: "center", fontWeight: "600", color: "var(--t-0f172a, #0f172a)", padding: "12px 16px", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                          <td style={{ textAlign: "center", fontWeight: "600", color: "var(--t-0f172a, #0f172a)", padding: "12px 8px", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
                             {group.so}
                           </td>
 
@@ -571,12 +582,17 @@ export default function PackingPage({ currentUser, onNavigate }) {
                             {(() => {
                               const rec = packingMap[group.key];
                               const prog = packedProgress(rec);
-                              if (!prog || rec.status === "confirmed" || group.statusTone !== "pending") return group.totalQty.toLocaleString();
+                              // ยังไม่เริ่ม / ยกเลิก: แสดงจำนวนรวม  เริ่มลงกล่องแล้ว: แพ็คแล้ว / ทั้งหมด (เสร็จหรือไม่ก็แสดง)
+                              if (!prog || group.statusTone === "cancel") {
+                                return group.totalQty.toLocaleString();
+                              }
+                              const full = prog.total > 0 && prog.packed >= prog.total;
                               return (
-                                <span className={packingPageStyles.qtyProgress} title={`${prog.packed} of ${prog.total} pcs packed`}>
+                                <span className={`${packingPageStyles.qtyProgress} ${full ? packingPageStyles.qtyFull : ""} ${String(prog.packed).length + String(prog.total).length > 6 ? packingPageStyles.qtyLong : ""}`} title={`${prog.packed} of ${prog.total} pcs packed`}>
                                   <span className={packingPageStyles.qtyNums}>
                                     <span className={packingPageStyles.qtyPacked}>{prog.packed.toLocaleString()}</span>
-                                    <span className={packingPageStyles.qtyTotal}>/ {prog.total.toLocaleString()}</span>
+                                    <span className={packingPageStyles.qtySlash}>/</span>
+                                    <span className={packingPageStyles.qtyTotal}>{prog.total.toLocaleString()}</span>
                                   </span>
                                   <span className={packingPageStyles.qtyBar}>
                                     <span style={{ width: `${prog.total > 0 ? Math.round((prog.packed / prog.total) * 100) : 0}%` }} />
@@ -592,38 +608,12 @@ export default function PackingPage({ currentUser, onNavigate }) {
 
                           {/* Aging */}
                           <td style={{ textAlign: "center", whiteSpace: "nowrap" }}>
-                            {group.agingLevel === "muted" || group.aging === "-" ? (
-                              <span style={{ color: "var(--color-slate-400)" }}>-</span>
+                            {/* แสดงจำนวนวันแบบหน้า Orders (ติดลบ = เลยกำหนด) */}
+                            {group.agingLevel === "muted" || group.agingDays == null ? (
+                              <span className={orderPageStyles.dash}>-</span>
                             ) : (
-                              <span
-                                style={{
-                                  background:
-                                    group.agingLevel === "overdue"
-                                      ? "var(--t-fef2f2, #fef2f2)"
-                                      : group.agingLevel === "urgent"
-                                      ? "var(--t-fffbeb, #fffbeb)"
-                                      : "var(--t-ecfdf5, #ecfdf5)",
-                                  color:
-                                    group.agingLevel === "overdue"
-                                      ? "var(--t-b91c1c, #b91c1c)"
-                                      : group.agingLevel === "urgent"
-                                      ? "var(--t-b45309, #b45309)"
-                                      : "var(--t-047857, #047857)",
-                                  border: `1px solid ${
-                                    group.agingLevel === "overdue"
-                                      ? "var(--t-fecaca, #fecaca)"
-                                      : group.agingLevel === "urgent"
-                                      ? "var(--t-fde68a, #fde68a)"
-                                      : "var(--t-a7f3d0, #a7f3d0)"
-                                  }`,
-                                  padding: "3px 8px",
-                                  borderRadius: "4px",
-                                  fontSize: "11px",
-                                  fontWeight: "600",
-                                  display: "inline-block",
-                                }}
-                              >
-                                {group.aging}
+                              <span style={{ fontWeight: 600, color: { overdue: "var(--aging-overdue, #dc2626)", urgent: "var(--aging-urgent, #d97706)", ok: "var(--aging-ok, #059669)" }[group.agingLevel] || "var(--color-slate-700)" }}>
+                                {group.agingDays}
                               </span>
                             )}
                           </td>
@@ -631,7 +621,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
                           {/* สถานะ + ความคืบหน้าการแพ็ค */}
                           <td style={{ textAlign: "center", whiteSpace: "nowrap" }}>
                             <div className={packingPageStyles.statusInline}>
-                              <span className={`${packingPageStyles.statusTag} ${{ pending: packingPageStyles.statusTagPending, done: packingPageStyles.statusTagDone, cancel: packingPageStyles.statusTagCancel }[group.statusTone] || ""}`}>
+                              <span className={`${packingPageStyles.statusTag} ${{ pending: packingPageStyles.statusTagPending, done: packingPageStyles.statusTagDone, cancel: packingPageStyles.statusTagCancel }[group.statusTone] || ""} ${packedProgress(packingMap[group.key]) && packingMap[group.key].status !== "confirmed" && group.statusTone === "pending" ? packingPageStyles.statusTagWorking : ""}`}
+                                title={packedProgress(packingMap[group.key]) && packingMap[group.key].status !== "confirmed" && group.statusTone === "pending" ? "Packing in progress" : undefined}>
                                 {group.statusLabel}
                               </span>
                               <PackingInfo rec={packingMap[group.key]} />
@@ -639,7 +630,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                           </td>
 
                           {/* ชิดขวา: ปุ่มหลักอยู่ตำแหน่งเดียวกันทุกแถว ปุ่มไอคอนเพิ่มทางซ้ายเมื่อมี */}
-                          <td style={{ padding: "12px 16px", whiteSpace: "nowrap" }}>
+                          <td style={{ padding: "12px 16px 12px 40px", whiteSpace: "nowrap" }}>
                             {(() => {
                               const savedRec = packingMap[group.key];
                               const hasSaved = Boolean(savedRec && savedRec.boxCount > 0);
@@ -764,7 +755,14 @@ export default function PackingPage({ currentUser, onNavigate }) {
           boxes={previewPacking?.boxes}
           savedAt={previewPacking?.savedAt}
           updatedBy={previewPacking?.updatedBy}
-          onClose={() => setPreviewPacking(null)}
+          canExport={Boolean(previewPacking?.canExport)}
+          onClose={() => {
+            setPreviewPacking(null);
+            if (cameFromOrdersRef.current) {
+              cameFromOrdersRef.current = false;
+              window.history.back();
+            }
+          }}
         />
 
         {/* วาดที่ body: ไม่ถูกแอนิเมชันของหน้า (transform) ดึงไปอยู่กลางจอระหว่างโหลด */}

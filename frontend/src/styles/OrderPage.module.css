@@ -210,8 +210,9 @@
 .order-urgent-mark {
   width: 14px;
   height: 14px;
-  color: #dc2626;
-  stroke-width: 2.2;
+  color: #ef4444;
+  stroke-width: 2;
+  opacity: 0.6;
 }
 
 :global(.order-urgent-filter) {
@@ -903,4 +904,34 @@ html[data-theme="dark"] .urgent-view { background: rgba(248, 113, 113, 0.08); }
   cursor: not-allowed;
   box-shadow: none;
   background: transparent;
+}
+
+.pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.pager button {
+  padding: 2px 10px;
+  border: 1px solid var(--color-slate-300);
+  border-radius: 6px;
+  background: var(--color-white);
+  color: var(--color-slate-700);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pager button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ขีด "-" ใน Aging / Submit Date: หนาและเห็นชัดทั้งธีมสว่างและมืด */
+.dash {
+  color: var(--color-slate-500);
+  font-weight: 800;
+  -webkit-text-stroke: 0.6px currentColor;
 }

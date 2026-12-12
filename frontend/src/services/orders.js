@@ -1,3 +1,4 @@
+import { peekOrderSheet, peekOrderSheets } from "./api";
 // อ่านคำสั่งซื้อจากข้อมูลในระบบ (รูปแบบตารางเหมือนไฟล์ Excel) ใช้ในหน้าคำสั่งซื้อ ภาพรวม และ Dashboard
 
 function cleanHeader(v) {
@@ -84,7 +85,8 @@ export function parseOrdersFromPreview(previewData) {
   const hPartCol = findCol(rawHeaders, /material\s*code|^haier\s*part\s*no|^material\s*no/);
   const descCol = findCol(rawHeaders, /material\s*desc|^part\s*desc|^material\s*desp/);
   const weekCol = findCol(rawHeaders, /^week$/);
-  const createCol = findCol(rawHeaders, /create\s*date|submit\s*date/);
+  const createCol = findCol(rawHeaders, /create\s*date/);
+  const finishDateCol = findCol(rawHeaders, /^finish date \(system\)$/);
   const startCol = findCol(rawHeaders, /start\s*date/);
   const reqDelCol = findCol(rawHeaders, /target\s*delivery|req\.?\s*delivery|cf\.?\s*delivery|delivery\s*date/);
   const agingCol = findCol(rawHeaders, /^aging$/);
@@ -110,6 +112,7 @@ export function parseOrdersFromPreview(previewData) {
       const descVal = descCol !== -1 ? row[descCol] : "";
       const weekVal = weekCol !== -1 ? row[weekCol] : "";
       const createVal = createCol !== -1 ? row[createCol] : "";
+      const finishDateVal = finishDateCol !== -1 ? row[finishDateCol] : "";
       const startVal = startCol !== -1 ? row[startCol] : "";
       const reqDelVal = reqDelCol !== -1 ? row[reqDelCol] : "";
       const agingVal = agingCol !== -1 ? row[agingCol] : "";
@@ -145,7 +148,8 @@ export function parseOrdersFromPreview(previewData) {
         haierPartNo: hPartVal || "-",
         partDescription: descVal || "-",
         week: weekVal || "-",
-        submitDate: createVal || "-",
+        // วันที่งานเสร็จ (จากประวัติในระบบ) ยังไม่เสร็จหรือยกเลิก = "-" เหมือน Aging
+        submitDate: !cancelled && orderState(statusVal) === "done" && finishDateVal ? finishDateVal : "-",
         startDate: startVal || createVal || "-",
         targetDelivery: reqDelVal || "-",
         aging: agingInfo.text,
@@ -366,3 +370,13 @@ export function summarize(rows) {
 }
 
 export const isOpen = (o) => o.state === "pending" || o.state === "progress";
+
+// ข้อมูลของหมวดนี้ที่จำไว้จากครั้งก่อน (ถ้ามี) ใช้แสดงทันทีตอนเปิดหน้า แล้วค่อยเช็กของใหม่เบื้องหลัง
+// คืน { orders, sheet, file } หรือ null ถ้ายังไม่เคยโหลด
+export function cachedOrdersFor(category) {
+  const info = peekOrderSheets();
+  if (!Array.isArray(info?.sheets) || info.sheets.length === 0) return null;
+  const sheet = findSheetForCategory(info.sheets, category);
+  const data = peekOrderSheet(sheet);
+  return data ? { orders: parseOrdersFromPreview(data), sheet: sheet || "", file: info.file ?? null } : null;
+}
