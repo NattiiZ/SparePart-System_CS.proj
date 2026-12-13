@@ -14,6 +14,7 @@ from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_current_user
+from app.core.config import ORDER_SHEET_CACHE_MAX as _CACHE_MAX, XLSX_MEDIA_TYPE
 from app.database.connection import get_db
 from app.services.order_export import ExportUnavailable, export_latest
 from app.services.order_sync import tables_ready
@@ -22,7 +23,6 @@ from app.services.order_view import SheetNotFound, data_version, read_db_sheet, 
 
 logger = logging.getLogger(__name__)
 
-XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 def require_tables(db: Session = Depends(get_db)):
@@ -96,7 +96,6 @@ def read_sheet(
 # ---------- cache ผลของ /orders/sheet ต่อเวอร์ชันข้อมูล (ในหน่วยความจำของ server) ----------
 # ข้อมูลเปลี่ยน = เวอร์ชันเปลี่ยน = กุญแจใหม่ ของเก่าไม่ถูกใช้อีกและหลุดออกเอง (เก็บไม่เกิน _CACHE_MAX ชุด)
 # เก็บเป็น JSON ที่แปลงแล้ว ไม่ต้องแปลงซ้ำทุกคำขอ / ทุกคนเห็นชุดเดียวกัน (ข้อมูลไม่ได้แยกตามผู้ใช้)
-_CACHE_MAX = 8
 _cache: "OrderedDict[tuple, bytes]" = OrderedDict()
 _cache_lock = threading.Lock()
 _key_locks: dict = {}
