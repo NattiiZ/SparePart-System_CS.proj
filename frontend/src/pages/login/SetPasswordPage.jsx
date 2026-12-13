@@ -3,8 +3,8 @@ import { AlertCircle, ArrowRight, Check, CheckCircle2, X } from "lucide-react";
 import { checkSetupToken, getErrorMessage, setupPassword } from "../../services/api";
 
 import styles from "./LoginPage.module.css";
+import { MAX_PASSWORD } from "../../config";
 // ต้องตรงกับ PASSWORD_RULES / MIN_PASSWORD / MAX_PASSWORD ใน backend (auth_service.py)
-const MAX_PASSWORD = 128;
 const PASSWORD_RULES = [
   { label: "At least 8 characters", test: (p) => p.length >= 8 },
   { label: "Uppercase letter (A-Z)", test: (p) => /[A-Z]/.test(p) },

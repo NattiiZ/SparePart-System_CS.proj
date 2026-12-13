@@ -26,12 +26,11 @@ import dropdownStyles from "../../components/Dropdown/Dropdown.module.css";
 import packingPageStyles from "./PackingPage.module.css";
 import orderPageStyles from "../orders/OrderPage.module.css";
 import wsStyles from "./PackingWorkstation.module.css";
+import { MENU_ANIM_MS, TABLE_PAGE_SIZE as PAGE } from "../../config";
 // ใบย่อย (หน่วยที่แพ็ค) = 1 ลูกค้า / 1 SO / 1 PO ในสัปดาห์นั้น แล้วตารางรวมใบย่อยเป็น 1 แถวต่อ PO (กางดูได้)
 const NO_GROUPS = [];
 // ยาวกว่าแอนิเมชันเมนูย่อยหดใน Navbar (350ms) นิดหน่อย
-const MENU_ANIM_MS = 380;
 // จำนวนใบสั่งซื้อต่อหน้า
-const PAGE = 100;
 
 // ระดับสีของ Aging จากจำนวนวัน (เกณฑ์เดียวกับหน้า Orders)
 function agingLevelOf(days) {

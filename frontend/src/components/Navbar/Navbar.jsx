@@ -31,8 +31,7 @@ import { ORDER_TYPES, getParam } from "../../utils/route";
 import { getIsoWeek } from "../../services/orders";
 
 import styles from "./Navbar.module.css";
-// เช็คการแจ้งเตือนใหม่ทุก 1 นาที
-const NOTIFY_POLL_MS = 60 * 1000;
+import { NOTIFY_POLL_MS } from "../../config";
 // ต้องตรงกับเวลา animation ของ .sidebar-flyout ใน Navbar.css
 const FLYOUT_MS = 170;
 

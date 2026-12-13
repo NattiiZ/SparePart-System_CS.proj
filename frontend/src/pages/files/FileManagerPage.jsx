@@ -13,6 +13,7 @@ import { cancelImport, commitImport, getImportRows, importErrorText, previewUplo
 
 import dropdownStyles from "../../components/Dropdown/Dropdown.module.css";
 import fileManagerPageStyles from "./FileManagerPage.module.css";
+import { PREVIEW_PAGE_SIZE as PREVIEW_ROWS } from "../../config";
 function formatFileSize(bytes) 
 {
     if (bytes < 1024) 
@@ -72,7 +73,6 @@ function columnLetter(index)
 // การตัดข้อความทุกช่อง (overflow: hidden + ellipsis) ในตารางหลายหมื่นช่องทำให้เลื่อนตารางกระตุก
 const LONG_CELL = 28;
 // แถวต่อหน้าของตาราง preview (ชีตกว้างหลายสิบคอลัมน์ วาดทีละ 500 แถวทำให้ค้างตอนเปลี่ยนหน้า)
-const PREVIEW_ROWS = 200;
 function PreviewCell({ value }) {
     const text = value == null ? "" : String(value);
     if (text.length <= LONG_CELL) return <td>{text}</td>;

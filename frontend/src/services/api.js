@@ -1,10 +1,11 @@
 
 import axios from "axios";
+import { API_BASE_URL, API_TIMEOUT_MS, DISPLAY_API_TIMEOUT_MS, IDLE_MS, MAX_NAME } from "../config";
 
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "/api",
-  timeout: 30000,
+  baseURL: API_BASE_URL,
+  timeout: API_TIMEOUT_MS,
 });
 
 
@@ -37,7 +38,7 @@ const saveToken = (token, remember) => {
 
 // ---------- Idle ----------
 // ต้องตรงกับ IDLE_TIMEOUT ใน backend
-export const IDLE_MS = 30 * 60 * 1000;
+export { IDLE_MS };
 
 // เก็บเวลาใช้งานล่าสุดไว้ที่เดียวกับ token แบบจดจำทุกแท็บจึงใช้เวลาร่วมกัน
 const tokenStorage = () => (localStorage.getItem(TOKEN_KEY) ? localStorage : sessionStorage);
@@ -104,7 +105,7 @@ export const getErrorMessage = (error, fallback) => {
 };
 
 // ---------- ตรวจข้อมูลในฟอร์ม (ต้องตรงกับ backend auth_service) ----------
-export const MAX_NAME = 50;
+export { MAX_NAME };
 // ชื่อ@โดเมน.นามสกุล เช่น name@company.co.th
 const EMAIL_PATTERN = /^[^\s@]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 export const isValidEmail = (email) => email.length <= 255 && EMAIL_PATTERN.test(email);
@@ -520,7 +521,7 @@ export const deleteFile = async (fileId) => {
 // ---------- หน้าจอแสดงผล (/monitor) ไม่ใช้ login ใช้กุญแจของจอแทน ----------
 // แยก instance ไม่แนบ token ผู้ใช้ และ 401 ไม่ทำให้ใครถูกออกจากระบบ
 const DISPLAY_KEY = "displayKey";
-const displayApi = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api", timeout: 60000 });
+const displayApi = axios.create({ baseURL: API_BASE_URL, timeout: DISPLAY_API_TIMEOUT_MS });
 
 export const getDisplayKey = () => localStorage.getItem(DISPLAY_KEY) || "";
 export const setDisplayKey = (key) =>

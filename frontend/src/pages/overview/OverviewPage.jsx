@@ -25,6 +25,7 @@ import { getIsoWeek, isOpen, loadAllOrders, summarize } from "../../services/ord
 import LoadingCenter from "../../components/LoadingCenter/LoadingCenter";
 
 import styles from "./OverviewPage.module.css";
+import { ROLE_LABELS } from "../../config";
 const formatNumber = (n) => Number(n || 0).toLocaleString();
 
 // ป้ายบอกวันกำหนดส่ง เทียบกับวันนี้
@@ -35,12 +36,6 @@ function DueBadge({ days }) {
   return <span className={`${styles.ovDue} ${styles.ovDueSoon}`}>In {days}d</span>;
 }
 
-const ROLE_LABELS = {
-  superadmin: "Super Admin",
-  admin: "Admin",
-  sales: "Sales",
-  packer: "Packer",
-};
 const formatRole = (code) => ROLE_LABELS[String(code || "").toLowerCase()] || code || "-";
 
 // ข้อความหัวงาน และการ์ดสรุปของแต่ละแผนก

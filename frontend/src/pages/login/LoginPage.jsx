@@ -22,9 +22,9 @@ import {
   ChevronDown,
   Check,
 } from "lucide-react";
+import { ROLE_LABELS } from "../../config";
 
 // ชื่อแผนกภาษาอังกฤษ (แปลงจากรหัส role เพื่อไม่ให้แสดงภาษาไทยจาก user_roles.name_th)
-const ROLE_LABELS = { superadmin: "Super Admin", admin: "Admin", sales: "Sales", packer: "Packer" };
 const roleLabel = (r) => ROLE_LABELS[String(r?.name || "").toLowerCase()] || r?.name || "-";
 
 // dropdown เลือกแผนก (แทน <select> เดิมที่ตกแต่งรายการไม่ได้)

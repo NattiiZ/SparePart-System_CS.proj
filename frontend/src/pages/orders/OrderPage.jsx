@@ -14,6 +14,7 @@ import ResetFilterButton from "../../components/ResetFilterButton/ResetFilterBut
 
 import dropdownStyles from "../../components/Dropdown/Dropdown.module.css";
 import orderPageStyles from "./OrderPage.module.css";
+import { MENU_ANIM_MS, TABLE_PAGE_SIZE as PAGE } from "../../config";
 // [พื้น, ตัวอักษร, ขอบ] ผ่านตัวแปรสี เพื่อให้ธีมมืดใช้โทนที่ไม่จ้า (ดู dark.css)
 const BADGE_COLORS = {
   done: ["var(--badge-done-bg, #dcfce7)", "var(--badge-done-fg, #15803d)", "var(--badge-done-bd, #4ade80)"],
@@ -24,7 +25,6 @@ const BADGE_COLORS = {
 
 const NO_ROWS = { start: 0, rows: [] };
 // ยาวกว่าแอนิเมชันเมนูย่อยหดใน Navbar (350ms) นิดหน่อย
-const MENU_ANIM_MS = 380;
 
 const AGING_COLORS = { overdue: "var(--aging-overdue, #dc2626)", urgent: "var(--aging-urgent, #d97706)", ok: "var(--aging-ok, #059669)" };
 
@@ -435,7 +435,6 @@ function OrderPage({ onNavigate }) {
   // ปุ่ม Urgent: นับงานด่วนorders by week/คำค้นที่เลือก กดเพื่อดูเฉพาะงานด่วน
   const urgentOrders = useMemo(() => matchedOrders.filter(isUrgent), [matchedOrders]);
   // แบ่งหน้าแบบหน้า Preview ไฟล์: แสดงทีละ PAGE แถว ตารางใหญ่จึงเลื่อนลื่น
-  const PAGE = 100;
   const [pageStart, setPageStart] = useState(0);
   const baseOrders = urgentOnly ? urgentOrders : matchedOrders;
   const filteredOrders = useMemo(() => {

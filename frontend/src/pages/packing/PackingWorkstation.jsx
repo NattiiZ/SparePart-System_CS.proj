@@ -26,8 +26,8 @@ import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import PackingListModal from "./PackingListModal";
 
 import styles from "./PackingWorkstation.module.css";
+import { PACKING_AUTOSAVE_MS as AUTOSAVE_MS } from "../../config";
 
-const AUTOSAVE_MS = 800;
 
 function createBox(number) {
   return {

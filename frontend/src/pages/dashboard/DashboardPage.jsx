@@ -7,10 +7,8 @@ import ResetFilterButton from "../../components/ResetFilterButton/ResetFilterBut
 
 import dashboardPageStyles from "./DashboardPage.module.css";
 import overviewPageStyles from "../overview/OverviewPage.module.css";
+import { DASHBOARD_CHART_WEEKS as CHART_WEEKS, DASHBOARD_REFRESH_MS as REFRESH_MS } from "../../config";
 const formatNumber = (n) => Number(n || 0).toLocaleString();
-const CHART_WEEKS = 8;
-// หน้าจอแสดงผล: โหลดข้อมูลใหม่ทุก 5 นาที
-const REFRESH_MS = 5 * 60 * 1000;
 
 const timeText = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 const dateText = (d) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
