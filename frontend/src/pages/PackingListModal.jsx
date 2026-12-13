@@ -18,6 +18,16 @@ function fmt2(n) {
   return Number.isFinite(n) ? n.toFixed(2) : "";
 }
 
+// ความกว้างคอลัมน์ A..T ตามไฟล์ Excel ต้นฉบับ (หน่วยของ Excel)
+// หน้าจอแสดง A..Q (ถึง Q'ty box) พอดีกรอบ ส่วน R..T (TOTAL / VOLUME) เลื่อนดูทางขวา
+const SHEET_COL_WIDTHS = [7.5, 5.83, 7.5, 40, 22.17, 27.33, 59.17, 6.83, 6.83, 5.67, 1.67, 5.5, 1.67, 5, 7.17, 7.83, 7.67, 9, 9, 11.83];
+const FIT_COLS = 17;
+const SUM_ALL = SHEET_COL_WIDTHS.reduce((a, b) => a + b, 0);
+const SUM_FIT = SHEET_COL_WIDTHS.slice(0, FIT_COLS).reduce((a, b) => a + b, 0);
+
+// แบบฟอร์มจริงเว้นช่องรายการไว้ 16 แถว (รายการน้อยกว่านี้ = เติมแถวว่าง)
+const MIN_DATA_ROWS = 16;
+
 // แปลงรายการกล่องเป็นแถวตารางตามแบบฟอร์ม PACKING LIST
 // (1 แถวต่อ 1 พาร์ท, เลข C/NO. นับสะสม เช่น 4-18 เมื่อ Q'ty box = 15)
 function buildPackingRows(boxes, group) {
@@ -25,6 +35,8 @@ function buildPackingRows(boxes, group) {
   let cursorCarton = 1;
   let sumQty = 0;
   let sumBoxes = 0;
+  let sumNet = 0;
+  let sumGross = 0;
   let sumTotalNet = 0;
   let sumTotalGross = 0;
   let sumVolume = 0;
@@ -53,6 +65,8 @@ function buildPackingRows(boxes, group) {
     const volume = hasDims ? ((w * l * h) / 1000000) * qtyBox : null;
 
     sumBoxes += qtyBox;
+    if (hasNet) sumNet += net;
+    if (hasGross) sumGross += gross;
     if (totalNet !== null) sumTotalNet += totalNet;
     if (totalGross !== null) sumTotalGross += totalGross;
     if (volume !== null) sumVolume += volume;
@@ -100,6 +114,8 @@ function buildPackingRows(boxes, group) {
     totals: {
       qty: sumQty,
       boxes: sumBoxes,
+      net: sumNet,
+      gross: sumGross,
       totalNet: sumTotalNet,
       totalGross: sumTotalGross,
       volume: sumVolume,
@@ -190,38 +206,44 @@ export default function PackingListModal({
         {/* ตัวเอกสาร PACKING LIST ตามแบบฟอร์ม */}
         <div className={styles.plSheetScroll}>
           <div className={styles.plSheet}>
-            <table className={styles.plTable}>
+            <table className={styles.plTable} style={{ width: `calc((100cqw - 4px) * ${SUM_ALL / SUM_FIT})` }}>
+              <colgroup>
+                {SHEET_COL_WIDTHS.map((w, i) => <col key={i} style={{ width: `${(w / SUM_ALL) * 100}%` }} />)}
+              </colgroup>
               <thead>
-                {/* แถวหัวใหญ่สุด: PACKING LIST */}
+                {/* ผังเดียวกับไฟล์จริง: คอลัมน์ A..T (20 ช่อง) / คอลัมน์ D (Customer PO) พื้นเหลืองทั้งแนว */}
                 <tr className={styles.plTitleRow}>
-                  <th colSpan={20}>PACKING LIST</th>
+                  <th colSpan={17}>PACKING LIST</th>
+                  <th colSpan={3} className={styles.plBlank}></th>
                 </tr>
 
-                {/* แถวชื่อลูกค้า + ORDER No. */}
-                <tr className="pl-banner-row">
-                  <th colSpan={3} className={styles.plBannerAttn}>ATTN</th>
-                  <th colSpan={10} className={styles.plBannerCustomer}>
+                {/* ATTN | ชื่อลูกค้า (E:G) | ORDER No. (H:Q) */}
+                <tr>
+                  <th colSpan={2} className={styles.plBannerAttn}>ATTN</th>
+                  <th className={styles.plBlank}></th>
+                  <th className={styles.plPoCol}></th>
+                  <th colSpan={3} className={styles.plBannerCustomer}>
                     {String(group.customer || "-").toUpperCase()}
                   </th>
-                  <th colSpan={7} className={styles.plBannerOrder}>
-                    ORDER No. {group.poNo || "-"}
+                  <th colSpan={10} className={styles.plBannerOrder}>
+                    ORDER No. PO.{group.poNo || "-"}
                   </th>
+                  <th colSpan={3} className={styles.plBlank}></th>
                 </tr>
 
-                {/* แถวข้อมูลย่อย: Attn | K. | EXPORT | HEAD OFFICE | DATE */}
+                {/* Attn | K. | EXPORT (E:G) | HEAD OFFICE (H:N) | DATE | วันที่ (P:Q) */}
                 <tr className={styles.plMetaRow}>
-                  <th className="pl-meta-cell">Attn</th>
-                  <th className="pl-meta-cell">K.</th>
-                  <th className="pl-meta-cell"></th>
-                  <th className={styles.plMetaPoTint}></th>
-                  <th colSpan={9} className={styles.plMetaCenter}>EXPORT</th>
-                  <th colSpan={3} className={styles.plMetaCenter}>HEAD OFFICE</th>
-                  <th className="pl-meta-cell"></th>
-                  <th className={styles.plMetaCenter}>DATE</th>
+                  <th>Attn</th>
+                  <th className={styles.plMetaLeft}>K.</th>
+                  <th></th>
+                  <th className={styles.plPoCol}></th>
+                  <th colSpan={3} className={styles.plMetaCenter}>EXPORT</th>
+                  <th colSpan={7} className={styles.plMetaCenter}>HEAD OFFICE</th>
+                  <th className={`${styles.plMetaCenter} ${styles.plRedText}`}>DATE</th>
                   <th colSpan={2} className={styles.plMetaDate}>{dateText}</th>
+                  <th colSpan={3} className={styles.plBlank}></th>
                 </tr>
 
-                {/* แถวหัวคอลัมน์ตาราง 16 คอลัมน์หลัก (รวมช่องย่อย W X L X H = 20 ช่อง) */}
                 <tr className={styles.plColHeader}>
                   <th className={styles.plCol14}>C / NO.</th>
                   <th className={styles.plCol12}>ITEM NO.</th>
@@ -234,7 +256,7 @@ export default function PackingListModal({
                   <th className={styles.plCol14}>Q'ty</th>
                   <th colSpan={5} className={styles.plMin140}>
                     Size W x L x H (CM)<br />
-                    <span className={styles.plThNote}>Carton Box</span>
+                    <span className={styles.plThNote}>กล่องกระดาษ</span>
                   </th>
                   <th className={styles.plCol16}>Net Weight<br />(Kg)</th>
                   <th className={styles.plCol16}>Gross Weight<br />(Kg)</th>
@@ -279,15 +301,49 @@ export default function PackingListModal({
                       </tr>
                     ))}
 
-                    {/* แถวสรุปผลรวมด้านล่าง */}
+                    {/* แถวว่างให้เต็มแบบฟอร์ม */}
+                    {Array.from({ length: Math.max(MIN_DATA_ROWS - rows.length, 0) }, (_, i) => (
+                      <tr key={`pad-${i}`} className={styles.plDataRow}>
+                        {Array.from({ length: 20 }, (_, c) => (
+                          <td key={c} className={c === 3 ? styles.plPoCol : undefined}>&nbsp;</td>
+                        ))}
+                      </tr>
+                    ))}
+
+                    {/* ID- / SO # (พื้นเหลือง) */}
+                    <tr className={styles.plFootRow}>
+                      <td colSpan={3}></td>
+                      <td className={styles.plPoCol}></td>
+                      <td></td>
+                      <td className={styles.plIdCell}>ID-</td>
+                      <td className={styles.plIdCell}>SO # {group.so && group.so !== "-" ? group.so : ""}</td>
+                      <td colSpan={13}></td>
+                    </tr>
+
+                    {/* แถวรวม: Total ใต้ PART NAME / Q'ty กับ Q'ty box สีฟ้า ตัวแดง / น้ำหนัก ปริมาตร สีม่วง */}
                     <tr className={styles.plTotalRow}>
-                      <td colSpan={8} className={styles.plRightBold}>TOTAL</td>
-                      <td className={styles.plCenterBold}>{totals.qty.toLocaleString()}</td>
-                      <td colSpan={7}></td>
-                      <td className={styles.plCenterBold}>{totals.boxes.toLocaleString()}</td>
-                      <td className={styles.plRightBold}>{fmt2(totals.totalNet)}</td>
-                      <td className={styles.plRightBold}>{fmt2(totals.totalGross)}</td>
-                      <td className={styles.plRightBold}>{fmt2(totals.volume)}</td>
+                      <td colSpan={3}></td>
+                      <td className={styles.plPoCol}></td>
+                      <td colSpan={2}></td>
+                      <td className={styles.plCenterBold}>Total</td>
+                      <td></td>
+                      <td className={styles.plTotalQty}>{totals.qty.toLocaleString()}</td>
+                      <td colSpan={5}></td>
+                      <td className={styles.plTotalWt}>{fmt2(totals.net)}</td>
+                      <td className={styles.plTotalWt}>{fmt2(totals.gross)}</td>
+                      <td className={styles.plTotalQty}>{totals.boxes.toLocaleString()}</td>
+                      <td className={styles.plTotalWt}>{fmt2(totals.totalNet)}</td>
+                      <td className={styles.plTotalWt}>{fmt2(totals.totalGross)}</td>
+                      <td className={styles.plTotalWt}>{fmt2(totals.volume)}</td>
+                    </tr>
+
+                    {/* ลายเซ็น */}
+                    <tr className={styles.plSignRow}>
+                      <td colSpan={7}>CHECKED BY :<span className={styles.plSignName}>{(typeof updatedBy === "string" ? updatedBy : updatedBy?.name) || "\u00a0"}</span></td>
+                      <td colSpan={13}>PACKED BY : ………………………………..</td>
+                    </tr>
+                    <tr className={styles.plSignRow}>
+                      <td colSpan={20} className={styles.plReceiver}>ผู้รับของ : …………………………………………..</td>
                     </tr>
                   </>
                 )}

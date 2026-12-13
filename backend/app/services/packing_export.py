@@ -130,6 +130,10 @@ def _write_packing_sheet(ws, payload: dict) -> None:
     for target, source in ((r_label, LABEL_ROW), (r_total, TOTAL_ROW), (r_sp1, SPACER_1), (r_sign, SIGN_ROW), (r_sp2, SPACER_2), (r_recv, RECEIVER_ROW)):
         style_row(target, source)
 
+    # แถวรวม: ช่องน้ำหนัก/ปริมาตรในต้นฉบับเป็นม่วงอีกเฉด (CC9CCC) ต่างจากแถบ ORDER No. (CCC0DA)
+    for c in (15, 16, 18, 19, 20):
+        ws.cell(r_total + 1, c).fill = PatternFill("solid", fgColor="CC9CCC")
+
     # ----- หัวใบ -----
     ws["A1"] = "PACKING LIST "
     ws["A2"] = "ATTN"
@@ -145,11 +149,16 @@ def _write_packing_sheet(ws, payload: dict) -> None:
     headers = {
         "A4": "C / NO.", "B4": "ITEM NO.", "C4": "ITEM PLAN", "D4": "Customer PO", "E4": "PART P/O",
         "F4": "PART HTC", "G4": "PART NAME", "H4": "Q'ty\n/Box", "I4": "Q'ty",
-        "J4": "Size W x L x H  (CM)\nCarton", "O4": "Net Weight (Kg)", "P4": "GrossWeight (Kg)",
-        "Q4": "Q'ty\nbox", "R4": "TOTAL    Net Weight (Kg)", "S4": "TOTAL  Gross Weight    (Kg)", "T4": "VOLUME",
+        "J4": "Size W x L x H  (CM)\nกล่องกระดาษ", "O4": "Net Weight (Kg)", "P4": "Gross Weight (Kg)",
+        "Q4": "Q'ty\nbox", "R4": "TOTAL Net\nWeight (Kg)", "S4": "TOTAL Gross\nWeight (Kg)", "T4": "VOLUME",
     }
+    # หัวตารางตัวใหญ่/หนากว่าต้นฉบับ (ต้นฉบับ 7-8pt อ่านยากเมื่อพิมพ์)
+    header_font = Font(name="Arial Narrow", size=11, bold=True)
     for ref, text in headers.items():
         ws[ref] = text
+        # TOTAL Net/Gross คอลัมน์แคบ: ตัวเล็กลงหน่อยไม่ให้ล้นช่อง
+        ws[ref].font = Font(name="Arial Narrow", size=10, bold=True) if ref in ("R4", "S4") else header_font
+    ws.row_dimensions[5].height = 48
     for rng in ("A1:Q1", "A2:B2", "E2:G2", "H2:Q2", "E3:G3", "H3:N3", "P3:Q3", "J4:N5"):
         ws.merge_cells(rng)
     for c in range(1, 21):
@@ -187,16 +196,18 @@ def _write_packing_sheet(ws, payload: dict) -> None:
                     ws.cell(r, 13, "X")
                     ws.cell(r, 14, _num(h))
                 if net is not None:
-                    ws.cell(r, 15, net)
+                    # ต้นฉบับพิมพ์ Net เป็น =Gross-น้ำหนักกล่อง (เช่น =1.7-0.87)
+                    tare = round(gross - net, 4) if gross is not None else None
+                    ws.cell(r, 15, f"={_num(gross)}-{_num(tare)}" if tare is not None and tare > 0 else net)
                 if gross is not None:
                     ws.cell(r, 16, gross)
                 ws.cell(r, 17, carton)
                 if net is not None:
-                    ws.cell(r, 18, f"=O{r}*Q{r}")
+                    ws.cell(r, 18, f"=+O{r}*Q{r}")
                 if gross is not None:
-                    ws.cell(r, 19, f"=P{r}*Q{r}")
+                    ws.cell(r, 19, f"=+P{r}*Q{r}")
                 if has_dims:
-                    ws.cell(r, 20, f"=(J{r}*L{r}*N{r}/1000000)*Q{r}")
+                    ws.cell(r, 20, f"=+Q{r}*J{r}*L{r}*N{r}/1000000")
             excel_row += 1
 
     # ----- แถว ID / SO, รวม, ลายเซ็น -----
@@ -208,18 +219,45 @@ def _write_packing_sheet(ws, payload: dict) -> None:
     for col in (9, 15, 16, 17, 18, 19, 20):
         letter = get_column_letter(col)
         ws.cell(tr, col, f"=SUM({letter}{d1}:{letter}{d2})")
-    ws.cell(r_sign + 1, 1, "CHECKED BY : …………………………………..")
-    ws.cell(r_sign + 1, 8, "PACKED  BY:………………………………..")
-    ws.cell(r_recv + 1, 1, "Received by :…………………………………………..")
+    # ส่วนลายเซ็น: ป้ายชื่ออยู่ในช่องที่รวมไว้ (ย่อให้พอดี) แล้วเส้นจุดเริ่มต่อท้ายป้ายทันที
+    #   คนเช็ค/คนรับ: เส้นจุด C:D จบที่ปลายแถบเหลือง (Customer PO) ตรงกัน / ชื่อคนเช็คอยู่ในช่อง D
+    #   คนแพ็ค: ป้าย H:I เส้นจุด J:O จบที่ปลายช่อง Net Weight (ช่องม่วงแรกของแถวรวม ใต้ DATE)
+    checker = str(payload.get("checked_by_name") or payload.get("updated_by_name") or "").strip()
+    sign, recv = r_sign + 1, r_recv + 1
+    dotted = Border(bottom=Side(style="dotted"))
+
+    def sign_line(row, label, label_cols, line_cols, size, bold):
+        ws.merge_cells(start_row=row, start_column=label_cols[0], end_row=row, end_column=label_cols[1])
+        cell = ws.cell(row, label_cols[0], label)
+        cell.font = Font(name="Arial Narrow", size=size, bold=bold)
+        cell.alignment = Alignment(horizontal="left", vertical="bottom", shrink_to_fit=True)
+        for c in range(line_cols[0], line_cols[1] + 1):
+            ws.cell(row, c).border = dotted
+
+    sign_line(sign, "CHECKED BY :", (1, 2), (3, 4), 14, False)
+    sign_line(sign, "PACKED  BY:", (8, 9), (10, 15), 14, False)
+    sign_line(recv, "ผู้รับของ :", (1, 2), (3, 4), 15, True)
+    if checker:
+        name_cell = ws.cell(sign, 4, checker)
+        name_cell.font = Font(name="Arial Narrow", size=14, bold=True)
+        name_cell.alignment = Alignment(horizontal="center", vertical="bottom", shrink_to_fit=True)
 
     for c, width in COL_WIDTHS.items():
         ws.column_dimensions[get_column_letter(c + 1)].width = width
 
-    ws.page_setup.orientation = ws.ORIENTATION_LANDSCAPE
+    # ตั้งหน้ากระดาษตามต้นฉบับ: แนวตั้ง พอดี 1 หน้า พื้นที่พิมพ์ A:Q
+    # เปิดในโหมด Page Break Preview (มีลายน้ำ "Page 1" และขอบพื้นที่พิมพ์ นอกขอบเป็นสีเทา)
+    ws.page_setup.orientation = ws.ORIENTATION_PORTRAIT
     ws.page_setup.paperSize = ws.PAPERSIZE_A4
     ws.sheet_properties.pageSetUpPr.fitToPage = True
     ws.page_setup.fitToWidth = 1
-    ws.page_setup.fitToHeight = 0
+    ws.page_setup.fitToHeight = 1
+    ws.page_margins.left, ws.page_margins.right, ws.page_margins.top, ws.page_margins.bottom = 0.23, 0.17, 0.49, 0
+    # เผื่อแถวว่างใต้บรรทัดผู้รับของ 1 แถว ไม่ให้เส้นขอบพื้นที่พิมพ์ (Page Break Preview) ทับเส้นจุด
+    ws.print_area = f"A1:Q{r_recv + 2}"
+    ws.sheet_view.view = "pageBreakPreview"
+    ws.sheet_view.zoomScale = 90
+    ws.sheet_view.zoomScaleSheetLayoutView = 90
 
 
 # ชีต confirm = รายการสั่งซื้อของ PO นี้ (ชื่อหัวคอลัมน์และรูปแบบตามไฟล์ตัวอย่าง)
@@ -227,7 +265,7 @@ CONFIRM_HEADERS = [
     "Item", "Name", "Sales Document", "Customer purchase order", "CUSTOMER PART NO.", "Material Code",
     "Material Description", "Plan Date", "month", "Pending", "Finshed", "Balance", "Loading",
 ]
-CONFIRM_WIDTHS = [8.66, 44.0, 13.83, 33.16, 22.16, 22.16, 46.0, 9.5, 15.66, 11.0, 11.0, 11.0, 7.5]
+CONFIRM_WIDTHS = [8.49, 43.88, 13.69, 33.06, 22.06, 22.06, 45.88, 9.46, 15.49, 10.88, 10.88, 10.88, 7.46]
 
 
 def _confirm_style(kind: str):
@@ -237,11 +275,11 @@ def _confirm_style(kind: str):
         thin = Side(style="thin")
         medium = Side(style="medium")
         if kind == "head":
-            _style_cache[key] = (Font(name="Arial", size=8, bold=True, color="000000"), PatternFill("solid", fgColor="FFFFC0"),
+            _style_cache[key] = (Font(name="Arial", size=8, bold=True, color="000000"), PatternFill("solid", fgColor="FCD5B4"),
                                  Border(medium, medium, medium, medium), Alignment(horizontal="center", vertical="center"), "General")
         else:
             nf = {"date": "m/d/yy", "int": "0"}.get(kind, "General")
-            _style_cache[key] = (Font(name="Calibri", size=12), PatternFill("solid", fgColor="FFFFC0"),
+            _style_cache[key] = (Font(name="Calibri", size=12), PatternFill(),
                                  Border(thin, thin, thin, thin), Alignment(horizontal="center", vertical="center"), nf)
     return _style_cache[key]
 
@@ -250,8 +288,25 @@ def _put(cell, kind: str):
     cell.font, cell.fill, cell.border, cell.alignment, cell.number_format = _confirm_style(kind)
 
 
+# สีแถวในชีต confirm: รายการที่แพ็คอยู่กล่องเดียวกัน = สีเดียวกัน (วนสีตามลำดับกล่อง เหมือนต้นฉบับ)
+BOX_COLORS = ["B7DEE8", "CCC0DA", "C4D79B", "FCD5B4", "FFFF99", "DAEEF3", "F2DCDB", "D8E4BC", "E4DFEC", "FDE9D9"]
+
+
+def _box_color_of_items(boxes) -> dict:
+    colors = {}
+    for i, box in enumerate(b for b in boxes if b.get("items")):
+        for it in box["items"]:
+            plan = str(it.get("itemPlan") or "").strip()
+            if plan.endswith(".0"):
+                plan = plan[:-2]
+            if plan and plan not in colors:
+                colors[plan] = BOX_COLORS[i % len(BOX_COLORS)]
+    return colors
+
+
 def _write_confirm_sheet(ws, payload: dict) -> None:
     lines = payload.get("lines") or []
+    colors = _box_color_of_items(payload.get("boxes") or [])
     for c, text in enumerate(CONFIRM_HEADERS, 1):
         _put(ws.cell(1, c, text), "head")
     ws.row_dimensions[1].height = 21.75
@@ -269,6 +324,10 @@ def _write_confirm_sheet(ws, payload: dict) -> None:
         for c, v in enumerate(values, 1):
             cell = ws.cell(r, c, v)
             _put(cell, "date" if c == 9 else "int" if c in (1,) else "text")
+            item = str(ln.get("item") or "").strip()
+            color = colors.get(item[:-2] if item.endswith(".0") else item)
+            if color:
+                cell.fill = PatternFill("solid", fgColor=color)
         ws.row_dimensions[r].height = 22.5
 
     total_row = len(lines) + 3
@@ -276,6 +335,10 @@ def _write_confirm_sheet(ws, payload: dict) -> None:
         ws.cell(total_row, 11, f"=SUM(K2:K{len(lines) + 1})")
     for c, w in enumerate(CONFIRM_WIDTHS, 1):
         ws.column_dimensions[get_column_letter(c)].width = w
+    ws.page_setup.orientation = ws.ORIENTATION_LANDSCAPE
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.fitToWidth = ws.page_setup.fitToHeight = 1
+    ws.sheet_view.zoomScale = 90
 
 
 def _parse_date(value):
@@ -297,6 +360,9 @@ def build_packing_list_xlsx(payload: dict) -> bytes:
     confirm.title = "confirm"
     _write_confirm_sheet(confirm, payload)
     _write_packing_sheet(wb.create_sheet("PACKING"), payload)
+    # เปิดไฟล์มาเจอชีต PACKING ก่อน (เหมือนต้นฉบับ)
+    wb.active = 1
+    confirm.sheet_view.tabSelected = False
 
     buffer = BytesIO()
     wb.save(buffer)
