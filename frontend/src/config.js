@@ -39,6 +39,7 @@ export const IMPORT_FETCH_SIZE = 2000;
 
 // ---------- Timings ----------
 // เวลา animation เปิด/ปิดเมนูด้านข้าง (หน่วงงานหนักไว้จนจบ)
+// ยาวกว่าแอนิเมชันเมนูย่อยหดใน Navbar (350ms) นิดหน่อย
 export const MENU_ANIM_MS = 380;
 // หน่วงบันทึกร่าง Packing อัตโนมัติ
 export const PACKING_AUTOSAVE_MS = 800;

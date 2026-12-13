@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle2, Download, Eye, FileSpreadsheet, FileUp, SearchX, Trash2 } from "lucide-react";
+import { CheckCircle2, Download, Eye, FileSpreadsheet, SearchX, Trash2 } from "lucide-react";
 import { getFiles, getFilePreview, deleteFile, downloadFile, downloadTemplate, getErrorMessage } from "../../services/api";
 import Dropdown from "../../components/Dropdown/Dropdown";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";

@@ -1,11 +1,10 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, useDeferredValue } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, useDeferredValue } from "react";
 import useAfterDelay from "../../hooks/useAfterDelay";
 import useDelayedFlag from "../../hooks/useDelayedFlag";
 import { getErrorMessage, getOrderSheet, getOrderSheets, peekOrderSheet, watchOrderVersion } from "../../services/api";
 import { ORDER_TYPES, getParam } from "../../utils/route";
 import Dropdown from "../../components/Dropdown/Dropdown";
-import { Ban, CheckSquare, ClipboardList, FileCheck, FileX, FolderUp, Info, ChevronDown, ChevronUp, ChevronsUpDown, Eye, SearchX, TriangleAlert, X } from "lucide-react";
-import Highlight from "../../components/Highlight/Highlight";
+import { CheckSquare, FileX, FolderUp, ChevronDown, ChevronUp, ChevronsUpDown, SearchX, TriangleAlert } from "lucide-react";
 
 import { cachedOrdersFor, extractWeekNumber, findSheetForCategory, orderState, parseDate, parseOrdersFromPreview } from "../../services/orders";
 import LoadingCenter from "../../components/LoadingCenter/LoadingCenter";
@@ -14,127 +13,13 @@ import ResetFilterButton from "../../components/ResetFilterButton/ResetFilterBut
 
 import dropdownStyles from "../../components/Dropdown/Dropdown.module.css";
 import orderPageStyles from "./OrderPage.module.css";
+import OrderDetailModal from "./OrderDetailModal";
+import OrderRow from "./OrderRow";
+import { isCancelled, isUrgent } from "./orderDisplay";
 import { MENU_ANIM_MS, TABLE_PAGE_SIZE as PAGE } from "../../config";
-// สีแท็กสถานะแต่ละแบบ (กำหนดสีจริงใน OrderPage.module.css)
-const BADGE_CLASS = {
-  done: orderPageStyles.badgeDone,
-  cancel: orderPageStyles.badgeCancel,
-  progress: orderPageStyles.badgeProgress,
-  pending: orderPageStyles.badgePending,
-};
 
+// ---------- ค่าคงที่ของหน้า ----------
 const NO_ROWS = { start: 0, rows: [] };
-// ยาวกว่าแอนิเมชันเมนูย่อยหดใน Navbar (350ms) นิดหน่อย
-
-// สีตัวเลข Aging ตามระดับ (ใช้ร่วมกับหน้า Packing)
-const AGING_CLASS = { overdue: orderPageStyles.agingOverdue, urgent: orderPageStyles.agingUrgent, ok: orderPageStyles.agingOk };
-
-function OrderDetailModal({ order, onClose }) {
-  useEffect(() => {
-    if (!order) return;
-    const onKey = (e) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [order, onClose]);
-
-  if (!order) return null;
-
-  return (
-    <div
-      className={orderPageStyles.detailOverlay}
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div role="dialog" aria-modal="true" className={orderPageStyles.detailDialog}>
-        <div className={orderPageStyles.detailHeader}>
-          <div className={orderPageStyles.shrinkBox}>
-            <div className={orderPageStyles.detailEyebrow}>Order #{order.item}</div>
-            <h2 className={orderPageStyles.detailTitle}>
-              <span className={orderPageStyles.ellipsis}>PO {order.poNo}</span>
-              {isUrgent(order) && (
-                <span className={orderPageStyles.detailUrgent}>
-                  <TriangleAlert className={orderPageStyles.iconSm} /> Urgent
-                </span>
-              )}
-            </h2>
-            <p className={orderPageStyles.detailSub}>SO {order.so}</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className={orderPageStyles.detailClose}>
-            <X className={orderPageStyles.iconLg} />
-          </button>
-        </div>
-        <div className={orderPageStyles.detailBody}>
-          <p className={orderPageStyles.detailName}>{order.partDescription}</p>
-          <dl className={orderPageStyles.detailSummary}>
-            {[
-              ["Status Packed", <StatusBadge key="p" value={order.statusPacked} />],
-              ["Status Sent", <StatusBadge key="s" value={order.statusSent} />],
-              ["Aging (days)", <span key="a" className={AGING_CLASS[order.agingLevel]}>{agingText(order)}</span>],
-              ["Q'TY", order.qty?.toLocaleString()],
-              ["Target Delivery", order.targetDelivery],
-              ["Order Type", order.orderType],
-            ].map(([label, value]) => (
-              <div key={label} className={orderPageStyles.shrinkBox}>
-                <dt className={orderPageStyles.summaryLabel}>{label}</dt>
-                <dd className={orderPageStyles.summaryValue}>{value || "-"}</dd>
-              </div>
-            ))}
-          </dl>
-          <h3 className={orderPageStyles.detailSectionTitle}>All Details</h3>
-          <dl className={orderPageStyles.detailFields}>
-            {(order.details || []).map(([label, value], i) => (
-              <div key={i} className={orderPageStyles.detailRow}>
-                <dt className={orderPageStyles.detailKey}>{label}</dt>
-                <dd className={orderPageStyles.detailValue}>{String(value)}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const isUrgent = (order) => order.orderType.toLowerCase().includes("urgent");
-
-// แท็กสถานะเป็นแท็กธรรมดา (ไม่ทำเป็นลิงก์) ตามแนว design system ทั่วไป
-// ถ้ามีการกระทำต่อ (finish / cancel) ให้เป็นปุ่มไอคอนเล็กแยกอยู่ข้างแท็ก พร้อม tooltip
-// onLink: ถ้ามี จะเว้นช่องไอคอนไว้ข้างแท็กทุกแถว (แท็กจึงตรงแนวเดียวกัน) และแสดงปุ่มเฉพาะ done/cancel
-// Aging แสดงเป็นตัวเลขจำนวนวันอย่างเดียว: เหลือ 1 วัน = 1, วันนี้ = 0, เลยกำหนด 1 วัน = -1 (หน่วยอยู่ที่หัวคอลัมน์)
-const agingText = (o) => (o.agingDays === null || o.agingDays === undefined ? o.aging : String(o.agingDays));
-
-const LINK_ICONS = {
-  packed: { done: ClipboardList, cancel: Info },
-  sent: { done: FileCheck, cancel: Info },
-};
-
-function StatusBadge({ value, onLink, linkTitle, kind }) {
-  if (!value) return <span className={orderPageStyles.statusEmpty}>-</span>;
-  const state = orderState(value);
-  const badge = (
-    <span className={`${orderPageStyles.statusBadge} ${BADGE_CLASS[state]}`}>
-      {value}
-    </span>
-  );
-  const Icon = onLink ? LINK_ICONS[kind]?.[state] : null;
-  if (!Icon) return badge;
-  // ไอคอนลอยอยู่ขวาแท็ก (absolute) ไม่ดันความกว้างคอลัมน์ โผล่เฉพาะตอนชี้แท็ก
-  return (
-    <span className={orderPageStyles.statusWrap}>
-      {badge}
-      <span className={orderPageStyles.statusAction}>
-        <button
-          type="button"
-          className={orderPageStyles.statusActionBtn}
-          onClick={(e) => { e.stopPropagation(); onLink(state); }}
-          title={linkTitle?.[state]}
-          aria-label={linkTitle?.[state]}
-        >
-          <Icon className={orderPageStyles.statusActionIcon} />
-        </button>
-      </span>
-    </span>
-  );
-}
 
 // ค่าที่ใช้เรียงของแต่ละคอลัมน์ (null = ไม่มีค่า ไว้ท้ายเสมอ)
 const dateVal = (v) => parseDate(v)?.getTime() ?? null;
@@ -155,86 +40,6 @@ const STATUS_FILTER_OPTIONS = [
   { value: "cancel", label: "Cancel" },
 ];
 
-
-const LINK_TITLES = {
-  packed: { done: "Go to this order's Packing List", cancel: "View cancellation reason" },
-  sent: { done: "Go to the delivery confirmation page", cancel: "View cancellation reason" },
-};
-
-// แถวที่มี Cancel (Packed หรือ Sent) = เทา เลือกไม่ได้
-const isCancelled = (o) => orderState(o.statusPacked) === "cancel" || orderState(o.statusSent) === "cancel";
-
-const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen, onStatusLink, q }) {
-  // ส่วนที่ตรงกับคำค้น = ไฮไลต์เหลือง
-  const H = (v) => <Highlight text={v} q={q} />;
-  return (
-                    <tr data-idx={idx} data-cancelled={isCancelled(order) || undefined} className={`${orderPageStyles.orderRow} ${isCancelled(order) ? orderPageStyles.rowCancelled : ""} ${checked ? orderPageStyles.rowPicked : ""}`} onDoubleClick={() => onOpen(order)}>
-                      <td className={orderPageStyles.orderDetailCol}>
-                        <span className={orderPageStyles.detailSlot}>
-                        {/* ช่องติ๊กกับปุ่มดูรายละเอียดมีอยู่ตลอด สลับการแสดงด้วย CSS (class selecting บนกรอบตาราง)
-                            กดปุ่ม Select แล้วไม่ต้องวาดแถวใหม่ทั้งตาราง จึงไม่ต้องขึ้นโหลด */}
-                        {isCancelled(order) ? (
-                          // ยกเลิกแล้ว = เลือกไม่ได้: แสดงไอคอนห้ามแทนช่องติ๊ก
-                          <Ban className={`${orderPageStyles.rowCheck} ${orderPageStyles.rowBan}`} aria-label="Cancelled, can't be selected" />
-                        ) : (
-                          <input type="checkbox" className={orderPageStyles.rowCheck} checked={checked} readOnly aria-label="Select row" />
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => onOpen(order)}
-                          title="View details"
-                          aria-label="View details"
-                          className={`${orderPageStyles.orderDetailBtn} ${orderPageStyles.rowDetailIcon}`}
-                        >
-                          <Eye className={orderPageStyles.icon} />
-                        </button>
-                        </span>
-                      </td>
-                      <td className={orderPageStyles.cellItem}>{H(order.item)}</td>
-                      <td className={`col-key ${orderPageStyles.colPo} ${orderPageStyles.cellBold}`}>
-                        <span className={orderPageStyles.orderPo}>
-                          <span className={orderPageStyles.orderDotSlot}>
-                            {isUrgent(order) && <TriangleAlert className={orderPageStyles.orderUrgentMark} role="img" aria-label="Urgent" title="Urgent" />}
-                          </span>
-                          <span>{H(order.poNo)}</span>
-                        </span>
-                      </td>
-                      <td className={`col-key ${orderPageStyles.colSo} ${orderPageStyles.cellMonoCenter}`}>
-                        {/* SO ไม่ใช่เลข 10 หลัก (เช่น "รอ SCM ทำราคา") = ตัวแดง แบบเดียวกับหน้า Packing */}
-                        {order.so && order.so !== "-" && !/^\d{10}$/.test(order.so)
-                          ? <span className={orderPageStyles.soWarn} title="This SO doesn't look like a valid SO number. Check the Excel file.">{H(order.so)}</span>
-                          : H(order.so)}
-                      </td>
-                      <td className={orderPageStyles.cellCenter}><StatusBadge value={order.statusPacked} onLink={(st) => onStatusLink(order, "packed", st)} linkTitle={LINK_TITLES.packed} kind="packed" /></td>
-                      <td className={orderPageStyles.cellCenter}><StatusBadge value={order.statusSent} onLink={(st) => onStatusLink(order, "sent", st)} linkTitle={LINK_TITLES.sent} kind="sent" /></td>
-                      <td className={orderPageStyles.cellCenter}>
-                        {order.agingLevel === "muted" || order.aging === "-" ? (
-                          <span className={orderPageStyles.dash}>-</span>
-                        ) : (
-                          <span className={`${orderPageStyles.agingValue} ${AGING_CLASS[order.agingLevel] || ""}`}>{agingText(order)}</span>
-                        )}
-                      </td>
-                      <td title={order.partDescription} className={orderPageStyles.cellDesc}>
-                        {H(order.partDescription)}
-                      </td>
-                      <td className={`col-key ${orderPageStyles.colQty} ${orderPageStyles.cellQty}`}>{order.qty?.toLocaleString()}</td>
-                      <td className={orderPageStyles.cellPartNo}>{H(order.haierPartNo)}</td>
-                      <td className={orderPageStyles.cellPartNo}>{H(order.customerPartNo)}</td>
-                      {isJobDoor && (
-                        <td className={orderPageStyles.cellMonoCenter}>{order.jobNo ? H(order.jobNo) : "-"}</td>
-                      )}
-                      <td className={orderPageStyles.cellWeek}>{H(order.week)}</td>
-                      <td className={orderPageStyles.cellWeek}>
-                        {order.submitDate === "-" ? <span className={orderPageStyles.dash}>-</span> : order.submitDate}
-                      </td>
-                      <td className={orderPageStyles.cellMuted}>{H(order.startDate)}</td>
-                      <td className={`col-key ${orderPageStyles.colTarget} ${orderPageStyles.cellBoldCenter}`}>{H(order.targetDelivery)}</td>
-                      <td className={orderPageStyles.cellCustomer}>{H(order.customer)}</td>
-                      <td className={orderPageStyles.cellMuted}>{H(order.customerId)}</td>
-                      <td className={orderPageStyles.cellMuted}>{H(order.orderReceived)}</td>
-                    </tr>
-  );
-});
 
 function OrderPage({ onNavigate }) {
   const tableContainerRef = useRef(null);
@@ -524,9 +329,6 @@ function OrderPage({ onNavigate }) {
     const type = orderCategory === "job_door" ? "door" : "spare";
     onNavigate("packing", `?type=${type}&item=${encodeURIComponent(order.item)}`);
   }, [onNavigate, orderCategory]);
-  const pickRowRef = useRef(pickRow);
-  pickRowRef.current = pickRow;
-  const stablePick = useCallback((i, shift) => pickRowRef.current(i, shift || shiftHeld.current), []);
 
   // ดู Urgent: ล็อกความกว้างหัวคอลัมน์ทุกอันตามที่วัดไว้ตอนกด (border-box + min-width) คอลัมน์ไม่ขยับเมื่อเหลือแถวน้อยลง
   useLayoutEffect(() => {
