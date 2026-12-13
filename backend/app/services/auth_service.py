@@ -1,38 +1,27 @@
+# งานด้านบัญชีผู้ใช้: ตรวจรหัสผ่าน, hash, session, สิทธิ์
 import hashlib
 import hmac
 import re
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.config import (
+    ADMIN_ROLES, IDLE_TIMEOUT, MAX_NAME, MAX_PASSWORD, MIN_PASSWORD, REGISTER_ROLES, REMEMBER_AGE, ROLES,
+    SESSION_AGE, TOUCH_INTERVAL,
+)
 from app.models.user import Role, User, UserSession
 
 
-REGISTER_ROLES = ("sales", "packer")  # สมัครเป็น admin เองไม่ได้
-# role ที่ตั้งผ่านเว็บได้ (superadmin สร้างได้จาก python -m app.create_admin เท่านั้น)
-ROLES = ("admin", *REGISTER_ROLES)
-# role ที่เข้าหน้าจัดการผู้ใช้ได้
-ADMIN_ROLES = ("superadmin", "admin")
-
-SESSION_AGE = timedelta(hours=12)
-REMEMBER_AGE = timedelta(days=7)
-# ไม่ได้ใช้งานเกินนี้ต้อง login ใหม่ (ทั้งแบบจดจำและไม่จดจำ)
-IDLE_TIMEOUT = timedelta(minutes=30)
-# อัปเดต last_seen_at ไม่ถี่กว่านี้ ไม่ต้องเขียน DB ทุก request
-TOUCH_INTERVAL = timedelta(seconds=30)
-
 # รหัสผ่าน: 8-128 ตัว มีตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก ตัวเลข และอักขระพิเศษ (ต้องตรงกับ PASSWORD_RULES ในหน้าเว็บ)
 # ใช้ตอนตั้งรหัสใหม่เท่านั้น รหัสเดิมที่ตั้งไว้ก่อนมีกฎนี้ยัง login ได้
-MIN_PASSWORD = 8
-MAX_PASSWORD = 128
 PASSWORD_ERROR = f"Password must be at least {MIN_PASSWORD} characters and include uppercase, lowercase, a number and a special character"
 PASSWORD_RULES = (r"[A-Z]", r"[a-z]", r"[0-9]", r"[!-/:-@\[-`{-~]")
 
 # ชื่อ / นามสกุล ช่องละไม่เกิน 50 ตัว (ต้องตรงกับ varchar(50) ใน DB และ maxLength ในหน้าเว็บ)
-MAX_NAME = 50
 NAME_ERROR = f"First and last name must not exceed {MAX_NAME} characters"
 # ชื่อ@โดเมน.นามสกุล เช่น name@company.co.th (ต้องตรงกับ EMAIL_PATTERN ในหน้าเว็บ)
 EMAIL_PATTERN = re.compile(r"[^\s@]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")

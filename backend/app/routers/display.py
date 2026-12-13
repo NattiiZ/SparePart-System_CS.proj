@@ -1,3 +1,4 @@
+# API ของหน้าจอแสดงผล (/monitor) เปิดด้วยกุญแจ ไม่ต้อง login
 import logging
 import re
 import secrets
@@ -5,7 +6,7 @@ import secrets
 from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
-from app.core.config import DISPLAY_API_KEY
+from app.core.config import DISPLAY_API_KEY, DISPLAY_MAX_ROWS as MAX_ROWS, NO_STORE
 from app.database.connection import get_db
 from app.services.order_sync import tables_ready
 from app.services.order_view import SheetNotFound, read_db_sheet, sheets_info
@@ -17,7 +18,6 @@ router = APIRouter(prefix="/display", tags=["Display"], include_in_schema=False)
 
 logger = logging.getLogger(__name__)
 
-NO_STORE = {"Cache-Control": "no-store, private", "CDN-Cache-Control": "no-store"}
 
 # ต้องตรงกับ regex ใน frontend/src/services/orders.js (parseOrdersFromPreview)
 ALLOWED_HEADERS = [
@@ -30,7 +30,6 @@ ALLOWED_HEADERS = [
     re.compile(r"^fin(i)?shed$"),  # ใช้คำนวณ Status Packed
 ]
 
-MAX_ROWS = 20000
 
 
 def check_key(x_display_key: str | None = Header(default=None)):

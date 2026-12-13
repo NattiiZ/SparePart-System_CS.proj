@@ -1,7 +1,8 @@
+# เชื่อมต่อฐานข้อมูล PostgreSQL (engine + session ต่อ request)
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-from app.core.config import DATABASE_URL
+from app.core.config import DATABASE_URL, DB_POOL_RECYCLE_SECONDS
 
 
 if not DATABASE_URL:
@@ -10,8 +11,7 @@ if not DATABASE_URL:
 engine = create_engine(
     DATABASE_URL,
     pool_pre_ping=True,
-    # ฐานข้อมูลอยู่ไกล (DDNS) เน็ตหลุดเป็นช่วงๆ: สายที่ค้างต้องถูกตัดเร็ว ไม่ใช่ค้างจนหน้าเว็บ timeout
-    pool_recycle=300,
+    pool_recycle=DB_POOL_RECYCLE_SECONDS,
     connect_args={
         "connect_timeout": 10,
         "keepalives": 1,

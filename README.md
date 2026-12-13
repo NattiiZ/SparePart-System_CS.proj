@@ -27,7 +27,7 @@ SparePart-System/
 ├── backend/                  API (FastAPI)
 │   ├── app/
 │   │   ├── main.py           จุดเริ่ม backend: รวม router, สร้างตารางที่ยังไม่มี
-│   │   ├── core/             ค่าตั้งค่า (อ่านจาก .env), ตรวจสิทธิ์ล็อกอิน
+│   │   ├── core/             config.py = ค่าตั้งค่าทั้งหมด (อ่านจาก .env + ค่าคงที่ role/limit/เวลา), ตรวจสิทธิ์ล็อกอิน
 │   │   ├── database/         เชื่อมต่อ PostgreSQL
 │   │   ├── models/           โครงสร้างตาราง (SQLAlchemy)
 │   │   ├── schemas/          รูปแบบข้อมูลรับ/ส่งของ API
@@ -42,10 +42,14 @@ SparePart-System/
 │   ├── public/               ไฟล์ที่คัดลอกไปตรงๆ เช่น favicon.svg
 │   ├── src/
 │   │   ├── App.jsx           เลือกหน้าที่แสดง / ล็อกอิน
-│   │   ├── pages/            หน้าและ component ต่างๆ
-│   │   ├── services/api.js   เรียก backend (ผ่าน /api)
-│   │   ├── services/route.js หน้า/แท็บที่เปิดอยู่เก็บใน URL (/orders, /users?section=…) กด F5 แล้วอยู่หน้าเดิม
-│   │   └── styles/           CSS แยกตามหน้า
+│   │   ├── config.js         ค่าตั้งค่าฝั่งหน้าเว็บทั้งหมด (URL API, timeout, จำนวนแถว, เวลา)
+│   │   ├── pages/<หน้า>/      1 โฟลเดอร์ต่อหน้า: ไฟล์หน้า + ส่วนย่อย + .module.css ของหน้านั้น
+│   │   │                     (overview, files, orders, packing, dashboard, monitor, login, users)
+│   │   ├── components/       ส่วนที่ใช้ร่วมหลายหน้า (Navbar, Dropdown, ConfirmDialog ...) พร้อม CSS ของตัวเอง
+│   │   ├── hooks/            React hook ที่ใช้ร่วมกัน
+│   │   ├── services/         เรียก backend (api.js) + แปลงข้อมูล order
+│   │   ├── utils/            route.js (หน้า/แท็บเก็บใน URL), theme.js, packingStorage.js
+│   │   └── styles/           CSS กลางทั้งเว็บ (tokens, common, theme, dark, reset)
 │   ├── vite.config.js        พอร์ต + proxy /api → backend
 │   └── dist/                 ผลจากการ build (สร้างเอง ห้ามแก้ ไม่อยู่ใน git)
 ├── sql/                      สร้าง DB ใหม่ตั้งแต่ศูนย์

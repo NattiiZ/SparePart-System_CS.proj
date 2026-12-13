@@ -1,7 +1,6 @@
 // อัปไฟล์แบบตรวจก่อนบันทึก: preview -> (เลือกรายการ) -> commit / cancel
 import api, { uploadFile } from "./api";
-
-const PAGE = 2000;
+import { IMPORT_FETCH_SIZE as PAGE } from "../config";
 
 // คืน null = ระบบยังไม่มีตารางนำเข้า (อัปแบบเดิมให้แล้ว)
 export async function previewUpload(file) {

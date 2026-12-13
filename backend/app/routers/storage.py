@@ -1,10 +1,11 @@
+# API เก็บไฟล์ให้เซิร์ฟเวอร์อื่น (โหมด FILE_STORAGE=remote)
 import re
 import secrets
 
 from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 
-from app.core.config import MAX_FILE_SIZE, STORAGE_API_KEY, UPLOAD_DIR
+from app.core.config import MAX_FILE_SIZE, NO_STORE, STORAGE_API_KEY, UPLOAD_DIR
 
 
 # endpoint ภายในสำหรับให้ backend บนเครื่อง dev มาอ่าน/เขียนไฟล์ใน uploads ของ server
@@ -14,7 +15,6 @@ router = APIRouter(prefix="/storage", tags=["Storage"], include_in_schema=False)
 NAME_PATTERN = re.compile(r"^[0-9a-f]{32}\.xlsx$")
 
 # ห้าม Cloudflare/proxy cache เด็ดขาด (ไฟล์ .xlsx ถูก cache ตามนามสกุลโดยอัตโนมัติ)
-NO_STORE = {"Cache-Control": "no-store, private", "CDN-Cache-Control": "no-store"}
 
 
 def check_access(stored_filename: str, key: str | None):

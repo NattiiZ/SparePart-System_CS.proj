@@ -10,6 +10,7 @@ from sqlalchemy import inspect
 from sqlalchemy.orm import Session, undefer
 
 from app.core.auth import get_current_user
+from app.core.config import XLSX_MEDIA_TYPE
 from app.database.connection import get_db
 from app.models.packing_list import PackingList
 from app.models.user import User
@@ -50,7 +51,6 @@ router = APIRouter(
 
 logger = logging.getLogger(__name__)
 
-XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 class PackingItem(BaseModel):

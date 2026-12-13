@@ -1,3 +1,4 @@
+# จุดเริ่มของ FastAPI: สร้าง app, ตั้ง CORS และรวม router ทุกตัว
 import logging
 
 from fastapi import FastAPI

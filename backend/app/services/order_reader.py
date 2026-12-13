@@ -24,12 +24,11 @@ from xml.etree import ElementTree
 from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
 
+from app.core.config import HEADER_SCAN_ROWS, ORDER_MAX_COLUMNS as MAX_COLUMNS, ORDER_MAX_ROWS as MAX_ROWS
 
-HEADER_SCAN_ROWS = 15
+
 WEEK_PATTERN = re.compile(r"^W(\d{1,2})$")
 MAX_WEEK = 53
-MAX_ROWS = 50000
-MAX_COLUMNS = 200
 
 # (source, ชื่อชีตขึ้นต้นด้วย)
 SOURCES = (("DOOR", "door foam"), ("SP", "planning sp"))

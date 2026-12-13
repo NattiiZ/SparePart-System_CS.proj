@@ -1,3 +1,4 @@
+# ตาราง uploaded_files (ไฟล์ Excel ที่อัปโหลด)
 from sqlalchemy import Column, Integer, String, DateTime
 from sqlalchemy.sql import func
 

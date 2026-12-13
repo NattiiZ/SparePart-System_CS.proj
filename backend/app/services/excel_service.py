@@ -16,11 +16,12 @@ from xml.sax.saxutils import escape
 from openpyxl import load_workbook
 from openpyxl.utils import column_index_from_string, get_column_letter
 
+from app.core.config import HEADER_SCAN_ROWS
+
 
 STATUS_HEADERS = {"status"}
 STATUS_OPTIONS = ["Pending", "In Progress", "Done"]
 
-HEADER_SCAN_ROWS = 15
 MAX_EXISTING_OPTIONS = 20
 
 NS_MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"

@@ -1,3 +1,4 @@
+# ตาราง packing_lists (ใบแพ็คที่บันทึกไว้ต่อใบสั่งซื้อ)
 from sqlalchemy import JSON, Column, DateTime, Integer, String
 from sqlalchemy.orm import deferred
 from sqlalchemy.sql import func

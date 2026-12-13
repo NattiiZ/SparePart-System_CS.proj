@@ -1,3 +1,4 @@
+# API หน้า Files: อัปโหลด / ดู / ลบ / ดาวน์โหลดไฟล์ Excel และ template
 
 import logging
 from typing import Literal
@@ -9,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_current_user
-from app.core.config import TEMPLATE_FILE
+from app.core.config import TEMPLATE_FILE, XLSX_MEDIA_TYPE
 from app.database.connection import get_db
 from app.models.order_import import ImportBatch, ImportRow, ItemHistory, OrderItem, SheetColumn
 from app.models.uploaded_file import UploadedFile
@@ -93,7 +94,6 @@ def get_files(db: Session = Depends(get_db)):
     )
 
 
-XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 def xlsx_response(content: bytes, filename: str):

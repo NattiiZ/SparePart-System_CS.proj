@@ -1,23 +1,24 @@
+// โครงหลักของแอป: ตรวจ login, เลือกหน้าตามเมนู, ออกจากระบบอัตโนมัติเมื่อไม่ใช้งาน
 import { useEffect, useState } from "react";
 import { ServerOff, WifiOff } from "lucide-react";
 import "./styles/common.css";
 
-import Navbar from "./pages/Navbar";
-import OverviewPage from "./pages/OverviewPage";
-import FileManager from "./pages/fileManager";
-import OrderPage from "./pages/OrderPage";
-import PackingPage from "./pages/PackingPage";
-import DashboardPage from "./pages/DashboardPage";
-import LoginPage from "./pages/LoginPage";
-import SetPasswordPage from "./pages/SetPasswordPage";
-import UserManagementPage from "./pages/UserManagementPage";
+import Navbar from "./components/Navbar/Navbar";
+import OverviewPage from "./pages/overview/OverviewPage";
+import FileManager from "./pages/files/FileManagerPage";
+import OrderPage from "./pages/orders/OrderPage";
+import PackingPage from "./pages/packing/PackingPage";
+import DashboardPage from "./pages/dashboard/DashboardPage";
+import LoginPage from "./pages/login/LoginPage";
+import SetPasswordPage from "./pages/login/SetPasswordPage";
+import UserManagementPage from "./pages/users/UserManagementPage";
 import {
   IDLE_MS, getConnectionProblem, getCurrentUser, getLastActivity, getLatestOrderSheet, getOrderSheets, getToken, isAdminRole, logout, markActivity
 } from "./services/api";
-import { MENU_PATHS, menuFromPath } from "./services/route";
+import { MENU_PATHS, menuFromPath } from "./utils/route";
 import { loadAllOrders } from "./services/orders";
 
-import styles from "./styles/App.module.css";
+import styles from "./App.module.css";
 const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "scroll", "wheel", "touchstart"];
 
 function App() {
