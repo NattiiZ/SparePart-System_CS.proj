@@ -438,7 +438,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
       boxes: rec.boxes,
       savedAt: rec.confirmedAt || rec.savedAt,
       canExport: rec.status === "confirmed",
-      updatedBy: rec.updatedBy || null,
+      updatedBy: (rec.confirmedBy?.name ? rec.confirmedBy : rec.updatedBy) || null,
     });
   };
 
@@ -530,6 +530,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
   }, [loading, groupedOrders, packingMap]);
 
   const canPack = currentUser?.role !== "sales";
+  // แอดมิน: ปุ่มหลักในแถว SO = ดูใบ Packing List (แพ็ค/ดูโต๊ะแพ็ค ย้ายไปเมนู ⋯)
+  const isAdmin = ["superadmin", "admin"].includes(currentUser?.role);
   const canPrice = ["superadmin", "admin", "sales"].includes(currentUser?.role);
 
   // รายการ Week ทั้งหมดที่มีในไฟล์ เรียงจากสัปดาห์ล่าสุด (มากไปน้อย)
@@ -665,9 +667,16 @@ export default function PackingPage({ currentUser, onNavigate }) {
   // ตัวกรอง/เรียงเปลี่ยน → กลับหน้าแรกและเลื่อนขึ้นบนสุด
   // เปลี่ยนหน้า: ล็อกความกว้างคอลัมน์ตามหน้าปัจจุบัน ตารางไม่ขยับ (เหมือนหน้า Orders) / กรองใหม่ปลดล็อก
   const [pageWidths, setPageWidths] = useState(null);
+  // กด Urgent: จำความกว้างคอลัมน์ก่อนกรอง แล้วล็อกไว้ ตารางไม่ขยับ
+  const keepWidthsRef = useRef(null);
+  const lockCurrentWidths = () => {
+    const ths = tableScrollRef.current?.querySelectorAll("thead th") || [];
+    keepWidthsRef.current = pageWidths || Array.from(ths, (th) => th.getBoundingClientRect().width);
+  };
   useEffect(() => {
     setPageStart(0);
-    setPageWidths(null);
+    setPageWidths(keepWidthsRef.current);
+    keepWidthsRef.current = null;
     if (tableScrollRef.current) tableScrollRef.current.scrollTop = 0;
   }, [filteredGroups]);
   const goPage = (start) => {
@@ -869,6 +878,17 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                       <Layers className={packingPageStyles.iconSm} />
                                       <span>Selected</span>
                                     </button>
+                                  ) : isAdmin ? (
+                                    <button
+                                      type="button"
+                                      className={`${packingPageStyles.actionMain} ${packingPageStyles.actionMainView}`}
+                                      disabled={!hasSaved}
+                                      title={hasSaved ? "View packing list" : "No packing list saved yet"}
+                                      onClick={() => handleOpenSavedPackingList(packTarget(group))}
+                                    >
+                                      <FileText className={packingPageStyles.iconSm} />
+                                      <span>PL</span>
+                                    </button>
                                   ) : canPack ? (
                                     <button
                                       type="button"
@@ -895,7 +915,9 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                   {/* งานรอง (ดูใบ Packing List / ราคา) อยู่ในเมนู ⋯ ไม่มีก็เว้นช่องไว้ ปุ่มหลักตรงแนวทุกแถว */}
                                   <RowMenu
                                     items={[
-                                      hasSaved && { label: "Packing list", icon: FileText, onClick: () => handleOpenSavedPackingList(packTarget(group)) },
+                                      isAdmin
+                                        ? canPack && !(child && isPicked(group) && picked.keys.length >= 2) && { label: confirmed ? "View packing" : "Pack", icon: PackageCheck, onClick: () => setSelectedGroup(packTarget(group)) }
+                                        : hasSaved && { label: "Packing list", icon: FileText, onClick: () => handleOpenSavedPackingList(packTarget(group)) },
                                       canPack && showPrice && { label: "Price", icon: CircleDollarSign, onClick: () => { /* ใส่การทำงานของปุ่มนี้ตรงนี้ */ } },
                                     ].filter(Boolean)}
                                   />
@@ -1163,7 +1185,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                     aria-pressed={urgentOnly}
                     disabled={loading || noFile || !!error || groupedOrders.length === 0}
                     title={urgentOnly ? "Show all" : "Show urgent only"}
-                    onClick={() => setUrgentOnly((v) => !v)}
+                    onClick={() => { lockCurrentWidths(); setUrgentOnly((v) => !v); }}
                   >
                     <TriangleAlert className={orderPageStyles.orderUrgentIcon} />
                     Urgent

@@ -270,6 +270,7 @@ def _xlsx(rec: PackingList) -> Response:
         "saved_at": (rec.confirmed_at or rec.saved_at).isoformat() if (rec.confirmed_at or rec.saved_at) else None,
         "updated_by_name": rec.updated_by_name,
         "updated_by_id": rec.updated_by_id,
+        "checked_by_name": rec.confirmed_by_name or rec.updated_by_name,
         "boxes": rec.boxes or [],
         "lines": rec.lines or [],
     })
