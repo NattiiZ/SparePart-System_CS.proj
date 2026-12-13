@@ -452,11 +452,11 @@ function FileManager()
                         <table className={fileManagerPageStyles.fmTable}>
                         <colgroup>
                             <col />
-                            <col style={{ width: 114 }} />
-                            <col style={{ width: 110 }} />
-                            <col style={{ width: 70 }} />
-                            <col style={{ width: 90 }} />
-                            <col style={{ width: 350 }} />
+                            <col className={fileManagerPageStyles.colW114} />
+                            <col className={fileManagerPageStyles.colW110} />
+                            <col className={fileManagerPageStyles.colW70} />
+                            <col className={fileManagerPageStyles.colW90} />
+                            <col className={fileManagerPageStyles.colW350} />
                         </colgroup>
                         <thead>
                             <tr>

@@ -15,8 +15,6 @@ const dateText = (d) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "
 
 
 // สีกราฟ (ผ่านตัวตรวจสีแล้ว: แยกออกชัดทั้งคนตาปกติและตาบอดสี) ส้มตัดกับพื้นขาวน้อย จึงมีตัวเลขกำกับใต้แท่งทุกแท่ง
-const COLOR_DONE = "#0C5CA8";
-const COLOR_OPEN = "var(--chart-open, #a9c9ea)";
 
 // สีแท่งความคืบหน้า และสีไอคอนการ์ดสรุป ตาม tone (CSS Modules ประกอบชื่อ class จากข้อความไม่ได้)
 const BAR = { blue: dashboardPageStyles.dbBarBlue, green: dashboardPageStyles.dbBarGreen, amber: dashboardPageStyles.dbBarAmber };
@@ -41,8 +39,8 @@ function WeeklyChart({ weeks, selected, onSelect }) {
   return (
     <div className={dashboardPageStyles.dbChart}>
       <div className={dashboardPageStyles.dbLegend}>
-        <span><i style={{ background: COLOR_DONE }} /> Completed</span>
-        <span><i style={{ background: COLOR_OPEN }} /> Open</span>
+        <span><i className={dashboardPageStyles.swatchDone} /> Completed</span>
+        <span><i className={dashboardPageStyles.swatchOpen} /> Open</span>
       </div>
 
       <div className={dashboardPageStyles.dbPlot}>
@@ -67,15 +65,15 @@ function WeeklyChart({ weeks, selected, onSelect }) {
               aria-label={`${w.title}: ${w.done} of ${w.active} orders completed`}
             >
               <span className={dashboardPageStyles.dbStack} style={{ height: `${(w.active / max) * 100}%` }}>
-                {open > 0 && <span className={`${dashboardPageStyles.dbSeg} db-seg-top`} style={{ flexGrow: open, background: COLOR_OPEN }} />}
-                {w.done > 0 && <span className={dashboardPageStyles.dbSeg} style={{ flexGrow: w.done, background: COLOR_DONE }} />}
+                {open > 0 && <span className={`${dashboardPageStyles.dbSeg} db-seg-top ${dashboardPageStyles.swatchOpen}`} style={{ flexGrow: open }} />}
+                {w.done > 0 && <span className={`${dashboardPageStyles.dbSeg} ${dashboardPageStyles.swatchDone}`} style={{ flexGrow: w.done }} />}
               </span>
 
               {hover === w.key && (
                 <span className={dashboardPageStyles.dbTooltip} role="tooltip">
                   <strong>{w.title}</strong>
-                  <span><i style={{ background: COLOR_DONE }} />Completed: {formatNumber(w.done)} orders</span>
-                  <span><i style={{ background: COLOR_OPEN }} />Open: {formatNumber(open)} orders</span>
+                  <span><i className={dashboardPageStyles.swatchDone} />Completed: {formatNumber(w.done)} orders</span>
+                  <span><i className={dashboardPageStyles.swatchOpen} />Open: {formatNumber(open)} orders</span>
                   <span className={dashboardPageStyles.dbTooltipMuted}>Progress: {w.percent}%</span>
                 </span>
               )}

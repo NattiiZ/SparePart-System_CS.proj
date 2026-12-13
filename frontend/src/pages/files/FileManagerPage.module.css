@@ -543,3 +543,13 @@ html[data-theme="dark"] .toast-icon-error { color: #f0a4ad; }
   from { background-color: rgba(34, 197, 94, 0.16); }
   to { background-color: transparent; }
 }
+
+
+/* =====================================================================
+   ความกว้างคอลัมน์ตารางรายการไฟล์ (ย้ายออกมาจาก JSX)
+   ===================================================================== */
+.col-w114 { width: 114px !important; }
+.col-w110 { width: 110px !important; }
+.col-w70 { width: 70px !important; }
+.col-w90 { width: 90px !important; }
+.col-w350 { width: 350px !important; }

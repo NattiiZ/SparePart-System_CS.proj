@@ -825,3 +825,10 @@ html[data-theme="dark"] .cancel-toggle { background: color-mix(in oklab, #7f1d1d
   .foot { gap: 10px; padding: 10px 12px; }
   .foot .primary-btn { flex-shrink: 0; }
 }
+
+
+/* =====================================================================
+   ข้อความเตือนใต้ปุ่ม: เว้นที่ไว้ตลอด แค่ซ่อน/แสดง (ย้ายออกมาจาก JSX)
+   ===================================================================== */
+.issue-shown { visibility: visible !important; }
+.issue-hidden { visibility: hidden !important; }

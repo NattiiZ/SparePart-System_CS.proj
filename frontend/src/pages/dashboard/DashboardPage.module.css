@@ -691,3 +691,11 @@ html[data-theme="dark"] .db-overdue { color: #f0a4ad; }
 
 }
 
+
+
+/* =====================================================================
+   สไตล์ที่ย้ายออกมาจาก JSX (เดิมเป็น style={{...}})
+   สีของกราฟ/ป้ายอธิบาย: Completed = น้ำเงินเข้ม, Open = ฟ้าอ่อน
+   ===================================================================== */
+.swatch-done { background: #0C5CA8 !important; }
+.swatch-open { background: var(--chart-open, #a9c9ea) !important; }

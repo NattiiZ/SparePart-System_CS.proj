@@ -1071,7 +1071,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
               {/* ยืนยันออกใบ: ต้องแพ็คครบ + ข้อมูลกล่องครบ */}
               <div className={styles.issueWrap}>
                 {/* เว้นที่ไว้ตลอด ข้อความขึ้น/หายแล้วปุ่มไม่เด้ง */}
-                <span className={hasProblem ? styles.errorText : styles.warnText} style={{ visibility: issueHint ? "visible" : "hidden" }} aria-hidden={!issueHint}>
+                <span className={`${hasProblem ? styles.errorText : styles.warnText} ${issueHint ? styles.issueShown : styles.issueHidden}`} aria-hidden={!issueHint}>
                   {issueHint || "Ready"}
                 </span>
                 <button

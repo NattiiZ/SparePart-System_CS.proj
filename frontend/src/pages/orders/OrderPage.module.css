@@ -995,3 +995,76 @@ html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr.order-row.ro
 /* SO ที่ไม่ใช่เลข 10 หลัก: ตัวแดง (แถว Cancel ยังเป็นสีหม่นตามแถว) */
 .so-warn { color: #dc2626; }
 html[data-theme="dark"] .so-warn { color: #f87171; }
+
+
+/* =====================================================================
+   สไตล์ที่ย้ายออกมาจาก JSX (เดิมเป็น style={{...}} ในหน้า)
+   ใส่ !important ไว้ให้มีผลเท่ากับ inline style เดิมทุกประการ
+   ===================================================================== */
+
+/* ---------- หัวหน้า / แถบกรอง ---------- */
+.page-title { display: flex !important; align-items: center !important; }
+.week-badge {
+  margin-left: 8px !important;
+  display: inline-block !important;
+  padding: 2px 8px !important;
+  background-color: var(--t-eff6ff, #eff6ff) !important;
+  color: var(--t-0c5ca8, #0C5CA8) !important;
+  border-radius: 4px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+.select-slot { display: inline-flex !important; flex-shrink: 0 !important; }
+.filter-row { display: flex !important; align-items: flex-end !important; gap: 10px !important; flex-wrap: wrap !important; }
+
+/* ---------- กรอบตาราง ---------- */
+.table-card { position: relative !important; }
+.no-select { user-select: none !important; }
+.no-pointer { pointer-events: none !important; }
+.empty-cell { padding: 32px 12px !important; }
+
+/* ---------- หัวคอลัมน์ ---------- */
+.th-center { text-align: center !important; }
+.th-right { text-align: right !important; }
+.th-po { min-width: 130px !important; }
+.th-desc { width: 300px !important; max-width: 300px !important; }
+
+/* ---------- ช่องข้อมูลในแถว ---------- */
+.cell-center { text-align: center !important; }
+.cell-bold { font-weight: 600 !important; }
+.cell-bold-center { text-align: center !important; font-weight: 600 !important; }
+.cell-item { text-align: center !important; color: var(--color-slate-400) !important; }
+.cell-mono-center { text-align: center !important; font-family: monospace !important; }
+.cell-desc { max-width: 300px !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+.cell-qty { text-align: right !important; font-weight: 600 !important; }
+.cell-part-no { font-family: monospace !important; color: var(--color-slate-500) !important; }
+.cell-week { text-align: center !important; color: var(--color-slate-500) !important; font-weight: 600 !important; }
+.cell-muted { text-align: center !important; color: var(--color-slate-500) !important; }
+.cell-customer { color: var(--color-slate-500) !important; max-width: 330px !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+
+/* ---------- Aging (ใช้ร่วมกับหน้า Packing) ---------- */
+.aging-value { font-weight: 600 !important; color: var(--color-slate-700) !important; }
+/* สีตามระดับ ต้องอยู่หลัง .aging-value เพื่อทับสีปกติ */
+.aging-overdue { color: var(--aging-overdue, #dc2626) !important; }
+.aging-urgent { color: var(--aging-urgent, #d97706) !important; }
+.aging-ok { color: var(--aging-ok, #059669) !important; }
+
+/* ---------- แท็กสถานะ (Status Packed / Sent) ---------- */
+.status-empty { color: var(--color-slate-300) !important; }
+/* ทุกแท็กกว้างเท่ากัน */
+.status-badge {
+  padding: 3px 0 !important;
+  border-radius: 4px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  display: inline-block !important;
+  box-sizing: border-box !important;
+  width: 68px !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+}
+/* [พื้น, ตัวอักษร, ขอบ] ผ่านตัวแปรสี เพื่อให้ธีมมืดใช้โทนที่ไม่จ้า (ดู dark.css) */
+.badge-done { background: var(--badge-done-bg, #dcfce7) !important; color: var(--badge-done-fg, #15803d) !important; border: 1px dashed currentColor !important; }
+.badge-cancel { background: var(--badge-cancel-bg, #fee2e2) !important; color: var(--badge-cancel-fg, #b91c1c) !important; border: 1px dashed currentColor !important; }
+.badge-progress { background: var(--badge-progress-bg, #dbeafe) !important; color: var(--badge-progress-fg, #1d4ed8) !important; border: 1px solid var(--badge-progress-bd, #93c5fd) !important; }
+.badge-pending { background: var(--badge-pending-bg, #fefce8) !important; color: var(--badge-pending-fg, #a16207) !important; border: 1px solid var(--badge-pending-bd, #fde68a) !important; }

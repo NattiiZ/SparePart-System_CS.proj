@@ -2248,3 +2248,49 @@ html[data-theme="dark"] .subRowHit td, html[data-theme="dark"] .subRowHit:hover 
 .subRowHit td, .subRowHit:hover td,
 html[data-theme="dark"] .subRowHit td { background: var(--color-white); }
 .subRowHit:hover td, html[data-theme="dark"] .subRowHit:hover td { background: var(--color-slate-50); }
+
+
+/* =====================================================================
+   สไตล์ที่ย้ายออกมาจาก JSX (เดิมเป็น style={{...}} ในหน้า)
+   ใส่ !important ไว้ให้มีผลเท่ากับ inline style เดิมทุกประการ
+   (หัวหน้า / Week badge / Aging / กรอบตาราง ใช้คลาสร่วมจาก OrderPage.module.css)
+   ===================================================================== */
+
+/* ---------- แถบเครื่องมือด้านบน ---------- */
+.toolbar { display: flex !important; align-items: center !important; gap: 10px !important; flex-wrap: wrap !important; }
+.week-filter { display: flex !important; align-items: center !important; gap: 6px !important; }
+.footer-error { color: var(--t-ef4444, #ef4444) !important; }
+
+/* ---------- หัวคอลัมน์ ---------- */
+.th-customer { min-width: 220px !important; padding: 12px 16px !important; }
+.th-so { text-align: center !important; min-width: 100px !important; padding: 12px 8px !important; }
+.th-sort { text-align: center !important; padding: 12px 16px !important; }
+.th-min-90 { min-width: 90px !important; }
+.th-min-110 { min-width: 110px !important; }
+.th-min-140 { min-width: 140px !important; }
+.th-min-180 { min-width: 180px !important; }
+
+/* ---------- ช่องลูกค้า / PO ---------- */
+.cell-customer { padding: 12px 16px !important; }
+.cell-sub { padding: 10px 16px 10px 22px !important; }
+.po-number { font-weight: 600 !important; color: var(--t-0f172a, #0f172a) !important; }
+.customer-line {
+  font-size: 11px !important;
+  margin-top: 2px !important;
+  margin-left: 22px !important;
+  max-width: 220px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.customer-line-muted { color: var(--t-64748b, #64748b) !important; }
+.customer-name { color: var(--t-0c5ca8, #0C5CA8) !important; font-weight: 700 !important; font-family: monospace !important; }
+
+/* ---------- ช่องตัวเลข / สถานะ ---------- */
+.cell-so { text-align: center !important; font-weight: 600 !important; color: var(--t-0f172a, #0f172a) !important; padding: 12px 8px !important; white-space: nowrap !important; font-variant-numeric: tabular-nums !important; }
+.cell-items { text-align: center !important; font-weight: 600 !important; color: var(--t-0f172a, #0f172a) !important; padding: 12px 16px !important; white-space: nowrap !important; }
+.cell-qty { text-align: center !important; font-weight: 600 !important; color: var(--t-64748b, #64748b) !important; padding: 12px 16px !important; white-space: nowrap !important; font-variant-numeric: tabular-nums !important; }
+.cell-week { text-align: center !important; font-weight: 600 !important; color: var(--t-brand, #0C5CA8) !important; white-space: nowrap !important; }
+.cell-center { text-align: center !important; white-space: nowrap !important; }
+.cell-relative { position: relative !important; }
+.cell-actions { padding: 12px 16px 12px 16px !important; white-space: nowrap !important; }

@@ -15,18 +15,19 @@ import ResetFilterButton from "../../components/ResetFilterButton/ResetFilterBut
 import dropdownStyles from "../../components/Dropdown/Dropdown.module.css";
 import orderPageStyles from "./OrderPage.module.css";
 import { MENU_ANIM_MS, TABLE_PAGE_SIZE as PAGE } from "../../config";
-// [พื้น, ตัวอักษร, ขอบ] ผ่านตัวแปรสี เพื่อให้ธีมมืดใช้โทนที่ไม่จ้า (ดู dark.css)
-const BADGE_COLORS = {
-  done: ["var(--badge-done-bg, #dcfce7)", "var(--badge-done-fg, #15803d)", "var(--badge-done-bd, #4ade80)"],
-  cancel: ["var(--badge-cancel-bg, #fee2e2)", "var(--badge-cancel-fg, #b91c1c)", "var(--badge-cancel-bd, #f87171)"],
-  progress: ["var(--badge-progress-bg, #dbeafe)", "var(--badge-progress-fg, #1d4ed8)", "var(--badge-progress-bd, #93c5fd)"],
-  pending: ["var(--badge-pending-bg, #fefce8)", "var(--badge-pending-fg, #a16207)", "var(--badge-pending-bd, #fde68a)"],
+// สีแท็กสถานะแต่ละแบบ (กำหนดสีจริงใน OrderPage.module.css)
+const BADGE_CLASS = {
+  done: orderPageStyles.badgeDone,
+  cancel: orderPageStyles.badgeCancel,
+  progress: orderPageStyles.badgeProgress,
+  pending: orderPageStyles.badgePending,
 };
 
 const NO_ROWS = { start: 0, rows: [] };
 // ยาวกว่าแอนิเมชันเมนูย่อยหดใน Navbar (350ms) นิดหน่อย
 
-const AGING_COLORS = { overdue: "var(--aging-overdue, #dc2626)", urgent: "var(--aging-urgent, #d97706)", ok: "var(--aging-ok, #059669)" };
+// สีตัวเลข Aging ตามระดับ (ใช้ร่วมกับหน้า Packing)
+const AGING_CLASS = { overdue: orderPageStyles.agingOverdue, urgent: orderPageStyles.agingUrgent, ok: orderPageStyles.agingOk };
 
 function OrderDetailModal({ order, onClose }) {
   useEffect(() => {
@@ -67,7 +68,7 @@ function OrderDetailModal({ order, onClose }) {
             {[
               ["Status Packed", <StatusBadge key="p" value={order.statusPacked} />],
               ["Status Sent", <StatusBadge key="s" value={order.statusSent} />],
-              ["Aging (days)", <span key="a" style={{ color: AGING_COLORS[order.agingLevel] }}>{agingText(order)}</span>],
+              ["Aging (days)", <span key="a" className={AGING_CLASS[order.agingLevel]}>{agingText(order)}</span>],
               ["Q'TY", order.qty?.toLocaleString()],
               ["Target Delivery", order.targetDelivery],
               ["Order Type", order.orderType],
@@ -107,27 +108,10 @@ const LINK_ICONS = {
 };
 
 function StatusBadge({ value, onLink, linkTitle, kind }) {
-  if (!value) return <span style={{ color: "var(--color-slate-300)" }}>-</span>;
+  if (!value) return <span className={orderPageStyles.statusEmpty}>-</span>;
   const state = orderState(value);
-  const [background, color, border] = BADGE_COLORS[state];
   const badge = (
-    <span
-      style={{
-        background,
-        color,
-        border: `1px ${state === "done" || state === "cancel" ? "dashed" : "solid"} ${state === "done" || state === "cancel" ? "currentColor" : border}`,
-        padding: "3px 0",
-        borderRadius: "4px",
-        fontSize: "11px",
-        fontWeight: "600",
-        // ทุกแท็กกว้างเท่ากัน
-        display: "inline-block",
-        boxSizing: "border-box",
-        width: "68px",
-        textAlign: "center",
-        whiteSpace: "nowrap",
-      }}
-    >
+    <span className={`${orderPageStyles.statusBadge} ${BADGE_CLASS[state]}`}>
       {value}
     </span>
   );
@@ -206,8 +190,8 @@ const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen
                         </button>
                         </span>
                       </td>
-                      <td style={{ textAlign: "center", color: "var(--color-slate-400)" }}>{H(order.item)}</td>
-                      <td className={`col-key ${orderPageStyles.colPo}`} style={{ fontWeight: 600 }}>
+                      <td className={orderPageStyles.cellItem}>{H(order.item)}</td>
+                      <td className={`col-key ${orderPageStyles.colPo} ${orderPageStyles.cellBold}`}>
                         <span className={orderPageStyles.orderPo}>
                           <span className={orderPageStyles.orderDotSlot}>
                             {isUrgent(order) && <TriangleAlert className={orderPageStyles.orderUrgentMark} role="img" aria-label="Urgent" title="Urgent" />}
@@ -215,39 +199,39 @@ const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen
                           <span>{H(order.poNo)}</span>
                         </span>
                       </td>
-                      <td className={`col-key ${orderPageStyles.colSo}`} style={{ textAlign: "center", fontFamily: "monospace" }}>
+                      <td className={`col-key ${orderPageStyles.colSo} ${orderPageStyles.cellMonoCenter}`}>
                         {/* SO ไม่ใช่เลข 10 หลัก (เช่น "รอ SCM ทำราคา") = ตัวแดง แบบเดียวกับหน้า Packing */}
                         {order.so && order.so !== "-" && !/^\d{10}$/.test(order.so)
                           ? <span className={orderPageStyles.soWarn} title="This SO doesn't look like a valid SO number. Check the Excel file.">{H(order.so)}</span>
                           : H(order.so)}
                       </td>
-                      <td style={{ textAlign: "center" }}><StatusBadge value={order.statusPacked} onLink={(st) => onStatusLink(order, "packed", st)} linkTitle={LINK_TITLES.packed} kind="packed" /></td>
-                      <td style={{ textAlign: "center" }}><StatusBadge value={order.statusSent} onLink={(st) => onStatusLink(order, "sent", st)} linkTitle={LINK_TITLES.sent} kind="sent" /></td>
-                      <td style={{ textAlign: "center" }}>
+                      <td className={orderPageStyles.cellCenter}><StatusBadge value={order.statusPacked} onLink={(st) => onStatusLink(order, "packed", st)} linkTitle={LINK_TITLES.packed} kind="packed" /></td>
+                      <td className={orderPageStyles.cellCenter}><StatusBadge value={order.statusSent} onLink={(st) => onStatusLink(order, "sent", st)} linkTitle={LINK_TITLES.sent} kind="sent" /></td>
+                      <td className={orderPageStyles.cellCenter}>
                         {order.agingLevel === "muted" || order.aging === "-" ? (
                           <span className={orderPageStyles.dash}>-</span>
                         ) : (
-                          <span style={{ fontWeight: 600, color: AGING_COLORS[order.agingLevel] || "var(--color-slate-700)" }}>{agingText(order)}</span>
+                          <span className={`${orderPageStyles.agingValue} ${AGING_CLASS[order.agingLevel] || ""}`}>{agingText(order)}</span>
                         )}
                       </td>
-                      <td title={order.partDescription} style={{ maxWidth: "300px", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <td title={order.partDescription} className={orderPageStyles.cellDesc}>
                         {H(order.partDescription)}
                       </td>
-                      <td className={`col-key ${orderPageStyles.colQty}`} style={{ textAlign: "right", fontWeight: 600 }}>{order.qty?.toLocaleString()}</td>
-                      <td style={{ fontFamily: "monospace", color: "var(--color-slate-500)" }}>{H(order.haierPartNo)}</td>
-                      <td style={{ fontFamily: "monospace", color: "var(--color-slate-500)" }}>{H(order.customerPartNo)}</td>
+                      <td className={`col-key ${orderPageStyles.colQty} ${orderPageStyles.cellQty}`}>{order.qty?.toLocaleString()}</td>
+                      <td className={orderPageStyles.cellPartNo}>{H(order.haierPartNo)}</td>
+                      <td className={orderPageStyles.cellPartNo}>{H(order.customerPartNo)}</td>
                       {isJobDoor && (
-                        <td style={{ textAlign: "center", fontFamily: "monospace" }}>{order.jobNo ? H(order.jobNo) : "-"}</td>
+                        <td className={orderPageStyles.cellMonoCenter}>{order.jobNo ? H(order.jobNo) : "-"}</td>
                       )}
-                      <td style={{ textAlign: "center", color: "var(--color-slate-500)", fontWeight: 600 }}>{H(order.week)}</td>
-                      <td style={{ textAlign: "center", color: "var(--color-slate-500)", fontWeight: 600 }}>
+                      <td className={orderPageStyles.cellWeek}>{H(order.week)}</td>
+                      <td className={orderPageStyles.cellWeek}>
                         {order.submitDate === "-" ? <span className={orderPageStyles.dash}>-</span> : order.submitDate}
                       </td>
-                      <td style={{ textAlign: "center", color: "var(--color-slate-500)" }}>{H(order.startDate)}</td>
-                      <td className={`col-key ${orderPageStyles.colTarget}`} style={{ textAlign: "center", fontWeight: 600 }}>{H(order.targetDelivery)}</td>
-                      <td style={{ color: "var(--color-slate-500)", maxWidth: "330px", overflow: "hidden", textOverflow: "ellipsis" }}>{H(order.customer)}</td>
-                      <td style={{ textAlign: "center", color: "var(--color-slate-500)" }}>{H(order.customerId)}</td>
-                      <td style={{ textAlign: "center", color: "var(--color-slate-500)" }}>{H(order.orderReceived)}</td>
+                      <td className={orderPageStyles.cellMuted}>{H(order.startDate)}</td>
+                      <td className={`col-key ${orderPageStyles.colTarget} ${orderPageStyles.cellBoldCenter}`}>{H(order.targetDelivery)}</td>
+                      <td className={orderPageStyles.cellCustomer}>{H(order.customer)}</td>
+                      <td className={orderPageStyles.cellMuted}>{H(order.customerId)}</td>
+                      <td className={orderPageStyles.cellMuted}>{H(order.orderReceived)}</td>
                     </tr>
   );
 });
@@ -505,8 +489,7 @@ function OrderPage({ onNavigate }) {
     const Icon = !active ? ChevronsUpDown : sortUi.dir === "asc" ? ChevronUp : ChevronDown;
     return (
       <th
-        style={{ textAlign: "center", ...extra.style }}
-        className={extra.className}
+        className={`${orderPageStyles.thCenter} ${extra.className || ""}`}
         aria-sort={active ? (sortUi.dir === "asc" ? "ascending" : "descending") : "none"}
       >
         <button type="button" className={`${orderPageStyles.sortBtn} ${active ? orderPageStyles.sortBtnOn : ""}`} onClick={() => toggleSort(key)} title="Sort">
@@ -588,27 +571,16 @@ function OrderPage({ onNavigate }) {
         <section className="file-section fit-grow">
           <div className="section-header">
             <div>
-              <h1 style={{ display: "flex", alignItems: "center" }}>
+              <h1 className={orderPageStyles.pageTitle}>
                 Order Table
                 {selectedWeek && selectedWeek !== "all" && (
-                  <span
-                    style={{
-                      marginLeft: "8px",
-                      display: "inline-block",
-                      padding: "2px 8px",
-                      backgroundColor: "var(--t-eff6ff, #eff6ff)",
-                      color: "var(--t-0c5ca8, #0C5CA8)",
-                      borderRadius: "4px",
-                      fontSize: "12px",
-                      fontWeight: "600",
-                    }}
-                  >
+                  <span className={orderPageStyles.weekBadge}>
                     Week {selectedWeek}
                   </span>
                 )}
               </h1>
               <div ref={actionsRef} className={orderPageStyles.titleActions} style={{ paddingLeft: align.pad, gap: align.gap }}>
-              <span style={{ display: "inline-flex", width: align.selectW, flexShrink: 0 }}>
+              <span className={orderPageStyles.selectSlot} style={{ width: align.selectW }}>
               <button
                 type="button"
                 className={`${orderPageStyles.orderSelectButton} ${selectUi ? orderPageStyles.orderSelectButtonOn : ""}`}
@@ -647,7 +619,7 @@ function OrderPage({ onNavigate }) {
               </div>
             </div>
 
-            <div style={{ display: "flex", alignItems: "flex-end", gap: "10px", flexWrap: "wrap" }}>
+            <div className={orderPageStyles.filterRow}>
               <div className={orderPageStyles.fieldCol}>
                 {/* <span className={orderPageStyles.fieldCap}>Search</span> */}
                 <div className={orderPageStyles.orderFlexRow}>
@@ -698,9 +670,9 @@ function OrderPage({ onNavigate }) {
           </div>
 
           <OrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} />
-          <div className={`table-card ${urgentOnly ? orderPageStyles.urgentView : ""}`} style={{ position: "relative" }}>
+          <div className={`table-card ${orderPageStyles.tableCard} ${urgentOnly ? orderPageStyles.urgentView : ""}`}>
           {showBusy && <LoadingCenter>Updating...</LoadingCenter>}
-          <div ref={tableContainerRef} className={`order-table-container ${selectMode ? orderPageStyles.selecting : ""}`} style={{ ...(selectMode ? { userSelect: "none" } : null), ...(showBusy ? { pointerEvents: "none" } : null) }}>
+          <div ref={tableContainerRef} className={`order-table-container ${selectMode ? `${orderPageStyles.selecting} ${orderPageStyles.noSelect}` : ""} ${showBusy ? orderPageStyles.noPointer : ""}`}>
             <table
               className="order-table"
               style={lockWidths
@@ -711,25 +683,25 @@ function OrderPage({ onNavigate }) {
                 <tr>
                   <th className={orderPageStyles.orderDetailCol} aria-label="Details" />
                   {sortTh("item", "Item")}
-                  <th className="col-key" style={{ minWidth: "130px" }}>
+                  <th className={`col-key ${orderPageStyles.thPo}`}>
                     <span className={orderPageStyles.orderDotSlot} />PO. NO
                   </th>
-                  <th className="col-key" style={{ textAlign: "center" }}>SO</th>
-                  <th style={{ textAlign: "center" }}>Status Packed</th>
-                  <th style={{ textAlign: "center" }}>Status Sent</th>
+                  <th className={`col-key ${orderPageStyles.thCenter}`}>SO</th>
+                  <th className={orderPageStyles.thCenter}>Status Packed</th>
+                  <th className={orderPageStyles.thCenter}>Status Sent</th>
                   {sortTh("aging", "Aging (days)")}
-                  <th style={{ width: "300px", maxWidth: "300px" }}>Part Description</th>
-                  <th className="col-key" style={{ textAlign: "right" }}>Q'TY</th>
+                  <th className={orderPageStyles.thDesc}>Part Description</th>
+                  <th className={`col-key ${orderPageStyles.thRight}`}>Q'TY</th>
                   <th>Haier Part No.</th>
                   <th>Customer Part No.</th>
-                  {orderCategory === "job_door" && <th style={{ textAlign: "center" }}>Job no.</th>}
+                  {orderCategory === "job_door" && <th className={orderPageStyles.thCenter}>Job no.</th>}
                   {sortTh("week", "Week")}
                   {sortTh("submitDate", "Submit Date")}
                   {sortTh("startDate", "Start Date")}
                   {sortTh("targetDelivery", "Target Delivery", { className: "col-key" })}
                   <th>Customer</th>
-                  <th style={{ textAlign: "center" }}>Customer ID</th>
-                  <th style={{ textAlign: "center" }}>Order Received / Type</th>
+                  <th className={orderPageStyles.thCenter}>Customer ID</th>
+                  <th className={orderPageStyles.thCenter}>Order Received / Type</th>
                 </tr>
               </thead>
 
@@ -744,7 +716,7 @@ function OrderPage({ onNavigate }) {
                 {/* มีข้อมูลแล้วแต่แถวยังวาดไม่เสร็จ (ตอนเปิดหน้า) = โชว์โหลดหมุนแทนตารางว่าง */}
                 {loading || (filteredOrders.length > 0 && shownRows.length === 0) ? (
                   <tr>
-                    <td colSpan={COLS} className="empty-state" style={{ padding: "32px 12px" }}>
+                    <td colSpan={COLS} className={`empty-state ${orderPageStyles.emptyCell}`}>
                       <LoadingCenter>Loading orders...</LoadingCenter>
                     </td>
                   </tr>
