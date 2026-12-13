@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, ArrowRight, Check, CheckCircle2, X } from "lucide-react";
-import { checkSetupToken, getErrorMessage, setupPassword } from "../services/api";
+import { checkSetupToken, getErrorMessage, setupPassword } from "../../services/api";
 
-import styles from "../styles/LoginPage.module.css";
+import styles from "./LoginPage.module.css";
 // ต้องตรงกับ PASSWORD_RULES / MIN_PASSWORD / MAX_PASSWORD ใน backend (auth_service.py)
 const MAX_PASSWORD = 128;
 const PASSWORD_RULES = [

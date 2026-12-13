@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Loader2, X } from "lucide-react";
-import { downloadPackingList, getErrorMessage } from "../services/api";
+import { downloadPackingList, getErrorMessage } from "../../services/api";
 
-import styles from "../styles/PackingPage.module.css";
-import wsStyles from "../styles/PackingWorkstation.module.css";
+import styles from "./PackingPage.module.css";
+import wsStyles from "./PackingWorkstation.module.css";
 function formatDotDate(isoOrNow) {
   const d = isoOrNow ? new Date(isoOrNow) : new Date();
   if (Number.isNaN(d.getTime())) return "-";

@@ -20,11 +20,11 @@ import {
   getRegisterRequests,
   getUsers,
   isAdminRole,
-} from "../services/api";
-import { getIsoWeek, isOpen, loadAllOrders, summarize } from "../services/orders";
-import LoadingCenter from "./LoadingCenter";
+} from "../../services/api";
+import { getIsoWeek, isOpen, loadAllOrders, summarize } from "../../services/orders";
+import LoadingCenter from "../../components/LoadingCenter/LoadingCenter";
 
-import styles from "../styles/OverviewPage.module.css";
+import styles from "./OverviewPage.module.css";
 const formatNumber = (n) => Number(n || 0).toLocaleString();
 
 // ป้ายบอกวันกำหนดส่ง เทียบกับวันนี้

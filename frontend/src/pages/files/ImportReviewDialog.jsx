@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle } from "lucide-react";
-import { getImportRows, importErrorText } from "../services/orderImport";
-import LoadingCenter from "./LoadingCenter";
+import { getImportRows, importErrorText } from "../../services/orderImport";
+import LoadingCenter from "../../components/LoadingCenter/LoadingCenter";
 
-import styles from "../styles/ImportReviewDialog.module.css";
+import styles from "./ImportReviewDialog.module.css";
 
 // หน้าต่างตรวจผลก่อนบันทึก: เลือกต่อรายการว่า คงตามระบบ / ใช้ค่าจากไฟล์ / กรอกเอง (หรือลบ สำหรับรายการที่หาย)
 const TABS = [

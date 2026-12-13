@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Moon, Sun } from "lucide-react";
-import { applyTheme, getTheme } from "../services/theme";
+import { applyTheme, getTheme } from "../../utils/theme";
 
-import styles from "../styles/LoginPage.module.css";
+import styles from "../../pages/login/LoginPage.module.css";
 // ปุ่มสลับธีมสว่าง / มืด สำหรับหน้าที่ไม่มีแถบเมนู (เช่น หน้าล็อกอิน)
 export default function ThemeToggle({ className = "" }) {
   const [theme, setTheme] = useState(getTheme);

@@ -19,13 +19,13 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { confirmPacking, getErrorMessage, getPackingRecord, reopenPacking, savePackingDraft } from "../services/api";
-import { orderState } from "../services/orders";
-import { formatEditorLabel } from "../services/packingStorage";
-import ConfirmDialog from "./ConfirmDialog";
+import { confirmPacking, getErrorMessage, getPackingRecord, reopenPacking, savePackingDraft } from "../../services/api";
+import { orderState } from "../../services/orders";
+import { formatEditorLabel } from "../../utils/packingStorage";
+import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import PackingListModal from "./PackingListModal";
 
-import styles from "../styles/PackingWorkstation.module.css";
+import styles from "./PackingWorkstation.module.css";
 
 const AUTOSAVE_MS = 800;
 

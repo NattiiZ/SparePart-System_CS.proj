@@ -1,6 +1,6 @@
-import ThemeToggle from "./ThemeToggle";
+import ThemeToggle from "../../components/ThemeToggle/ThemeToggle";
 import { useEffect, useRef, useState } from "react";
-import styles from "../styles/LoginPage.module.css";
+import styles from "./LoginPage.module.css";
 import {
   MAX_NAME,
   getErrorMessage,
@@ -9,7 +9,7 @@ import {
   login,
   submitPasswordResetRequest,
   submitRegisterRequest,
-} from "../services/api";
+} from "../../services/api";
 import {
   Lock,
   User,

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Link2, RefreshCw, Trash2, X } from "lucide-react";
-import Dropdown from "./Dropdown";
-import EmptyState from "./EmptyState";
-import ConfirmDialog from "./ConfirmDialog";
+import Dropdown from "../../components/Dropdown/Dropdown";
+import EmptyState from "../../components/EmptyState/EmptyState";
+import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import {
   approveRegisterRequest,
   deleteUser,
@@ -12,12 +12,12 @@ import {
   getUsers,
   reissueSetupLink,
   rejectRegisterRequest,
-} from "../services/api";
-import { getParam, setParams } from "../services/route";
+} from "../../services/api";
+import { getParam, setParams } from "../../utils/route";
 import ResetRequestsPanel from "./ResetRequestsPanel";
 import UsersPanel from "./UsersPanel";
 
-import styles from "../styles/UserManagementPage.module.css";
+import styles from "./UserManagementPage.module.css";
 const TABS = [
   { id: "pending", label: "Pending" },
   { id: "approved", label: "Approved" },

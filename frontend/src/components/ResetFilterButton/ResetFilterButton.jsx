@@ -1,5 +1,5 @@
 import { RotateCcw } from "lucide-react";
-import styles from "../styles/ResetFilterButton.module.css";
+import styles from "./ResetFilterButton.module.css";
 
 // ปุ่มไอคอนรีเซ็ตตัวกรอง/การเรียงของแต่ละหน้า: แสดงตลอด (ตำแหน่งไม่ขยับ) กดได้เฉพาะตอนมีอะไรเปลี่ยนจากค่าเริ่มต้น
 export default function ResetFilterButton({ onClick, active, title = "Reset filters and sorting" }) {

@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
 import { KeyRound, Monitor } from "lucide-react";
-import { getDisplayKey, setDisplayKey } from "../services/api";
-import DashboardPage from "./DashboardPage";
+import { getDisplayKey, setDisplayKey } from "../../services/api";
+import DashboardPage from "../dashboard/DashboardPage";
 
-import styles from "../styles/MonitorPage.module.css";
+import styles from "./MonitorPage.module.css";
 // หน้าจอแสดงผล /monitor สำหรับเปิดค้างบนจอ ไม่ต้องเข้าสู่ระบบ
 // ใช้ Key ของจอ (DISPLAY_API_KEY ใน backend/.env) ใส่ครั้งเดียว เครื่องจะจำไว้
 // เปิดลิงก์ /monitor?key=<Key> ครั้งแรกได้เลย ระบบจะเก็บ Key แล้วลบออกจาก URL

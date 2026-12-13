@@ -1,11 +1,11 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import useAfterDelay from "../services/useAfterDelay";
-import useDelayedFlag from "../services/useDelayedFlag";
+import useAfterDelay from "../../hooks/useAfterDelay";
+import useDelayedFlag from "../../hooks/useDelayedFlag";
 import { createPortal } from "react-dom";
 import { CheckCircle2, ChevronDown, ChevronRight, Ellipsis, Layers, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, PackageCheck, SearchX, TriangleAlert, X } from "lucide-react";
-import Highlight from "../components/Highlight";
-import { getErrorMessage, getOrderSheet, getOrderSheets, getPackingRecord, getPackingSummaries, peekPackingSummaries, watchOrderVersion } from "../services/api";
-import { ORDER_TYPES, getParam } from "../services/route";
+import Highlight from "../../components/Highlight/Highlight";
+import { getErrorMessage, getOrderSheet, getOrderSheets, getPackingRecord, getPackingSummaries, peekPackingSummaries, watchOrderVersion } from "../../services/api";
+import { ORDER_TYPES, getParam } from "../../utils/route";
 import {
   extractWeekNumber,
   findSheetForCategory,
@@ -13,19 +13,19 @@ import {
   parseOrdersFromPreview,
   cachedOrdersFor,
   daysUntil,
-} from "../services/orders";
-import { formatEditorLabel } from "../services/packingStorage";
-import Dropdown from "./Dropdown";
-import LoadingCenter from "./LoadingCenter";
-import EmptyState from "./EmptyState";
-import ResetFilterButton from "./ResetFilterButton";
+} from "../../services/orders";
+import { formatEditorLabel } from "../../utils/packingStorage";
+import Dropdown from "../../components/Dropdown/Dropdown";
+import LoadingCenter from "../../components/LoadingCenter/LoadingCenter";
+import EmptyState from "../../components/EmptyState/EmptyState";
+import ResetFilterButton from "../../components/ResetFilterButton/ResetFilterButton";
 import PackingListModal from "./PackingListModal";
 import PackingWorkstation from "./PackingWorkstation";
 
-import dropdownStyles from "../styles/Dropdown.module.css";
-import packingPageStyles from "../styles/PackingPage.module.css";
-import orderPageStyles from "../styles/OrderPage.module.css";
-import wsStyles from "../styles/PackingWorkstation.module.css";
+import dropdownStyles from "../../components/Dropdown/Dropdown.module.css";
+import packingPageStyles from "./PackingPage.module.css";
+import orderPageStyles from "../orders/OrderPage.module.css";
+import wsStyles from "./PackingWorkstation.module.css";
 // ใบย่อย (หน่วยที่แพ็ค) = 1 ลูกค้า / 1 SO / 1 PO ในสัปดาห์นั้น แล้วตารางรวมใบย่อยเป็น 1 แถวต่อ PO (กางดูได้)
 const NO_GROUPS = [];
 // ยาวกว่าแอนิเมชันเมนูย่อยหดใน Navbar (350ms) นิดหน่อย

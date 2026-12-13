@@ -1,6 +1,6 @@
 import { Inbox } from "lucide-react";
 
-import styles from "../styles/EmptyState.module.css";
+import styles from "./EmptyState.module.css";
 // กล่องแจ้งว่าไม่มีรายการ ใช้ในหน้าคำขอต่างๆ
 // action: { label, onClick, icon } = ปุ่มพาไปทำต่อ เช่น ไปหน้า Files เพื่ออัปโหลด
 export default function EmptyState({ title, desc, icon: Icon = Inbox, action }) {

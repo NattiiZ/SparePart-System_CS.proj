@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Info } from "lucide-react";
 
-import styles from "../styles/ConfirmDialog.module.css";
+import styles from "./ConfirmDialog.module.css";
 // ป็อปอัพยืนยันก่อนทำรายการสำคัญ
 // tone: "danger" (แดง) | "primary" (ฟ้า)
 export default function ConfirmDialog({

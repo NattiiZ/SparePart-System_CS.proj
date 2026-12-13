@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, Download, Eye, FileSpreadsheet, FileUp, SearchX, Trash2 } from "lucide-react";
-import { getFiles, getFilePreview, deleteFile, downloadFile, downloadTemplate, getErrorMessage } from "../services/api";
-import Dropdown from "./Dropdown";
-import ConfirmDialog from "./ConfirmDialog";
-import LoadingCenter from "./LoadingCenter";
-import EmptyState from "./EmptyState";
-import ResetFilterButton from "./ResetFilterButton";
+import { getFiles, getFilePreview, deleteFile, downloadFile, downloadTemplate, getErrorMessage } from "../../services/api";
+import Dropdown from "../../components/Dropdown/Dropdown";
+import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
+import LoadingCenter from "../../components/LoadingCenter/LoadingCenter";
+import EmptyState from "../../components/EmptyState/EmptyState";
+import ResetFilterButton from "../../components/ResetFilterButton/ResetFilterButton";
 import ImportReviewDialog from "./ImportReviewDialog";
-import { cancelImport, commitImport, getImportRows, importErrorText, previewUpload } from "../services/orderImport";
+import { cancelImport, commitImport, getImportRows, importErrorText, previewUpload } from "../../services/orderImport";
 
 
-import dropdownStyles from "../styles/Dropdown.module.css";
-import fileManagerPageStyles from "../styles/FileManagerPage.module.css";
+import dropdownStyles from "../../components/Dropdown/Dropdown.module.css";
+import fileManagerPageStyles from "./FileManagerPage.module.css";
 function formatFileSize(bytes) 
 {
     if (bytes < 1024) 

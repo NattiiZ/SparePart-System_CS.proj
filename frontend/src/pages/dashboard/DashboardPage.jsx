@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Ban, CheckCircle2, Clock, ExternalLink, Loader, Maximize, RefreshCw } from "lucide-react";
-import { getDisplaySheet, getDisplaySheets, getErrorMessage, getLatestOrderSheet, getOrderSheets } from "../services/api";
-import { CATEGORIES, MONTHS_TH, getIsoWeek, loadAllOrders, monthOfWeek, summarize, weekKey, weekText } from "../services/orders";
-import Dropdown from "./Dropdown";
-import ResetFilterButton from "./ResetFilterButton";
+import { getDisplaySheet, getDisplaySheets, getErrorMessage, getLatestOrderSheet, getOrderSheets } from "../../services/api";
+import { CATEGORIES, MONTHS_TH, getIsoWeek, loadAllOrders, monthOfWeek, summarize, weekKey, weekText } from "../../services/orders";
+import Dropdown from "../../components/Dropdown/Dropdown";
+import ResetFilterButton from "../../components/ResetFilterButton/ResetFilterButton";
 
-import dashboardPageStyles from "../styles/DashboardPage.module.css";
-import overviewPageStyles from "../styles/OverviewPage.module.css";
+import dashboardPageStyles from "./DashboardPage.module.css";
+import overviewPageStyles from "../overview/OverviewPage.module.css";
 const formatNumber = (n) => Number(n || 0).toLocaleString();
 const CHART_WEEKS = 8;
 // หน้าจอแสดงผล: โหลดข้อมูลใหม่ทุก 5 นาที

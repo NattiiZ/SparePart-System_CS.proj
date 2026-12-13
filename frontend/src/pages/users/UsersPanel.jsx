@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Check, Crown, Search, ShieldAlert, UserPlus, X } from "lucide-react";
-import Dropdown from "./Dropdown";
-import ConfirmDialog from "./ConfirmDialog";
-import ResetFilterButton from "./ResetFilterButton";
-import { MAX_NAME, createUser, getErrorMessage, getUsers, isAdminRole, isValidEmail, updateUser } from "../services/api";
-import LoadingCenter from "./LoadingCenter";
+import Dropdown from "../../components/Dropdown/Dropdown";
+import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
+import ResetFilterButton from "../../components/ResetFilterButton/ResetFilterButton";
+import { MAX_NAME, createUser, getErrorMessage, getUsers, isAdminRole, isValidEmail, updateUser } from "../../services/api";
+import LoadingCenter from "../../components/LoadingCenter/LoadingCenter";
 
-import styles from "../styles/UsersPanel.module.css";
-import Highlight from "../components/Highlight";
+import styles from "./UsersPanel.module.css";
+import Highlight from "../../components/Highlight/Highlight";
 const formatDate = (value) =>
   value ? new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-";
 

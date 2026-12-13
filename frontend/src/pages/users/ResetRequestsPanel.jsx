@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
 import { Check, CheckCircle2, ChevronDown, KeyRound, Link2, X, XCircle } from "lucide-react";
-import EmptyState from "./EmptyState";
-import ConfirmDialog from "./ConfirmDialog";
+import EmptyState from "../../components/EmptyState/EmptyState";
+import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import {
   approvePasswordResetRequest,
   getErrorMessage,
   getPasswordResetRequests,
   reissueSetupLink,
   rejectPasswordResetRequest,
-} from "../services/api";
-import { getParam, setParams } from "../services/route";
+} from "../../services/api";
+import { getParam, setParams } from "../../utils/route";
 
-import styles from "../styles/ResetRequestsPanel.module.css";
+import styles from "./ResetRequestsPanel.module.css";
 // ข้อความในป็อปอัพยืนยันแต่ละแบบ
 const CONFIRM_TEXT = {
   approve: { tone: "primary", title: "Approve password reset request", message: "A new password link will be generated", confirmLabel: "Approve" },

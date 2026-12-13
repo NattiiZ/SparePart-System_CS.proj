@@ -3,12 +3,12 @@ import { createRoot } from 'react-dom/client'
 
 import './index.css'
 import App from './App.jsx'
-import MonitorPage from './pages/MonitorPage.jsx'
+import MonitorPage from './pages/monitor/MonitorPage.jsx'
 import './styles/tokens.css'
 import './styles/common.css'
 import './styles/theme.css'
 import './styles/dark.css'
-import { applyTheme, getTheme } from './services/theme'
+import { applyTheme, getTheme } from './utils/theme'
 import { hydrateDataCache } from './services/api'
 
 // ใช้ธีมที่เลือกไว้ก่อนวาดหน้า ทุกหน้า รวมหน้าล็อกอิน (กันจอวาบสว่าง)
