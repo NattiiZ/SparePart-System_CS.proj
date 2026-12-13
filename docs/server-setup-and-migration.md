@@ -1,5 +1,7 @@
 # พร้อมท์: ย้าย SP System ไปรันบน Server เครื่องใหม่ (Windows)
 
+> ค่าจริงที่ปิดไว้ (`<ddns-host>`, `<db-port>`, `<public-domain>`) ดูได้จาก router / Cloudflare dashboard หรือถามผู้ดูแลระบบ — ไม่เก็บไว้ใน repo เพราะ repo เป็น public
+
 > คัดลอกทั้งไฟล์นี้ไปให้ Claude Code บนเครื่องใหม่ แล้วบอกว่า "ช่วยเช็คและตั้งค่าตามนี้ทีละข้อ รายงานผลแต่ละข้อว่า OK / ต้องแก้"
 > ห้ามใส่รหัสผ่าน / token จริงลงในไฟล์นี้หรือใน git
 
@@ -14,12 +16,12 @@
 | Node.js | v26.x (frontend ใช้ Vite + React + Tailwind) |
 | Git | 2.56 (auto-update ใช้ `git pull` จาก `origin/main`) |
 | PostgreSQL | 19 ที่ `C:\Program Files\PostgreSQL\19`, service `postgresql-x64-19` (Automatic) |
-| PostgreSQL remote | `listen_addresses = '*'`, ภายนอกเข้าได้เฉพาะ role `sp_admin` / `sp_dev` ที่ DB `sp_system` — ต่อผ่าน `mikar9987.thddns.net:8980` (router forward 8980 → เครื่องนี้ `:5432`), firewall rule `PostgreSQL 5432` |
+| PostgreSQL remote | `listen_addresses = '*'`, ภายนอกเข้าได้เฉพาะ role `sp_admin` / `sp_dev` ที่ DB `sp_system` — ต่อผ่าน `<ddns-host>:<db-port>` (router forward <db-port> → เครื่องนี้ `:5432`), firewall rule `PostgreSQL 5432` |
 | Backend | uvicorn `127.0.0.1:8080` (ไม่เปิดออกนอกเครื่อง) |
 | Frontend | `vite build` + `vite preview` พอร์ต `5173` (strictPort) proxy `/api` → `127.0.0.1:8080` |
 | พอร์ตใน `vite.config.js` | อ่านจาก env `SP_FRONTEND_PORT` / `SP_BACKEND_PORT` (ไม่ตั้ง = 5173 / 8080) — `server\core\run-frontend.bat` ตั้ง 5173 / 8080 ให้เอง |
 | โหมด local (`START-Local.bat`) | backend `8000` + frontend `3000` — คนละพอร์ตกับ server จึงรันพร้อมกันบนเครื่องเดียวได้ ปิดด้วย `STOP-Local.bat` (ไม่แตะ server) |
-| Public URL | `https://sp-tracking.natt-server.online` ผ่าน Cloudflare Tunnel |
+| Public URL | `https://<public-domain>` ผ่าน Cloudflare Tunnel |
 | Cloudflared | `C:\Program Files (x86)\cloudflared\cloudflared.exe`, service `Cloudflared` (Automatic), token อยู่ที่ `C:\ProgramData\cloudflared\token` |
 | สคริปต์ server | โฟลเดอร์ `server\` (ไม่อยู่ใน git — ต้องคัดลอกจาก backup เอง) |
 | Scheduled tasks | `SP Tracking Server` (SYSTEM, ซ่อน), `SP Tracking Dev On Logon` (เปิดหน้าต่างตอน logon), งาน backup DB |
@@ -73,7 +75,7 @@ git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\SparePar
 
 ## ขั้นตอนที่ 3.1 — เปิดให้เครื่องนอกต่อ PostgreSQL ผ่าน thddns
 
-ภายนอกต่อที่ `mikar9987.thddns.net:8980` → router forward ไป `<IP LAN ของ server>:5432` → PostgreSQL บนเครื่องนี้ยังใช้พอร์ต `5432` เหมือนเดิม
+ภายนอกต่อที่ `<ddns-host>:<db-port>` → router forward ไป `<IP LAN ของ server>:5432` → PostgreSQL บนเครื่องนี้ยังใช้พอร์ต `5432` เหมือนเดิม
 อนุญาตเฉพาะ role `sp_admin` / `sp_dev` เข้า DB `sp_system` — `postgres` (superuser) และ role อื่นเข้าได้จากในเครื่องเท่านั้น
 
 1. **`C:\Program Files\PostgreSQL\19\data\postgresql.conf`**
@@ -103,20 +105,20 @@ git clone https://github.com/NattiiZ/<repo>.git C:\Users\<user>\Desktop\SparePar
    ```
    ต้องได้ `rolcanlogin = t`, `rolsuper = f`, `pw_type = SCRAM-SHA-256` ทั้งสองตัว (ถ้าเป็น `md5` หรือ NULL → `ALTER ROLE sp_dev PASSWORD '...';` ใหม่) และ `sp_dev` มีแค่ SELECT/INSERT/UPDATE/DELETE
 5. **Router**
-   - [ ] Port forward: ภายนอก `8980` (TCP) → `<IP LAN ของเครื่อง server>:5432` — ถ้าย้ายเครื่อง IP LAN จะเปลี่ยน ต้องแก้ปลายทางใน router (แนะนำจอง IP แบบ DHCP reservation ให้เครื่อง server)
-   - [ ] thddns: ชื่อ `mikar9987.thddns.net` ต้องอัปเดตเป็น IP WAN ปัจจุบัน (ตั้งใน router หรือโปรแกรม client ของ thddns) — IP WAN ต้องเป็น public IP ไม่ใช่ `100.64.x.x` (CGNAT)
+   - [ ] Port forward: ภายนอก `<db-port>` (TCP) → `<IP LAN ของเครื่อง server>:5432` — ถ้าย้ายเครื่อง IP LAN จะเปลี่ยน ต้องแก้ปลายทางใน router (แนะนำจอง IP แบบ DHCP reservation ให้เครื่อง server)
+   - [ ] thddns: ชื่อ `<ddns-host>` ต้องอัปเดตเป็น IP WAN ปัจจุบัน (ตั้งใน router หรือโปรแกรม client ของ thddns) — IP WAN ต้องเป็น public IP ไม่ใช่ `100.64.x.x` (CGNAT)
 6. **เช็คบนเครื่อง server**
    ```powershell
    netstat -an | findstr ":5432"          # ต้องเห็น 0.0.0.0:5432 LISTENING (ไม่ใช่แค่ 127.0.0.1)
    Get-NetFirewallRule -DisplayName 'PostgreSQL 5432' | Select DisplayName, Enabled, Profile, Action
    ```
-   - [ ] **MTU 1400** ที่การ์ดแลนของ server (path ไป dev ผ่าน packet ได้แค่ ~1400 — ถ้าไม่ตั้ง dev จะต่อ 8980 แล้วค้าง/หลุด; ตั้งที่ server แล้ว dev ไม่ต้องแก้อะไร) — PowerShell แบบ admin, ชื่อการ์ดดูจาก `netsh interface ipv4 show subinterfaces`
+   - [ ] **MTU 1400** ที่การ์ดแลนของ server (path ไป dev ผ่าน packet ได้แค่ ~1400 — ถ้าไม่ตั้ง dev จะต่อ <db-port> แล้วค้าง/หลุด; ตั้งที่ server แล้ว dev ไม่ต้องแก้อะไร) — PowerShell แบบ admin, ชื่อการ์ดดูจาก `netsh interface ipv4 show subinterfaces`
      ```powershell
      netsh interface ipv4 set subinterface "Ethernet 3" mtu=1400 store=persistent
      ```
 7. **ทดสอบจากเครื่องนอกวง LAN** (เช่น แชร์เน็ตมือถือ — จากในบ้านเรียกชื่อ DDNS อาจไม่ติดถ้า router ไม่รองรับ NAT loopback)
    ```powershell
-   Test-NetConnection mikar9987.thddns.net -Port 8980   # TcpTestSucceeded : True
+   Test-NetConnection <ddns-host> -Port <db-port>   # TcpTestSucceeded : True
    ```
    - [ ] ต่อด้วย `sp_dev` ได้, ต่อด้วย `postgres` ต้องโดนปฏิเสธ (`no pg_hba.conf entry`)
    - [ ] เช็คจาก server ว่าใครต่ออยู่: `SELECT usename, datname, client_addr FROM pg_stat_activity WHERE client_addr IS NOT NULL;`
@@ -132,7 +134,7 @@ python -m venv .venv          # ต้องชื่อ .venv (สคริป�
 ```
 - [ ] เช็ค `backend\.env` มีครบ:
   - `DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/dbname`
-  - `FRONTEND_URL=https://sp-tracking.natt-server.online` (ใช้สร้างลิงก์ตั้งรหัสผ่าน)
+  - `FRONTEND_URL=https://<public-domain>` (ใช้สร้างลิงก์ตั้งรหัสผ่าน)
   - `FILE_STORAGE=local` (บน server ต้องเป็น local)
   - `STORAGE_API_KEY=` ค่าเดิม (ถ้าเปลี่ยน ต้องไปแก้ `.env` ของเครื่อง dev ทุกเครื่องให้ตรง)
 - [ ] ทดสอบ: `.\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8080` แล้วเปิด `http://127.0.0.1:8080/status`
@@ -156,7 +158,7 @@ node node_modules\vite\bin\vite.js build
   cloudflared service install <TOKEN>
   ```
   หรือแบบเดิมคือใช้ `--token-file C:\ProgramData\cloudflared\token`
-- [ ] เช็คใน Cloudflare dashboard ว่า Public Hostname `sp-tracking.natt-server.online` ชี้ไป `http://localhost:5173`
+- [ ] เช็คใน Cloudflare dashboard ว่า Public Hostname `<public-domain>` ชี้ไป `http://localhost:5173`
 - [ ] `Get-Service Cloudflared` = Running / Automatic, connector ขึ้นสถานะ Healthy
 
 ## ขั้นตอนที่ 7 — Autostart / Auto-update / Backup
@@ -186,14 +188,14 @@ Get-ScheduledTask -TaskName 'SP Tracking*'
 ```powershell
 curl.exe -s http://127.0.0.1:8080/status
 curl.exe -s -o NUL -w "%{http_code}" http://localhost:5173/
-curl.exe -s -o NUL -w "%{http_code}" https://sp-tracking.natt-server.online/
+curl.exe -s -o NUL -w "%{http_code}" https://<public-domain>/
 ```
 - [ ] login ได้, เห็นไฟล์ Excel เดิม (uploads ย้ายมาครบ), อัปโหลด/ดาวน์โหลดไฟล์ใหม่ได้
 - [ ] ลิงก์ตั้งรหัสผ่านในอีเมล/คำขอ ชี้ไปโดเมนที่ถูกต้อง
 - [ ] push commit ทดสอบเข้า main → ภายใน ~30 วิ auto-update ต้อง pull + restart (ดูในหน้าต่าง **Auto Update**: `New version ...` → `Pulling ...` → `Code updated ...` → `Frontend/Backend restarted OK` → `Now running: <commit>` / ชื่อหน้าต่างบอก commit ที่รันอยู่ + เวลาเช็กล่าสุด)
 - [ ] รีบูตเครื่องหนึ่งครั้ง → ทุกอย่างขึ้นเองโดยไม่ต้องกดอะไร
 - [ ] เครื่อง dev ที่ใช้ `FILE_STORAGE=remote` ยังอัปโหลดผ่าน `/storage` ได้
-- [ ] จากเครื่องนอก: `Test-NetConnection mikar9987.thddns.net -Port 8980` ผ่าน และ login DB ด้วย `sp_dev` ได้ (ขั้นตอนที่ 3.1 ข้อ 7)
+- [ ] จากเครื่องนอก: `Test-NetConnection <ddns-host> -Port <db-port>` ผ่าน และ login DB ด้วย `sp_dev` ได้ (ขั้นตอนที่ 3.1 ข้อ 7)
 
 ## ขั้นตอนที่ 10 — เก็บกวาดเครื่องเดิม
 
@@ -216,15 +218,15 @@ npm install
 ```
 
 - [ ] เลือก DB ที่จะใช้ อย่างใดอย่างหนึ่ง:
-  - **DB ของ server (ข้อมูลจริง)** ผ่าน thddns ด้วย role `sp_dev` — ไม่ต้องติดตั้ง PostgreSQL บนเครื่อง dev (HeidiSQL: Host `mikar9987.thddns.net`, Port `8980`, User `sp_dev`, DB `sp_system`)
-    `DATABASE_URL=postgresql+psycopg://sp_dev:<pass>@mikar9987.thddns.net:8980/sp_system`
+  - **DB ของ server (ข้อมูลจริง)** ผ่าน thddns ด้วย role `sp_dev` — ไม่ต้องติดตั้ง PostgreSQL บนเครื่อง dev (HeidiSQL: Host `<ddns-host>`, Port `<db-port>`, User `sp_dev`, DB `sp_system`)
+    `DATABASE_URL=postgresql+psycopg://sp_dev:<pass>@<ddns-host>:<db-port>/sp_system`
     → ทุก INSERT/UPDATE/DELETE จาก dev เขียนลงข้อมูลจริงทันที (`sp_dev` สร้าง/แก้/ลบตาราง และ TRUNCATE ไม่ได้ — migration ต้องรันบน server ด้วย `sp_admin`/`postgres`)
   - **DB แยกบนเครื่อง dev** — ติดตั้ง PostgreSQL เอง รัน `sql\1_create_database_and_users.sql` → `sql\2_create_tables.sql` → `python -m app.create_admin` (ดูขั้นตอนที่ 3)
     `DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/<db ของเครื่อง dev>`
 - [ ] `backend\.env` ของเครื่อง dev:
   - `DATABASE_URL=` ตามที่เลือกด้านบน
   - `FRONTEND_URL=http://localhost:3000` (`START-Local.bat` ตั้งให้อยู่แล้ว ใส่ไว้กันลืม)
-  - `FILE_STORAGE=remote` + `REMOTE_STORAGE_URL=https://sp-tracking.natt-server.online/api` + `STORAGE_API_KEY=` ค่าเดียวกับ server
+  - `FILE_STORAGE=remote` + `REMOTE_STORAGE_URL=https://<public-domain>/api` + `STORAGE_API_KEY=` ค่าเดียวกับ server
     → ไฟล์ Excel ที่อ่าน/เขียน/**ลบ** จาก dev คือไฟล์จริงใน `uploads` ของ server ถ้าอยากแยกขาด ใช้ `FILE_STORAGE=local`
 - [ ] รัน `START-Local.bat` → เปิด `http://localhost:3000`, ปิดด้วย `STOP-Local.bat`
 

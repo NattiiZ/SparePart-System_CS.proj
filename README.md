@@ -9,7 +9,7 @@
 - **บัญชีผู้ใช้:** ล็อกอินด้วยรหัสพนักงาน / ผู้ใช้ส่งคำขอสร้างบัญชีหรือรีเซ็ตรหัสผ่าน → แอดมินอนุมัติ → ได้ลิงก์ตั้งรหัสผ่าน / มี `superadmin` ได้คนเดียว เป็นคนเดียวที่สร้าง/จัดการแอดมินคนอื่นได้ ปิดใช้งานหรือเปลี่ยนตำแหน่งงานไม่ได้ และเปลี่ยนรหัสผ่านได้จากเครื่อง server เท่านั้น
 - **ข้อความไม่ระบุ superadmin:** ข้อความแจ้งเตือนทุกจุดไม่มีคำว่า superadmin (หน้า Users ยังแสดงตำแหน่งงานและสัญลักษณ์มงกุฎตามเดิม) ลิงก์ตั้งรหัสของ superadmin จะขึ้นเหมือนลิงก์ใช้ไม่ได้
 - **รหัสผ่าน:** 8-128 ตัว ต้องมีตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก ตัวเลข และอักขระพิเศษ (หน้าตั้งรหัสผ่านแสดงเช็คลิสต์ให้ดูขณะพิมพ์) ใช้ตอนตั้งรหัสใหม่เท่านั้น รหัสเดิมยัง login ได้ / ตั้งค่าที่ `PASSWORD_RULES` ใน `auth_service.py` และ `SetPasswordPage.jsx` (ต้องตรงกัน)
-- **ใช้งานจริง:** `https://sp-tracking.natt-server.online` (ผ่าน Cloudflare Tunnel)
+- **ใช้งานจริง:** `https://<public-domain>` (ผ่าน Cloudflare Tunnel)
 
 ## เทคโนโลยี
 
@@ -61,7 +61,9 @@ SparePart-System/
 ├── START-Local.bat           เปิดระบบแบบ local (backend 8000 + frontend 3000)
 ├── STOP-Local.bat            ปิดระบบแบบ local
 ├── RESTART-Local.bat         รีสตาร์ทระบบแบบ local (ปิดแล้วเปิดใหม่)
-└── MIGRATE-SERVER.md         คู่มือติดตั้ง/ย้ายเครื่อง server แบบละเอียด
+└── docs/                     เอกสาร
+    ├── server-setup-and-migration.md   คู่มือติดตั้ง/ย้ายเครื่อง server แบบละเอียด
+    └── fix-db-connection-mtu.md        แก้ปัญหาเชื่อมต่อ DB หลุดเมื่อส่งข้อมูลใหญ่ (MTU / MSS)
 ```
 
 ## ติดตั้งและเริ่มใช้งาน (เครื่องใหม่ แบบ local)
@@ -142,7 +144,7 @@ cd ..
 | Local | `START-Local.bat` | `8000` | `3000` (vite dev, แก้โค้ดแล้วเห็นทันที) | พัฒนา / ทดสอบ |
 | Server | `server\START-Server.bat` / scheduled task (ปิด `STOP-Server.bat`, รีสตาร์ท `RESTART-Server.bat`) | `8080` | `5173` (vite build + preview) | ใช้งานจริงผ่าน Cloudflare Tunnel |
 
-สองโหมดใช้คนละพอร์ต รันพร้อมกันบนเครื่องเดียวได้ — การติดตั้งเครื่อง server, Cloudflare Tunnel, autostart, auto-update, backup และการเปิดให้เครื่อง dev ต่อ DB จากภายนอก ดูใน [MIGRATE-SERVER.md](MIGRATE-SERVER.md)
+สองโหมดใช้คนละพอร์ต รันพร้อมกันบนเครื่องเดียวได้ — การติดตั้งเครื่อง server, Cloudflare Tunnel, autostart, auto-update, backup และการเปิดให้เครื่อง dev ต่อ DB จากภายนอก ดูใน [docs/server-setup-and-migration.md](docs/server-setup-and-migration.md)
 
 ## Backup ฐานข้อมูล
 

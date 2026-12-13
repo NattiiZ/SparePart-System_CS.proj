@@ -12,4 +12,5 @@ server/
 uploads/
 
 .claude/
-Claude outputs/
+docs/order-import/test-files/
+docs/order-import/test-files.zip
