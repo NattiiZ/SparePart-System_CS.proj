@@ -23,7 +23,7 @@ _members_ready: bool | None = None
 
 
 def _has_members(db: Session) -> bool:
-    """มีคอลัมน์ members แล้วหรือยัง (sql/5_add_packing_members.sql)"""
+    """มีคอลัมน์ members แล้วหรือยัง (sql/2_create_tables.sql)"""
     global _members_ready
     if not _members_ready:
         cols = {c["name"] for c in inspect(db.get_bind()).get_columns(PackingList.__tablename__)}
@@ -32,13 +32,13 @@ def _has_members(db: Session) -> bool:
 
 
 def require_table(db: Session = Depends(get_db)):
-    """ตารางนี้ต้องให้ผู้ดูแลสร้างด้วย sql/3_add_packing_lists.sql (user ของระบบสร้างตารางเองไม่ได้)"""
+    """ตารางนี้ต้องให้ผู้ดูแลสร้างด้วย sql/2_create_tables.sql (user ของระบบสร้างตารางเองไม่ได้)"""
     global _table_ready
     if not _table_ready:
         if not inspect(db.get_bind()).has_table(PackingList.__tablename__):
             raise HTTPException(
                 503,
-                "The packing_lists table does not exist. Ask an administrator to run sql/3_add_packing_lists.sql first"
+                "The packing_lists table does not exist. Ask an administrator to update the database structure (see sql/2_create_tables.sql)"
             )
         _table_ready = True
 
@@ -176,7 +176,7 @@ def _check_members(db: Session, body: PackingBody) -> None:
     if members and not _has_members(db):
         raise HTTPException(
             503,
-            "Combined packing is not set up yet. Ask an administrator to run sql/5_add_packing_members.sql first"
+            "Combined packing is not set up yet. Ask an administrator to update the database structure (see sql/2_create_tables.sql)"
         )
     if not _has_members(db):
         return

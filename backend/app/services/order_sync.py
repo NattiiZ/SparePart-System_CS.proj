@@ -39,7 +39,7 @@ def tables_ready(db: Session) -> bool:
                 ok = False
                 break
             if not {c.name for c in model.__table__.columns} <= have:
-                logger.warning("Table %s has an outdated structure. Run sql/4_reset_order_import_tables.sql", name)
+                logger.warning("Table %s has an outdated structure. Update it to match sql/2_create_tables.sql", name)
                 ok = False
                 break
         _ready = ok

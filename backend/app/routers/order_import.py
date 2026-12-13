@@ -32,11 +32,11 @@ _tables_ready = False
 
 
 def require_tables(db: Session = Depends(get_db)):
-    """ตารางชุดนี้ต้องให้ผู้ดูแลสร้างด้วย sql/4_add_order_import.sql (user ของระบบสร้างตารางเองไม่ได้)"""
+    """ตารางชุดนี้ต้องให้ผู้ดูแลสร้างด้วย sql/2_create_tables.sql (user ของระบบสร้างตารางเองไม่ได้)"""
     if not tables_ready(db):
         raise HTTPException(
             503,
-            "Order import tables are missing or outdated. Ask an administrator to run sql/4_reset_order_import_tables.sql first"
+            "Order import tables are missing or outdated. Ask an administrator to update the database structure (see sql/2_create_tables.sql)"
         )
 
 

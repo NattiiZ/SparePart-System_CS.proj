@@ -1,4 +1,4 @@
-# ตรงกับ sql/4_add_order_import.sql
+# ตรงกับ sql/2_create_tables.sql (ส่วน Order Import)
 from sqlalchemy import (
     JSON, Boolean, Column, Date, DateTime, ForeignKey, Index, Integer,
     Numeric, String, Text, UniqueConstraint, text,

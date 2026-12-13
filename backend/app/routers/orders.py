@@ -29,7 +29,7 @@ def require_tables(db: Session = Depends(get_db)):
     if not tables_ready(db):
         raise HTTPException(
             503,
-            "Order tables are missing or outdated. Ask an administrator to run sql/4_reset_order_import_tables.sql first"
+            "Order tables are missing or outdated. Ask an administrator to update the database structure (see sql/2_create_tables.sql)"
         )
 
 

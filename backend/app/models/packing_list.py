@@ -29,7 +29,7 @@ class PackingList(Base):
     lines = Column(JSON, nullable=True)
 
     # ใบที่รวมหลาย SO ของ PO เดียวกัน: คีย์ใบย่อยที่รวมอยู่ (ใบปกติ = NULL)
-    # deferred: ไม่อยู่ใน SELECT ปกติ ฐานข้อมูลที่ยังไม่รัน sql/5_add_packing_members.sql ยังใช้งานใบปกติได้
+    # deferred: ไม่อยู่ใน SELECT ปกติ ฐานข้อมูลเก่าที่ยังไม่มีคอลัมน์นี้ ยังใช้งานใบปกติได้
     members = deferred(Column(JSON, nullable=True))
 
     # draft = บันทึกร่าง แก้ไขได้ / confirmed = ยืนยันแล้ว (ล็อก และอัปเดต Finshed ในไฟล์ Excel แล้ว)
