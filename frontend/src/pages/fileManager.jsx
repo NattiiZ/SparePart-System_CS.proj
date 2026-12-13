@@ -99,14 +99,29 @@ function FileManager()
     const [review, setReview] = useState(null);                 // รอบนำเข้าที่รอผู้ใช้เลือกรายการ
     const [reviewError, setReviewError] = useState("");
     const [notices, setNotices] = useState([]);                  // คำเตือนหลังบันทึก (ไม่ใช่ข้อผิดพลาด)
+    const [loadingLabel, setLoadingLabel] = useState("Loading data...");
+    const [newFileIds, setNewFileIds] = useState(() => new Set()); // แถวที่เพิ่งอัป: ใส่ animation ตอนโผล่
     const fileInputRef = useRef(null);
 
-    const fetchFiles = async () => {
+    // updating = true: หลังอัปโหลด แสดง "Updating..." กลางตารางอย่างน้อยครู่หนึ่ง แล้วให้แถวใหม่ค่อยๆ เลื่อนขึ้นมา
+    const fetchFiles = async (updating = false) => {
         try {
+            setLoadingLabel(updating ? "Updating..." : "Loading data...");
             setLoading(true);
             setError("");
-            const data = await getFiles();
-            setFiles(data);
+            const [data] = await Promise.all([
+                getFiles(),
+                updating ? new Promise((r) => setTimeout(r, 600)) : null,
+            ]);
+            if (updating) {
+                setFiles((prev) => {
+                    const old = new Set(prev.map((f) => f.id));
+                    setNewFileIds(new Set(data.filter((f) => !old.has(f.id)).map((f) => f.id)));
+                    return data;
+                });
+            } else {
+                setFiles(data);
+            }
         } 
         catch (err) {
             setError(getErrorMessage(err, "Couldn't load file list"));
@@ -145,7 +160,6 @@ function FileManager()
             setError("");
             setNotices([]);
             const batch = await previewUpload(file);
-            setPendingUpload(null);
 
             if (batch?.blocked) {
                 // ไฟล์มีแถวผิด: แสดงข้อผิดพลาด แล้วยกเลิกรอบนี้
@@ -159,6 +173,7 @@ function FileManager()
             const t = batch?.summary?.total || {};
             if (batch && (t.changed || t.conflict || t.missing)) {
                 setReviewError("");
+                setPendingUpload(null);
                 setReview(batch);
                 return;
             }
@@ -167,13 +182,16 @@ function FileManager()
                 await commitImport(batch.id);
                 setNotices(batch.summary?.file_warnings || []);
             }
-            await fetchFiles();
+            setPendingUpload(null);
+            setUploading(false);
+            await fetchFiles(true);
         }
         catch (err) {
             setPendingUpload(null);
             setError(importErrorText(err, "Couldn't upload file"));
         }
         finally {
+            setPendingUpload(null);
             setUploading(false);
         }
     };
@@ -187,7 +205,8 @@ function FileManager()
             const skipped = result.applied?.delete_skipped || [];
             if (skipped.length)
                 setError(`Saved. ${skipped.length} packed item(s) were kept instead of deleted: ${skipped.slice(0, 10).join(", ")}`);
-            await fetchFiles();
+            setUploading(false);
+            await fetchFiles(true);
         }
         catch (err) {
             setReviewError(importErrorText(err, "Couldn't save"));
@@ -361,7 +380,7 @@ function FileManager()
                             onClick={() => fileInputRef.current?.click()}
                             disabled={uploading}
                         >
-                            {uploading ? "Uploading..." : "+ Upload File"}
+                            + Upload File
                         </button>
                     </div>
 
@@ -454,7 +473,7 @@ function FileManager()
                             {loading ? (
                             <tr>
                                 <td colSpan="6" className="empty-state">
-                                <LoadingCenter>Loading data...</LoadingCenter>
+                                <LoadingCenter>{loadingLabel}</LoadingCenter>
                                 </td>
                             </tr>
                             ) : filteredFiles.length === 0 ? (
@@ -475,7 +494,7 @@ function FileManager()
                             </tr>
                             ) : (
                             filteredFiles.map((file) => (
-                                <tr key={file.id}>
+                                <tr key={file.id} className={newFileIds.has(file.id) ? fileManagerPageStyles.fmRowNew : undefined}>
                                 <td className={fileManagerPageStyles.fmColName}>
                                     <div className="file-name">
                                     <div className="excel-icon">XLS</div>
