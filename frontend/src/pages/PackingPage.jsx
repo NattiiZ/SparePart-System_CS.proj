@@ -3,6 +3,7 @@ import useAfterDelay from "../services/useAfterDelay";
 import useDelayedFlag from "../services/useDelayedFlag";
 import { createPortal } from "react-dom";
 import { CheckCircle2, ChevronDown, ChevronRight, Ellipsis, Layers, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, PackageCheck, SearchX, TriangleAlert, X } from "lucide-react";
+import Highlight from "../components/Highlight";
 import { getErrorMessage, getOrderSheet, getOrderSheets, getPackingRecord, getPackingSummaries, peekPackingSummaries, watchOrderVersion } from "../services/api";
 import { ORDER_TYPES, getParam } from "../services/route";
 import {
@@ -573,6 +574,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
     groupedOrders.forEach((g) => m.set(poKeyOf(g), (m.get(poKeyOf(g)) || 0) + 1));
     return m;
   }, [groupedOrders]);
+
   // กรองที่ระดับใบย่อย (SO + Week) แล้วค่อยรวมเป็น 1 แถวต่อ PO
   const matchedPos = useMemo(() => groupByPo(matchedGroups, subsPerPo), [matchedGroups, subsPerPo]);
   const totalPos = subsPerPo.size;
@@ -723,8 +725,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
   };
 
   // แถวใบย่อย (1 SO + 1 Week) = หน่วยที่แพ็ค / child = แสดงใต้แถว PO ที่กางอยู่
-  const renderSubRow = (group, child = false, leaving = false) => (
-                        <tr key={group.key} className={`${packingPageStyles.packingRow} ${child ? packingPageStyles.subRow : ""} ${leaving ? packingPageStyles.subRowOut : ""} ${child && soHit(group) ? packingPageStyles.subRowHit : ""} ${child && isPicked(group) ? packingPageStyles.subRowPicked : ""} ${group.statusTone === "cancel" ? packingPageStyles.rowCancel : ""}`}>
+  const renderSubRow = (group, child = false, leaving = false, last = false) => (
+                        <tr key={group.key} className={`${packingPageStyles.packingRow} ${child ? packingPageStyles.subRow : ""} ${child && last ? packingPageStyles.subRowLast : ""} ${leaving ? packingPageStyles.subRowOut : ""} ${child && soHit(group) ? packingPageStyles.subRowHit : ""} ${child && isPicked(group) ? packingPageStyles.subRowPicked : ""} ${group.statusTone === "cancel" ? packingPageStyles.rowCancel : ""}`}>
                           {child ? (
                             /* แถว SO ใต้ PO: ช่องติ๊ก + เลข SO + ป้าย (Urgent/Combined) + สัปดาห์/วันส่ง */
                             <td style={{ padding: "10px 16px 10px 22px" }}>
@@ -750,12 +752,12 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                 {/* บรรทัดบน = เลข SO (+ ⚠ ด่วน / Combined) / บรรทัดล่าง = สัปดาห์ · PO (ตัวเล็กสีเทา) */}
                                 <span className={packingPageStyles.subText}>
                                   <span className={packingPageStyles.subSo}>
-                                    SO {group.so}
+                                    SO <Highlight text={group.so} q={searchQ} />
                                     {group.urgent && <TriangleAlert className={packingPageStyles.subUrgent} role="img" aria-label="Urgent" title="Urgent" />}
                                     {memberOf.has(group.key) && <span className={packingPageStyles.comboTag} title="Packed together with other SOs of this PO">Combined</span>}
                                   </span>
                                   <span className={packingPageStyles.subOf} title={`PO ${group.poNo}`}>
-                                    {group.week} · <span className={packingPageStyles.subPo}>PO {group.poNo}</span>
+                                    <Highlight text={group.week} q={searchQ} /> · <span className={packingPageStyles.subPo}>PO <Highlight text={group.poNo} q={searchQ} /></span>
                                   </span>
                                 </span>
                               </label>
@@ -770,14 +772,14 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                     <TriangleAlert className={orderPageStyles.orderUrgentMark} role="img" aria-label="Urgent" title="Urgent" />
                                   )}
                                 </span>
-                                <span>{group.poNo}</span>
+                                <span><Highlight text={group.poNo} q={searchQ} /></span>
                               </span>
                               <div
                                 title={group.customer}
                                 style={{ fontSize: "11px", color: "var(--t-64748b, #64748b)", marginTop: "2px", marginLeft: "22px", maxWidth: "220px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                               >
                                 <span style={{ color: "var(--t-0c5ca8, #0C5CA8)", fontWeight: "700", fontFamily: "monospace" }}>
-                                 {group.customer}
+                                 <Highlight text={group.customer} q={searchQ} />
                                 </span>
                               </div>
                             </td>
@@ -786,9 +788,9 @@ export default function PackingPage({ currentUser, onNavigate }) {
                           <td style={{ textAlign: "center", fontWeight: "600", color: "var(--t-0f172a, #0f172a)", padding: "12px 8px", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
                             {soLooksWrong(group.so) ? (
                               <span className={packingPageStyles.soWarn} title="This SO doesn't look like a valid SO number. Check the Excel file.">
-                                <TriangleAlert className={packingPageStyles.soWarnIcon} />{group.so}
+                                <Highlight text={group.so} q={searchQ} />
                               </span>
-                            ) : group.so}
+                            ) : <Highlight text={group.so} q={searchQ} />}
                           </td>
 
                           <td style={{ textAlign: "center", fontWeight: "600", color: "var(--t-0f172a, #0f172a)", padding: "12px 16px", whiteSpace: "nowrap" }}>
@@ -820,7 +822,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                           </td>
                           {/* Week */}
                           <td style={{ textAlign: "center", fontWeight: "600", color: "var(--t-brand, #0C5CA8)", whiteSpace: "nowrap" }}>
-                            {group.week}
+                            <Highlight text={group.week} q={searchQ} />
                           </td>
 
                           {/* Aging */}
@@ -924,13 +926,13 @@ export default function PackingPage({ currentUser, onNavigate }) {
             <span className={orderPageStyles.orderDotSlot}>
               {po.urgent && <TriangleAlert className={orderPageStyles.orderUrgentMark} role="img" aria-label="Has urgent SO" title="Has urgent SO" />}
             </span>
-            <span>{po.poNo}</span>
+            <span><Highlight text={po.poNo} q={searchQ} /></span>
           </span>
           <div
             title={po.customer}
             style={{ fontSize: "11px", marginTop: "2px", marginLeft: "22px", maxWidth: "220px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
           >
-            <span style={{ color: "var(--t-0c5ca8, #0C5CA8)", fontWeight: "700", fontFamily: "monospace" }}>{po.customer}</span>
+            <span style={{ color: "var(--t-0c5ca8, #0C5CA8)", fontWeight: "700", fontFamily: "monospace" }}><Highlight text={po.customer} q={searchQ} /></span>
           </div>
         </td>
         <td style={{ textAlign: "center", fontWeight: "600", color: "var(--t-0f172a, #0f172a)", padding: "12px 8px", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }} >
@@ -1010,7 +1012,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
             {/* แพ็คเสร็จแค่บาง SO = บอกจำนวนที่เสร็จแทนคำว่า Pending */}
             {po.statusTone === "pending" && po.doneSubs > 0 ? (
               <span className={`${packingPageStyles.statusTag} ${packingPageStyles.statusTagPending} ${packingPageStyles.statusTagWorking}`} title={`${po.doneSubs} of ${po.activeSubs} SO/week finished`}>
-                {po.doneSubs}/{po.activeSubs} Finish
+                <span className={packingPageStyles.statusCount}>{po.doneSubs}/{po.activeSubs}</span>
+                <span>Finish</span>
               </span>
             ) : (
               <span className={`${packingPageStyles.statusTag} ${tone}`}>{po.statusLabel}</span>
@@ -1051,12 +1054,13 @@ export default function PackingPage({ currentUser, onNavigate }) {
     if (!shown) return [head];
     const ordered = [...po.subs].sort((a, b) => b.urgent - a.urgent);
     orderedSubsRef.current.set(po.poKey, ordered);
-    const rows = [head, ...ordered.map((g) => renderSubRow(g, true, leaving))];
+    const rows = [head, ...ordered.map((g, i) => renderSubRow(g, true, leaving, i === ordered.length - 1))];
+    // ใบที่ถูกกรองออก (สัปดาห์/สถานะอื่น): ไม่แสดงแถว บอกแค่จำนวน
     if (po.hiddenSubs > 0) {
       rows.push(
-        <tr key={`${po.key}__hidden`} className={`${packingPageStyles.subRow} ${leaving ? packingPageStyles.subRowOut : ""}`}>
+        <tr key={`${po.key}__hidden`} className={`${packingPageStyles.subRow} ${packingPageStyles.subHiddenRow} ${leaving ? packingPageStyles.subRowOut : ""}`}>
           <td colSpan={8} className={packingPageStyles.subHidden}>
-            +{po.hiddenSubs} more in other weeks/statuses (hidden by filter)
+            +{po.hiddenSubs} more SO/week not in this filter
           </td>
         </tr>
       );

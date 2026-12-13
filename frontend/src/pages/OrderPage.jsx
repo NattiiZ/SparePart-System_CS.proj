@@ -5,6 +5,7 @@ import { getErrorMessage, getOrderSheet, getOrderSheets, peekOrderSheet, watchOr
 import { ORDER_TYPES, getParam } from "../services/route";
 import Dropdown from "./Dropdown";
 import { Ban, CheckSquare, ClipboardList, FileCheck, FileX, FolderUp, Info, ChevronDown, ChevronUp, ChevronsUpDown, Eye, SearchX, TriangleAlert, X } from "lucide-react";
+import Highlight from "../components/Highlight";
 
 import { cachedOrdersFor, extractWeekNumber, findSheetForCategory, orderState, parseDate, parseOrdersFromPreview } from "../services/orders";
 import LoadingCenter from "./LoadingCenter";
@@ -179,7 +180,9 @@ const LINK_TITLES = {
 // แถวที่มี Cancel (Packed หรือ Sent) = เทา เลือกไม่ได้
 const isCancelled = (o) => orderState(o.statusPacked) === "cancel" || orderState(o.statusSent) === "cancel";
 
-const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen, onStatusLink }) {
+const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen, onStatusLink, q }) {
+  // ส่วนที่ตรงกับคำค้น = ไฮไลต์เหลือง
+  const H = (v) => <Highlight text={v} q={q} />;
   return (
                     <tr data-idx={idx} data-cancelled={isCancelled(order) || undefined} className={`${orderPageStyles.orderRow} ${isCancelled(order) ? orderPageStyles.rowCancelled : ""} ${checked ? orderPageStyles.rowPicked : ""}`} onDoubleClick={() => onOpen(order)}>
                       <td className={orderPageStyles.orderDetailCol}>
@@ -203,16 +206,21 @@ const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen
                         </button>
                         </span>
                       </td>
-                      <td style={{ textAlign: "center", color: "var(--color-slate-400)" }}>{order.item}</td>
+                      <td style={{ textAlign: "center", color: "var(--color-slate-400)" }}>{H(order.item)}</td>
                       <td className={`col-key ${orderPageStyles.colPo}`} style={{ fontWeight: 600 }}>
                         <span className={orderPageStyles.orderPo}>
                           <span className={orderPageStyles.orderDotSlot}>
                             {isUrgent(order) && <TriangleAlert className={orderPageStyles.orderUrgentMark} role="img" aria-label="Urgent" title="Urgent" />}
                           </span>
-                          <span>{order.poNo}</span>
+                          <span>{H(order.poNo)}</span>
                         </span>
                       </td>
-                      <td className={`col-key ${orderPageStyles.colSo}`} style={{ textAlign: "center", fontFamily: "monospace" }}>{order.so}</td>
+                      <td className={`col-key ${orderPageStyles.colSo}`} style={{ textAlign: "center", fontFamily: "monospace" }}>
+                        {/* SO ไม่ใช่เลข 10 หลัก (เช่น "รอ SCM ทำราคา") = ตัวแดง แบบเดียวกับหน้า Packing */}
+                        {order.so && order.so !== "-" && !/^\d{10}$/.test(order.so)
+                          ? <span className={orderPageStyles.soWarn} title="This SO doesn't look like a valid SO number. Check the Excel file.">{H(order.so)}</span>
+                          : H(order.so)}
+                      </td>
                       <td style={{ textAlign: "center" }}><StatusBadge value={order.statusPacked} onLink={(st) => onStatusLink(order, "packed", st)} linkTitle={LINK_TITLES.packed} kind="packed" /></td>
                       <td style={{ textAlign: "center" }}><StatusBadge value={order.statusSent} onLink={(st) => onStatusLink(order, "sent", st)} linkTitle={LINK_TITLES.sent} kind="sent" /></td>
                       <td style={{ textAlign: "center" }}>
@@ -223,23 +231,23 @@ const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen
                         )}
                       </td>
                       <td title={order.partDescription} style={{ maxWidth: "300px", overflow: "hidden", textOverflow: "ellipsis" }}>
-                        {order.partDescription}
+                        {H(order.partDescription)}
                       </td>
                       <td className={`col-key ${orderPageStyles.colQty}`} style={{ textAlign: "right", fontWeight: 600 }}>{order.qty?.toLocaleString()}</td>
-                      <td style={{ fontFamily: "monospace", color: "var(--color-slate-500)" }}>{order.haierPartNo}</td>
-                      <td style={{ fontFamily: "monospace", color: "var(--color-slate-500)" }}>{order.customerPartNo}</td>
+                      <td style={{ fontFamily: "monospace", color: "var(--color-slate-500)" }}>{H(order.haierPartNo)}</td>
+                      <td style={{ fontFamily: "monospace", color: "var(--color-slate-500)" }}>{H(order.customerPartNo)}</td>
                       {isJobDoor && (
-                        <td style={{ textAlign: "center", fontFamily: "monospace" }}>{order.jobNo || "-"}</td>
+                        <td style={{ textAlign: "center", fontFamily: "monospace" }}>{order.jobNo ? H(order.jobNo) : "-"}</td>
                       )}
-                      <td style={{ textAlign: "center", color: "var(--color-slate-500)", fontWeight: 600 }}>{order.week}</td>
+                      <td style={{ textAlign: "center", color: "var(--color-slate-500)", fontWeight: 600 }}>{H(order.week)}</td>
                       <td style={{ textAlign: "center", color: "var(--color-slate-500)", fontWeight: 600 }}>
                         {order.submitDate === "-" ? <span className={orderPageStyles.dash}>-</span> : order.submitDate}
                       </td>
-                      <td style={{ textAlign: "center", color: "var(--color-slate-500)" }}>{order.startDate}</td>
-                      <td className={`col-key ${orderPageStyles.colTarget}`} style={{ textAlign: "center", fontWeight: 600 }}>{order.targetDelivery}</td>
-                      <td style={{ color: "var(--color-slate-500)", maxWidth: "330px", overflow: "hidden", textOverflow: "ellipsis" }}>{order.customer}</td>
-                      <td style={{ textAlign: "center", color: "var(--color-slate-500)" }}>{order.customerId}</td>
-                      <td style={{ textAlign: "center", color: "var(--color-slate-500)" }}>{order.orderReceived}</td>
+                      <td style={{ textAlign: "center", color: "var(--color-slate-500)" }}>{H(order.startDate)}</td>
+                      <td className={`col-key ${orderPageStyles.colTarget}`} style={{ textAlign: "center", fontWeight: 600 }}>{H(order.targetDelivery)}</td>
+                      <td style={{ color: "var(--color-slate-500)", maxWidth: "330px", overflow: "hidden", textOverflow: "ellipsis" }}>{H(order.customer)}</td>
+                      <td style={{ textAlign: "center", color: "var(--color-slate-500)" }}>{H(order.customerId)}</td>
+                      <td style={{ textAlign: "center", color: "var(--color-slate-500)" }}>{H(order.orderReceived)}</td>
                     </tr>
   );
 });
@@ -462,7 +470,6 @@ function OrderPage({ onNavigate }) {
     setSearchOrder("");
     setUrgentUi(false);
     setSortUi({ key: null, dir: "asc" });
-    setColWidths(null);
     startTransition(() => {
       setSelectedWeek("all");
       setPackedFilter("all");
@@ -625,8 +632,10 @@ function OrderPage({ onNavigate }) {
                 disabled={urgentOff}
                 title={urgentOff ? "No urgent orders" : urgentUi ? "Click to show all" : "Click to show urgent only"}
                 onClick={() => {
-                  // ล็อกความกว้างคอลัมน์ตามตารางตอนนี้ไว้ ไม่ให้หดเมื่อเหลือแถวน้อยลง
-                  setColWidths(urgentUi ? null : Array.from(tableContainerRef.current?.querySelectorAll("thead th") || [], (th) => th.getBoundingClientRect().width));
+                  // เปิด: ล็อกความกว้างคอลัมน์ตามตารางตอนนี้ไว้ ไม่ให้หดเมื่อเหลือแถวน้อยลง
+                  // ปิด: ไม่ล้างค่าที่ล็อกทันที (แถวด่วนยังโชว์อยู่ระหว่างวาดชุดเต็ม ถ้าล้างตอนนี้คอลัมน์จะหดแล้วเด้ง)
+                  //      lockWidths ใช้ colWidths เฉพาะตอน urgentOnly อยู่แล้ว พอชุดเต็มขึ้นก็เลิกใช้เอง
+                  if (!urgentUi) setColWidths(Array.from(tableContainerRef.current?.querySelectorAll("thead th") || [], (th) => th.getBoundingClientRect().width));
                   const on = !urgentUi;
                   setUrgentUi(on);
                   startTransition(() => setUrgentOnly(on));
@@ -755,6 +764,7 @@ function OrderPage({ onNavigate }) {
                       isJobDoor={orderCategory === "job_door"}
                       onOpen={openDetail}
                       onStatusLink={handleStatusLink}
+                      q={deferredSearch}
                     />
                   ))
                 )}

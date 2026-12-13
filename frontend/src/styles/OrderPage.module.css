@@ -991,3 +991,7 @@ html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr.order-row.ro
     padding-left: 0 !important;
   }
 }
+
+/* SO ที่ไม่ใช่เลข 10 หลัก: ตัวแดง (แถว Cancel ยังเป็นสีหม่นตามแถว) */
+.so-warn { color: #dc2626; }
+html[data-theme="dark"] .so-warn { color: #f87171; }
