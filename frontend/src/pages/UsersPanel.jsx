@@ -7,6 +7,7 @@ import { MAX_NAME, createUser, getErrorMessage, getUsers, isAdminRole, isValidEm
 import LoadingCenter from "./LoadingCenter";
 
 import styles from "../styles/UsersPanel.module.css";
+import Highlight from "../components/Highlight";
 const formatDate = (value) =>
   value ? new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-";
 
@@ -271,16 +272,16 @@ export default function UsersPanel({ roles, currentUser, onLink, onError }) {
               const pending = pendingRoles[u.id];
               return (
                 <tr key={u.id} className={`${styles.row} ${u.is_active ? "" : styles.rowMuted}`}>
-                  <td className={styles.cellMono}>{u.id}</td>
+                  <td className={styles.cellMono}><Highlight text={u.id} q={query} /></td>
                   <td className={styles.cell}>
-                    {u.full_name}
+                    <Highlight text={u.full_name} q={query} />
                     {u.is_superadmin && (
                       <span className={styles.adminBadge}>
                         <Crown className={styles.iconXs} />
                       </span>
                     )}
                   </td>
-                  <td className={styles.cell}>{u.email}</td>
+                  <td className={styles.cell}><Highlight text={u.email} q={query} /></td>
                   <td className={styles.cell}>
                     <div className={styles.roleEdit}>
                       <Dropdown
