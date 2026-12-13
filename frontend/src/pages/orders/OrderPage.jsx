@@ -97,7 +97,6 @@ function OrderPage({ onNavigate }) {
   const COLS = orderCategory === "job_door" ? 20 : 19;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [activeSheetName, setActiveSheetName] = useState("");
   // ยังไม่มีไฟล์ Excel ในระบบ
   const [noFile, setNoFile] = useState(false);
 
@@ -112,7 +111,6 @@ function OrderPage({ onNavigate }) {
         const cached = cachedOrdersFor(category);
         if (cached) {
           setOrders(cached.orders);
-          setActiveSheetName(cached.sheet);
           shownData.current = peekOrderSheet(cached.sheet);
         } else {
           shownData.current = null;
@@ -134,7 +132,6 @@ function OrderPage({ onNavigate }) {
 
       // 2. เลือกชีตของหมวดนี้
       const targetSheet = findSheetForCategory(sheets, category);
-      setActiveSheetName(targetSheet || "");
 
       // 3. ดึงข้อมูลปัจจุบันทั้งหมดของชีตนั้น (สูงสุด 10,000 แถว เพื่อให้ครอบคลุมทุก Week)
       const sheetData = await getOrderSheet(targetSheet, 0, 10000, version);
