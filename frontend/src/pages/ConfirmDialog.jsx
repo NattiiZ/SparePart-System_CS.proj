@@ -61,7 +61,7 @@ export default function ConfirmDialog({
               danger ? styles.confirmDanger : styles.confirmPrimary
             }`}
           >
-            {busy ? "Processing..." : confirmLabel}
+            {busy ? <><span className="spinner" />Processing...</> : confirmLabel}
           </button>
         </div>
       </div>

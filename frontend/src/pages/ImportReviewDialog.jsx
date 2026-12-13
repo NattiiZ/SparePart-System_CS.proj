@@ -219,7 +219,7 @@ export default function ImportReviewDialog({ batch, busy, error, onCommit, onCan
           <span className={styles.footNote}>Dates as YYYY-MM-DD. The stored file is updated to match your choices.</span>
           <button type="button" className={styles.cancel} disabled={busy} onClick={onCancel}>Cancel upload</button>
           <button type="button" className={confirmDelete ? styles.saveDanger : styles.save} disabled={busy || !loaded} onClick={submit}>
-            {busy ? "Saving..." : confirmDelete ? `Delete ${deleting.length} & save` : "Save"}
+            {busy ? <><span className="spinner" />Saving...</> : confirmDelete ? `Delete ${deleting.length} & save` : "Save"}
           </button>
         </footer>
       </div>

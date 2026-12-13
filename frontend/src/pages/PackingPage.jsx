@@ -749,15 +749,15 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                     );
                                   })()}
                                 </span>
-                                {/* บรรทัดบน = เลข SO (+ ⚠ ด่วน / Combined) / บรรทัดล่าง = สัปดาห์ · PO (ตัวเล็กสีเทา) */}
+                                {/* บรรทัดบน = เลข SO (+ ⚠ ด่วน / Combined) / บรรทัดล่าง = เลข PO (ตัวเล็กสีเทา) */}
                                 <span className={packingPageStyles.subText}>
                                   <span className={packingPageStyles.subSo}>
-                                    SO <Highlight text={group.so} q={searchQ} />
+                                    <Highlight text={group.so} q={searchQ} />
                                     {group.urgent && <TriangleAlert className={packingPageStyles.subUrgent} role="img" aria-label="Urgent" title="Urgent" />}
                                     {memberOf.has(group.key) && <span className={packingPageStyles.comboTag} title="Packed together with other SOs of this PO">Combined</span>}
                                   </span>
                                   <span className={packingPageStyles.subOf} title={`PO ${group.poNo}`}>
-                                    <Highlight text={group.week} q={searchQ} /> · <span className={packingPageStyles.subPo}>PO <Highlight text={group.poNo} q={searchQ} /></span>
+                                    <span className={packingPageStyles.subPo}><Highlight text={group.poNo} q={searchQ} /></span>
                                   </span>
                                 </span>
                               </label>
