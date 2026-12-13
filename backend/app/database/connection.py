@@ -1,3 +1,4 @@
+# เชื่อมต่อฐานข้อมูล PostgreSQL (engine + session ต่อ request)
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 

@@ -32,7 +32,7 @@ export const DASHBOARD_CHART_WEEKS = 8;
 // ---------- Tables ----------
 // แถวต่อหน้าในตาราง Orders / Packing
 export const TABLE_PAGE_SIZE = 100;
-// แถวต่อหน้าของตาราง preview ไฟล์
+// แถวต่อหน้าของตาราง preview ไฟล์ (ชีตกว้างหลายสิบคอลัมน์ วาดทีละ 500 แถวทำให้ค้างตอนเปลี่ยนหน้า)
 export const PREVIEW_PAGE_SIZE = 200;
 // ดึงรายการตรวจนำเข้าทีละเท่านี้แถว
 export const IMPORT_FETCH_SIZE = 2000;

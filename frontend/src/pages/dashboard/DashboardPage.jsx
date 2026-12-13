@@ -1,3 +1,4 @@
+// หน้า Dashboard: สรุปงานรายสัปดาห์ + กราฟ (ใช้ในหน้าจอแสดงผลด้วย)
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Ban, CheckCircle2, Clock, ExternalLink, Loader, Maximize, RefreshCw } from "lucide-react";
 import { getDisplaySheet, getDisplaySheets, getErrorMessage, getLatestOrderSheet, getOrderSheets } from "../../services/api";

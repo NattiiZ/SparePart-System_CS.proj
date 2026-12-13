@@ -1,3 +1,4 @@
+# ตรวจ token ของผู้ใช้ที่ login แล้ว (dependency get_current_user ของทุก router)
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session

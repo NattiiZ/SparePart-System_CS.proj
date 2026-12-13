@@ -1,3 +1,4 @@
+// จุดเริ่มของหน้าเว็บ: โหลด CSS กลาง ธีม และ cache แล้ววาดแอป
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 

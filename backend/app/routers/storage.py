@@ -1,3 +1,4 @@
+# API เก็บไฟล์ให้เซิร์ฟเวอร์อื่น (โหมด FILE_STORAGE=remote)
 import re
 import secrets
 

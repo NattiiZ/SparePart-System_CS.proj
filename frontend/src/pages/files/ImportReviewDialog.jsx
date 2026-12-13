@@ -1,3 +1,4 @@
+// หน้าต่างตรวจรายการที่เปลี่ยนก่อนนำเข้าไฟล์
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle } from "lucide-react";

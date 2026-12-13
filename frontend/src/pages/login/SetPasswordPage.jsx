@@ -1,3 +1,4 @@
+// หน้าตั้งรหัสผ่านจากลิงก์ที่ผู้ดูแลส่งให้
 import { useEffect, useState } from "react";
 import { AlertCircle, ArrowRight, Check, CheckCircle2, X } from "lucide-react";
 import { checkSetupToken, getErrorMessage, setupPassword } from "../../services/api";

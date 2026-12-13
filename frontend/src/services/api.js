@@ -1,3 +1,4 @@
+// เรียก API ของ backend ทั้งหมด + token, session และ cache ในเครื่อง
 
 import axios from "axios";
 import { API_BASE_URL, API_TIMEOUT_MS, DISPLAY_API_TIMEOUT_MS, IDLE_MS, MAX_NAME } from "../config";

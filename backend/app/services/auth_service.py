@@ -1,3 +1,4 @@
+# งานด้านบัญชีผู้ใช้: ตรวจรหัสผ่าน, hash, session, สิทธิ์
 import hashlib
 import hmac
 import re

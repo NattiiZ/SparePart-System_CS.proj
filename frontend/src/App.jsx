@@ -1,3 +1,4 @@
+// โครงหลักของแอป: ตรวจ login, เลือกหน้าตามเมนู, ออกจากระบบอัตโนมัติเมื่อไม่ใช้งาน
 import { useEffect, useState } from "react";
 import { ServerOff, WifiOff } from "lucide-react";
 import "./styles/common.css";

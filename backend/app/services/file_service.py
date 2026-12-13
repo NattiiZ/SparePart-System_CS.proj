@@ -1,3 +1,4 @@
+# บันทึก / เปิด / ลบไฟล์ที่อัปโหลด (เก็บในเครื่องหรือเซิร์ฟเวอร์อื่น)
 import tempfile
 import urllib.error
 import urllib.request

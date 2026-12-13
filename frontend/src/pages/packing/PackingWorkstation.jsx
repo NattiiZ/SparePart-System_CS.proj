@@ -1,3 +1,4 @@
+// โต๊ะแพ็ค: จัดของลงกล่อง บันทึกร่างอัตโนมัติ และยืนยันออกใบ
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -27,35 +28,8 @@ import PackingListModal from "./PackingListModal";
 
 import styles from "./PackingWorkstation.module.css";
 import { PACKING_AUTOSAVE_MS as AUTOSAVE_MS } from "../../config";
+import { createBox, renumber, toInt, sumQty, cartonsOf, perCarton, formatDateTime } from "./packingBoxes";
 
-
-function createBox(number) {
-  return {
-    id: `box-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    boxNo: number,
-    items: [], // { itemKey, itemPlan, poNo, partNo, customerPartNo, haierPartNo, description, qty }
-    width: "",
-    length: "",
-    height: "",
-    netWeight: "",
-    grossWeight: "",
-    cartonCount: 1,
-  };
-}
-
-const renumber = (list) => list.map((b, idx) => ({ ...b, boxNo: idx + 1 }));
-const toInt = (v) => Math.floor(Number(v) || 0);
-const sumQty = (items) => items.reduce((s, i) => s + (Number(i.qty) || 0), 0);
-// จำนวนกล่องที่แพ็คเหมือนกัน (ในข้อมูล qty ของแต่ละรายการ = รวมทุกกล่อง จึงต้องหารได้ลงตัว)
-const cartonsOf = (box) => Math.max(toInt(box?.cartonCount), 1);
-const perCarton = (it, box) => (Number(it.qty) || 0) / cartonsOf(box);
-
-function formatDateTime(iso) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-}
 
 export default function PackingWorkstation({ group, categoryBadge, fileId, sheet, onBack, onDone, onSaved }) {
   // รายการพาร์ทที่ต้องแพ็ค (ไม่เอาแถวที่ Cancel)

@@ -1,3 +1,4 @@
+# รูปแบบข้อมูลผู้ใช้ / คำขอ ที่รับส่งกับหน้าเว็บ
 from pydantic import BaseModel, ConfigDict
 
 

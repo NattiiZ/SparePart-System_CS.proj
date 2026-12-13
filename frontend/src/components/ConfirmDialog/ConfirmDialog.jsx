@@ -1,3 +1,4 @@
+// กล่องยืนยันก่อนทำรายการ (ใช้ร่วมกันทุกหน้า)
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Info } from "lucide-react";

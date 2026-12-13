@@ -1,3 +1,4 @@
+// คืน true หลังผ่านไป ms (ใช้หน่วงงานหนักไว้หลัง animation)
 import { useEffect, useState } from "react";
 
 // true หลังเปิดหน้าไปแล้ว ms มิลลิวินาที (ครั้งเดียวต่อการเปิดหน้า)

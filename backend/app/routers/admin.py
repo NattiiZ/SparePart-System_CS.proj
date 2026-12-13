@@ -1,3 +1,4 @@
+# API ของผู้ดูแล: จัดการผู้ใช้ คำขอสมัคร และคำขอรีเซ็ตรหัสผ่าน
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException

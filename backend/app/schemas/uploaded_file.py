@@ -1,3 +1,4 @@
+# รูปแบบข้อมูลไฟล์ที่ส่งกลับให้หน้าเว็บ
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict

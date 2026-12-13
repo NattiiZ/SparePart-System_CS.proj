@@ -1,3 +1,4 @@
+// หน้า Files: รายการไฟล์ อัปโหลด ตรวจก่อนนำเข้า และดูตัวอย่างชีต
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, Download, Eye, FileSpreadsheet, SearchX, Trash2 } from "lucide-react";
@@ -14,65 +15,10 @@ import { cancelImport, commitImport, getImportRows, importErrorText, previewUplo
 import dropdownStyles from "../../components/Dropdown/Dropdown.module.css";
 import fileManagerPageStyles from "./FileManagerPage.module.css";
 import { PREVIEW_PAGE_SIZE as PREVIEW_ROWS } from "../../config";
-function formatFileSize(bytes) 
-{
-    if (bytes < 1024) 
-        return `${bytes} B`;
-    if (bytes < 1024 * 1024) 
-        return `${(bytes / 1024).toFixed(1)} KB`;
-
-    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-// วันที่แบบสากล (ค.ศ.) dd/mm/yyyy
-function formatDate(value) 
-{
-    return new Date(value).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
-}
-
-// เวลา 24 ชม. HH:mm
-function formatTime(value)
-{
-    return new Date(value).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-}
-
-// week_no เป็นสัปดาห์แบบ ISO (ไม่มีปี) หาปีจากวันที่อัปโหลด ต้นม.ค./ปลายธ.ค. อาจเป็นสัปดาห์ของปีข้างเคียง
-function weekKey(file)
-{
-    const d = new Date(file.uploaded_at);
-    let year = d.getFullYear();
-
-    if (file.week_no >= 52 && d.getMonth() === 0) year -= 1;
-    if (file.week_no === 1 && d.getMonth() === 11) year += 1;
-
-    return `${year}-W${String(file.week_no).padStart(2, "0")}`;
-}
-
-function weekLabel(key)
-{
-    const [year, week] = key.split("-W");
-    return `${Number(week)} / ${year}`;
-}
-
-function columnLetter(index)
-{
-    let n = index + 1;
-    let result = "";
-
-    while (n > 0) 
-    {
-        const rem = (n - 1) % 26;
-        result = String.fromCharCode(65 + rem) + result;
-        n = Math.floor((n - 1) / 26);
-    }
-
-    return result;
-}
-
+import { formatFileSize, formatDate, formatTime, weekKey, weekLabel, columnLetter } from "./fileFormat";
 // ช่องข้อความยาวเท่านั้นที่ตัดด้วย … (มี title ให้ชี้ดูเต็ม) ช่องสั้นไม่ต้องตัด
 // การตัดข้อความทุกช่อง (overflow: hidden + ellipsis) ในตารางหลายหมื่นช่องทำให้เลื่อนตารางกระตุก
 const LONG_CELL = 28;
-// แถวต่อหน้าของตาราง preview (ชีตกว้างหลายสิบคอลัมน์ วาดทีละ 500 แถวทำให้ค้างตอนเปลี่ยนหน้า)
 function PreviewCell({ value }) {
     const text = value == null ? "" : String(value);
     if (text.length <= LONG_CELL) return <td>{text}</td>;

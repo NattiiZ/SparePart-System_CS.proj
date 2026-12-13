@@ -1,3 +1,4 @@
+// ข้อความตอนไม่มีข้อมูล (ใช้ร่วมกันทุกหน้า)
 import { Inbox } from "lucide-react";
 
 import styles from "./EmptyState.module.css";

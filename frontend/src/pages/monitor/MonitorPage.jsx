@@ -1,3 +1,4 @@
+// หน้าจอแสดงผล (/monitor) ไม่ต้อง login ใช้กุญแจแทน
 import { useCallback, useState } from "react";
 import { KeyRound, Monitor } from "lucide-react";
 import { getDisplayKey, setDisplayKey } from "../../services/api";

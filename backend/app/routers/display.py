@@ -1,3 +1,4 @@
+# API ของหน้าจอแสดงผล (/monitor) เปิดด้วยกุญแจ ไม่ต้อง login
 import logging
 import re
 import secrets

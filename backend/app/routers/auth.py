@@ -1,3 +1,4 @@
+# API เข้าสู่ระบบ / ออกจากระบบ / สมัคร / ตั้งรหัสผ่าน
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session

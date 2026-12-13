@@ -1,3 +1,4 @@
+// ตัวอย่าง Packing List (ผังเดียวกับไฟล์ Excel ต้นฉบับ) + ดาวน์โหลด
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, Loader2, X } from "lucide-react";

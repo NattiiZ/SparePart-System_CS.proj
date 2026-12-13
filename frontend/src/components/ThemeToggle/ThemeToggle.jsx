@@ -1,3 +1,4 @@
+// ปุ่มสลับธีมสว่าง / มืด
 import { useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { applyTheme, getTheme } from "../../utils/theme";
