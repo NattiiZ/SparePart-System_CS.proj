@@ -4,7 +4,7 @@ from getpass import getpass
 
 from app.database.connection import SessionLocal
 from app.models.user import Role, User
-from app.services.auth_service import UsernameTaken, create_user
+from app.services.auth.sessions import UsernameTaken, create_user
 
 
 def main():

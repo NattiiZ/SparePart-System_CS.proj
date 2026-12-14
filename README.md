@@ -8,7 +8,7 @@
 - **ตำแหน่งงาน (role):** `superadmin` System Administrator, `admin` Administrator, `sales` Sales Officer, `packer` Packing Officer — ชื่อที่แสดงอยู่ที่ `user_roles.name` แก้ใน DB ได้เลย (แก้ `sql/2_create_tables.sql` ให้ตรงกันด้วย) ส่วนรหัส role ห้ามเปลี่ยน / วงกลมโปรไฟล์ในแถบเมนูซ้ายแสดงไอคอนตามบทบาท: มงกุฎ = superadmin, โล่ = admin, ร้านค้า = sales, กล่อง = packer (role อื่นเป็นรูปคน)
 - **บัญชีผู้ใช้:** ล็อกอินด้วยรหัสพนักงาน / ผู้ใช้ส่งคำขอสร้างบัญชีหรือรีเซ็ตรหัสผ่าน → แอดมินอนุมัติ → ได้ลิงก์ตั้งรหัสผ่าน / มี `superadmin` ได้คนเดียว เป็นคนเดียวที่สร้าง/จัดการแอดมินคนอื่นได้ ปิดใช้งานหรือเปลี่ยนตำแหน่งงานไม่ได้ และเปลี่ยนรหัสผ่านได้จากเครื่อง server เท่านั้น
 - **ข้อความไม่ระบุ superadmin:** ข้อความแจ้งเตือนทุกจุดไม่มีคำว่า superadmin (หน้า Users ยังแสดงตำแหน่งงานและสัญลักษณ์มงกุฎตามเดิม) ลิงก์ตั้งรหัสของ superadmin จะขึ้นเหมือนลิงก์ใช้ไม่ได้
-- **รหัสผ่าน:** 8-128 ตัว ต้องมีตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก ตัวเลข และอักขระพิเศษ (หน้าตั้งรหัสผ่านแสดงเช็คลิสต์ให้ดูขณะพิมพ์) ใช้ตอนตั้งรหัสใหม่เท่านั้น รหัสเดิมยัง login ได้ / ตั้งค่าที่ `PASSWORD_RULES` ใน `auth_service.py` และ `SetPasswordPage.jsx` (ต้องตรงกัน)
+- **รหัสผ่าน:** 8-128 ตัว ต้องมีตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก ตัวเลข และอักขระพิเศษ (หน้าตั้งรหัสผ่านแสดงเช็คลิสต์ให้ดูขณะพิมพ์) ใช้ตอนตั้งรหัสใหม่เท่านั้น รหัสเดิมยัง login ได้ / ตั้งค่าที่ `PASSWORD_RULES` ใน `sessions.py` และ `set-password.jsx` (ต้องตรงกัน)
 - **ใช้งานจริง:** `https://<public-domain>` (ผ่าน Cloudflare Tunnel)
 
 ## เทคโนโลยี
@@ -31,8 +31,12 @@ SparePart-System/
 │   │   ├── database/         เชื่อมต่อ PostgreSQL
 │   │   ├── models/           โครงสร้างตาราง (SQLAlchemy)
 │   │   ├── schemas/          รูปแบบข้อมูลรับ/ส่งของ API
-│   │   ├── routers/          API: auth, admin, files, storage
-│   │   ├── services/         logic หลัก: ล็อกอิน, อนุมัติคำขอ, อ่าน/แก้ Excel, เก็บไฟล์
+│   │   ├── routers/          API: auth, admin, files, orders, order_import, packing, storage
+│   │   ├── services/         logic หลัก แยกตามเรื่อง
+│   │   │   ├── auth/         ล็อกอิน, อนุมัติคำขอ
+│   │   │   ├── orders/       อ่าน/นำเข้า/เทียบ/แสดง/ส่งออกออเดอร์
+│   │   │   ├── packing/      ไฟล์ Excel ของ Packing List และตารางราคา
+│   │   │   └── files/        อ่าน/แก้ Excel, เก็บไฟล์
 │   │   ├── create_admin.py       สร้างแอดมิน (ถ้ายังไม่มี superadmin = สร้างเป็น superadmin)
 │   │   └── reset_superadmin.py   เปลี่ยนรหัสผ่าน superadmin
 │   ├── requirements.txt      package Python
@@ -43,13 +47,15 @@ SparePart-System/
 │   ├── src/
 │   │   ├── App.jsx           เลือกหน้าที่แสดง / ล็อกอิน
 │   │   ├── config.js         ค่าตั้งค่าฝั่งหน้าเว็บทั้งหมด (URL API, timeout, จำนวนแถว, เวลา)
-│   │   ├── pages/<หน้า>/      1 โฟลเดอร์ต่อหน้า: ไฟล์หน้า + ส่วนย่อย + .module.css ของหน้านั้น
-│   │   │                     (overview, files, orders, packing, dashboard, monitor, login, users)
-│   │   ├── components/       ส่วนที่ใช้ร่วมหลายหน้า (Navbar, Dropdown, ConfirmDialog ...) พร้อม CSS ของตัวเอง
+│   │   ├── pages/<หน้า>/      1 โฟลเดอร์ต่อหน้า: ไฟล์หน้า + ส่วนย่อย (โค้ดอย่างเดียว)
+│   │   │                     (overview, files, orders, packing, dashboard, login, users)
+│   │   │                     packing แยกย่อย: station/ (หน้าจอแพ็ก), price/ (หน้าราคา)
+│   │   ├── components/       ส่วนที่ใช้ร่วมหลายหน้า (Navbar, Dropdown, ConfirmDialog ...)
 │   │   ├── hooks/            React hook ที่ใช้ร่วมกัน
 │   │   ├── services/         เรียก backend (api.js) + แปลงข้อมูล order
-│   │   ├── utils/            route.js (หน้า/แท็บเก็บใน URL), theme.js, packingStorage.js
-│   │   └── styles/           CSS กลางทั้งเว็บ (tokens, common, theme, dark, reset)
+│   │   ├── utils/            route.js (หน้า/แท็บเก็บใน URL), theme.js
+│   │   └── styles/           CSS ทั้งหมด: ไฟล์กลาง (index, tokens, common, theme, dark, reset)
+│   │                         pages/ = CSS ของแต่ละหน้า, components/ = CSS ของส่วนที่ใช้ร่วม
 │   ├── vite.config.js        พอร์ต + proxy /api → backend
 │   └── dist/                 ผลจากการ build (สร้างเอง ห้ามแก้ ไม่อยู่ใน git)
 ├── sql/                      สร้าง DB ใหม่ตั้งแต่ศูนย์
@@ -177,20 +183,6 @@ database\
 | `FILE_STORAGE` | `local` = เก็บไฟล์ใน `uploads` / `remote` = ใช้ไฟล์บน server (เครื่อง dev) |
 | `STORAGE_API_KEY` | กุญแจของ endpoint `/storage` — server กับเครื่อง dev ต้องตรงกัน (ว่าง = ปิด endpoint) |
 | `REMOTE_STORAGE_URL` | URL ของ API server ใช้เมื่อ `FILE_STORAGE=remote` |
-| `DISPLAY_API_KEY` | กุญแจของหน้าจอแสดงผล `/monitor` (เปิดดูสรุปงานบนจอโดยไม่ต้องเข้าสู่ระบบ) — ว่าง = ปิดหน้าจอแสดงผล ดู [หน้าจอแสดงผล](#หน้าจอแสดงผล-monitor) |
-
-## หน้าจอแสดงผล (/monitor)
-
-หน้าสรุปผลการทำงานสำหรับเปิดค้างบนจอมอนิเตอร์ แยกจากระบบหลัก ไม่ต้องเข้าสู่ระบบ จึงไม่หลุดเพราะ session หมดอายุ อัปเดตข้อมูลเองทุก 5 นาที
-
-1. สร้างกุญแจ: `python -c "import secrets; print(secrets.token_urlsafe(32))"`
-2. ใส่ใน `backend\.env` เป็น `DISPLAY_API_KEY=<กุญแจ>` แล้ว restart backend
-3. ที่เครื่องของจอ เปิด `https://<โดเมนหน้าเว็บ>/monitor?key=<กุญแจ>` ครั้งเดียว เครื่องจะจำกุญแจไว้และลบออกจาก URL (หรือเปิด `/monitor` แล้ววางกุญแจในช่อง)
-4. กดปุ่มเต็มจอมุมขวาบน หรือเปิดเบราว์เซอร์แบบ kiosk
-
-- หน้านี้อ่านอย่างเดียว ได้เฉพาะตัวเลขสรุป (สัปดาห์ สถานะ จำนวน วันที่) ไม่มีชื่อลูกค้าหรือรหัสพาร์ท
-- ใครมีกุญแจก็เปิดดูได้ เก็บเป็นความลับ ถ้ากุญแจหลุดให้เปลี่ยนค่าใน `.env` แล้ว restart backend จอเดิมจะถามกุญแจใหม่
-- ล้างค่า `DISPLAY_API_KEY` = ปิดหน้าจอแสดงผล
 
 ## คำสั่งที่ใช้บ่อย (รันในโฟลเดอร์ `backend`)
 
@@ -208,7 +200,7 @@ database\
 | ปิดแท็บ / เบราว์เซอร์ | หลุด | ยังอยู่ (ถ้ายังไม่เกิน 30 นาที) |
 
 - admin / superadmin ใช้แบบจดจำไม่ได้ (ติ๊กแล้วได้แบบไม่จดจำ)
-- นับการใช้งานจากเมาส์ คีย์บอร์ด และการเลื่อนหน้า หลุดทันทีไม่มีเตือน backend ตรวจ idle เองด้วย (`last_seen_at` ใน `user_sessions`) ค่าตั้งอยู่ที่ `backend\app\services\auth_service.py` และ `IDLE_MS` ใน `frontend\src\services\api.js` (ต้องตรงกัน)
+- นับการใช้งานจากเมาส์ คีย์บอร์ด และการเลื่อนหน้า หลุดทันทีไม่มีเตือน backend ตรวจ idle เองด้วย (`last_seen_at` ใน `user_sessions`) ค่าตั้งอยู่ที่ `backend\app\services\sessions.py` และ `IDLE_MS` ใน `frontend\src\services\api.js` (ต้องตรงกัน)
 - หลุดทุกเครื่องของบัญชีนั้นเมื่อ: แอดมินปิดใช้งานบัญชี, เปลี่ยนตำแหน่งงาน (role), ตั้ง/รีเซ็ตรหัสผ่าน — กด Logout หลุดเฉพาะเครื่องนั้น
 
 ## ข้อควรรู้

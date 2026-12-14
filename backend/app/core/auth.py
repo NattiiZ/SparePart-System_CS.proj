@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.database.connection import get_db
 from app.models.user import User
-from app.services.auth_service import get_session_user
+from app.services.auth.sessions import get_session_user
 
 
 bearer = HTTPBearer(auto_error=False)

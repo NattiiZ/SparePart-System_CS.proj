@@ -12,8 +12,8 @@ from app.schemas.user import (
     LoginRequest, LoginResponse, RegisterRequestCreate, RoleResponse,
     SetPasswordRequest, UserResponse
 )
-from app.services.auth_service import AccountDisabled, authenticate, create_session, delete_session
-from app.services.registration_service import (
+from app.services.auth.sessions import AccountDisabled, authenticate, create_session, delete_session
+from app.services.auth.registration import (
     NotFound, check_setup_token, list_register_roles,
     set_password_with_token, submit_request, submit_reset_request
 )

@@ -13,8 +13,8 @@ from app.models.user import PasswordSetupToken, RegisterRequest, Role, User, Use
 from app.schemas.user import (
     ApproveRequest, RegisterRequestResponse, RejectRequest, SetupLinkResponse
 )
-from app.services.auth_service import ADMIN_ROLES, ROLES, UsernameTaken, create_user
-from app.services.registration_service import (
+from app.services.auth.sessions import ADMIN_ROLES, ROLES, UsernameTaken, create_user
+from app.services.auth.registration import (
     EMPLOYEE_ID_PATTERN, _issue_token,
     Conflict, Forbidden, NotFound, approve_request, check_can_manage, approve_reset_request, list_requests,
     list_reset_requests, reissue_setup_link, reject_request, reject_reset_request,

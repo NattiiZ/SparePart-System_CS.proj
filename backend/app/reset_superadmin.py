@@ -3,7 +3,7 @@ from getpass import getpass
 
 from app.database.connection import SessionLocal
 from app.models.user import Role, User, UserSession
-from app.services.auth_service import PASSWORD_ERROR, hash_password, valid_password
+from app.services.auth.sessions import PASSWORD_ERROR, hash_password, valid_password
 
 
 def main():

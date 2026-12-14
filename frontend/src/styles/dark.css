@@ -106,7 +106,7 @@ html[data-theme="dark"] .error-message {
   border-color: #6b3a48;
   color: #f0a4ad;
 }
-/* สี Aging ในตารางออเดอร์ (ใช้ผ่านตัวแปรใน OrderPage.jsx) */
+/* สี Aging ในตารางออเดอร์ (ใช้ผ่านตัวแปรใน OrdersPage.jsx) */
 html[data-theme="dark"] {
   --aging-overdue: #f0a4ad;
   --aging-urgent: #e6c27f;

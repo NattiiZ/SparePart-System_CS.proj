@@ -6,8 +6,6 @@
 // URL ของ backend (ตั้งผ่าน VITE_API_URL ได้ ไม่ตั้ง = ใช้ /api ผ่าน proxy ของ vite)
 export const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
 export const API_TIMEOUT_MS = 30000;
-// หน้าจอแสดงผล (/monitor) รอได้นานกว่า
-export const DISPLAY_API_TIMEOUT_MS = 60000;
 
 // ---------- Session ----------
 // ไม่มีการใช้งานนานเท่านี้ = ออกจากระบบอัตโนมัติ
@@ -24,8 +22,6 @@ export const ROLE_LABELS = { superadmin: "Super Admin", admin: "Admin", sales: "
 // ---------- Polling / refresh ----------
 // เช็คการแจ้งเตือนใหม่ใน Navbar
 export const NOTIFY_POLL_MS = 60 * 1000;
-// หน้าจอแสดงผล: โหลดข้อมูลใหม่
-export const DASHBOARD_REFRESH_MS = 5 * 60 * 1000;
 // จำนวนสัปดาห์ในกราฟ Dashboard
 export const DASHBOARD_CHART_WEEKS = 8;
 

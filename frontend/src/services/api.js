@@ -1,7 +1,7 @@
 // เรียก API ของ backend ทั้งหมด + token, session และ cache ในเครื่อง
 
 import axios from "axios";
-import { API_BASE_URL, API_TIMEOUT_MS, DISPLAY_API_TIMEOUT_MS, IDLE_MS, MAX_NAME } from "../config";
+import { API_BASE_URL, API_TIMEOUT_MS, IDLE_MS, MAX_NAME } from "../config";
 
 
 const api = axios.create({
@@ -534,25 +534,5 @@ export const deleteFile = async (fileId) => {
   const response = await api.delete(`/files/${fileId}`);
   return response.data;
 };
-
-// ---------- หน้าจอแสดงผล (/monitor) ไม่ใช้ login ใช้กุญแจของจอแทน ----------
-// แยก instance ไม่แนบ token ผู้ใช้ และ 401 ไม่ทำให้ใครถูกออกจากระบบ
-const DISPLAY_KEY = "displayKey";
-const displayApi = axios.create({ baseURL: API_BASE_URL, timeout: DISPLAY_API_TIMEOUT_MS });
-
-export const getDisplayKey = () => localStorage.getItem(DISPLAY_KEY) || "";
-export const setDisplayKey = (key) =>
-  key ? localStorage.setItem(DISPLAY_KEY, key) : localStorage.removeItem(DISPLAY_KEY);
-
-displayApi.interceptors.request.use((config) => {
-  config.headers["X-Display-Key"] = getDisplayKey();
-  return config;
-});
-
-// รูปแบบเดียวกับ getOrderSheets / getOrderSheet (ใช้กับ loadAllOrders ได้เลย) แต่มีเฉพาะคอลัมน์ที่ใช้นับงาน
-export const getDisplaySheets = async () => (await displayApi.get("/display/orders/sheets")).data;
-
-export const getDisplaySheet = async (sheet) =>
-  (await displayApi.get("/display/orders/sheet", { params: sheet ? { sheet } : {} })).data;
 
 export default api;

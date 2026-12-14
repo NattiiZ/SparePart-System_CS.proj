@@ -41,9 +41,6 @@ FILE_STORAGE = os.getenv("FILE_STORAGE", "local").strip().lower()
 
 REMOTE_STORAGE_URL = os.getenv("REMOTE_STORAGE_URL", "").rstrip("/")
 
-# กุญแจของหน้าจอแสดงผล (/monitor) เปิดดูสรุปงานได้โดยไม่ต้อง login (ว่าง = ปิดหน้าจอแสดงผล)
-DISPLAY_API_KEY = os.getenv("DISPLAY_API_KEY", "").strip()
-
 STORAGE_API_KEY = os.getenv("STORAGE_API_KEY", "")
 
 
@@ -90,7 +87,5 @@ HEADER_SCAN_ROWS = 15
 # ไฟล์ order: จำกัดขนาดชีตที่อ่าน
 ORDER_MAX_ROWS = 50000
 ORDER_MAX_COLUMNS = 200
-# หน้าจอแสดงผล: จำกัดจำนวนแถวที่ส่ง
-DISPLAY_MAX_ROWS = 20000
 # จำนวนชีตที่ cache ไว้ในหน่วยความจำ (หน้า Orders)
 ORDER_SHEET_CACHE_MAX = 8

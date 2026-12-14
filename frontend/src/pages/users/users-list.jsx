@@ -1,0 +1,403 @@
+// แท็บรายชื่อผู้ใช้: เพิ่ม แก้ไข ปิดบัญชี
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, Check, Crown, Search, ShieldAlert, UserPlus, X } from "lucide-react";
+import Dropdown from "../../components/dropdown";
+import ConfirmDialog from "../../components/confirm-dialog";
+import ResetFilterButton from "../../components/reset-filter";
+import { MAX_NAME, createUser, getErrorMessage, getUsers, isAdminRole, isValidEmail, updateUser } from "../../services/api";
+import LoadingCenter from "../../components/loading-center";
+
+import styles from "../../styles/pages/users-list.module.css";
+import Highlight from "../../components/highlight";
+const formatDate = (value) =>
+  value ? new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-";
+
+const EMPTY_FORM = { employeeId: "", firstName: "", lastName: "", email: "", role: "" };
+
+// Account status: Disabled > Unconfirmed (password not set yet) > Active
+const STATUS = {
+  active: { label: "Active", cls: styles.statusActive },
+  pending: { label: "Unconfirmed", cls: styles.statusPending },
+  suspended: { label: "Disabled", cls: styles.statusSuspended },
+};
+const statusOf = (u) => (!u.is_active ? "suspended" : u.has_password ? "active" : "pending");
+
+// Full user list: enable/disable, change department, create account
+// superadmin: ปิด/เปลี่ยนDepartmentไม่ได้ และเป็นคนเดียวที่สร้าง/จัดการแอดมินคนอื่นได้
+export default function UsersListPanel({ roles, currentUser, onLink, onError }) {
+  const isSuperadmin = !!currentUser?.is_superadmin;
+  // เปิด/ปิดฟอร์มสร้างบัญชี (ตำแหน่งแอดมินเลือกได้เฉพาะ superadmin)
+  const [formOpen, setFormOpen] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [saving, setSaving] = useState(false);
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState(null);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [roleFilter, setRoleFilter] = useState("all");
+  // Departmentที่เลือกไว้แต่ยังไม่กดยืนยัน { [userId]: role }
+  const [pendingRoles, setPendingRoles] = useState({});
+  // ป็อปอัพยืนยัน { type: "toggle" | "role", user }
+  const [dialog, setDialog] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getUsers()
+      .then((data) => !cancelled && setUsers(data))
+      .catch((err) => !cancelled && onError(getErrorMessage(err, "Couldn't load users")))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [onError]);
+
+  const roleLabel = (code) => roles.find((r) => r.name === code)?.name_th || code;
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return users.filter((u) => {
+      if (statusFilter !== "all" && statusOf(u) !== statusFilter) return false;
+      if (roleFilter !== "all" && u.role !== roleFilter) return false;
+      if (!q) return true;
+      return [u.id, u.full_name, u.email].some((v) => v?.toLowerCase().includes(q));
+    });
+  }, [users, query, statusFilter, roleFilter]);
+
+  const counts = useMemo(
+    () => ({ all: users.length, active: users.filter((u) => statusOf(u) === "active").length }),
+    [users]
+  );
+
+  const run = async (id, action) => {
+    setBusyId(id);
+    onError("");
+    try {
+      await action();
+    } catch (err) {
+      onError(getErrorMessage(err, "Something went wrong. Please try again."));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  // role ที่เลือกได้: เลือก superadmin ไม่ได้ (สร้างจากเซิร์ฟเวอร์เท่านั้น) แอดมินทั่วไปเลือก admin ไม่ได้
+  const selectableRoles = (current) =>
+    roles.filter((r) => r.name === current || (r.name !== "superadmin" && (isSuperadmin || r.name !== "admin")));
+
+  // ห้ามแตะ: บัญชีตัวเอง, superadmin, แอดมินคนอื่น (ถ้าไม่ใช่ superadmin)
+  const lockReason = (u) => {
+    if (u.id === currentUser?.id) return "You cannot manage your own account";
+    if (u.is_superadmin) return "This account cannot be managed";
+    if (u.role === "admin" && !isSuperadmin) return "You do not have permission to manage admin accounts";
+    return "";
+  };
+
+  const submitCreate = async (e) => {
+    e.preventDefault();
+    onError("");
+    if (!/^[0-9]{8}$/.test(form.employeeId.trim())) return onError("Employee ID must be 8 digits");
+    if (!form.firstName.trim() || !form.lastName.trim()) return onError("Please enter first and last name");
+    if (!form.email.trim()) return onError("Please enter an email");
+    if (!isValidEmail(form.email.trim())) return onError("Invalid email format");
+    const { role } = form;
+    if (!role) return onError("Please select a department");
+    setSaving(true);
+    try {
+      const data = await createUser({ ...form, role });
+      onLink(data);
+      setForm(EMPTY_FORM);
+      setFormOpen(false);
+      setUsers(await getUsers());
+    } catch (err) {
+      onError(getErrorMessage(err, "Couldn't create account"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleForm = () => {
+    setForm(EMPTY_FORM);
+    setFormOpen((o) => !o);
+  };
+
+  // ตำแหน่งที่สร้างได้: ตำแหน่งทั่วไปทั้งหมด และแอดมิน (เฉพาะ superadmin) ไว้ท้ายสุด
+  const creatableRoles = [
+    ...roles.filter((r) => !isAdminRole(r.name)),
+    ...(isSuperadmin ? roles.filter((r) => r.name === "admin") : []),
+  ];
+  const creatingAdmin = form.role === "admin";
+
+  const setField = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  const replace = (updated) => setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+
+  const toggleActive = (u) => setDialog({ type: "toggle", user: u });
+
+  // เลือกDepartmentใหม่ก่อน แล้วกดยืนยันถึงจะบันทึก
+  const pickRole = (u, role) =>
+    setPendingRoles((p) => {
+      const next = { ...p };
+      if (role === u.role) delete next[u.id];
+      else next[u.id] = role;
+      return next;
+    });
+
+  const cancelRole = (u) => pickRole(u, u.role);
+
+  const confirmRole = (u) => pendingRoles[u.id] && setDialog({ type: "role", user: u });
+
+  // กดยืนยันในป็อปอัพ
+  const submitDialog = async () => {
+    const u = dialog.user;
+    if (dialog.type === "toggle") {
+      await run(u.id, async () => replace(await updateUser(u.id, { is_active: !u.is_active })));
+    } else {
+      const role = pendingRoles[u.id];
+      await run(u.id, async () => {
+        replace(await updateUser(u.id, { role }));
+        cancelRole(u);
+      });
+    }
+    setDialog(null);
+  };
+
+  const roleOptions = (list) => list.map((r) => ({ value: r.name, label: r.name_th || r.name }));
+
+  return (
+    <div className={`${styles.panel} fit-grow`}>
+      <div className={styles.toolbar}>
+        <div className={styles.searchWrap}>
+          <Search className={styles.searchIcon} />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search ID / name / email"
+            className={styles.searchInput}
+          />
+        </div>
+        <Dropdown
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[{ value: "all", label: "All statuses" }, ...Object.entries(STATUS).map(([id, s]) => ({ value: id, label: s.label }))]}
+          className={styles.filterStatus}
+        />
+        <Dropdown
+          value={roleFilter}
+          onChange={setRoleFilter}
+          options={[{ value: "all", label: "All departments" }, ...roleOptions(roles)]}
+          className={styles.filterRole}
+        />
+        <ResetFilterButton
+          active={!!query || statusFilter !== "all" || roleFilter !== "all"}
+          onClick={() => { setQuery(""); setStatusFilter("all"); setRoleFilter("all"); }}
+          title="Reset filters"
+        />
+        <span className={styles.toolbarCount}>
+          {counts.active} active accounts
+        </span>
+        <button type="button" onClick={toggleForm}
+          className={styles.addButton}>
+          <UserPlus className={styles.icon} /> Create user
+        </button>
+      </div>
+
+      {formOpen && (
+        <form onSubmit={submitCreate} className={styles.createCard}>
+          <div className={styles.between}>
+            <p className={styles.createTitle}>
+              Create an account. You'll get a password link to send to the user
+            </p>
+            <button type="button" onClick={() => setFormOpen(false)} className={styles.closeButton} aria-label="Close">
+              <X className={styles.icon} />
+            </button>
+          </div>
+          <div className={styles.createGrid}>
+            <input value={form.employeeId} placeholder="Employee ID (8 digits)" inputMode="numeric" maxLength={8}
+              onChange={(e) => setForm((f) => ({ ...f, employeeId: e.target.value.replace(/[^0-9]/g, "") }))}
+              className={styles.field} />
+            <input value={form.firstName} onChange={setField("firstName")} placeholder="First name" maxLength={MAX_NAME}
+              className={styles.field} />
+            <input value={form.lastName} onChange={setField("lastName")} placeholder="Last name" maxLength={MAX_NAME}
+              className={styles.field} />
+            <input type="email" value={form.email} onChange={setField("email")} placeholder="Email"
+              className={styles.field} />
+            <Dropdown
+              value={form.role}
+              onChange={(role) => setForm((f) => ({ ...f, role }))}
+              options={roleOptions(creatableRoles)}
+              placeholder="Select department"
+              highlight={creatingAdmin}
+              className={styles.full}
+            />
+          </div>
+          {creatingAdmin && (
+            <p className={styles.adminNotice}>
+              <ShieldAlert className={styles.iconFixed} />
+              Admin accounts can manage users and approve requests. Double-check before creating
+            </p>
+          )}
+          <div className={styles.end}>
+            <button type="submit" disabled={saving}
+              className={styles.submitButton}>
+              {saving ? "Creating..." : creatingAdmin ? "Create admin" : "Create user"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="table-card">
+      <div className="table-scroll">
+        <table className={styles.table}>
+          <thead className={styles.theadRow}>
+            <tr>
+              <th className={styles.cell}>Employee ID</th>
+              <th className={styles.cell}>Full name</th>
+              <th className={styles.cell}>Email</th>
+              <th className={styles.cell}>Department</th>
+              <th className={styles.cell}>Status</th>
+              <th className={styles.cell}>Created</th>
+              <th className={styles.cellRight}></th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && (
+              <tr><td colSpan={8} className={styles.cellEmpty}><LoadingCenter>Loading...</LoadingCenter></td></tr>
+            )}
+            {!loading && filtered.length === 0 && (
+              <tr><td colSpan={8} className={styles.cellEmpty}>No users found</td></tr>
+            )}
+            {filtered.map((u) => {
+              const busy = busyId === u.id;
+              const locked = lockReason(u);
+              const pending = pendingRoles[u.id];
+              return (
+                <tr key={u.id} className={`${styles.row} ${u.is_active ? "" : styles.rowMuted}`}>
+                  <td className={styles.cellMono}><Highlight text={u.id} q={query} /></td>
+                  <td className={styles.cell}>
+                    <Highlight text={u.full_name} q={query} />
+                    {u.is_superadmin && (
+                      <span className={styles.adminBadge}>
+                        <Crown className={styles.iconXs} />
+                      </span>
+                    )}
+                  </td>
+                  <td className={styles.cell}><Highlight text={u.email} q={query} /></td>
+                  <td className={styles.cell}>
+                    <div className={styles.roleEdit}>
+                      <Dropdown
+                        value={pending ?? u.role}
+                        onChange={(role) => pickRole(u, role)}
+                        options={roleOptions(selectableRoles(u.role))}
+                        disabled={busy || !!locked}
+                        title={locked}
+                        highlight={!!pending}
+                        className={styles.roleSelect}
+                      />
+                      {pending && (
+                        <>
+                          <button type="button" onClick={() => confirmRole(u)} disabled={busy}
+                            title="Confirm department change"
+                            className={styles.confirmButton}>
+                            <Check className={styles.iconSm} /> {busy ? "Saving" : "Confirm"}
+                          </button>
+                          <button type="button" onClick={() => cancelRole(u)} disabled={busy}
+                            title="Cancel" aria-label="Cancel"
+                            className={styles.cancelButton}>
+                            <X className={styles.iconSm} />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                  <td className={styles.cell}>
+                    <span className={`${styles.statusBadge} ${STATUS[statusOf(u)].cls}`}>
+                      {STATUS[statusOf(u)].label}
+                    </span>
+                  </td>
+                  <td className={styles.cellMuted}>{formatDate(u.created_at)}</td>
+                  <td className={styles.cell}>
+                    <div className={styles.end}>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={u.is_active}
+                        disabled={busy || !!locked}
+                        title={locked || (u.is_active ? "Click to disable" : "Click to enable")}
+                        onClick={() => toggleActive(u)}
+                        className={styles.switchButton}
+                      >
+                        <span className={`${styles.switchTrack} ${
+                          u.is_active ? styles.switchOn : styles.switchOff
+                        }`}>
+                          <span className={`${styles.switchThumb} ${
+                            u.is_active ? styles.switchThumbOn : ""
+                          }`} />
+                        </span>
+                        <span className={`${styles.switchLabel} ${u.is_active ? styles.switchLabelOn : styles.switchLabelOff}`}>
+                          {u.is_active ? "Enabled" : "Disabled"}
+                        </span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="table-footer">
+        {loading ? "" : `Showing ${filtered.length} of ${counts.all} accounts`}
+      </div>
+      </div>
+
+      {dialog?.type === "toggle" && (
+        <ConfirmDialog
+          open
+          tone={dialog.user.is_active ? "danger" : "primary"}
+          title={dialog.user.is_active ? "Disable account" : "Enable account"}
+          message={dialog.user.is_active
+            ? "The user will no longer be able to access the system"
+            : "The user will be able to access the system again"}
+          confirmLabel={dialog.user.is_active ? "Disable" : "Enable"}
+          busy={busyId === dialog.user.id}
+          onConfirm={submitDialog}
+          onCancel={() => setDialog(null)}
+        >
+          <div className={styles.dialogUser}>
+            <span className={styles.dialogName}>{dialog.user.full_name}</span>
+            <span className={styles.dialogId}>{dialog.user.id}</span>
+          </div>
+        </ConfirmDialog>
+      )}
+
+      {dialog?.type === "role" && (
+        <ConfirmDialog
+          open
+          title="Confirm department change"
+          message="Permissions will change to match the new department"
+          confirmLabel="Change department"
+          busy={busyId === dialog.user.id}
+          onConfirm={submitDialog}
+          onCancel={() => setDialog(null)}
+        >
+          <div className={styles.dialogCard}>
+            <div className={styles.between}>
+              <span className={styles.dialogName}>{dialog.user.full_name}</span>
+              <span className={styles.dialogId}>{dialog.user.id}</span>
+            </div>
+            <div className={styles.roleChange}>
+              <span className={styles.roleOld}>
+                {roleLabel(dialog.user.role)}
+              </span>
+              <ArrowRight className={styles.roleArrow} />
+              <span className={styles.roleNew}>
+                {roleLabel(pendingRoles[dialog.user.id])}
+              </span>
+            </div>
+          </div>
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
