@@ -14,9 +14,9 @@ from app.core.config import XLSX_MEDIA_TYPE
 from app.database.connection import get_db
 from app.models.packing_list import PackingList
 from app.models.user import User
-from app.services.order_sync import apply_packed
-from app.services.packing_export import build_packing_list_xlsx, safe_packing_filename
-from app.services.price_export import build_price_table_xlsx, safe_price_filename
+from app.services.orders.sync import apply_packed
+from app.services.packing.list_export import build_packing_list_xlsx, safe_packing_filename
+from app.services.packing.price_export import build_price_table_xlsx, safe_price_filename
 
 
 _table_ready = False
@@ -146,11 +146,23 @@ def _qty_sum(lines, field: str) -> float:
     return int(total) if total.is_integer() else total
 
 
+def _parts(lines) -> list[dict]:
+    """จำนวนแยกตาม SO + สัปดาห์ (ใบรวมหลาย SO ใช้แสดงความคืบหน้าของแต่ละ SO)"""
+    groups: dict[tuple[str, str], list] = {}
+    for ln in lines or []:
+        groups.setdefault((str(ln.get("so") or ""), str(ln.get("week") or "")), []).append(ln)
+    return [
+        {"so": so, "week": week, "packed": _qty_sum(part, "packed"), "pending": _qty_sum(part, "pending")}
+        for (so, week), part in groups.items()
+    ]
+
+
 def _summary(rec: PackingList, with_members: bool = False) -> dict:
     boxes = rec.boxes or []
     return {
         "key": rec.group_key,
         "members": (rec.members or None) if with_members else None,
+        "parts": _parts(rec.lines) if with_members and rec.members else None,
         "status": rec.status,
         "boxCount": sum(1 for b in boxes if b.get("items")),
         # ความคืบหน้าของใบนี้ (ชิ้นที่ลงกล่องแล้ว / ชิ้นที่สั่ง) ใช้แสดงในหน้ารายการ

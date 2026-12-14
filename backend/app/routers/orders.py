@@ -16,9 +16,9 @@ from sqlalchemy.orm import Session
 from app.core.auth import get_current_user
 from app.core.config import ORDER_SHEET_CACHE_MAX as _CACHE_MAX, XLSX_MEDIA_TYPE
 from app.database.connection import get_db
-from app.services.order_export import ExportUnavailable, export_latest
-from app.services.order_sync import tables_ready
-from app.services.order_view import SheetNotFound, data_version, read_db_sheet, sheets_info
+from app.services.orders.export import ExportUnavailable, export_latest
+from app.services.orders.sync import tables_ready
+from app.services.orders.view import SheetNotFound, data_version, read_db_sheet, sheets_info
 
 
 logger = logging.getLogger(__name__)

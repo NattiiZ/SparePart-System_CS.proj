@@ -3,22 +3,23 @@ import { useEffect, useState } from "react";
 import { ServerOff, WifiOff } from "lucide-react";
 import "./styles/common.css";
 
-import Navbar from "./components/Navbar/Navbar";
-import OverviewPage from "./pages/overview/OverviewPage";
-import FileManager from "./pages/files/FileManagerPage";
-import OrderPage from "./pages/orders/OrderPage";
-import PackingPage from "./pages/packing/PackingPage";
-import DashboardPage from "./pages/dashboard/DashboardPage";
-import LoginPage from "./pages/login/LoginPage";
-import SetPasswordPage from "./pages/login/SetPasswordPage";
-import UserManagementPage from "./pages/users/UserManagementPage";
+import Navbar from "./components/navbar";
+import OverviewPage from "./pages/overview/overview";
+import FilesPage from "./pages/files/files";
+import OrdersPage from "./pages/orders/orders";
+import PackingPage from "./pages/packing/packing";
+import PackingListViewer from "./pages/packing/packing-list-popup";
+import DashboardPage from "./pages/dashboard/dashboard";
+import LoginPage from "./pages/login/login";
+import SetPasswordPage from "./pages/login/set-password";
+import UsersPage from "./pages/users/users";
 import {
   IDLE_MS, getConnectionProblem, getCurrentUser, getLastActivity, getLatestOrderSheet, getOrderSheets, getToken, isAdminRole, logout, markActivity
 } from "./services/api";
 import { MENU_PATHS, menuFromPath } from "./utils/route";
 import { loadAllOrders } from "./services/orders";
 
-import styles from "./App.module.css";
+import styles from "./styles/App.module.css";
 const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "scroll", "wheel", "touchstart"];
 
 function App() {
@@ -249,12 +250,15 @@ function App() {
         {menu === "overview" && (
           <OverviewPage onNavigate={navigate} currentUser={currentUser} />
         )}
-        {menu === "file" && <FileManager />}
-        {menu === "order" && <OrderPage onNavigate={navigate} />}
+        {menu === "file" && <FilesPage />}
+        {menu === "order" && <OrdersPage onNavigate={navigate} />}
         {menu === "packing" && <PackingPage currentUser={currentUser} onNavigate={navigate} />}
         {menu === "dashboard" && <DashboardPage onNavigate={navigate} />}
-        {menu === "accounts" && <UserManagementPage currentUser={currentUser} />}
+        {menu === "accounts" && <UsersPage currentUser={currentUser} />}
       </main>
+
+      {/* popup ใบ Packing List เรียกได้จากทุกหน้า */}
+      <PackingListViewer />
     </div>
   );
 }
