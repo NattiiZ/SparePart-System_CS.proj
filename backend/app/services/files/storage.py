@@ -4,7 +4,6 @@ import urllib.error
 import urllib.request
 import uuid
 from contextlib import contextmanager
-from datetime import date
 from pathlib import Path
 
 from fastapi import UploadFile
@@ -104,7 +103,6 @@ async def save_excel_file(file: UploadFile):
             "stored_filename": stored_name,
             "file_size": file_size,
             "content_type": file.content_type,
-            "week_no": date.today().isocalendar().week
         }
 
     except Exception:

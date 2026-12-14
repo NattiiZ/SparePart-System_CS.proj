@@ -7,12 +7,14 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import inspect
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_current_user
 from app.database.connection import get_db
-from app.models.order_import import ImportBatch, ImportRow, ItemHistory, OrderItem, SheetColumn
+from app.models.order_import import (
+    ImportBatch, ImportRow, OrderItem, OrderSheet, week_start,
+)
+from app.models.uploaded_file import UploadedFile
 from app.models.user import User
 from app.services.orders import importer as service
 from app.services.files.storage import open_stored_file, remove_stored_file, save_excel_file
@@ -22,14 +24,6 @@ from app.services.orders.sync import tables_ready
 
 
 logger = logging.getLogger(__name__)
-
-REQUIRED_TABLES = (
-    ImportBatch.__tablename__, SheetColumn.__tablename__, OrderItem.__tablename__,
-    ImportRow.__tablename__, ItemHistory.__tablename__,
-)
-
-_tables_ready = False
-
 
 def require_tables(db: Session = Depends(get_db)):
     """ตารางชุดนี้ต้องให้ผู้ดูแลสร้างด้วย sql/2_create_tables.sql (user ของระบบสร้างตารางเองไม่ได้)"""
@@ -57,13 +51,13 @@ def _batch_detail(batch: ImportBatch) -> dict:
     return {
         "id": batch.id,
         "file_id": batch.file_id,
-        "filename": batch.original_filename,
+        "filename": batch.file.original_filename,
         "lot_year": batch.lot_year,
         "lot_week": batch.lot_week,
         "state": batch.state,
         "blocked": batch.blocked,
         "summary": summary,
-        "uploaded_by": {"id": batch.uploaded_by_id, "name": batch.uploaded_by_name},
+        "uploaded_by": {"id": batch.created_by, "name": batch.creator.full_name if batch.creator else None},
         "created_at": batch.created_at.isoformat() if batch.created_at else None,
         "committed_at": batch.committed_at.isoformat() if batch.committed_at else None,
     }
@@ -97,15 +91,17 @@ async def preview_import(
     year = lot_year or today.year
     week = lot_week or today.week
 
-    if not 1 <= week <= 53:
-        raise HTTPException(400, "Cut-off week must be between 1 and 53")
+    try:
+        cutoff = week_start(year, week)
+    except ValueError:
+        raise HTTPException(400, f"Cut-off week {year}-W{week:02d} does not exist")
 
     file_data = None
 
     try:
         file_data = await save_excel_file(file)
 
-        uploader_id, uploader_name = user.user_id, user.full_name
+        uploader_id = user.user_id
         db.rollback()  # ปิดธุรกรรมที่ค้างจากขั้นตอนยืนยันตัวตน ก่อนอ่านไฟล์ที่ช้า (กัน idle-in-transaction timeout)
 
         with open_stored_file(file_data["stored_filename"]) as path:
@@ -119,16 +115,11 @@ async def preview_import(
                     409,
                 )
 
-            # ยังไม่สร้างแถวใน uploaded_files: หน้าเว็บใช้ไฟล์ล่าสุดในรายการนั้นเป็นข้อมูลปัจจุบัน
-            # ไฟล์ที่ยังไม่ยืนยันหรือถูกยกเลิกจึงต้องไม่ไปปรากฏที่นั่น (สร้างตอนบันทึกจริง)
-            batch = ImportBatch(
-                stored_filename=file_data["stored_filename"],
-                original_filename=file_data["original_filename"],
-                file_size=file_data["file_size"],
-                content_type=file_data["content_type"],
-                lot_year=year, lot_week=week, state="pending",
-                file_hash=digest, uploaded_by_id=uploader_id, uploaded_by_name=uploader_name,
-            )
+            # หน้า Files แสดงเฉพาะไฟล์ที่ committed แล้ว ไฟล์ที่รอยืนยัน/ยกเลิกจึงไม่ขึ้นที่นั่น
+            uploaded = UploadedFile(**file_data, sha256=digest, uploaded_by=uploader_id)
+            db.add(uploaded)
+            db.flush()
+            batch = ImportBatch(file_id=uploaded.id, cutoff_week=cutoff, state="pending", created_by=uploader_id)
             db.add(batch)
             db.flush()
 
@@ -210,17 +201,19 @@ def get_rows(
     items = {}
     for source, year in {(r.source, r.plan_year) for r in rows if r.result in ("conflict", "missing")}:
         wanted = [r.item_no for r in rows if (r.source, r.plan_year) == (source, year)]
-        for item in db.query(OrderItem).filter(
-            OrderItem.source == source, OrderItem.plan_year == year, OrderItem.item_no.in_(wanted)
+        for item in (
+            db.query(OrderItem).join(OrderSheet, OrderSheet.id == OrderItem.sheet_id)
+            .filter(OrderSheet.source == source, OrderSheet.plan_year == year, OrderItem.item_no.in_(wanted))
         ):
             items[(source, year, item.item_no)] = item
+    finished = service.finished_of(db, [item.id for item in items.values()])
 
     def system(row):
         item = items.get((row.source, row.plan_year, row.item_no))
         if item is None:
             return None
         return {"sales_doc": item.sales_doc, "material_code": item.material_code,
-                "finished_qty": float(item.finished_qty or 0)}
+                "finished_qty": finished.get(item.id, 0)}
 
     def label(row):
         data = row.data or {}
@@ -288,13 +281,11 @@ def refresh_batch(batch_id: int, db: Session = Depends(get_db)):
 
     if batch.state != "pending":
         raise HTTPException(409, "This import batch has already been saved or cancelled")
-    if not batch.stored_filename:
-        raise HTTPException(404, "File for this import batch not found")
 
     try:
-        batch_id = batch.id
+        batch_id, stored = batch.id, batch.file.stored_filename
         db.rollback()  # ปิดธุรกรรมที่ค้าง ก่อนอ่านไฟล์ที่ช้า (กัน idle-in-transaction timeout)
-        with open_stored_file(batch.stored_filename) as path:
+        with open_stored_file(stored) as path:
             parsed = read_orders(path)
             batch = _get_batch(db, batch_id)
             service.stage(db, batch, path, parsed)
@@ -333,14 +324,14 @@ def commit_batch(
     user: User = Depends(get_current_user),
     body: CommitBody | None = None,
 ):
-    user_id, user_name = user.user_id, user.full_name
+    user_id = user.user_id
     choices = None if body is None else {
         "bulk": body.bulk,
         "rows": {r.id: {"action": r.action, "values": r.values} for r in body.rows},
     }
 
     try:
-        applied = service.commit(db, batch_id, user_id, user_name, choices)
+        applied = service.commit(db, batch_id, user_id, choices)
     except HTTPException:
         raise
     except ImportProblem as error:
@@ -362,7 +353,7 @@ def cancel_batch(batch_id: int, db: Session = Depends(get_db)):
     except ImportProblem as error:
         raise _fail(error)
 
-    # ยกเลิก = ไม่ได้ขึ้นรายการไฟล์ และไม่มีรอบไหนใช้ต่อ ลบไฟล์ใน storage ทิ้ง
+    # ยกเลิก = ลบรอบและแถวไฟล์แล้ว ไม่มีอะไรใช้ไฟล์นี้อีก ลบไฟล์ใน storage ทิ้ง
     if stored:
         try:
             remove_stored_file(stored)

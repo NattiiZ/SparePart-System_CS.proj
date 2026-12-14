@@ -1,86 +1,73 @@
-"""บันทึก / ยืนยัน Packing List ของแต่ละใบสั่งซื้อ (เก็บในฐานข้อมูล ใช้ร่วมกันทุกเครื่อง)"""
+"""Packing List: บันทึกร่าง / ยืนยัน / ยกเลิกการยืนยัน / ราคา / ไฟล์ Excel
+
+ตาราง (ดู models/packing_list.py)
+  packing_lists       หัวใบ + สถานะ + ราคา (สถานะ/ผู้บันทึก)
+  packing_list_items  รายการ order ในใบ (FK order_items, 1 รายการอยู่ได้ใบเดียว) + ราคาต่อชิ้น
+  packing_boxes       กล่อง (ขนาด น้ำหนัก จำนวน carton)
+  packing_box_items   จำนวนของแต่ละรายการในแต่ละกล่อง
+
+หน้าเว็บส่ง itemKey = id ของ order_items  ข้อมูล SO / Part / จำนวนที่สั่ง อ่านจาก DB เสมอ (ไม่เชื่อค่าที่ส่งมา)
+
+Finshed ของรายการไม่ถูกเขียนที่นี่: คำนวณจากกล่องของใบที่ยืนยันแล้ว (view order_item_progress)
+ยืนยัน / ยกเลิกการยืนยัน จึงแค่เปลี่ยนสถานะใบ ค่าเปลี่ยนตามเองและคืนค่าเดิมเองเสมอ
+"""
 import logging
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import inspect
-from sqlalchemy.orm import Session, undefer
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.auth import get_current_user
 from app.core.config import XLSX_MEDIA_TYPE
 from app.database.connection import get_db
-from app.models.packing_list import PackingList
+from app.models.order_import import OrderItem
+from app.models.packing_list import PackingBox, PackingBoxItem, PackingList, PackingListItem
 from app.models.user import User
-from app.services.orders.sync import apply_packed
+from app.services.packing.lines import LineBuilder, header_of, sub_key
 from app.services.packing.list_export import build_packing_list_xlsx, safe_packing_filename
-from app.services.packing.price_export import build_price_table_xlsx, safe_price_filename
 
 
-_table_ready = False
-_members_ready: bool | None = None
+logger = logging.getLogger(__name__)
+
+PACKING_TABLES = ("packing_lists", "packing_list_items", "packing_boxes", "packing_box_items")
+_tables_ready = False
 
 
-def _has_members(db: Session) -> bool:
-    """มีคอลัมน์ members แล้วหรือยัง (sql/2_create_tables.sql)"""
-    global _members_ready
-    if not _members_ready:
-        cols = {c["name"] for c in inspect(db.get_bind()).get_columns(PackingList.__tablename__)}
-        _members_ready = "members" in cols
-    return _members_ready
-
-
-_price_ready = False
-
-
-def _has_price(db: Session) -> bool:
-    """มีคอลัมน์ price แล้วหรือยัง (sql/2_create_tables.sql)"""
-    global _price_ready
-    if not _price_ready:
-        cols = {c["name"] for c in inspect(db.get_bind()).get_columns(PackingList.__tablename__)}
-        _price_ready = "price" in cols
-    return _price_ready
-
-
-def require_table(db: Session = Depends(get_db)):
-    """ตารางนี้ต้องให้ผู้ดูแลสร้างด้วย sql/2_create_tables.sql (user ของระบบสร้างตารางเองไม่ได้)"""
-    global _table_ready
-    if not _table_ready:
-        if not inspect(db.get_bind()).has_table(PackingList.__tablename__):
+def require_tables(db: Session = Depends(get_db)):
+    """ตารางต้องให้ผู้ดูแลสร้าง/ย้ายข้อมูลด้วย sql/3_migrate_v2.sql (user ของระบบสร้างตารางเองไม่ได้)"""
+    global _tables_ready
+    if not _tables_ready:
+        check = inspect(db.get_bind())
+        if not all(check.has_table(t) for t in PACKING_TABLES):
             raise HTTPException(
                 503,
-                "The packing_lists table does not exist. Ask an administrator to update the database structure (see sql/2_create_tables.sql)"
+                "The packing tables are missing or outdated. Ask an administrator to update the database structure (see sql/3_migrate_v2.sql)"
             )
-        _table_ready = True
+        _tables_ready = True
 
 
 router = APIRouter(
     prefix="/packing",
     tags=["Packing"],
-    dependencies=[Depends(get_current_user), Depends(require_table)]
+    dependencies=[Depends(get_current_user), Depends(require_tables)]
 )
 
-logger = logging.getLogger(__name__)
 
-
-
-class PackingItem(BaseModel):
-    itemKey: str | None = None
-    itemPlan: str | int | float | None = None
-    poNo: str | None = None
-    partNo: str | None = None
-    customerPartNo: str | None = None
-    haierPartNo: str | None = None
-    description: str | None = None
+# ---------- รูปแบบข้อมูลที่รับ (ฟิลด์อื่นที่หน้าเว็บส่งมาถูกละไว้) ----------
+class BoxItemIn(BaseModel):
+    itemKey: str
     qty: int | float = 0
 
 
-class PackingBox(BaseModel):
-    id: str | None = None
+class BoxIn(BaseModel):
     boxNo: int = 1
-    items: list[PackingItem] = Field(default_factory=list)
+    items: list[BoxItemIn] = Field(default_factory=list)
     width: str | int | float | None = None
     length: str | int | float | None = None
     height: str | int | float | None = None
@@ -89,36 +76,17 @@ class PackingBox(BaseModel):
     cartonCount: int = 1
 
 
-class PackingLine(BaseModel):
-    """1 แถวของใบสั่งซื้อในไฟล์ Excel (รวมที่ยังไม่ได้แพ็ค)"""
-    itemKey: str | None = None
-    row: int | None = None            # เลขแถวใน Excel (ใช้ตอนยืนยันเพื่ออัปเดต Finshed)
-    item: str | int | float | None = None
-    customer: str | None = None
-    so: str | None = None
-    poNo: str | None = None
-    customerPartNo: str | None = None
-    haierPartNo: str | None = None
-    description: str | None = None
-    week: str | None = None
-    reqDate: str | None = None
-    loading: str | None = None
-    pending: int | float = 0          # จำนวนที่สั่ง (Pending ในไฟล์)
-    packed: int | float = 0           # แพ็คลงกล่องแล้วกี่ชิ้น
+class LineIn(BaseModel):
+    itemKey: str
 
 
 class PackingBody(BaseModel):
     key: str = Field(min_length=1, max_length=500)
-    file_id: int | None = None
-    sheet: str | None = None
-    customer: str = "-"
-    po_no: str = "-"
-    so: str = "-"
-    week: str = "-"
-    # ใบรวมหลาย SO: คีย์ใบย่อย (สัปดาห์ + PO + SO + ลูกค้า) ที่อยู่ในใบนี้ / ใบปกติไม่ส่ง
+    # รายการทั้งหมดของใบ (รวมที่ยังไม่ลงกล่อง)
+    lines: list[LineIn] = Field(default_factory=list)
+    boxes: list[BoxIn] = Field(default_factory=list)
+    # ใบรวมหลาย SO ส่งมา (คีย์ใบย่อย) ใช้แค่บอกว่าเป็นใบรวม  สมาชิกจริงคำนวณจากรายการในใบ
     members: list[str] | None = None
-    boxes: list[PackingBox] = Field(default_factory=list)
-    lines: list[PackingLine] = Field(default_factory=list)
 
 
 class KeyBody(BaseModel):
@@ -130,377 +98,288 @@ class PriceBody(BaseModel):
     prices: dict[str, float] = Field(default_factory=dict)
 
 
-class PriceExportRow(BaseModel):
-    item: str | int | float | None = None
-    name: str | None = None
-    salesDoc: str | None = None
-    poNo: str | None = None
-    customerPartNo: str | None = None
-    materialCode: str | None = None
-    materialDesc: str | None = None
-    pending: int | float = 0
-    finished: int | float = 0
-    priceUsd: str | int | float | None = None
+# ---------- ตัวช่วย ----------
+def _now():
+    return datetime.now(timezone.utc)
 
 
-class PriceExportBody(BaseModel):
-    poNo: str | None = None
-    week: str | None = None
-    rows: list[PriceExportRow] = Field(default_factory=list)
+def _iso(value):
+    return value.isoformat() if value else None
 
 
-def _editor(user: User) -> tuple[str, str]:
-    return user.id, user.full_name
+def _num(value):
+    number = float(value or 0)
+    return int(number) if number.is_integer() else number
 
 
-def _qty_sum(lines, field: str) -> float:
-    total = 0.0
-    for ln in lines or []:
-        try:
-            total += float(ln.get(field) or 0)
-        except (TypeError, ValueError):
-            pass
-    return int(total) if total.is_integer() else total
+def _person(uid, user):
+    return {"id": uid or "", "name": user.full_name if user else ""}
 
 
-def _parts(lines) -> list[dict]:
-    """จำนวนแยกตาม SO + สัปดาห์ (ใบรวมหลาย SO ใช้แสดงความคืบหน้าของแต่ละ SO)"""
-    groups: dict[tuple[str, str], list] = {}
-    for ln in lines or []:
-        groups.setdefault((str(ln.get("so") or ""), str(ln.get("week") or "")), []).append(ln)
-    return [
-        {"so": so, "week": week, "packed": _qty_sum(part, "packed"), "pending": _qty_sum(part, "pending")}
-        for (so, week), part in groups.items()
-    ]
+def _item_id(key: str) -> int:
+    try:
+        value = int(str(key).strip())
+    except ValueError:
+        raise HTTPException(400, f"Unknown item {key}. Refresh the page and try again")
+    if value <= 0:
+        raise HTTPException(400, f"Unknown item {key}. Refresh the page and try again")
+    return value
 
 
-def _summary(rec: PackingList, with_members: bool = False) -> dict:
-    boxes = rec.boxes or []
-    return {
-        "key": rec.group_key,
-        "members": (rec.members or None) if with_members else None,
-        "parts": _parts(rec.lines) if with_members and rec.members else None,
-        "status": rec.status,
-        "boxCount": sum(1 for b in boxes if b.get("items")),
-        # ความคืบหน้าของใบนี้ (ชิ้นที่ลงกล่องแล้ว / ชิ้นที่สั่ง) ใช้แสดงในหน้ารายการ
-        "packedQty": _qty_sum(rec.lines, "packed"),
-        "totalQty": _qty_sum(rec.lines, "pending"),
-        "savedAt": rec.saved_at.isoformat() if rec.saved_at else None,
-        "updatedBy": {"id": rec.updated_by_id or "", "name": rec.updated_by_name or ""},
-        "confirmedAt": rec.confirmed_at.isoformat() if rec.confirmed_at else None,
-        "confirmedBy": {"id": rec.confirmed_by_id or "", "name": rec.confirmed_by_name or ""},
-    }
+def _measure(value, label, box_no):
+    """ขนาด/น้ำหนักจากช่องกรอก: ว่าง = NULL / ตัวเลข >= 0"""
+    if value is None or str(value).strip() == "":
+        return None
+    try:
+        number = Decimal(str(value).strip())
+    except InvalidOperation:
+        raise HTTPException(400, f"Box {box_no}: {label} must be a number")
+    if not number.is_finite() or number < 0 or number >= Decimal("1e8"):
+        raise HTTPException(400, f"Box {box_no}: {label} must be 0 or more")
+    return number
 
 
-def _detail(rec: PackingList, with_members: bool = False) -> dict:
-    return {
-        **_summary(rec, with_members),
-        "fileId": rec.file_id,
-        "sheet": rec.sheet,
-        "customer": rec.customer,
-        "poNo": rec.po_no,
-        "so": rec.so,
-        "week": rec.week,
-        "boxes": rec.boxes or [],
-        "lines": rec.lines or [],
-    }
-
-
-def _query(db: Session):
-    q = db.query(PackingList)
-    return q.options(undefer(PackingList.members)) if _has_members(db) else q
-
-
-def _get(db: Session, key: str) -> PackingList | None:
-    return _query(db).filter(PackingList.group_key == key).first()
-
-
-def _out(db: Session, rec: PackingList) -> dict:
-    return _detail(rec, _has_members(db))
-
-
-def _check_members(db: Session, body: PackingBody) -> None:
-    """ใบย่อย 1 ใบอยู่ได้แค่ใบเดียว: ใบรวมห้ามเอาใบย่อยที่มีใบของตัวเอง/อยู่ในใบรวมอื่นแล้ว และใบปกติห้ามแพ็คซ้ำกับใบรวม"""
-    members = [k for k in (body.members or []) if k]
-    if members and not _has_members(db):
-        raise HTTPException(
-            503,
-            "Combined packing is not set up yet. Ask an administrator to update the database structure (see sql/2_create_tables.sql)"
+def _load(db: Session, key: str) -> PackingList | None:
+    return (
+        db.query(PackingList)
+        .options(
+            selectinload(PackingList.items).joinedload(PackingListItem.order_item),
+            selectinload(PackingList.boxes).selectinload(PackingBox.contents),
         )
-    if not _has_members(db):
-        return
-    if body.members is not None and len(set(members)) < 2:
-        raise HTTPException(400, "Select at least 2 SOs to pack together")
-    others = [r for r in _query(db).filter(PackingList.members.isnot(None)).all() if r.group_key != body.key]
-    taken = {k: r for r in others for k in (r.members or [])}
-    if not members:
-        if body.key in taken:
-            raise HTTPException(409, "This SO is already in a combined packing list. Open it from the combined list instead")
-        return
-    for k in members:
-        if k in taken or _get(db, k):
-            raise HTTPException(409, "One of the selected SOs already has its own packing list. Refresh the page and select again")
-
-
-def _fill(rec: PackingList, body: PackingBody, user: User) -> None:
-    uid, name = _editor(user)
-    rec.file_id = body.file_id
-    rec.sheet = body.sheet
-    rec.customer = body.customer
-    rec.po_no = body.po_no
-    # ใบรวม: SO หลายใบต่อกัน ตัดให้พอดีความยาวคอลัมน์
-    rec.so = (body.so or "-")[:100]
-    rec.week = (body.week or "-")[:20]
-    if body.members:
-        rec.members = sorted(set(body.members))
-    rec.boxes = [b.model_dump() for b in body.boxes]
-    rec.lines = [ln.model_dump() for ln in body.lines]
-    rec.updated_by_id = uid
-    rec.updated_by_name = name
-    rec.saved_at = datetime.now(timezone.utc)
-
-
-def _check_quantities(body: PackingBody, *, require_items: bool, require_complete: bool = False) -> None:
-    """จำนวนในกล่องต้องเป็นจำนวนเต็มบวก และรวมทุกกล่องแล้วต้องไม่เกินจำนวนที่สั่ง (Pending) ของแต่ละรายการ"""
-    ordered = {ln.itemKey: ln.pending for ln in body.lines if ln.itemKey}
-    packed: dict[str, float] = {}
-    has_item = False
-    for box in body.boxes:
-        for it in box.items:
-            has_item = True
-            if it.qty <= 0 or int(it.qty) != it.qty:
-                raise HTTPException(400, f"Box {box.boxNo}: quantity of {it.partNo or it.itemKey} must be a whole number above 0")
-            if it.itemKey not in ordered:
-                raise HTTPException(400, f"Box {box.boxNo}: {it.partNo or it.itemKey} is not in this purchase order")
-            # จำนวนใน 1 กล่อง = รวมทุกกล่องที่แพ็คเหมือนกัน ต้องแบ่งเท่ากันได้
-            if it.qty % max(box.cartonCount, 1):
-                raise HTTPException(
-                    400,
-                    f"Box {box.boxNo}: {it.qty:g} pcs of {it.partNo or it.itemKey} cannot split evenly into {box.cartonCount} cartons"
-                )
-            packed[it.itemKey] = packed.get(it.itemKey, 0) + it.qty
-
-    if require_items and not has_item:
-        raise HTTPException(400, "No items in the boxes. Cannot confirm")
-
-    if require_complete:
-        # ข้อมูลกล่องต้องครบและถูกต้อง: ขนาด > 0, Net > 0, Gross > 0, Gross >= Net
-        def num(v):
-            try:
-                return float(v)
-            except (TypeError, ValueError):
-                return 0.0
-        for box in body.boxes:
-            if not box.items:
-                continue
-            if min(num(box.width), num(box.length), num(box.height), num(box.netWeight), num(box.grossWeight)) <= 0:
-                raise HTTPException(400, f"Box {box.boxNo}: fill in size (W × L × H) and net / gross weight")
-            if num(box.grossWeight) < num(box.netWeight):
-                raise HTTPException(400, f"Box {box.boxNo}: gross weight must not be less than net weight")
-
-        short = [k for k, need in ordered.items() if need > 0 and packed.get(k, 0) < need]
-        if short:
-            raise HTTPException(400, f"{len(short)} item(s) are not fully packed yet. Pack every item before issuing the packing list")
-
-    for key, qty in packed.items():
-        if qty > ordered[key]:
-            raise HTTPException(
-                400,
-                f"{key}: packed {qty:g} pcs but only {ordered[key]:g} pcs were ordered. Reduce the quantity in the boxes"
-            )
-
-
-def _xlsx(rec: PackingList, prices: dict | None = None) -> Response:
-    content = build_packing_list_xlsx({
-        "prices": prices,
-        "customer": rec.customer,
-        "po_no": rec.po_no,
-        "so": rec.so,
-        "week": rec.week,
-        "saved_at": (rec.confirmed_at or rec.saved_at).isoformat() if (rec.confirmed_at or rec.saved_at) else None,
-        "updated_by_name": rec.updated_by_name,
-        "updated_by_id": rec.updated_by_id,
-        "checked_by_name": rec.confirmed_by_name or rec.updated_by_name,
-        "boxes": rec.boxes or [],
-        "lines": rec.lines or [],
-    })
-    filename = safe_packing_filename(rec.po_no, rec.week)
-    return Response(
-        content=content,
-        media_type=XLSX_MEDIA_TYPE,
-        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"}
+        .filter(PackingList.group_key == key)
+        .first()
     )
 
 
-# รายการสถานะของทุกใบสั่งซื้อที่เคยบันทึก (ใช้แสดงในตารางหน้า Packing)
-@router.get("/")
-def list_packing(db: Session = Depends(get_db)):
-    with_members = _has_members(db)
-    return [_summary(r, with_members) for r in _query(db).all()]
+def _packed(rec: PackingList) -> dict[int, int]:
+    """จำนวนที่ลงกล่องแล้ว ต่อ packing_list_items.id"""
+    packed: dict[int, int] = {}
+    for box in rec.boxes:
+        for content in box.contents:
+            packed[content.list_item_id] = packed.get(content.list_item_id, 0) + content.qty
+    return packed
 
 
-@router.get("/record")
-def get_packing(key: str = Query(min_length=1), db: Session = Depends(get_db)):
-    rec = _get(db, key)
-    if not rec:
-        raise HTTPException(404, "No saved record for this purchase order")
-    return _out(db, rec)
+def _view(rec: PackingList, builder: LineBuilder) -> dict:
+    """ข้อมูลทั้งใบในรูปแบบที่หน้าเว็บใช้ (lines / boxes เหมือนเดิม)"""
+    packed = _packed(rec)
+    lines, by_list_item = [], {}
+    for li in rec.items:
+        line = builder.line(li.order_item)
+        line["packed"] = min(packed.get(li.id, 0), li.order_item.order_qty or 0)
+        lines.append(line)
+        by_list_item[li.id] = line
+
+    boxes = []
+    for box in rec.boxes:
+        items = []
+        for content in box.contents:
+            ln = by_list_item[content.list_item_id]
+            items.append({
+                "itemKey": ln["itemKey"], "itemPlan": ln["itemPlan"], "poNo": ln["poNo"], "partNo": ln["partNo"],
+                "customerPartNo": ln["customerPartNo"], "haierPartNo": ln["haierPartNo"],
+                "description": ln["description"], "qty": _num(content.qty),
+            })
+        boxes.append({
+            "id": f"box-{box.box_no}", "boxNo": box.box_no, "items": items, "cartonCount": box.cartons,
+            "width": _measure_out(box.width), "length": _measure_out(box.length), "height": _measure_out(box.height),
+            "netWeight": _measure_out(box.net_weight), "grossWeight": _measure_out(box.gross_weight),
+        })
+    return {"lines": lines, "boxes": boxes}
 
 
-# บันทึกร่าง (ยังไม่ยืนยัน) แก้ไขได้เรื่อยๆ
-@router.put("/record")
-def save_packing(body: PackingBody, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    rec = _get(db, body.key)
-
-    if rec and rec.status == "confirmed":
-        raise HTTPException(409, "This list is already confirmed and cannot be edited. Click \"Unconfirm\" first to edit it")
-
-    _check_quantities(body, require_items=False)
-    _check_members(db, body)
-
-    # ไม่มีของในกล่องเลย = ล้างใบทิ้ง กลับเป็น "ยังไม่ได้ทำ"
-    if not any(box.items for box in body.boxes):
-        if rec:
-            db.delete(rec)
-            db.commit()
-        return {"key": body.key, "status": "none", "boxCount": 0, "packedQty": 0, "totalQty": 0,
-                "savedAt": None, "updatedBy": None, "confirmedAt": None, "confirmedBy": None,
-                "boxes": [], "lines": []}
-
-    if not rec:
-        rec = PackingList(group_key=body.key, status="draft", boxes=[])
-        db.add(rec)
-
-    _fill(rec, body, user)
-    db.commit()
-    db.refresh(rec)
-    return _out(db, rec)
+def _measure_out(value):
+    return "" if value is None else str(_num(value))
 
 
-# ยืนยัน: ล็อกใบ + ตั้งค่า Finshed ใน DB เป็นจำนวนที่แพ็คแล้ว
-@router.post("/confirm")
-def confirm_packing(body: PackingBody, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    rec = _get(db, body.key)
+def _is_combo(rec_key: str) -> bool:
+    return rec_key.startswith("combo__")
 
-    if rec and rec.status == "confirmed":
-        raise HTTPException(409, "This list is already confirmed")
 
-    # ออกใบได้เฉพาะเมื่อแพ็คครบทุกรายการ (ไม่ครบ = บันทึกร่าง/ดูตัวอย่างได้อย่างเดียว)
-    _check_quantities(body, require_items=True, require_complete=True)
-    _check_members(db, body)
+def _summary(rec: PackingList, view: dict) -> dict:
+    lines = view["lines"]
+    combo = _is_combo(rec.group_key)
+    parts = {}
+    if combo:
+        for ln in lines:
+            part = parts.setdefault((ln["so"], ln["week"]), {"so": ln["so"], "week": ln["week"], "packed": 0, "pending": 0})
+            part["packed"] += ln["packed"]
+            part["pending"] += ln["pending"]
+    return {
+        "key": rec.group_key,
+        "members": sorted({sub_key(ln) for ln in lines}) if combo else None,
+        "parts": list(parts.values()) if combo else None,
+        "status": rec.status,
+        "priceStatus": rec.price_status,
+        "boxCount": sum(1 for b in view["boxes"] if b["items"]),
+        "packedQty": sum(ln["packed"] for ln in lines),
+        "totalQty": sum(ln["pending"] for ln in lines),
+        "savedAt": _iso(rec.saved_at),
+        "updatedBy": _person(rec.saved_by, rec.saver),
+        "confirmedAt": _iso(rec.confirmed_at),
+        "confirmedBy": _person(rec.confirmed_by, rec.confirmer),
+    }
 
-    # รายการที่แพ็คลงกล่อง (หน้าเว็บส่ง row มาเฉพาะรายการที่แพ็ค) ตั้งเป็น Finshed ใน DB
-    # หาด้วยเลข Item ไม่ใช้เลขแถว
-    updates = [
-        {"row": ln.row, "item": ln.item, "so": ln.so, "part": ln.haierPartNo, "value": ln.packed}
-        for ln in body.lines
-        if ln.row and ln.item not in (None, "")
-    ]
 
-    applied = []
-    if updates:
-        if not body.sheet:
-            raise HTTPException(400, "Unknown worksheet to update the status")
-        try:
-            applied = apply_packed(db, body.sheet, updates, *_editor(user), strict=True)
-        except ValueError as error:
-            db.rollback()
-            raise HTTPException(409, str(error))
-        except RuntimeError as error:
-            db.rollback()
-            raise HTTPException(503, str(error))
-        # ค่าก่อนยืนยันไว้คืนตอนยกเลิก
-        for entry in applied:
-            entry["db_before"] = entry["before"]
+def _detail(rec: PackingList, builder: LineBuilder) -> dict:
+    view = _view(rec, builder)
+    return {**_summary(rec, view), **header_of(view["lines"]), **view}
 
-    if not rec:
-        rec = PackingList(group_key=body.key, boxes=[])
-        db.add(rec)
 
-    _fill(rec, body, user)
-    uid, name = _editor(user)
-    rec.status = "confirmed"
-    rec.applied = applied
-    rec.confirmed_at = rec.saved_at
-    rec.confirmed_by_id = uid
-    rec.confirmed_by_name = name
+def _out(db: Session, key: str) -> dict:
+    db.expire_all()
+    return _detail(_load(db, key), LineBuilder(db))
 
+
+# ---------- ตรวจข้อมูลที่ส่งมา ----------
+def _resolve(db: Session, body: PackingBody):
+    """คืน ({order_item_id: OrderItem}, {order_item_id: จำนวนที่ลงกล่อง}) หลังตรวจทุกอย่าง"""
+    ids = [_item_id(ln.itemKey) for ln in body.lines]
+    if len(set(ids)) != len(ids):
+        raise HTTPException(400, "The same item appears twice in this packing list")
+    items = {i.id: i for i in db.query(OrderItem).filter(OrderItem.id.in_(ids))} if ids else {}
+    if len(items) != len(ids):
+        raise HTTPException(409, "Some items no longer exist. Refresh the page and try again")
+
+    packed: dict[int, int] = {}
+    box_nos = set()
+    for box in body.boxes:
+        if box.boxNo in box_nos or box.boxNo < 1:
+            raise HTTPException(400, f"Box number {box.boxNo} is invalid or used twice")
+        box_nos.add(box.boxNo)
+        if box.cartonCount < 1:
+            raise HTTPException(400, f"Box {box.boxNo}: carton count must be at least 1")
+        seen = set()
+        for it in box.items:
+            item_id = _item_id(it.itemKey)
+            item = items.get(item_id)
+            if item is None:
+                raise HTTPException(400, f"Box {box.boxNo}: an item is not in this packing list")
+            name = item.material_code or f"item {item.item_no}"
+            if item_id in seen:
+                raise HTTPException(400, f"Box {box.boxNo}: {name} appears twice")
+            seen.add(item_id)
+            if it.qty <= 0 or int(it.qty) != it.qty:
+                raise HTTPException(400, f"Box {box.boxNo}: quantity of {name} must be a whole number above 0")
+            if it.qty % box.cartonCount:
+                raise HTTPException(400, f"Box {box.boxNo}: {it.qty:g} pcs of {name} cannot split evenly into {box.cartonCount} cartons")
+            packed[item_id] = packed.get(item_id, 0) + int(it.qty)
+
+    for item_id, qty in packed.items():
+        item = items[item_id]
+        ordered = item.order_qty or 0
+        if qty > ordered:
+            raise HTTPException(
+                400,
+                f"{item.material_code}: packed {_num(qty)} pcs but only {_num(ordered)} pcs were ordered. Reduce the quantity in the boxes",
+            )
+    return items, packed
+
+
+def _check_complete(body: PackingBody, items: dict, packed: dict) -> None:
+    if not packed:
+        raise HTTPException(400, "No items in the boxes. Cannot confirm")
+    for box in body.boxes:
+        if not box.items:
+            continue
+        values = [_measure(getattr(box, f), f, box.boxNo) for f in ("width", "length", "height", "netWeight", "grossWeight")]
+        if any(v is None or v <= 0 for v in values):
+            raise HTTPException(400, f"Box {box.boxNo}: fill in size (W × L × H) and net / gross weight")
+        if values[4] < values[3]:
+            raise HTTPException(400, f"Box {box.boxNo}: gross weight must not be less than net weight")
+    short = [i for i, item in items.items() if (item.order_qty or 0) > 0 and packed.get(i, 0) < item.order_qty]
+    if short:
+        raise HTTPException(400, f"{len(short)} item(s) are not fully packed yet. Pack every item before issuing the packing list")
+
+
+def _check_combo(body: PackingBody, items: dict, builder: LineBuilder) -> None:
+    if body.members is None and not _is_combo(body.key):
+        return
+    subs = {sub_key(builder.line(item)) for item in items.values()}
+    if len(subs) < 2:
+        raise HTTPException(400, "Select at least 2 SOs to pack together")
+
+
+# ---------- เขียนลงฐานข้อมูล ----------
+def _write(db: Session, rec: PackingList, body: PackingBody, items: dict, user: User) -> None:
+    """แทนที่รายการ/กล่องของใบด้วยข้อมูลที่ส่งมา (ราคาและค่าก่อนยืนยันของรายการเดิมคงไว้)"""
+    with db.no_autoflush:  # เขียนทีเดียวตอน _flush (ข้อผิดพลาดของ DB จะได้แปลเป็นข้อความที่อ่านเข้าใจ)
+        existing = {li.order_item_id: li for li in rec.items}
+        for order_item_id, li in existing.items():
+            if order_item_id not in items:
+                rec.items.remove(li)
+        for order_item_id in items:
+            if order_item_id not in existing:
+                rec.items.append(PackingListItem(order_item_id=order_item_id))
+        rec.boxes.clear()
+    _flush(db, "save the packing list")  # ลบกล่องเดิม/รายการที่เอาออก + ได้ id ของรายการใหม่
+
+    list_item = {li.order_item_id: li for li in rec.items}
+    order = {_item_id(ln.itemKey): position for position, ln in enumerate(body.lines)}
+    for li in rec.items:
+        li.position = order[li.order_item_id]
+    for box in sorted(body.boxes, key=lambda b: b.boxNo):
+        record = PackingBox(
+            box_no=box.boxNo, cartons=box.cartonCount,
+            width=_measure(box.width, "width", box.boxNo), length=_measure(box.length, "length", box.boxNo),
+            height=_measure(box.height, "height", box.boxNo),
+            net_weight=_measure(box.netWeight, "net weight", box.boxNo),
+            gross_weight=_measure(box.grossWeight, "gross weight", box.boxNo),
+        )
+        for position, it in enumerate(box.items):
+            li = list_item[_item_id(it.itemKey)]
+            record.contents.append(PackingBoxItem(
+                list_item_id=li.id, packing_list_id=rec.id, qty=int(it.qty), position=position,
+            ))
+        rec.boxes.append(record)
+
+    rec.saved_by = user.user_id
+    rec.saved_at = rec.updated_at = _now()
+
+
+def _conflict(db: Session, error: IntegrityError, what: str) -> HTTPException:
+    db.rollback()
+    if "uq_packing_list_items_order_item" in str(error.orig):
+        return HTTPException(409, "Some items are already in another packing list. Refresh the page and select again")
+    if "packing_lists_group_key" in str(error.orig):
+        return HTTPException(409, "This packing list was just created by someone else. Refresh the page")
+    logger.exception("Unable to %s", what)
+    return HTTPException(409, f"Unable to {what}: the data changed. Refresh the page and try again")
+
+
+def _flush(db: Session, what: str) -> None:
+    try:
+        db.flush()
+    except IntegrityError as error:
+        raise _conflict(db, error, what)
+
+
+def _commit(db: Session, what: str) -> None:
     try:
         db.commit()
-    except Exception:
-        db.rollback()
-        logger.exception("Unable to confirm packing list")
-        raise HTTPException(500, "Failed to save the confirmation")
-
-    db.refresh(rec)
-    return _out(db, rec)
+    except IntegrityError as error:
+        raise _conflict(db, error, what)
 
 
-# ยกเลิกการยืนยัน: คืนค่า Finshed ใน DB เป็นค่าเดิมก่อนยืนยัน แล้วกลับเป็นร่างให้แก้ไขได้
-@router.post("/reopen")
-def reopen_packing(body: KeyBody, db: Session = Depends(get_db)):
-    rec = _get(db, body.key)
-    if not rec:
-        raise HTTPException(404, "Packing list not found")
-    if rec.status != "confirmed":
-        raise HTTPException(409, "This list has not been confirmed")
-    if _has_price(db) and (rec.price or {}).get("status") == "confirmed":
-        raise HTTPException(409, "The price of this list is confirmed. Reopen the price first")
-
-    # คืนค่า Finshed ใน DB เป็นค่าก่อนยืนยัน (ใบเก่าที่ไม่ได้เก็บค่า DB เดิมไว้ ข้ามไป)
-    lines = {ln.get("row"): ln for ln in (rec.lines or [])}
-    restore = []
-    for a in rec.applied or []:
-        if "db_before" not in a:
-            continue
-        line = lines.get(a.get("row"), {})
-        restore.append({
-            "row": a.get("row"),
-            "item": a.get("item", line.get("item")),
-            "so": a.get("so", line.get("so")),
-            "part": a.get("part", line.get("haierPartNo")),
-            "value": a["db_before"],
-        })
-    if restore and rec.sheet:
-        try:
-            apply_packed(db, rec.sheet, restore)
-        except ValueError as error:
-            db.rollback()
-            raise HTTPException(409, str(error))
-        except RuntimeError as error:
-            db.rollback()
-            raise HTTPException(503, str(error))
-
-    rec.status = "draft"
-    rec.applied = None
-    rec.confirmed_at = None
-    rec.confirmed_by_id = None
-    rec.confirmed_by_name = None
-    db.commit()
-    db.refresh(rec)
-    return _out(db, rec)
-
-
-# ดาวน์โหลดไฟล์ Packing List (.xlsx) จากข้อมูลที่บันทึกไว้
-@router.get("/export")
-def export_packing(key: str = Query(min_length=1), db: Session = Depends(get_db)):
-    rec = _get(db, key)
-    if not rec:
-        raise HTTPException(404, "No saved record for this purchase order")
-    return _xlsx(rec)
-
-
-# ดาวน์โหลดตารางราคาหน้าส้ม (.xlsx) จากข้อมูลแถว + ราคาที่ส่งมาจากหน้าเว็บ
-@router.post("/price-export")
-def export_price_table(body: PriceExportBody, user: User = Depends(get_current_user)):
-    if user.role not in ("superadmin", "admin", "sales"):
-        raise HTTPException(403, "Only Sales and Admin can export price tables")
-    content = build_price_table_xlsx({
-        "poNo": body.poNo,
-        "week": body.week,
-        "rows": [r.model_dump() for r in body.rows],
+def _xlsx(rec: PackingList, view: dict, with_prices: bool = False) -> Response:
+    prices = None
+    if with_prices:
+        prices = {str(li.order_item_id): float(li.unit_price) for li in rec.items if li.unit_price is not None}
+    header = header_of(view["lines"])
+    content = build_packing_list_xlsx({
+        "prices": prices,
+        "customer": header["customer"],
+        "po_no": header["poNo"],
+        "so": header["so"],
+        "week": header["week"],
+        "saved_at": _iso(rec.confirmed_at or rec.saved_at),
+        "updated_by_name": rec.saver.full_name if rec.saver else None,
+        "updated_by_id": rec.saved_by,
+        "checked_by_name": (rec.confirmer or rec.saver).full_name if (rec.confirmer or rec.saver) else None,
+        "boxes": view["boxes"],
+        "lines": view["lines"],
     })
-    filename = safe_price_filename(body.poNo, body.week)
+    filename = safe_packing_filename(header["poNo"], header["week"])
     return Response(
         content=content,
         media_type=XLSX_MEDIA_TYPE,
@@ -508,92 +387,201 @@ def export_price_table(body: PriceExportBody, user: User = Depends(get_current_u
     )
 
 
-# ---------- ราคา (ผูกกับใบ Packing List ที่ยืนยันแล้ว) ----------
-def require_price(db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> User:
+# ---------- Packing List ----------
+# สถานะของทุกใบ (ใช้แสดงในตารางหน้า Packing)
+@router.get("/")
+def list_packing(db: Session = Depends(get_db)):
+    builder = LineBuilder(db)
+    records = (
+        db.query(PackingList)
+        .options(
+            selectinload(PackingList.items).joinedload(PackingListItem.order_item),
+            selectinload(PackingList.boxes).selectinload(PackingBox.contents),
+        )
+        .order_by(PackingList.id)
+        .all()
+    )
+    return [_summary(rec, _view(rec, builder)) for rec in records]
+
+
+@router.get("/record")
+def get_packing(key: str = Query(min_length=1), db: Session = Depends(get_db)):
+    rec = _load(db, key)
+    if not rec:
+        raise HTTPException(404, "No saved record for this purchase order")
+    return _detail(rec, LineBuilder(db))
+
+
+# บันทึกร่าง (ยังไม่ยืนยัน) แก้ไขได้เรื่อยๆ
+@router.put("/record")
+def save_packing(body: PackingBody, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    rec = _load(db, body.key)
+    if rec and rec.status == "confirmed":
+        raise HTTPException(409, "This list is already confirmed and cannot be edited. Click \"Unconfirm\" first to edit it")
+
+    items, packed = _resolve(db, body)
+
+    # ไม่มีของในกล่องเลย = ล้างใบทิ้ง กลับเป็น "ยังไม่ได้ทำ" (รายการกลับไปให้ใบอื่นใช้ได้)
+    if not packed:
+        if rec:
+            # ลบด้วยคำสั่งเดียว รายการ/กล่องในใบลบตาม (ON DELETE CASCADE)
+            db.query(PackingList).filter(PackingList.id == rec.id).delete(synchronize_session=False)
+            db.commit()
+        return {"key": body.key, "status": "none", "boxCount": 0, "packedQty": 0, "totalQty": 0,
+                "savedAt": None, "updatedBy": None, "confirmedAt": None, "confirmedBy": None,
+                "boxes": [], "lines": []}
+
+    _check_combo(body, items, LineBuilder(db))
+    if not rec:
+        rec = PackingList(group_key=body.key, status="draft")
+        db.add(rec)
+    _write(db, rec, body, items, user)
+    _commit(db, "save the packing list")
+    return _out(db, body.key)
+
+
+# ยืนยัน: ล็อกใบ  Finshed ของแต่ละรายการ = จำนวนในกล่อง (คำนวณจากใบที่ยืนยัน)
+@router.post("/confirm")
+def confirm_packing(body: PackingBody, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    rec = _load(db, body.key)
+    if rec and rec.status == "confirmed":
+        raise HTTPException(409, "This list is already confirmed")
+
+    items, packed = _resolve(db, body)
+    _check_complete(body, items, packed)
+    _check_combo(body, items, LineBuilder(db))
+
+    if not rec:
+        rec = PackingList(group_key=body.key)
+        db.add(rec)
+    _write(db, rec, body, items, user)
+
+    rec.status = "confirmed"
+    rec.confirmed_at = rec.saved_at
+    rec.confirmed_by = user.user_id
+    _commit(db, "confirm the packing list")
+    return _out(db, body.key)
+
+
+# ยกเลิกการยืนยัน: กลับเป็นร่างให้แก้ไขได้ (Finshed กลับเป็นค่าเดิมเองเพราะคำนวณจากใบที่ยืนยันเท่านั้น)
+@router.post("/reopen")
+def reopen_packing(body: KeyBody, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    rec = _load(db, body.key)
+    if not rec:
+        raise HTTPException(404, "Packing list not found")
+    if rec.status != "confirmed":
+        raise HTTPException(409, "This list has not been confirmed")
+    if rec.price_status == "confirmed":
+        raise HTTPException(409, "The price of this list is confirmed. Reopen the price first")
+
+    rec.status = "draft"
+    rec.confirmed_at = None
+    rec.confirmed_by = None
+    rec.updated_at = _now()
+    _commit(db, "reopen the packing list")
+    return _out(db, body.key)
+
+
+# ดาวน์โหลดไฟล์ Packing List (.xlsx) จากข้อมูลที่บันทึกไว้
+@router.get("/export")
+def export_packing(key: str = Query(min_length=1), db: Session = Depends(get_db)):
+    rec = _load(db, key)
+    if not rec:
+        raise HTTPException(404, "No saved record for this purchase order")
+    return _xlsx(rec, _view(rec, LineBuilder(db)))
+
+
+# ---------- ราคา (ทำได้หลังยืนยันใบแพ็คแล้ว) ----------
+def require_price(user: User = Depends(get_current_user)) -> User:
     if user.role not in ("superadmin", "admin", "sales"):
         raise HTTPException(403, "Only Sales and Admin can work with prices")
-    if not _has_price(db):
-        raise HTTPException(
-            503,
-            "Pricing is not set up yet. Ask an administrator to update the database structure (see sql/2_create_tables.sql)"
-        )
     return user
 
 
 def _price_record(db: Session, key: str) -> PackingList:
-    rec = _get(db, key)
+    rec = _load(db, key)
     if not rec or rec.status != "confirmed":
         raise HTTPException(409, "Confirm the packing list first, then set the price")
     return rec
 
 
-def _price_out(rec: PackingList) -> dict:
-    return {"lines": rec.lines or [], "price": rec.price or None}
+def _price_out(db: Session, key: str) -> dict:
+    db.expire_all()
+    rec = _load(db, key)
+    view = _view(rec, LineBuilder(db))
+    price = None
+    if rec.price_status:
+        price = {
+            "prices": {str(li.order_item_id): float(li.unit_price) for li in rec.items if li.unit_price is not None},
+            "status": rec.price_status,
+            "savedAt": _iso(rec.price_saved_at),
+            "savedBy": _person(rec.price_saved_by, rec.price_saver),
+            "confirmedAt": _iso(rec.price_confirmed_at),
+            "confirmedBy": _person(rec.price_confirmed_by, rec.price_confirmer),
+        }
+    return {"lines": view["lines"], "price": price}
 
 
-def _stamp(user: User) -> dict:
-    uid, name = _editor(user)
-    return {"id": uid, "name": name}
-
-
-def _draft_price(rec: PackingList, body: PriceBody, user: User) -> dict:
-    if (rec.price or {}).get("status") == "confirmed":
+def _apply_prices(rec: PackingList, body: PriceBody, user: User) -> None:
+    if rec.price_status == "confirmed":
         raise HTTPException(409, "This price is already confirmed. Reopen it first")
-    keys = {ln.get("itemKey") for ln in rec.lines or []}
-    if any(not 0 <= v < 1e12 for v in body.prices.values()):
+    if any(not 0 <= v < 1e10 for v in body.prices.values()):
         raise HTTPException(400, "Price must be 0 or more")
-    return {
-        "prices": {k: v for k, v in body.prices.items() if k in keys},
-        "status": "draft",
-        "savedAt": datetime.now(timezone.utc).isoformat(),
-        "savedBy": _stamp(user),
-    }
+    for li in rec.items:
+        value = body.prices.get(str(li.order_item_id))
+        li.unit_price = None if value is None else Decimal(str(value)).quantize(Decimal("0.0001"))
+    rec.price_status = "draft"
+    rec.price_saved_at = rec.updated_at = _now()
+    rec.price_saved_by = user.user_id
 
 
 @router.get("/price")
 def get_price(key: str = Query(min_length=1), db: Session = Depends(get_db), user: User = Depends(require_price)):
-    return _price_out(_price_record(db, key))
+    _price_record(db, key)
+    return _price_out(db, key)
 
 
 @router.put("/price")
 def save_price(body: PriceBody, db: Session = Depends(get_db), user: User = Depends(require_price)):
     rec = _price_record(db, body.key)
-    rec.price = _draft_price(rec, body, user)
-    db.commit()
-    return _price_out(rec)
+    _apply_prices(rec, body, user)
+    _commit(db, "save the price")
+    return _price_out(db, body.key)
 
 
 @router.post("/price/confirm")
 def confirm_price(body: PriceBody, db: Session = Depends(get_db), user: User = Depends(require_price)):
     rec = _price_record(db, body.key)
-    price = _draft_price(rec, body, user)
-    missing = [
-        ln for ln in rec.lines or []
-        if float(ln.get("packed") or 0) > 0 and ln.get("itemKey") not in price["prices"]
-    ]
+    _apply_prices(rec, body, user)
+    packed = _packed(rec)
+    missing = [li for li in rec.items if packed.get(li.id) and li.unit_price is None]
     if missing:
+        db.rollback()
         raise HTTPException(400, f"{len(missing)} item(s) have no price yet")
-    rec.price = {**price, "status": "confirmed", "confirmedAt": price["savedAt"], "confirmedBy": price["savedBy"]}
-    db.commit()
-    return _price_out(rec)
+    rec.price_status = "confirmed"
+    rec.price_confirmed_at = rec.price_saved_at
+    rec.price_confirmed_by = user.user_id
+    _commit(db, "confirm the price")
+    return _price_out(db, body.key)
 
 
 @router.post("/price/reopen")
 def reopen_price(body: KeyBody, db: Session = Depends(get_db), user: User = Depends(require_price)):
     rec = _price_record(db, body.key)
-    price = rec.price or {}
-    if price.get("status") != "confirmed":
+    if rec.price_status != "confirmed":
         raise HTTPException(409, "This price has not been confirmed")
-    rec.price = {k: price[k] for k in ("prices", "savedAt", "savedBy")} | {"status": "draft"}
-    db.commit()
-    return _price_out(rec)
+    rec.price_status = "draft"
+    rec.price_confirmed_at = None
+    rec.price_confirmed_by = None
+    rec.updated_at = _now()
+    _commit(db, "reopen the price")
+    return _price_out(db, body.key)
 
 
 # ไฟล์ Packing List เดียวกัน (ชีต confirm + PACKING) โดยชีต confirm มีราคาที่ยืนยันแล้ว
 @router.get("/price/export")
 def export_price(key: str = Query(min_length=1), db: Session = Depends(get_db), user: User = Depends(require_price)):
     rec = _price_record(db, key)
-    price = rec.price or {}
-    if price.get("status") != "confirmed":
+    if rec.price_status != "confirmed":
         raise HTTPException(409, "Confirm the price before exporting")
-    return _xlsx(rec, price["prices"])
+    return _xlsx(rec, _view(rec, LineBuilder(db)), with_prices=True)

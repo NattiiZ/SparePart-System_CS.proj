@@ -10,6 +10,8 @@ class UploadedFileResponse(BaseModel):
     file_size: int
     content_type: str | None
     uploaded_at: datetime
-    week_no: int
+    # สัปดาห์ตัดยอดของการนำเข้าที่สร้างไฟล์นี้ (import_batches.lot_year / lot_week) ไม่ได้เก็บซ้ำในตารางไฟล์
+    week_year: int | None = None
+    week_no: int | None = None
 
     model_config = ConfigDict(from_attributes=True)

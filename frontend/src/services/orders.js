@@ -109,8 +109,9 @@ function parseOrdersFromPreviewRaw(previewData) {
   const qtyCol = findCol(rawHeaders, /^pending$|^q'?ty$|^order$|^job\s*qty$/);
 
   const dataRows = previewData.rows.slice(previewData.header_row || 1);
-  // เลขแถวจริงใน Excel (ใช้ตอนยืนยันแพ็คเพื่ออัปเดตคอลัมน์ Finshed)
-  const excelRowOf = new Map(dataRows.map((r, i) => [r, (previewData.header_row || 1) + 1 + i]));
+  // id ของรายการในระบบ (order_items) ใช้อ้างอิงตอนแพ็ค / ทำราคา
+  const itemIds = previewData.item_ids || [];
+  const idOf = new Map(dataRows.map((r, i) => [r, itemIds[(previewData.header_row || 1) + i] ?? null]));
 
   return dataRows
     .filter((row) => row && row.some((cell) => cell !== null && cell !== ""))
@@ -148,7 +149,7 @@ function parseOrdersFromPreviewRaw(previewData) {
 
       return {
         details,
-        excelRow: excelRowOf.get(row),
+        id: idOf.get(row),
         item: itemVal !== null && itemVal !== undefined && itemVal !== "" ? itemVal : idx + 1,
         status: statusVal,
         statusPacked: statusPackedVal,

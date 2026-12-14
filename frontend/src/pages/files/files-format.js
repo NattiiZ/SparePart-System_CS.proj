@@ -22,16 +22,22 @@ export function formatTime(value)
     return new Date(value).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
-// week_no เป็นสัปดาห์แบบ ISO (ไม่มีปี) หาปีจากวันที่อัปโหลด ต้นม.ค./ปลายธ.ค. อาจเป็นสัปดาห์ของปีข้างเคียง
+// สัปดาห์ตัดยอดของไฟล์ (ปี + สัปดาห์ จากการนำเข้าที่สร้างไฟล์นี้)
+// ไฟล์ที่ไม่มีข้อมูลการนำเข้า ใช้สัปดาห์ ISO ของวันที่อัปโหลด
 export function weekKey(file)
 {
-    const d = new Date(file.uploaded_at);
-    let year = d.getFullYear();
+    let year = file.week_year;
+    let week = file.week_no;
 
-    if (file.week_no >= 52 && d.getMonth() === 0) year -= 1;
-    if (file.week_no === 1 && d.getMonth() === 11) year += 1;
+    if (!year || !week) {
+        const d = new Date(file.uploaded_at);
+        const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+        t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+        year = t.getUTCFullYear();
+        week = Math.ceil(((t - Date.UTC(year, 0, 1)) / 86400000 + 1) / 7);
+    }
 
-    return `${year}-W${String(file.week_no).padStart(2, "0")}`;
+    return `${year}-W${String(week).padStart(2, "0")}`;
 }
 
 export function weekLabel(key)

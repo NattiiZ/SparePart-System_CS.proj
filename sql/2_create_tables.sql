@@ -7,6 +7,7 @@
 -- BEFORE YOU RUN:
 --   - Use this file on an EMPTY database only
 --   - If tables already exist, this file stops and changes nothing
+--   - An existing database with data: use '3_migrate_v2.sql' instead
 --   - To restore data, do NOT use this file. Use a backup file (sp_system_*.sql)
 --
 -- *****************************************************************
@@ -21,11 +22,14 @@
 --
 --
 -- WHAT THIS FILE CREATES:
---   - All tables of the latest structure (users, sessions, requests, uploaded_files,
---     packing_lists, order import tables), PK, FK, indexes
---   - Default roles: 1 superadmin / 2 admin / 3 sales / 4 packer (no users: see dev_seed_users.sql)
---   - Table owner = sp_admin
---   - Permissions for sp_dev
+--   Users      : user_roles, users, user_register, password_reset_requests,
+--                password_setup_tokens, user_sessions
+--   Files      : uploaded_files, import_batches, import_rows
+--   Orders     : order_sheets, sheet_columns, order_items, item_history
+--   Packing    : packing_lists, packing_list_items, packing_boxes, packing_box_items
+--   View       : order_item_progress (packed quantity of each order item, calculated)
+--   Default roles: 1 superadmin / 2 admin / 3 sales / 4 packer (no users: python -m app.create_admin)
+--   Table owner = sp_admin, permissions for sp_dev
 --
 
 
@@ -33,7 +37,7 @@ BEGIN;
 
 -- ========== Stop if tables already exist ==========
 DO 'BEGIN
-  IF EXISTS (SELECT FROM pg_tables WHERE schemaname = ''public'' AND tablename IN (''password_reset_requests'', ''password_setup_tokens'', ''uploaded_files'', ''user_register'', ''user_roles'', ''user_sessions'', ''users'', ''packing_lists'', ''import_batches'', ''sheet_columns'', ''order_items'', ''import_rows'', ''item_history'')) THEN
+  IF EXISTS (SELECT FROM pg_tables WHERE schemaname = ''public'' AND tablename IN (''password_reset_requests'', ''password_setup_tokens'', ''uploaded_files'', ''user_register'', ''user_roles'', ''user_sessions'', ''users'', ''import_batches'', ''import_rows'', ''order_sheets'', ''sheet_columns'', ''order_items'', ''item_history'', ''packing_lists'', ''packing_list_items'', ''packing_boxes'', ''packing_box_items'')) THEN
     RAISE EXCEPTION ''Tables already exist in this database – this file is for an empty database only.'';
   END IF;
 END';
@@ -41,6 +45,9 @@ END';
 -- ========== Create everything as sp_admin (owner) ==========
 SET LOCAL ROLE sp_admin;
 
+-- ======================================================================
+--  ผู้ใช้ / สิทธิ์ / การเข้าระบบ
+-- ======================================================================
 -- ========== Tables / Sequences / Keys / Indexes ==========
 CREATE TABLE public.password_reset_requests (
     id integer NOT NULL,
@@ -86,28 +93,6 @@ CREATE SEQUENCE public.password_setup_tokens_id_seq
     CACHE 1;
 
 ALTER SEQUENCE public.password_setup_tokens_id_seq OWNED BY public.password_setup_tokens.id;
-
-CREATE TABLE public.uploaded_files (
-    id integer NOT NULL,
-    original_filename character varying(255) NOT NULL,
-    stored_filename character varying(255) NOT NULL,
-    file_size integer NOT NULL,
-    content_type character varying(100),
-    uploaded_at timestamp with time zone DEFAULT now() NOT NULL,
-    week_no integer DEFAULT 0 NOT NULL,
-    file_data bytea,
-    file_sha256 character varying(64)
-);
-
-CREATE SEQUENCE public.uploaded_files_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-ALTER SEQUENCE public.uploaded_files_id_seq OWNED BY public.uploaded_files.id;
 
 CREATE TABLE public.user_register (
     id integer NOT NULL,
@@ -186,8 +171,6 @@ ALTER TABLE ONLY public.password_reset_requests ALTER COLUMN id SET DEFAULT next
 
 ALTER TABLE ONLY public.password_setup_tokens ALTER COLUMN id SET DEFAULT nextval('public.password_setup_tokens_id_seq'::regclass);
 
-ALTER TABLE ONLY public.uploaded_files ALTER COLUMN id SET DEFAULT nextval('public.uploaded_files_id_seq'::regclass);
-
 ALTER TABLE ONLY public.user_register ALTER COLUMN id SET DEFAULT nextval('public.user_register_id_seq'::regclass);
 
 ALTER TABLE ONLY public.user_roles ALTER COLUMN id SET DEFAULT nextval('public.user_roles_id_seq'::regclass);
@@ -202,12 +185,6 @@ ALTER TABLE ONLY public.password_setup_tokens
 
 ALTER TABLE ONLY public.password_setup_tokens
     ADD CONSTRAINT password_setup_tokens_token_hash_key UNIQUE (token_hash);
-
-ALTER TABLE ONLY public.uploaded_files
-    ADD CONSTRAINT uploaded_files_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.uploaded_files
-    ADD CONSTRAINT uploaded_files_stored_filename_key UNIQUE (stored_filename);
 
 ALTER TABLE ONLY public.user_register
     ADD CONSTRAINT user_register_pkey PRIMARY KEY (id);
@@ -232,7 +209,6 @@ ALTER TABLE ONLY public.users
 
 CREATE INDEX ix_password_reset_requests_status ON public.password_reset_requests USING btree (status);
 
-CREATE INDEX ix_uploaded_files_id ON public.uploaded_files USING btree (id);
 
 CREATE INDEX ix_user_register_status ON public.user_register USING btree (status);
 
@@ -274,163 +250,279 @@ ALTER TABLE ONLY public.users
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT users_role_id_fkey FOREIGN KEY (role_id) REFERENCES public.user_roles(id);
 
--- ========== Packing List (เดิม 3_add_packing_lists.sql + 5_add_packing_members.sql) ==========
--- เก็บกล่องและสถานะ Packing List ของแต่ละใบสั่งซื้อ
-CREATE TABLE public.packing_lists (
-  id serial PRIMARY KEY,
-  group_key varchar(500) NOT NULL UNIQUE,
-  file_id integer,
-  sheet varchar(255),
-  customer varchar(255) NOT NULL DEFAULT '-',
-  po_no varchar(255) NOT NULL DEFAULT '-',
-  so varchar(100) NOT NULL DEFAULT '-',
-  week varchar(20) NOT NULL DEFAULT '-',
-  boxes json NOT NULL,
-  lines json,
-  status varchar(20) NOT NULL DEFAULT 'draft',
-  applied json,
-  updated_by_id varchar(50),
-  updated_by_name varchar(255),
-  saved_at timestamptz NOT NULL DEFAULT now(),
-  confirmed_at timestamptz,
-  confirmed_by_id varchar(50),
-  confirmed_by_name varchar(255),
-  -- ใบที่รวมหลาย SO ของ PO เดียวกัน: คีย์ใบย่อยที่รวมอยู่ (ใบปกติ = NULL)
-  members json,
-  -- ราคา USD ของใบนี้ + สถานะยืนยันราคา
-  -- ฐานข้อมูลที่สร้างไว้ก่อนแล้ว ให้ผู้ดูแลรัน: ALTER TABLE public.packing_lists ADD COLUMN price json;
-  price json
+-- ======================================================================
+--  ไฟล์ที่อัปโหลด / การนำเข้า
+-- ======================================================================
+-- uploaded_files : ไฟล์ Excel ทุกไฟล์ที่อัปขึ้นระบบ (ตัวไฟล์อยู่ใน storage ที่นี่เก็บแค่ข้อมูลไฟล์)
+--                  สร้างตั้งแต่ตอนอัป  หน้า Files แสดงเฉพาะไฟล์ที่นำเข้าสำเร็จแล้ว (มี import_batches ที่ committed)
+-- import_batches : การนำเข้า 1 ครั้งของไฟล์ 1 ไฟล์ (pending = รอผู้ใช้ยืนยัน / committed = บันทึกแล้ว)
+--                  ยกเลิก = ลบทั้งรอบและไฟล์ทิ้ง ไม่เก็บค้าง
+-- import_rows    : ผลเปรียบเทียบแต่ละแถวที่พักรอยืนยัน (ลบทิ้งหลังบันทึก)
+CREATE TABLE public.uploaded_files (
+    id serial PRIMARY KEY,
+    original_filename varchar(255) NOT NULL,
+    stored_filename varchar(255) NOT NULL CONSTRAINT uq_uploaded_files_stored UNIQUE,
+    file_size integer NOT NULL,
+    content_type varchar(100),
+    -- SHA-256 ของเนื้อไฟล์ ใช้กันอัปไฟล์เดิมซ้ำ
+    sha256 char(64) NOT NULL,
+    uploaded_by varchar(50) REFERENCES public.users (user_id) ON UPDATE CASCADE,
+    uploaded_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT ck_uploaded_files_size CHECK (file_size >= 0)
 );
+CREATE INDEX ix_uploaded_files_sha256 ON public.uploaded_files (sha256);
 
-CREATE INDEX ix_packing_lists_id ON public.packing_lists (id);
-CREATE INDEX ix_packing_lists_group_key ON public.packing_lists (group_key);
-
--- ========== Order Import (เดิม 4_add_order_import.sql) ==========
--- นำเข้าไฟล์ติดตามออเดอร์ (DOOR FOAM / Planning SP) เก็บลงฐานข้อมูล "ทุกคอลัมน์" เหมือน Excel
---   import_batches : 1 แถว = การอัปไฟล์ 1 ครั้ง (รอยืนยัน / บันทึกแล้ว / ยกเลิก)
---   sheet_columns  : หัวตารางของแต่ละชีต (ลำดับ ตัวอักษรคอลัมน์ ซ่อนหรือไม่ เป็นสูตรหรือไม่)
---   order_items    : 1 แถว = 1 Item ของชีต เก็บค่าทุกคอลัมน์ใน cells (JSON ตามชื่อหัวตาราง)
---   import_rows    : ผลเปรียบเทียบที่พักรอผู้ใช้ยืนยัน (ลบทิ้งหลังบันทึกหรือยกเลิก)
---   item_history   : ประวัติการแก้ค่าของรายการ
 CREATE TABLE public.import_batches (
-  id serial PRIMARY KEY,
-  -- ไฟล์ที่อัป: ตอนรอยืนยันมีแค่ชื่อไฟล์ใน storage (ยังไม่ขึ้นรายการไฟล์ของหน้าเว็บ)
-  -- พอบันทึกจริงถึงสร้างแถวใน uploaded_files แล้วใส่ file_id ที่นี่
-  stored_filename varchar(255),
-  original_filename varchar(255),
-  file_size integer,
-  content_type varchar(100),
-  file_id integer REFERENCES public.uploaded_files (id) ON DELETE SET NULL,
-  lot_year integer NOT NULL,
-  lot_week integer NOT NULL,
-  -- pending = รอยืนยัน / committed = บันทึกแล้ว / cancelled = ยกเลิก
-  state varchar(20) NOT NULL DEFAULT 'pending',
-  -- true = ไฟล์มีข้อผิดพลาดที่ต้องแก้ก่อน บันทึกไม่ได้
-  blocked boolean NOT NULL DEFAULT false,
-  file_hash varchar(64) NOT NULL,
-  -- รอบที่บันทึกล่าสุดตอนเปรียบเทียบ ใช้ตรวจว่าข้อมูลเปลี่ยนระหว่างรอยืนยันหรือไม่
-  base_batch_id integer,
-  summary json,
-  uploaded_by_id varchar(50),
-  uploaded_by_name varchar(255),
-  created_at timestamptz NOT NULL DEFAULT now(),
-  committed_at timestamptz
+    id serial PRIMARY KEY,
+    file_id integer NOT NULL CONSTRAINT uq_import_batches_file UNIQUE
+        REFERENCES public.uploaded_files (id) ON DELETE CASCADE,
+    -- สัปดาห์ตัดยอด เก็บเป็นวันจันทร์ของสัปดาห์ ISO (ปี/สัปดาห์ได้จาก isoyear / week ของวันนี้)
+    cutoff_week date NOT NULL,
+    state varchar(10) NOT NULL DEFAULT 'pending',
+    -- true = ไฟล์มีแถวผิดรูปแบบ ต้องแก้ไฟล์ก่อน บันทึกไม่ได้
+    blocked boolean NOT NULL DEFAULT false,
+    -- รอบที่บันทึกล่าสุดตอนเปรียบเทียบ ใช้ตรวจว่ามีรอบอื่นบันทึกแทรกระหว่างรอยืนยันหรือไม่
+    base_batch_id integer REFERENCES public.import_batches (id) ON DELETE SET NULL,
+    -- สรุปผลเปรียบเทียบ / คอลัมน์ของแต่ละชีต / คำเตือน / ผลการบันทึก
+    summary jsonb,
+    created_by varchar(50) REFERENCES public.users (user_id) ON UPDATE CASCADE,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    committed_at timestamptz,
+    CONSTRAINT ck_import_batches_state CHECK (state IN ('pending', 'committed')),
+    CONSTRAINT ck_import_batches_committed CHECK ((state = 'committed') = (committed_at IS NOT NULL)),
+    CONSTRAINT ck_import_batches_cutoff CHECK (extract(isodow FROM cutoff_week) = 1)
 );
-
-CREATE INDEX ix_import_batches_file_hash ON public.import_batches (file_hash);
 CREATE INDEX ix_import_batches_state ON public.import_batches (state);
 
+-- ======================================================================
+--  Order (ข้อมูลจากชีต DOOR FOAM / Planning SP)
+-- ======================================================================
+-- order_sheets  : ชีต 1 ชีต = แหล่ง (DOOR / SP) + ปีของแผน เช่น "Planning SP 2026"
+-- sheet_columns : หัวตารางของแต่ละชีต (ลำดับ ตัวอักษรคอลัมน์ ซ่อน/สูตร) ใช้แสดงและ export ให้เหมือน Excel
+-- order_items   : 1 แถว = 1 Item ของชีต
+--                 - คอลัมน์ปกติ = ค่าที่ระบบใช้งาน (ค้นหา / แพ็ค / ออกใบ) แปลงชนิดแล้ว
+--                 - cells       = ค่าดิบของแถวตามไฟล์ทุกคอลัมน์ (สำหรับเทียบตอนนำเข้า แสดง และ export กลับเป็น Excel)
+--                   คอลัมน์ปกติได้จาก cells ด้วยฟังก์ชันเดียว (reader.derive_fields) ตอนนำเข้าเท่านั้น
+--                 - Finshed ไม่อยู่ใน cells: ระบบเป็นเจ้าของ (ดู order_item_progress)
+-- item_history  : ประวัติการแก้ค่าของรายการ
+CREATE TABLE public.order_sheets (
+    id serial PRIMARY KEY,
+    source varchar(10) NOT NULL,
+    plan_year smallint NOT NULL,
+    -- ชื่อชีตจริงในไฟล์ที่นำเข้าล่าสุด
+    sheet_name varchar(100) NOT NULL,
+    -- การนำเข้าล่าสุดที่มีชีตนี้ (หน้าเว็บแสดงเฉพาะชีตของไฟล์ล่าสุด)
+    last_batch_id integer REFERENCES public.import_batches (id) ON DELETE SET NULL,
+    CONSTRAINT uq_order_sheets UNIQUE (source, plan_year),
+    CONSTRAINT ck_order_sheets_source CHECK (source IN ('DOOR', 'SP')),
+    CONSTRAINT ck_order_sheets_year CHECK (plan_year BETWEEN 2000 AND 2100)
+);
+
 CREATE TABLE public.sheet_columns (
-  id serial PRIMARY KEY,
-  -- DOOR = ชีต DOOR FOAM / SP = ชีต Planning SP
-  source varchar(10) NOT NULL,
-  plan_year integer NOT NULL,
-  -- ชื่อหัวตาราง (ตัดช่องว่างซ้ำ ถ้าชื่อซ้ำจะต่อท้าย " (2)", " (3)") ใช้เป็นกุญแจใน order_items.cells
-  col_key varchar(300) NOT NULL,
-  header text,
-  position integer NOT NULL,
-  letter varchar(10) NOT NULL,
-  hidden boolean NOT NULL DEFAULT false,
-  is_formula boolean NOT NULL DEFAULT false,
-  -- false = ไฟล์รอบล่าสุดไม่มีคอลัมน์นี้แล้ว (ข้อมูลเดิมยังเก็บไว้)
-  present boolean NOT NULL DEFAULT true,
-  last_batch_id integer,
-  CONSTRAINT uq_sheet_columns_key UNIQUE (source, plan_year, col_key)
+    id serial PRIMARY KEY,
+    sheet_id integer NOT NULL REFERENCES public.order_sheets (id) ON DELETE CASCADE,
+    -- ชื่อหัวตาราง (ช่องว่างซ้ำตัดออก ชื่อซ้ำต่อท้าย " (2)") = กุญแจใน order_items.cells
+    col_key varchar(300) NOT NULL,
+    header text,
+    position smallint NOT NULL,
+    letter varchar(3) NOT NULL,
+    hidden boolean NOT NULL DEFAULT false,
+    is_formula boolean NOT NULL DEFAULT false,
+    -- false = ไฟล์รอบล่าสุดไม่มีคอลัมน์นี้แล้ว (ข้อมูลเดิมยังเก็บไว้)
+    present boolean NOT NULL DEFAULT true,
+    last_batch_id integer REFERENCES public.import_batches (id) ON DELETE SET NULL,
+    CONSTRAINT uq_sheet_columns_key UNIQUE (sheet_id, col_key),
+    CONSTRAINT ck_sheet_columns_position CHECK (position >= 1)
 );
 
 CREATE TABLE public.order_items (
-  id serial PRIMARY KEY,
-  source varchar(10) NOT NULL,
-  plan_year integer NOT NULL,
-  item_no integer NOT NULL,
+    id serial PRIMARY KEY,
+    sheet_id integer NOT NULL REFERENCES public.order_sheets (id) ON DELETE RESTRICT,
+    item_no integer NOT NULL,
 
-  -- ค่าของทุกคอลัมน์ในไฟล์ ตามชื่อหัวตาราง (วันที่ = {"$d": "2026-01-06"}, สูตร = {"$f": "...", "v": ค่าที่คำนวณไว้})
-  cells json NOT NULL,
+    sales_doc text NOT NULL,
+    material_code text NOT NULL,
+    customer_part_no text,
+    description text,
+    customer_name text,
+    customer_po text,
+    -- WEEK ของแผน (ไฟล์เขียน "W05" = 5) ปีคือ plan_year ของชีต
+    week smallint,
+    create_date date,
+    req_date date,
+    -- จำนวนที่สั่ง (คอลัมน์ Pending) เป็นชิ้น
+    order_qty integer NOT NULL,
+    order_type text,
+    job text,
+    loading text,
+    status_sent text,
+    -- Finshed ตามไฟล์ตอนนำเข้ารายการครั้งแรก (งานที่แพ็คก่อนใช้ระบบ) ไฟล์รอบหลังทับไม่ได้
+    -- จำนวนที่แพ็คจริงตอนนี้ = order_item_progress.finished_qty
+    imported_finished_qty integer NOT NULL DEFAULT 0,
 
-  -- คอลัมน์ที่ดึงออกมาไว้ค้นหา/กรอง (ได้จาก cells เสมอ ยกเว้น finished_qty / status_sent)
-  sales_doc varchar(50) NOT NULL,
-  material_code varchar(100) NOT NULL,
-  week varchar(10),
-  create_date date,
-  req_date date,
-  order_qty numeric(14, 3),
-  customer_po varchar(255),
-  order_type varchar(50),
-  job varchar(50),
+    cells jsonb NOT NULL,
 
-  -- ระบบเป็นเจ้าของ (ตั้งจากไฟล์ครั้งแรกที่เจอรายการนี้ หลังจากนั้นไฟล์ทับไม่ได้)
-  finished_qty numeric(14, 3) NOT NULL DEFAULT 0,
-  status_sent varchar(30),
+    -- true = ไม่อยู่ในไฟล์รอบล่าสุด (ไม่ลบ เก็บไว้ให้ตรวจ)
+    missing boolean NOT NULL DEFAULT false,
+    first_batch_id integer REFERENCES public.import_batches (id) ON DELETE SET NULL,
+    last_batch_id integer REFERENCES public.import_batches (id) ON DELETE SET NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
 
-  -- true = ไม่อยู่ในไฟล์รอบล่าสุด (ไม่ลบ เก็บไว้ให้ตรวจ)
-  missing boolean NOT NULL DEFAULT false,
-  first_batch_id integer,
-  last_batch_id integer,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now(),
-
-  CONSTRAINT uq_order_items_source_year_item UNIQUE (source, plan_year, item_no)
+    CONSTRAINT uq_order_items_sheet_item UNIQUE (sheet_id, item_no),
+    CONSTRAINT ck_order_items_item_no CHECK (item_no > 0),
+    CONSTRAINT ck_order_items_week CHECK (week BETWEEN 1 AND 53),
+    CONSTRAINT ck_order_items_qty CHECK (order_qty >= 0),
+    CONSTRAINT ck_order_items_finished CHECK (imported_finished_qty >= 0),
+    CONSTRAINT ck_order_items_cells CHECK (jsonb_typeof(cells) = 'object')
 );
-
-CREATE INDEX ix_order_items_week ON public.order_items (week);
 CREATE INDEX ix_order_items_sales_doc ON public.order_items (sales_doc);
-
-CREATE TABLE public.import_rows (
-  id serial PRIMARY KEY,
-  batch_id integer NOT NULL REFERENCES public.import_batches (id) ON DELETE CASCADE,
-  source varchar(10) NOT NULL,
-  plan_year integer NOT NULL,
-  item_no integer,
-  row_no integer,
-  -- new / same / changed / conflict / error / missing
-  result varchar(20) NOT NULL,
-  -- cells ของแถวจากไฟล์ (ไม่เก็บถ้า same)
-  data json,
-  -- เฉพาะ changed: { ชื่อคอลัมน์: [ค่าเดิม, ค่าใหม่, fill|overwrite|clear] }
-  diff json,
-  messages json,
-  -- เฉพาะ changed: apply = ใช้ค่าใหม่ / keep = คงค่าเดิม (ช่องที่เดิมว่าง "fill" ใส่ให้เสมอ)
-  decision varchar(10)
-);
-
-CREATE INDEX ix_import_rows_batch_id ON public.import_rows (batch_id);
-CREATE INDEX ix_import_rows_batch_result ON public.import_rows (batch_id, result);
+CREATE INDEX ix_order_items_material_code ON public.order_items (material_code);
+CREATE INDEX ix_order_items_customer_po ON public.order_items (customer_po);
 
 CREATE TABLE public.item_history (
-  id serial PRIMARY KEY,
-  item_id integer NOT NULL REFERENCES public.order_items (id) ON DELETE CASCADE,
-  field varchar(300) NOT NULL,
-  old_value text,
-  new_value text,
-  -- import = มาจากไฟล์ที่อัป / user = แก้บนระบบ
-  source varchar(20) NOT NULL DEFAULT 'import',
-  batch_id integer,
-  changed_by_id varchar(50),
-  changed_by_name varchar(255),
-  changed_at timestamptz NOT NULL DEFAULT now()
+    id serial PRIMARY KEY,
+    item_id integer NOT NULL REFERENCES public.order_items (id) ON DELETE CASCADE,
+    -- ชื่อคอลัมน์ (col_key) ที่ถูกแก้
+    field varchar(300) NOT NULL,
+    old_value text,
+    new_value text,
+    -- import = มาจากไฟล์ที่อัป / user = แก้บนระบบ
+    source varchar(10) NOT NULL DEFAULT 'import',
+    batch_id integer REFERENCES public.import_batches (id) ON DELETE SET NULL,
+    changed_by varchar(50) REFERENCES public.users (user_id) ON UPDATE CASCADE,
+    changed_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT ck_item_history_source CHECK (source IN ('import', 'user'))
+);
+CREATE INDEX ix_item_history_item_id ON public.item_history (item_id);
+
+CREATE TABLE public.import_rows (
+    id serial PRIMARY KEY,
+    batch_id integer NOT NULL REFERENCES public.import_batches (id) ON DELETE CASCADE,
+    -- แถวในไฟล์ (ชีตอาจยังไม่มีในระบบ จึงเก็บแหล่ง + ปีตามไฟล์)
+    source varchar(10) NOT NULL,
+    plan_year smallint NOT NULL,
+    item_no integer,
+    row_no integer,
+    -- new / same / changed / conflict / error / missing
+    result varchar(10) NOT NULL,
+    -- cells ของแถวจากไฟล์ (ไม่เก็บถ้า same)
+    data jsonb,
+    -- changed / conflict: { ชื่อคอลัมน์: [ค่าเดิม, ค่าใหม่, fill|overwrite|clear] }
+    diff jsonb,
+    messages jsonb,
+    -- เฉพาะ changed: apply = ใช้ค่าใหม่ / keep = คงค่าเดิม
+    decision varchar(10),
+    CONSTRAINT ck_import_rows_source CHECK (source IN ('DOOR', 'SP')),
+    CONSTRAINT ck_import_rows_result CHECK (result IN ('new', 'same', 'changed', 'conflict', 'error', 'missing')),
+    CONSTRAINT ck_import_rows_decision CHECK (decision IN ('apply', 'keep'))
+);
+CREATE INDEX ix_import_rows_batch_result ON public.import_rows (batch_id, result);
+
+-- ======================================================================
+--  Packing List
+-- ======================================================================
+-- ข้อมูลของ order (SO / PO / Part / จำนวนที่สั่ง) ไม่เก็บซ้ำ อ่านจาก order_items ผ่าน FK
+--   packing_lists      : หัวใบ + สถานะแพ็ค + สถานะราคา (ใคร / เมื่อไร)
+--   packing_list_items : รายการ order ในใบ (1 รายการอยู่ได้ใบเดียว) + ราคาต่อชิ้น
+--   packing_boxes      : กล่อง (ขนาด / น้ำหนัก / จำนวน carton ที่แพ็คเหมือนกัน)
+--   packing_box_items  : จำนวนของแต่ละรายการในแต่ละกล่อง (กล่องกับรายการต้องเป็นใบเดียวกัน)
+CREATE TABLE public.packing_lists (
+    id serial PRIMARY KEY,
+    -- คีย์ที่หน้าเว็บใช้เปิดใบ: ใบปกติ = สัปดาห์__PO__SO__ลูกค้า / ใบรวม = combo__PO__ลูกค้า__เลขสุ่ม
+    group_key varchar(500) NOT NULL CONSTRAINT uq_packing_lists_group_key UNIQUE,
+    status varchar(10) NOT NULL DEFAULT 'draft',
+    saved_at timestamptz NOT NULL DEFAULT now(),
+    saved_by varchar(50) REFERENCES public.users (user_id) ON UPDATE CASCADE,
+    confirmed_at timestamptz,
+    confirmed_by varchar(50) REFERENCES public.users (user_id) ON UPDATE CASCADE,
+    -- ราคา (ทำหลังยืนยันแพ็คแล้ว) NULL = ยังไม่เคยบันทึกราคา
+    price_status varchar(10),
+    price_saved_at timestamptz,
+    price_saved_by varchar(50) REFERENCES public.users (user_id) ON UPDATE CASCADE,
+    price_confirmed_at timestamptz,
+    price_confirmed_by varchar(50) REFERENCES public.users (user_id) ON UPDATE CASCADE,
+    -- แก้อะไรก็ตามในใบ (รวมยกเลิกการยืนยัน / ราคา) ใช้เป็นเวอร์ชันข้อมูลของหน้าเว็บ
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT ck_packing_lists_status CHECK (status IN ('draft', 'confirmed')),
+    CONSTRAINT ck_packing_lists_confirmed CHECK ((status = 'confirmed') = (confirmed_at IS NOT NULL)),
+    CONSTRAINT ck_packing_lists_price_status CHECK (price_status IN ('draft', 'confirmed')),
+    -- ราคายืนยันได้เฉพาะใบที่ยืนยันแพ็คแล้ว
+    CONSTRAINT ck_packing_lists_price_needs_confirmed CHECK (price_status IS DISTINCT FROM 'confirmed' OR status = 'confirmed'),
+    CONSTRAINT ck_packing_lists_price_confirmed CHECK (price_status IS DISTINCT FROM 'confirmed' OR price_confirmed_at IS NOT NULL)
 );
 
-CREATE INDEX ix_item_history_item_id ON public.item_history (item_id);
+CREATE TABLE public.packing_list_items (
+    id serial PRIMARY KEY,
+    packing_list_id integer NOT NULL REFERENCES public.packing_lists (id) ON DELETE CASCADE,
+    -- RESTRICT: ลบรายการ order ที่อยู่ในใบแพ็คไม่ได้ (ต้องเอาออกจากใบก่อน)
+    order_item_id integer NOT NULL REFERENCES public.order_items (id) ON DELETE RESTRICT,
+    -- ลำดับรายการในใบ (ตามที่ผู้ใช้จัด)
+    position smallint NOT NULL DEFAULT 0,
+    -- ราคาต่อชิ้น (USD)
+    unit_price numeric(14, 4),
+    CONSTRAINT uq_packing_list_items_order_item UNIQUE (order_item_id),
+    CONSTRAINT uq_packing_list_items_id_list UNIQUE (id, packing_list_id),
+    CONSTRAINT ck_packing_list_items_price CHECK (unit_price >= 0)
+);
+CREATE INDEX ix_packing_list_items_packing_list_id ON public.packing_list_items (packing_list_id);
+
+CREATE TABLE public.packing_boxes (
+    id serial PRIMARY KEY,
+    packing_list_id integer NOT NULL REFERENCES public.packing_lists (id) ON DELETE CASCADE,
+    box_no smallint NOT NULL,
+    -- จำนวนกล่องที่แพ็คเหมือนกัน (ขนาด/น้ำหนักด้านล่างเป็นต่อกล่อง)
+    cartons smallint NOT NULL DEFAULT 1,
+    -- ซม. / กก.  ร่างที่ยังกรอกไม่ครบ = NULL (ตอนยืนยันต้องครบและ > 0)
+    width numeric(10, 2),
+    length numeric(10, 2),
+    height numeric(10, 2),
+    net_weight numeric(10, 3),
+    gross_weight numeric(10, 3),
+    CONSTRAINT uq_packing_boxes_no UNIQUE (packing_list_id, box_no),
+    CONSTRAINT uq_packing_boxes_id_list UNIQUE (id, packing_list_id),
+    CONSTRAINT ck_packing_boxes_no CHECK (box_no >= 1),
+    CONSTRAINT ck_packing_boxes_cartons CHECK (cartons >= 1),
+    CONSTRAINT ck_packing_boxes_size CHECK (width >= 0 AND length >= 0 AND height >= 0 AND net_weight >= 0 AND gross_weight >= 0)
+);
+
+CREATE TABLE public.packing_box_items (
+    box_id integer NOT NULL,
+    list_item_id integer NOT NULL,
+    packing_list_id integer NOT NULL,
+    -- จำนวนชิ้นรวมทุก carton ของกล่องแบบนี้ (หารด้วย cartons ลงตัว)
+    qty integer NOT NULL,
+    -- ลำดับในกล่อง (ตามที่ผู้ใช้ใส่)
+    position smallint NOT NULL DEFAULT 0,
+    PRIMARY KEY (box_id, list_item_id),
+    -- กล่องกับรายการต้องเป็นของใบเดียวกัน
+    CONSTRAINT fk_packing_box_items_box FOREIGN KEY (box_id, packing_list_id)
+        REFERENCES public.packing_boxes (id, packing_list_id) ON DELETE CASCADE,
+    CONSTRAINT fk_packing_box_items_list_item FOREIGN KEY (list_item_id, packing_list_id)
+        REFERENCES public.packing_list_items (id, packing_list_id) ON DELETE CASCADE,
+    CONSTRAINT ck_packing_box_items_qty CHECK (qty > 0)
+);
+CREATE INDEX ix_packing_box_items_list_item_id ON public.packing_box_items (list_item_id);
+
+-- ======================================================================
+--  ความคืบหน้าของแต่ละรายการ (คำนวณ ไม่เก็บซ้ำ)
+-- ======================================================================
+-- finished_qty = จำนวนในกล่องของใบที่ยืนยันแล้ว / ยังไม่อยู่ในใบที่ยืนยัน = Finshed ตามไฟล์ตอนนำเข้า
+-- finished_at  = เวลาที่ยืนยันใบนั้น
+-- ยกเลิกการยืนยันใบ ค่าก็กลับเป็นของเดิมเอง ไม่ต้องจำค่าก่อนยืนยันไว้
+CREATE VIEW public.order_item_progress AS
+SELECT i.id AS order_item_id,
+       COALESCE(p.packed, i.imported_finished_qty) AS finished_qty,
+       p.confirmed_at AS finished_at,
+       p.packing_list_id
+FROM public.order_items i
+LEFT JOIN (
+    SELECT li.order_item_id, li.packing_list_id, pl.confirmed_at, sum(bi.qty)::integer AS packed
+    FROM public.packing_list_items li
+    JOIN public.packing_lists pl ON pl.id = li.packing_list_id AND pl.status = 'confirmed'
+    JOIN public.packing_box_items bi ON bi.list_item_id = li.id
+    GROUP BY li.order_item_id, li.packing_list_id, pl.confirmed_at
+) p ON p.order_item_id = i.id;
 
 -- ========== Default Data: Roles ==========
 --   role             = used to check permissions. **DO NOT change**

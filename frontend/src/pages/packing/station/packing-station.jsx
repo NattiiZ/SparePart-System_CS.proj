@@ -31,13 +31,14 @@ import { PACKING_AUTOSAVE_MS as AUTOSAVE_MS } from "../../../config";
 import { createBox, renumber, toInt, sumQty, cartonsOf, perCarton, formatDateTime } from "./packing-boxes";
 
 
-export default function PackingWorkstation({ group, categoryBadge, fileId, sheet, onBack, onDone, onSaved }) {
+export default function PackingWorkstation({ group, categoryBadge, onBack, onDone, onSaved }) {
   // รายการพาร์ทที่ต้องแพ็ค (ไม่เอาแถวที่ Cancel)
   const packableItems = useMemo(() => {
     return (group.items || [])
       .filter((row) => orderState(row.status) !== "cancel")
       .map((row, idx) => ({
-        itemKey: `${row.item ?? idx}-${row.haierPartNo || row.customerPartNo || idx}`,
+        // id ของรายการในระบบ (order_items) backend ใช้หารายการจริง
+        itemKey: row.id != null ? String(row.id) : `unknown-${idx}`,
         index: idx + 1,
         itemPlan: row.item ?? idx + 1,
         poNo: row.poNo || group.poNo || "-",
@@ -46,7 +47,6 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
         haierPartNo: row.haierPartNo || "-",
         description: row.partDescription || "-",
         qty: Math.max(toInt(row.qty), 0),
-        excelRow: row.excelRow,
         so: row.so,
         customer: row.customer,
         week: row.week,
@@ -221,8 +221,6 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
     const outBoxes = renumber(forConfirm ? list.filter((b) => b.items.length > 0) : list);
     return {
       key: group.key,
-      file_id: fileId,
-      sheet,
       customer: group.customer || "-",
       po_no: group.poNo || "-",
       so: String(group.so || "-"),
@@ -232,8 +230,6 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
       boxes: outBoxes,
       lines: packableItems.map((it) => ({
         itemKey: it.itemKey,
-        // เฉพาะแถวที่แพ็คแล้วเท่านั้นที่จะถูกอัปเดต Finshed
-        row: (packed[it.itemKey] || 0) > 0 ? it.excelRow : null,
         item: it.itemPlan,
         customer: it.customer,
         so: String(it.so ?? ""),
@@ -248,7 +244,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
         packed: Math.min(packed[it.itemKey] || 0, it.qty),
       })),
     };
-  }, [group, fileId, sheet, packableItems]);
+  }, [group, packableItems]);
 
   // รายการทั้งหมดของใบ ให้ใบ Packing List แสดงรายการที่ยังไม่แพ็คและระบายสี
   const plLines = useMemo(() => buildBody(boxes).lines, [buildBody, boxes]);

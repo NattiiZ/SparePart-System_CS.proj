@@ -342,7 +342,7 @@ export const hydrateDataCache = async () => {
 export const peekOrderSheets = () => memo.get("sheets") ?? null;
 export const peekOrderSheet = (sheet) => {
   const hit = memo.get(`sheet:${sheet || ""}`);
-  return hit && hit.version === peekOrderSheets()?.version ? hit.data : null;
+  return hit && hit.version === peekOrderSheets()?.version && hit.data?.item_ids ? hit.data : null;
 };
 export const peekPackingSummaries = () => memo.get("packing") ?? null;
 export const clearDataCache = () => {
@@ -391,7 +391,8 @@ export const getOrderSheet = async (sheet, offset = 0, limit = 10000, version) =
   const key = `sheet:${sheet || ""}`;
   const full = offset === 0 && limit === 10000;
   const hit = memo.get(key);
-  if (full && version && hit?.version === version) return hit.data;
+  // ข้อมูลที่จำไว้จากระบบเวอร์ชันเก่า (ไม่มี item_ids) ใช้ไม่ได้ โหลดใหม่
+  if (full && version && hit?.version === version && hit.data?.item_ids) return hit.data;
   const params = { offset, limit };
   if (sheet) params.sheet = sheet;
   if (!(full && version)) return (await api.get("/orders/sheet", { params })).data;
@@ -459,24 +460,6 @@ export const downloadTemplate = async () => {
     throw error;
   }
 };
-
-export const exportPackingListExcel = async (payload, fallbackFilename = "Packing_List.xlsx") => {
-  try {
-    const response = await api.post("/files/export-packing-list", payload, { responseType: "blob" });
-    const cd = response.headers?.["content-disposition"] || "";
-    const utf8Match = cd.match(/filename\*=UTF-8''([^;]+)/i);
-    const filename = utf8Match ? decodeURIComponent(utf8Match[1]) : fallbackFilename;
-    saveBlob(response.data, filename);
-  }
-  catch (error) {
-    const data = error.response?.data;
-    if (data instanceof Blob) {
-      try { error.response.data = JSON.parse(await data.text()); } catch { /* ไม่ใช่ JSON */ }
-    }
-    throw error;
-  }
-};
-
 
 // ---------- Packing List (เก็บในฐานข้อมูล ใช้ร่วมกันทุกเครื่อง) ----------
 export const getPackingSummaries = async () => {

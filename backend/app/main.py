@@ -1,17 +1,7 @@
 # จุดเริ่มของ FastAPI: สร้าง app, ตั้ง CORS และรวม router ทุกตัว
-import logging
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from sqlalchemy.exc import ProgrammingError
-
-from app.database.connection import Base, engine
-
-from app.models.order_import import ImportBatch, ImportRow, ItemHistory, OrderItem, SheetColumn
-from app.models.packing_list import PackingList
-from app.models.uploaded_file import UploadedFile
-from app.models.user import PasswordResetRequest, PasswordSetupToken, RegisterRequest, Role, User, UserSession
 
 from app.routers.admin import router as admin_router
 from app.routers.auth import router as auth_router
@@ -22,12 +12,7 @@ from app.routers.packing import router as packing_router
 from app.routers.storage import router as storage_router
 
 
-try:
-    Base.metadata.create_all(bind=engine)
-except ProgrammingError as error:
-    # user ของระบบ (sp_dev) สร้างตารางเองไม่ได้ ถ้ามีตารางใหม่ต้องให้ผู้ดูแลรันไฟล์ใน sql/ ก่อน
-    # (ไม่ทำให้ระบบทั้งหมดล่ม ส่วนที่ใช้ตารางใหม่จะแจ้งเตือนเอง)
-    logging.getLogger(__name__).warning("create_all failed: %s", str(error).splitlines()[0])
+# โครงสร้างตารางสร้าง/แก้ด้วยไฟล์ใน sql/ เท่านั้น (user ของระบบสร้างตารางเองไม่ได้ และกันสร้างตารางไม่ครบโดยไม่รู้ตัว)
 
 
 app = FastAPI(
