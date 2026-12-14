@@ -15,11 +15,11 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from app.models.order_import import ImportBatch, OrderItem
+from app.models.order_import import ImportBatch, OrderItem, OrderItemProgress, OrderSheet
 from app.models.uploaded_file import UploadedFile
 from app.services.files.excel import set_cells
 from app.services.files.storage import open_stored_file
-from app.services.orders.reader import base_key, is_formula_cell, read_orders
+from app.services.orders.reader import SYSTEM_OWNED, base_key, is_formula_cell, read_orders
 from app.services.orders.view import data_version
 
 
@@ -49,12 +49,8 @@ def latest_source(db: Session):
 
 
 def _system_value(item, key, cells):
-    name = base_key(key)
-    if name in ("finshed", "finished"):
-        number = float(item["finished_qty"] or 0)
-        return int(number) if number.is_integer() else number
-    if name == "status sent" and item["status_sent"] is not None:
-        return item["status_sent"]
+    if base_key(key) in SYSTEM_OWNED:
+        return item["finished_qty"] or 0
     return cells.get(key)
 
 
@@ -63,10 +59,11 @@ def _snapshot(db: Session, batch: ImportBatch):
     sheets = {}
     for sheet in (batch.summary or {}).get("sheets", []):
         items = {
-            item_no: {"cells": cells or {}, "finished_qty": finished, "status_sent": sent}
-            for item_no, cells, finished, sent in db.query(
-                OrderItem.item_no, OrderItem.cells, OrderItem.finished_qty, OrderItem.status_sent
-            ).filter(OrderItem.source == sheet["source"], OrderItem.plan_year == sheet["plan_year"])
+            item_no: {"cells": cells or {}, "finished_qty": finished}
+            for item_no, cells, finished in db.query(OrderItem.item_no, OrderItem.cells, OrderItemProgress.finished_qty)
+            .join(OrderSheet, OrderSheet.id == OrderItem.sheet_id)
+            .outerjoin(OrderItemProgress, OrderItemProgress.order_item_id == OrderItem.id)
+            .filter(OrderSheet.source == sheet["source"], OrderSheet.plan_year == sheet["plan_year"])
         }
         columns = {c["key"]: c["position"] for c in sheet.get("columns", [])}
         sheets[sheet["sheet"]] = (columns, items)

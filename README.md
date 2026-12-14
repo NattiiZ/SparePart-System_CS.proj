@@ -61,6 +61,7 @@ SparePart-System/
 ├── sql/                      สร้าง DB ใหม่ตั้งแต่ศูนย์
 │   ├── 1_create_database_and_users.sql   user sp_admin / sp_dev + database + สิทธิ์
 │   ├── 2_create_tables.sql               ตารางทั้งหมดแบบล่าสุด (ผู้ใช้, Packing List, นำเข้าออเดอร์) + ตำแหน่งงานตั้งต้น (1 superadmin / 2 admin / 3 sales / 4 packer) + สิทธิ์ (ไม่มี user ไม่มี DROP)
+│   ├── 3_migrate_v2.sql                  ย้าย DB ที่มีข้อมูลอยู่แล้ว (โครงสร้างเก่า) มาเป็นโครงสร้างปัจจุบัน ครั้งเดียว (ธุรกรรมเดียว ตรวจข้อมูลครบก่อน COMMIT)
 │   └── dev_seed_users.sql                (ชั่วคราว เฉพาะ dev) สร้าง 3 บัญชีหลัก: 22000609 superadmin / 22000619 sales / 22000629 packer
 ├── uploads/                  ไฟล์ Excel ที่อัปโหลด (backend สร้างให้เอง, ไม่อยู่ใน git)
 ├── server/                   สคริปต์เครื่อง server: autostart, auto-update, backup (ไม่อยู่ใน git)

@@ -79,7 +79,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
   const selectedGroupRef = useRef(null);
   useEffect(() => { selectedGroupRef.current = selectedGroup; }, [selectedGroup]);
   const [priceTarget, setPriceTarget] = useState(null); // { group }
-  const [fileInfo, setFileInfo] = useState(() => ({ id: cached?.file?.id ?? null, sheet: cached?.sheet ?? "" }));
   const [packingMap, setPackingMap] = useState(() => Object.fromEntries((peekPackingSummaries() ?? []).map((r) => [r.key, r]))); // key -> สรุปสถานะ (draft/confirmed) จากฐานข้อมูล
   const [packingError, setPackingError] = useState("");
   const [toast, setToast] = useState(null); // { text, sub } แจ้งเตือนหลังออกใบ Packing List
@@ -116,16 +115,15 @@ export default function PackingPage({ currentUser, onNavigate }) {
       setNoFile(false);
 
       // 1. ชีตที่มีข้อมูลในระบบ (DB) ว่าง = ยังไม่เคยนำเข้าไฟล์
-      const { sheets, file, version } = await getOrderSheets();
+      const { sheets, version } = await getOrderSheets();
       if (!Array.isArray(sheets) || sheets.length === 0) {
         setNoFile(true);
         setOrders([]);
         return;
       }
 
-      // 2. เลือกชีตของหมวดนี้ (ชื่อชีตใช้ตอนยืนยันใบ packing เพื่ออัปเดต Finshed ใน DB)
+      // 2. เลือกชีตของหมวดนี้
       const targetSheet = findSheetForCategory(sheets, category);
-      setFileInfo({ id: file?.id ?? null, sheet: targetSheet || "" });
 
       // 3. ดึงข้อมูลปัจจุบันทั้งหมดของชีตนั้น
       const sheetData = await getOrderSheet(targetSheet, 0, 10000, version);
@@ -960,8 +958,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
             group={selectedGroup}
             categoryBadge={categoryBadge}
             currentUser={currentUser}
-            fileId={fileInfo.id}
-            sheet={fileInfo.sheet}
             onBack={() => {
               setSelectedGroup(null);
               // หลังยืนยันค่า Finshed ในไฟล์เปลี่ยน ต้องโหลดสถานะใหม่

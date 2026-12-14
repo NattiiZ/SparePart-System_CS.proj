@@ -49,12 +49,17 @@ ALIASES = {
     "customer_po": ("customer purchase order",),
     "order_type": ("order type",),
     "job": ("job",),
+    "customer_part_no": ("customer part no.", "customer part no"),
+    "description": ("material description", "material desc", "material desp", "part description"),
+    "customer_name": ("name", "customer", "customer name"),
+    "loading": ("loading",),
 }
 
 REQUIRED = ("item_no", "sales_doc", "material_code", "week", "create_date", "req_date", "order_qty")
 
-# ค่าที่ระบบเป็นเจ้าของ ไฟล์ทับไม่ได้หลังจากเพิ่มรายการแล้ว (ตั้งจากไฟล์ครั้งแรกเท่านั้น)
-SYSTEM_OWNED = {"finshed", "finished", "status sent"}
+# ค่าที่ระบบเป็นเจ้าของ: Finshed (จำนวนที่แพ็ค) ตั้งจากไฟล์ตอนเพิ่มรายการครั้งแรกเท่านั้น
+# หลังจากนั้นมาจากใบ Packing List ที่ยืนยัน ไม่เก็บใน order_items.cells และไม่เอามาเทียบ
+SYSTEM_OWNED = {"finshed", "finished"}
 
 # คอลัมน์ที่เก็บแต่ไม่เอามาเทียบว่า "เปลี่ยน" (วันที่บันทึกของไฟล์เอง ขยับทุกรอบ)
 IGNORED_IN_DIFF = {"update"}
@@ -222,6 +227,25 @@ def find_cell(cells, name):
     return None, None
 
 
+def week_number(week):
+    """ "W05" -> 5 (รูปแบบผิด / นอกช่วง 1-53 = None)"""
+    match = WEEK_PATTERN.match(week or "")
+    number = int(match.group(1)) if match else None
+    return number if number and 1 <= number <= MAX_WEEK else None
+
+
+def whole(qty):
+    """จำนวนชิ้น (Decimal) -> int  ไม่ใช่จำนวนเต็ม = None"""
+    if qty is None or qty != qty.to_integral_value():
+        return None
+    return int(qty)
+
+
+def stored_cells(cells):
+    """cells ที่เก็บลง order_items: ตัดคอลัมน์ที่ระบบเป็นเจ้าของ (Finshed) ออก"""
+    return {key: value for key, value in cells.items() if base_key(key) not in SYSTEM_OWNED}
+
+
 def derive_fields(cells):
     """ค่าที่ระบบใช้ค้นหา/กรอง ดึงจาก cells (ใช้ทั้งตอนอ่านไฟล์และตอนบันทึก ให้ตรงกันเสมอ)"""
     get = lambda name: find_cell(cells, name)[1]
@@ -239,6 +263,31 @@ def derive_fields(cells):
         "customer_po": to_text(get("customer_po")),
         "order_type": to_text(get("order_type")),
         "job": to_text(get("job")),
+        "customer_part_no": to_text(get("customer_part_no")),
+        "description": to_text(get("description")),
+        "customer_name": to_text(get("customer_name")),
+        "loading": to_text(get("loading")),
+    }
+
+
+def item_values(cells):
+    """ค่าคอลัมน์ของ order_items ที่ได้จาก cells (ชนิดตรงกับตาราง) ใช้ทุกที่ที่เขียน order_items"""
+    fields = derive_fields(cells)
+    return {
+        "sales_doc": fields["sales_doc"],
+        "material_code": fields["material_code"],
+        "customer_part_no": fields["customer_part_no"],
+        "description": fields["description"],
+        "customer_name": fields["customer_name"],
+        "customer_po": fields["customer_po"],
+        "week": week_number(fields["week"]),
+        "create_date": fields["create_date"],
+        "req_date": fields["req_date"],
+        "order_qty": whole(fields["order_qty"]),
+        "order_type": fields["order_type"],
+        "job": fields["job"],
+        "loading": fields["loading"],
+        "status_sent": fields["status_sent"],
     }
 
 
@@ -512,15 +561,12 @@ def _validate_row(row: ParsedRow):
             row.errors.append(f"{label} is not a number ({raw!r})")
         elif fields[name] < 0:
             row.errors.append(f"{label} is negative ({raw})")
+        elif whole(fields[name]) is None:
+            row.errors.append(f"{label} must be a whole number of pieces ({raw})")
 
     if fields["order_qty"] is not None and fields["finished_qty"] is not None \
             and fields["finished_qty"] > fields["order_qty"]:
         row.warnings.append(f"Finshed ({fields['finished_qty']}) is greater than Pending ({fields['order_qty']})")
-
-
-def _week_number(week):
-    match = WEEK_PATTERN.match(week or "")
-    return int(match.group(1)) if match else None
 
 
 def _check_sheet(sheet):
@@ -543,7 +589,7 @@ def _check_sheet(sheet):
             sheet.warnings.append(f"Item numbers are not continuous: {gaps} missing (range {numbers[0]}–{numbers[-1]})")
 
     ordered = [
-        (item, _week_number(rows[0].fields["week"])) for item, rows in sorted(seen.items())
+        (item, week_number(rows[0].fields["week"])) for item, rows in sorted(seen.items())
     ]
     ordered = [(i, w) for i, w in ordered if w is not None and w <= MAX_WEEK]
     drops = [item for (_, before), (item, after) in zip(ordered, ordered[1:]) if after < before]
