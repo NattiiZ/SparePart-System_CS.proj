@@ -448,7 +448,7 @@ export const downloadFile = async (fileId, filename, version = "working") => {
 export const downloadTemplate = async () => {
   try {
     const response = await api.get("/files/template", { responseType: "blob" });
-    saveBlob(response.data, "SparePartTacking_SP_RF_ Template");
+    saveBlob(response.data, "SparePartTacking_SP_RF_ Template.xlsx");
   }
   catch (error) {
     // responseType blob ทำให้ข้อความ error เป็น Blob แปลงกลับเป็น JSON ให้ getErrorMessage อ่านได้
