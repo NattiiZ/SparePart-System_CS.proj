@@ -1,0 +1,50 @@
+.pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 2px;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 999px;
+  background: var(--color-white);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ตัวเงาและข้อความจริงซ้อนช่องเดียวกัน */
+.label {
+  display: inline-grid;
+  justify-items: center;
+  padding: 0 4px;
+}
+
+.label > span {
+  grid-area: 1 / 1;
+}
+
+.ghost {
+  visibility: hidden;
+}
+
+.btn {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-slate-700);
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brand, #0c5ca8) 12%, transparent);
+  color: var(--brand, #0c5ca8);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
