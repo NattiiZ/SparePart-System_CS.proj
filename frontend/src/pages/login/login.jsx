@@ -266,7 +266,7 @@ export default function LoginPage({ onLogin, notice }) {
         <div className={styles.loginHeader}>
           {/* โลโก้ + ชื่อระบบในบรรทัดเดียว (โลโก้ชุดเดียวกับเมนูซ้าย ใช้สีน้ำเงินเพราะวางบนการ์ดสีขาว) */}
           <div className={styles.loginBrand}>
-            <svg className={styles.loginLogoMark} viewBox="0 0 64 64" aria-hidden="true">
+            <svg className={`brand-mark ${styles.loginLogoMark}`} viewBox="0 0 64 64" aria-hidden="true">
               <path d="M32 5.5 L55 18.75 L32 32 L9 18.75 Z" fill="#93BFE8" />
               <path d="M9 18.75 L32 32 L32 58.5 L9 45.25 Z" fill="#0C5CA8" />
               <path d="M55 18.75 L55 45.25 L32 58.5 L32 32 Z" fill="#073F78" />

@@ -26,7 +26,7 @@ import {
   Sun,
   Moon,
 } from "lucide-react";
-import { applyTheme, getTheme } from "../utils/theme";
+import { getTheme, switchTheme } from "../utils/theme";
 import { getLoginAt, getPasswordResetRequests, getRegisterRequests, isAdminRole } from "../services/api";
 import { ORDER_TYPES, getParam } from "../utils/route";
 import { getIsoWeek } from "../services/orders";
@@ -54,11 +54,8 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
 
   // จอคอม: ย่อเมนูซ้ายเก็บได้ จำค่าไว้ในเครื่อง
   const [theme, setTheme] = useState(getTheme);
-  useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
   const toggleTheme = () => {
-    setTheme(theme === "dark" ? "light" : "dark");
+    switchTheme(theme === "dark" ? "light" : "dark", setTheme);
   };
   // เปิดเว็บใหม่ = เมนูกางเสมอ (จำการหุบ/กางแค่ในแท็บนี้)
   const [isCollapsed, setIsCollapsed] = useState(() => sessionStorage.getItem("navCollapsed") === "1");
@@ -221,7 +218,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
           <div className={styles.sidebarBrand}>
             <div className={styles.sidebarLogo}>
               {/* โลโก้ระบบ: กล่องพัสดุทรงหกเหลี่ยมแบบน็อต มีรูน็อตตรงกลาง */}
-              <svg className={styles.sidebarLogoMark} viewBox="0 0 64 64" aria-hidden="true">
+              <svg className={`brand-mark ${styles.sidebarLogoMark}`} viewBox="0 0 64 64" aria-hidden="true">
                 <path d="M32 5.5 L55 18.75 L32 32 L9 18.75 Z" fill="#FFFFFF" />
                 <path d="M9 18.75 L32 32 L32 58.5 L9 45.25 Z" fill="#CFE3F7" />
                 <path d="M55 18.75 L55 45.25 L32 58.5 L32 32 Z" fill="#93BFE8" />

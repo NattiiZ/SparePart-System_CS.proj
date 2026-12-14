@@ -1,16 +1,14 @@
 // ปุ่มสลับธีมสว่าง / มืด
 import { useState } from "react";
 import { Moon, Sun } from "lucide-react";
-import { applyTheme, getTheme } from "../utils/theme";
+import { getTheme, switchTheme } from "../utils/theme";
 
 import styles from "../styles/pages/login.module.css";
 // ปุ่มสลับธีมสว่าง / มืด สำหรับหน้าที่ไม่มีแถบเมนู (เช่น หน้าล็อกอิน)
 export default function ThemeToggle({ className = "" }) {
   const [theme, setTheme] = useState(getTheme);
   const toggle = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    applyTheme(next);
-    setTheme(next);
+    switchTheme(theme === "dark" ? "light" : "dark", setTheme);
   };
   return (
     <button
