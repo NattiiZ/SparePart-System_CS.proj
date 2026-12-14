@@ -77,3 +77,32 @@ button.upload-button:hover {
   border-color: var(--brand);
   box-shadow: 0 0 0 3px rgba(12, 92, 168, 0.12);
 }
+
+/* ===== transition ตอนสลับธีม (class theme-switching ใส่โดย utils/theme.js เฉพาะช่วงที่สลับ) ===== */
+html.theme-switching .brand-mark { view-transition-name: brand-logo; }
+
+/* หน้าจอ: เฟดสั้น ๆ จากธีมเก่าเป็นธีมใหม่ */
+html.theme-switching::view-transition-old(root),
+html.theme-switching::view-transition-new(root) {
+  animation-duration: 350ms;
+  animation-timing-function: ease-out;
+}
+
+/* โลโก้: สีใหม่ปาดทับสีเก่าแนวทแยง จากมุมซ้ายบนไปขวาล่าง พร้อมประกายสว่างช่วงที่ปาดผ่าน และหมุนเบา ๆ หนึ่งช่องของหกเหลี่ยม (60 องศา) */
+html.theme-switching::view-transition-old(brand-logo),
+html.theme-switching::view-transition-new(brand-logo) {
+  mix-blend-mode: normal;
+}
+html.theme-switching::view-transition-old(brand-logo) {
+  animation: theme-logo-out 350ms ease-out both;
+}
+html.theme-switching::view-transition-new(brand-logo) {
+  animation: theme-logo-in 350ms ease-out both, theme-logo-wipe 350ms ease-out both;
+}
+@keyframes theme-logo-out { to { transform: rotate(60deg); } }
+@keyframes theme-logo-in { from { transform: rotate(-60deg); } }
+@keyframes theme-logo-wipe {
+  from { clip-path: polygon(0 0, 0 0, 0 0); filter: brightness(1); }
+  50% { filter: brightness(1.35); }
+  to { clip-path: polygon(0 0, 200% 0, 0 200%); filter: brightness(1); }
+}
