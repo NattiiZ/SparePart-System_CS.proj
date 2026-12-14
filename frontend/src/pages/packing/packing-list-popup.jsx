@@ -25,6 +25,7 @@ async function loadRecord(key) {
 const toPreview = (rec) => ({
   group: { key: rec.key, customer: rec.customer, poNo: rec.poNo, so: rec.so, week: rec.week },
   boxes: rec.boxes,
+  lines: rec.lines,
   savedAt: rec.confirmedAt || rec.savedAt,
   canExport: rec.status === "confirmed",
   updatedBy: (rec.confirmedBy?.name ? rec.confirmedBy : rec.updatedBy) || null,

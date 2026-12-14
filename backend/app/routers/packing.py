@@ -32,6 +32,18 @@ def _has_members(db: Session) -> bool:
     return _members_ready
 
 
+_price_ready = False
+
+
+def _has_price(db: Session) -> bool:
+    """มีคอลัมน์ price แล้วหรือยัง (sql/2_create_tables.sql)"""
+    global _price_ready
+    if not _price_ready:
+        cols = {c["name"] for c in inspect(db.get_bind()).get_columns(PackingList.__tablename__)}
+        _price_ready = "price" in cols
+    return _price_ready
+
+
 def require_table(db: Session = Depends(get_db)):
     """ตารางนี้ต้องให้ผู้ดูแลสร้างด้วย sql/2_create_tables.sql (user ของระบบสร้างตารางเองไม่ได้)"""
     global _table_ready
@@ -111,6 +123,11 @@ class PackingBody(BaseModel):
 
 class KeyBody(BaseModel):
     key: str = Field(min_length=1, max_length=500)
+
+
+class PriceBody(BaseModel):
+    key: str = Field(min_length=1, max_length=500)
+    prices: dict[str, float] = Field(default_factory=dict)
 
 
 class PriceExportRow(BaseModel):
@@ -293,8 +310,9 @@ def _check_quantities(body: PackingBody, *, require_items: bool, require_complet
             )
 
 
-def _xlsx(rec: PackingList) -> Response:
+def _xlsx(rec: PackingList, prices: dict | None = None) -> Response:
     content = build_packing_list_xlsx({
+        "prices": prices,
         "customer": rec.customer,
         "po_no": rec.po_no,
         "so": rec.so,
@@ -426,6 +444,8 @@ def reopen_packing(body: KeyBody, db: Session = Depends(get_db)):
         raise HTTPException(404, "Packing list not found")
     if rec.status != "confirmed":
         raise HTTPException(409, "This list has not been confirmed")
+    if _has_price(db) and (rec.price or {}).get("status") == "confirmed":
+        raise HTTPException(409, "The price of this list is confirmed. Reopen the price first")
 
     # คืนค่า Finshed ใน DB เป็นค่าก่อนยืนยัน (ใบเก่าที่ไม่ได้เก็บค่า DB เดิมไว้ ข้ามไป)
     lines = {ln.get("row"): ln for ln in (rec.lines or [])}
@@ -486,3 +506,94 @@ def export_price_table(body: PriceExportBody, user: User = Depends(get_current_u
         media_type=XLSX_MEDIA_TYPE,
         headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
     )
+
+
+# ---------- ราคา (ผูกกับใบ Packing List ที่ยืนยันแล้ว) ----------
+def require_price(db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> User:
+    if user.role not in ("superadmin", "admin", "sales"):
+        raise HTTPException(403, "Only Sales and Admin can work with prices")
+    if not _has_price(db):
+        raise HTTPException(
+            503,
+            "Pricing is not set up yet. Ask an administrator to update the database structure (see sql/2_create_tables.sql)"
+        )
+    return user
+
+
+def _price_record(db: Session, key: str) -> PackingList:
+    rec = _get(db, key)
+    if not rec or rec.status != "confirmed":
+        raise HTTPException(409, "Confirm the packing list first, then set the price")
+    return rec
+
+
+def _price_out(rec: PackingList) -> dict:
+    return {"lines": rec.lines or [], "price": rec.price or None}
+
+
+def _stamp(user: User) -> dict:
+    uid, name = _editor(user)
+    return {"id": uid, "name": name}
+
+
+def _draft_price(rec: PackingList, body: PriceBody, user: User) -> dict:
+    if (rec.price or {}).get("status") == "confirmed":
+        raise HTTPException(409, "This price is already confirmed. Reopen it first")
+    keys = {ln.get("itemKey") for ln in rec.lines or []}
+    if any(not 0 <= v < 1e12 for v in body.prices.values()):
+        raise HTTPException(400, "Price must be 0 or more")
+    return {
+        "prices": {k: v for k, v in body.prices.items() if k in keys},
+        "status": "draft",
+        "savedAt": datetime.now(timezone.utc).isoformat(),
+        "savedBy": _stamp(user),
+    }
+
+
+@router.get("/price")
+def get_price(key: str = Query(min_length=1), db: Session = Depends(get_db), user: User = Depends(require_price)):
+    return _price_out(_price_record(db, key))
+
+
+@router.put("/price")
+def save_price(body: PriceBody, db: Session = Depends(get_db), user: User = Depends(require_price)):
+    rec = _price_record(db, body.key)
+    rec.price = _draft_price(rec, body, user)
+    db.commit()
+    return _price_out(rec)
+
+
+@router.post("/price/confirm")
+def confirm_price(body: PriceBody, db: Session = Depends(get_db), user: User = Depends(require_price)):
+    rec = _price_record(db, body.key)
+    price = _draft_price(rec, body, user)
+    missing = [
+        ln for ln in rec.lines or []
+        if float(ln.get("packed") or 0) > 0 and ln.get("itemKey") not in price["prices"]
+    ]
+    if missing:
+        raise HTTPException(400, f"{len(missing)} item(s) have no price yet")
+    rec.price = {**price, "status": "confirmed", "confirmedAt": price["savedAt"], "confirmedBy": price["savedBy"]}
+    db.commit()
+    return _price_out(rec)
+
+
+@router.post("/price/reopen")
+def reopen_price(body: KeyBody, db: Session = Depends(get_db), user: User = Depends(require_price)):
+    rec = _price_record(db, body.key)
+    price = rec.price or {}
+    if price.get("status") != "confirmed":
+        raise HTTPException(409, "This price has not been confirmed")
+    rec.price = {k: price[k] for k in ("prices", "savedAt", "savedBy")} | {"status": "draft"}
+    db.commit()
+    return _price_out(rec)
+
+
+# ไฟล์ Packing List เดียวกัน (ชีต confirm + PACKING) โดยชีต confirm มีราคาที่ยืนยันแล้ว
+@router.get("/price/export")
+def export_price(key: str = Query(min_length=1), db: Session = Depends(get_db), user: User = Depends(require_price)):
+    rec = _price_record(db, key)
+    price = rec.price or {}
+    if price.get("status") != "confirmed":
+        raise HTTPException(409, "Confirm the price before exporting")
+    return _xlsx(rec, price["prices"])

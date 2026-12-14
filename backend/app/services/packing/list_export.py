@@ -108,7 +108,14 @@ def _write_packing_sheet(ws, payload: dict) -> None:
         cursor += carton
         rows.append({"box": box, "carton": carton, "label": label, "items": box["items"]})
 
-    item_rows = sum(len(r["items"]) for r in rows)
+    # เริ่มแพ็คแล้ว = รายการที่ยังไม่ได้ลงกล่องต่อท้ายด้วย
+    boxed = {it.get("itemKey") for b in boxes for it in b["items"]}
+    unboxed = [
+        ln for ln in payload.get("lines") or []
+        if boxes and (_to_float(ln.get("pending")) or 0) > 0 and ln.get("itemKey") not in boxed
+    ]
+
+    item_rows = sum(len(r["items"]) for r in rows) + len(unboxed)
     data_rows = max(MIN_DATA_ROWS, item_rows)
     # แถว (ฐาน 0) ของแต่ละส่วนในชีต
     first_data = HEADER_ROWS
@@ -165,6 +172,13 @@ def _write_packing_sheet(ws, payload: dict) -> None:
         if not 10 <= c <= 14:
             ws.merge_cells(start_row=4, start_column=c, end_row=5, end_column=c)
 
+    # รายการที่ยังแพ็คไม่ครบ: ช่อง Customer PO ไม่ระบายเหลือง
+    open_keys = set()
+    for ln in payload.get("lines") or []:
+        pending = _to_float(ln.get("pending")) or 0
+        if not (pending > 0 and (_to_float(ln.get("packed")) or 0) >= pending):
+            open_keys.add(ln.get("itemKey"))
+
     # ----- รายการในกล่อง -----
     excel_row = first_data + 1
     for info in rows:
@@ -183,6 +197,8 @@ def _write_packing_sheet(ws, payload: dict) -> None:
             ws.cell(r, 2, idx + 1)
             ws.cell(r, 3, _num(plan) if isinstance(plan, (int, float)) or str(plan or "").replace(".", "", 1).isdigit() else (plan or "-"))
             ws.cell(r, 4, it.get("poNo") or po_no)
+            if it.get("itemKey") in open_keys:
+                ws.cell(r, 4).fill = PatternFill()
             ws.cell(r, 5, str(part_po))
             ws.cell(r, 6, str(part_htc))
             ws.cell(r, 7, str(it.get("description") or "-"))
@@ -209,6 +225,17 @@ def _write_packing_sheet(ws, payload: dict) -> None:
                 if has_dims:
                     ws.cell(r, 20, f"=+Q{r}*J{r}*L{r}*N{r}/1000000")
             excel_row += 1
+
+    # รายการที่ยังไม่ได้ลงกล่อง: เว้นช่องกล่อง/จำนวน ไม่ระบายเหลือง
+    for ln in unboxed:
+        plan = ln.get("item")
+        ws.cell(excel_row, 3, _num(plan) if isinstance(plan, (int, float)) or str(plan or "").replace(".", "", 1).isdigit() else (plan or "-"))
+        ws.cell(excel_row, 4, ln.get("poNo") or po_no)
+        ws.cell(excel_row, 4).fill = PatternFill()
+        ws.cell(excel_row, 5, str(ln.get("customerPartNo") or "-"))
+        ws.cell(excel_row, 6, str(ln.get("haierPartNo") or "-"))
+        ws.cell(excel_row, 7, str(ln.get("description") or "-"))
+        excel_row += 1
 
     # ----- แถว ID / SO, รวม, ลายเซ็น -----
     lr, tr = r_label + 1, r_total + 1
@@ -278,7 +305,7 @@ def _confirm_style(kind: str):
             _style_cache[key] = (Font(name="Arial", size=8, bold=True, color="000000"), PatternFill("solid", fgColor="FCD5B4"),
                                  Border(medium, medium, medium, medium), Alignment(horizontal="center", vertical="center"), "General")
         else:
-            nf = {"date": "m/d/yy", "int": "0"}.get(kind, "General")
+            nf = {"date": "m/d/yy", "int": "0", "money": "#,##0.00"}.get(kind, "General")
             _style_cache[key] = (Font(name="Calibri", size=12), PatternFill(),
                                  Border(thin, thin, thin, thin), Alignment(horizontal="center", vertical="center"), nf)
     return _style_cache[key]
@@ -307,7 +334,12 @@ def _box_color_of_items(boxes) -> dict:
 def _write_confirm_sheet(ws, payload: dict) -> None:
     lines = payload.get("lines") or []
     colors = _box_color_of_items(payload.get("boxes") or [])
-    for c, text in enumerate(CONFIRM_HEADERS, 1):
+    # มีราคา (export จากหน้าราคา) = เพิ่มคอลัมน์ N, O ต่อท้าย
+    prices = payload.get("prices")
+    headers, widths = CONFIRM_HEADERS, CONFIRM_WIDTHS
+    if prices is not None:
+        headers, widths = headers + ["Price USD", "Amount"], widths + [14.0, 18.0]
+    for c, text in enumerate(headers, 1):
         _put(ws.cell(1, c, text), "head")
     ws.row_dimensions[1].height = 21.75
 
@@ -328,12 +360,21 @@ def _write_confirm_sheet(ws, payload: dict) -> None:
             color = colors.get(item[:-2] if item.endswith(".0") else item)
             if color:
                 cell.fill = PatternFill("solid", fgColor=color)
+        if prices is not None:
+            for c, v in ((14, prices.get(ln.get("itemKey"))), (15, f"=K{r}*N{r}")):
+                cell = ws.cell(r, c, v)
+                _put(cell, "money")
+                cell.fill = PatternFill(fill_type=ws.cell(r, 13).fill.fill_type, fgColor=ws.cell(r, 13).fill.fgColor)
         ws.row_dimensions[r].height = 22.5
 
     total_row = len(lines) + 3
     if lines:
         ws.cell(total_row, 11, f"=SUM(K2:K{len(lines) + 1})")
-    for c, w in enumerate(CONFIRM_WIDTHS, 1):
+        if prices is not None:
+            total = ws.cell(total_row, 15, f"=SUM(O2:O{len(lines) + 1})")
+            total.number_format = "#,##0.00"
+            total.font = Font(name="Calibri", size=12, bold=True)
+    for c, w in enumerate(widths, 1):
         ws.column_dimensions[get_column_letter(c)].width = w
     ws.page_setup.orientation = ws.ORIENTATION_LANDSCAPE
     ws.sheet_properties.pageSetUpPr.fitToPage = True

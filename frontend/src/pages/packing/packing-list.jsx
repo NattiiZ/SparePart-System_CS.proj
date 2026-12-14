@@ -32,7 +32,7 @@ const MIN_DATA_ROWS = 16;
 
 // แปลงรายการกล่องเป็นแถวตารางตามแบบฟอร์ม PACKING LIST
 // (1 แถวต่อ 1 พาร์ท, เลข C/NO. นับสะสม เช่น 4-18 เมื่อ Q'ty box = 15)
-function buildPackingRows(boxes, group) {
+function buildPackingRows(boxes, group, lines) {
   const rows = [];
   let cursorCarton = 1;
   let sumQty = 0;
@@ -88,6 +88,7 @@ function buildPackingRows(boxes, group) {
 
       rows.push({
         key: `${box.id}-${it.itemKey}-${itemIdx}`,
+        itemKey: it.itemKey,
         cNo: isFirstInBox ? cNoLabel : "",
         itemNo: itemIdx + 1,
         itemPlan: it.itemPlan ?? "-",
@@ -111,6 +112,22 @@ function buildPackingRows(boxes, group) {
     });
   });
 
+  // รายการที่ยังไม่ได้ลงกล่องแสดงต่อท้าย (ยังไม่แพ็คเลยก็ดูได้) ช่องกล่อง/จำนวนเว้นว่าง
+  {
+    const boxed = new Set(filledBoxes.flatMap((b) => b.items.map((it) => it.itemKey)));
+    (lines || []).filter((l) => Number(l.pending) > 0 && !boxed.has(l.itemKey)).forEach((l) => {
+      rows.push({
+        key: `open-${l.itemKey}`,
+        itemKey: l.itemKey,
+        itemPlan: l.item ?? "-",
+        customerPo: l.poNo || group?.poNo || "-",
+        partPO: l.customerPartNo && l.customerPartNo !== "-" ? l.customerPartNo : "-",
+        partHTC: l.haierPartNo && l.haierPartNo !== "-" ? l.haierPartNo : "-",
+        partName: l.description || "-",
+      });
+    });
+  }
+
   return {
     rows,
     totals: {
@@ -127,7 +144,7 @@ function buildPackingRows(boxes, group) {
 
 // mode="review": ตรวจใบก่อนยืนยันออกใบ (มีปุ่มยืนยันด้านล่าง ไม่มีปุ่ม Export เพราะยังไม่ได้ออกใบ)
 export default function PackingListModal({
-  open, group, boxes, savedAt, updatedBy, onClose,
+  open, group, boxes, lines, savedAt, updatedBy, onClose,
   mode = "view", onConfirm, confirming = false, reviewNote = "", reviewNoteTone = "ok", canConfirm = true, canExport = true, swap = false,
 }) {
   const review = mode === "review";
@@ -147,7 +164,13 @@ export default function PackingListModal({
     return () => document.removeEventListener("keydown", onKey);
   }, [open, close, confirming]);
 
-  const { rows, totals } = useMemo(() => buildPackingRows(boxes, group), [boxes, group]);
+  const { rows, totals } = useMemo(() => buildPackingRows(boxes, group, lines), [boxes, group, lines]);
+
+  // รายการที่แพ็คครบตามจำนวนสั่งแล้ว (ช่อง Customer PO ของแถวนั้นเป็นสีเหลือง)
+  // ใบเก่าที่ไม่มีข้อมูลรายการ = เหลืองตามเดิม
+  const openKeys = new Set(
+    (lines || []).filter((l) => !(Number(l.pending) > 0 && Number(l.packed) >= Number(l.pending))).map((l) => l.itemKey)
+  );
 
   if (!open || !group) return null;
 
@@ -224,7 +247,7 @@ export default function PackingListModal({
                 <tr>
                   <th colSpan={2} className={styles.plBannerAttn}>ATTN</th>
                   <th className={styles.plBlank}></th>
-                  <th className={styles.plPoCol}></th>
+                  <th className={styles.plWhite}></th>
                   <th colSpan={3} className={styles.plBannerCustomer}>
                     {String(group.customer || "-").toUpperCase()}
                   </th>
@@ -239,7 +262,7 @@ export default function PackingListModal({
                   <th>Attn</th>
                   <th className={styles.plMetaLeft}>K.</th>
                   <th></th>
-                  <th className={styles.plPoCol}></th>
+                  <th></th>
                   <th colSpan={3} className={styles.plMetaCenter}>EXPORT</th>
                   <th colSpan={7} className={styles.plMetaCenter}>HEAD OFFICE</th>
                   <th className={`${styles.plMetaCenter} ${styles.plRedText}`}>DATE</th>
@@ -284,12 +307,12 @@ export default function PackingListModal({
                         <td className={styles.plCenterBold}>{r.cNo}</td>
                         <td className={styles.plCenter}>{r.itemNo}</td>
                         <td className={styles.plCenterSemibold}>{r.itemPlan}</td>
-                        <td className={`${styles.plPoCol} ${styles.plCenter}`}>{r.customerPo}</td>
+                        <td className={`${openKeys.has(r.itemKey) ? "" : styles.plPoCol} ${styles.plCenter}`}>{r.customerPo}</td>
                         <td className={styles.plMonoSm}>{r.partPO}</td>
                         <td className={styles.plMonoBold}>{r.partHTC}</td>
                         <td className={styles.plLeftMedium}>{r.partName}</td>
                         <td className={styles.plCenterSemibold}>{r.qtyPerBox}</td>
-                        <td className={styles.plCenterLg}>{r.qty.toLocaleString()}</td>
+                        <td className={styles.plCenterLg}>{r.qty?.toLocaleString()}</td>
                         <td className={`${styles.plCenter} ${styles.plDimCell}`}>{r.w}</td>
                         <td className={`${styles.plCenter} ${styles.plDimX}`}>{r.hasDims ? "X" : ""}</td>
                         <td className={`${styles.plCenter} ${styles.plDimCell}`}>{r.l}</td>

@@ -911,6 +911,7 @@
 /* ส่วนท้ายใบ ตามสีในไฟล์จริง */
 .pl-blank { background: var(--color-white); border: none !important; }
 .pl-meta-left { text-align: left; }
+.pl-table th.pl-white { background: var(--color-white); }
 .pl-red-text { color: #ff0000 !important; }
 .pl-foot-row td { background: var(--color-white); font-weight: 700; }
 .pl-id-cell { background: #ffff00 !important; text-align: center; font-size: 13px !important; }

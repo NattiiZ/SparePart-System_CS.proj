@@ -250,6 +250,9 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
     };
   }, [group, fileId, sheet, packableItems]);
 
+  // รายการทั้งหมดของใบ ให้ใบ Packing List แสดงรายการที่ยังไม่แพ็คและระบายสี
+  const plLines = useMemo(() => buildBody(boxes).lines, [buildBody, boxes]);
+
   // ---------- บันทึกอัตโนมัติ ----------
   // บันทึกทุกการแก้ไขที่ยังไม่ได้ส่ง ทีละคำขอ ผลตอบกลับไม่ทับกล่องที่กำลังแก้อยู่
   const flush = useCallback(async () => {
@@ -1035,9 +1038,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
               <button
                 type="button"
                 className={styles.secondaryBtn}
-                disabled={!hasAnyItem}
                 onClick={() => setPreviewOpen(true)}
-                title={!hasAnyItem ? "Add items to a box first" : undefined}
               >
                 <Eye className={styles.icon} />
                 <span>Preview</span>
@@ -1070,6 +1071,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
         mode="review"
         group={group}
         boxes={boxes}
+        lines={plLines}
         savedAt={savedAt}
         updatedBy={updatedBy}
         onClose={() => !confirming && setReviewOpen(false)}
@@ -1085,6 +1087,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
         open={previewOpen}
         group={group}
         boxes={boxes}
+        lines={plLines}
         canExport={false}
         onClose={() => setPreviewOpen(false)}
       />
@@ -1093,6 +1096,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
         open={viewOpen}
         group={group}
         boxes={boxes}
+        lines={plLines}
         savedAt={confirmedBy?.at || savedAt}
         updatedBy={confirmedBy || updatedBy}
         onClose={() => setViewOpen(false)}
