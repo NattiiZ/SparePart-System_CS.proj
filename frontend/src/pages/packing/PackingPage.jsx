@@ -24,6 +24,7 @@ import PricePage from "./PricePage";
 import dropdownStyles from "../../components/Dropdown/Dropdown.module.css";
 import packingPageStyles from "./PackingPage.module.css";
 import orderPageStyles from "../orders/OrderPage.module.css";
+import Pager from "../../components/Pager/Pager";
 import wsStyles from "./PackingWorkstation.module.css";
 import PackingInfo from "./PackingInfo";
 import RowMenu from "./RowMenu";
@@ -190,6 +191,21 @@ export default function PackingPage({ currentUser, onNavigate }) {
     Object.values(packingMap).forEach((rec) => (rec.members || []).forEach((k) => m.set(k, rec)));
     return m;
   }, [packingMap]);
+  // ชุดแพ็ครวมที่เท่าไรของ PO (คีย์ใบย่อย -> 1, 2, ...) ไว้แสดงเป็นแท็กตัวเลข
+  const comboNo = useMemo(() => {
+    const no = new Map(), perPo = new Map(), byRec = new Map();
+    groupedOrders.forEach((g) => {
+      const rec = memberOf.get(g.key);
+      if (!rec) return;
+      if (!byRec.has(rec)) {
+        const n = (perPo.get(g.poNo) || 0) + 1;
+        perPo.set(g.poNo, n);
+        byRec.set(rec, n);
+      }
+      no.set(g.key, byRec.get(rec));
+    });
+    return no;
+  }, [groupedOrders, memberOf]);
   // สถานะการแพ็คของใบย่อย = ใบของตัวเอง หรือใบรวมที่อยู่
   const recFor = (g) => packingMap[g.key] || memberOf.get(g.key);
   // ใบที่จะเปิดแพ็ค/ดู: ใบย่อยที่อยู่ในใบรวม = เปิดใบรวม
@@ -351,6 +367,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
       return m * (x - y);
     });
   }, [matchedPos, urgentPos, urgentOnly, sort]);
+
   // วาดรายการแบบไม่บล็อกหน้าจอ แล้วแสดงทีเดียวครบ (ไม่เด้ง) / เปิดหน้าเริ่มจากว่างก่อน หน้าโผล่ทันที
   // แบ่งหน้าละ PAGE ใบ (เหมือนหน้า Orders) วาดน้อยลง เปิดหน้า/สลับเมนูไม่ค้าง
   const [pageStart, setPageStart] = useState(0);
@@ -363,8 +380,10 @@ export default function PackingPage({ currentUser, onNavigate }) {
   const lockCurrentWidths = () => {
     const ths = tableScrollRef.current?.querySelectorAll("thead th") || [];
     keepWidthsRef.current = pageWidths || Array.from(ths, (th) => th.getBoundingClientRect().width);
+    setPageWidths(keepWidthsRef.current); // ล็อกตั้งแต่ตอนคลิก
   };
-  useEffect(() => {
+  // useLayoutEffect: ล็อกความกว้างก่อนจอวาด ไม่งั้นเห็นตารางขยับ 1 เฟรมตอนกดเรียง/กรอง
+  useLayoutEffect(() => {
     setPageStart(0);
     setPageWidths(keepWidthsRef.current);
     keepWidthsRef.current = null;
@@ -394,8 +413,21 @@ export default function PackingPage({ currentUser, onNavigate }) {
     });
   }, [pageWidths]);
 
+  // กรอบ Q'TY กว้างเท่ากันทุกแถว พอดีกับตัวเลขที่ยาวสุดที่แสดงอยู่: วัดความกว้างจริงของเลข แล้วตั้ง --qty-w ให้ทั้งตาราง
+  useLayoutEffect(() => {
+    const box = tableScrollRef.current;
+    if (!box) return;
+    const P = packingPageStyles;
+    let side = 0, slash = 0;
+    box.querySelectorAll(`.${P.qtyProgress} .${P.qtyPacked}, .${P.qtyProgress} .${P.qtyTotal}`).forEach((el) => { side = Math.max(side, el.offsetWidth); });
+    box.querySelectorAll(`.${P.qtyProgress} .${P.qtySlash}`).forEach((el) => { slash = Math.max(slash, el.offsetWidth); });
+    // เลขซ้าย/ขวาช่องเท่ากัน (/ อยู่กลาง) + ช่องไฟ 3px×2 + padding กรอบหลาย SO 8px×2 + เผื่อ 2px
+    if (side) box.style.setProperty("--qty-w", `${side * 2 + slash + 6 + 16 + 2}px`);
+  }, [shownGroups, expanded]);
+
   const filtersDirty = !!searchText || selectedWeek !== defaultWeek || statusFilter !== "all" || urgentOnly || !!sort.key;
   const resetFilters = () => {
+    lockCurrentWidths(); // ตารางไม่เด้งตอนล้างตัวกรอง
     setSearchText("");
     setSelectedWeek(defaultWeek);
     setStatusFilter("all");
@@ -414,7 +446,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
         <button
           type="button"
           className={`${orderPageStyles.sortBtn} ${active ? orderPageStyles.sortBtnOn : ""}`}
-          onClick={() => toggleSort(key)}
+          onClick={() => { lockCurrentWidths(); toggleSort(key); }}
           title="Sort"
         >
           {label}
@@ -454,7 +486,17 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                   <span className={packingPageStyles.subSo}>
                                     <Highlight text={group.so} q={searchQ} />
                                     {group.urgent && <TriangleAlert className={packingPageStyles.subUrgent} role="img" aria-label="Urgent" title="Urgent" />}
-                                    {memberOf.has(group.key) && <span className={packingPageStyles.comboTag} title="Packed together with other SOs of this PO">Combined</span>}
+                                    {comboNo.has(group.key) && (
+                                      <span
+                                        className={`${packingPageStyles.comboNum} ${[packingPageStyles.comboC1, packingPageStyles.comboC2, packingPageStyles.comboC3, packingPageStyles.comboC4][(comboNo.get(group.key) - 1) % 4]}`}
+                                        title={`Combined set ${comboNo.get(group.key)}: ${memberOf.get(group.key).members.map((k) => subByKey.get(k)?.so).filter(Boolean).join(", ")}`}
+                                      >
+                                        {/* วาดเลขใน SVG ให้อยู่กลางวงพอดี ไม่ขึ้นกับความสูงบรรทัดของฟอนต์ */}
+                                        <svg viewBox="0 0 16 16" aria-hidden="true">
+                                          <text x="8" y="8" dy="0.36em" textAnchor="middle">{comboNo.get(group.key)}</text>
+                                        </svg>
+                                      </span>
+                                    )}
                                   </span>
                                   <span className={packingPageStyles.subOf} title={`PO ${group.poNo}`}>
                                     <span className={packingPageStyles.subPo}><Highlight text={group.poNo} q={searchQ} /></span>
@@ -878,7 +920,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
               {showBusy && <LoadingCenter>Updating...</LoadingCenter>}
               <div ref={tableScrollRef} className={`table-scroll ${packingPageStyles.packingScroll} ${showBusy ? orderPageStyles.noPointer : ""}`}>
                 <table
-                  style={pageWidths ? { width: pageWidths.reduce((x, y) => x + y, 0), tableLayout: "fixed" } : undefined}
+                  style={{ ...(pageWidths ? { width: pageWidths.reduce((x, y) => x + y, 0), tableLayout: "fixed" } : {}) }}
                 >
                   <thead>
                     <tr>
@@ -934,11 +976,9 @@ export default function PackingPage({ currentUser, onNavigate }) {
                 {packingError && <span className={packingPageStyles.footerError}>{packingError}</span>}
                 <span>{loading || error || noFile ? "" : `Showing ${filteredGroups.length.toLocaleString()} of ${totalPos.toLocaleString()} POs`}</span>
                 {!loading && !error && !noFile && filteredGroups.length > PAGE && (
-                  <span className={orderPageStyles.pager}>
-                    <button type="button" onClick={() => goPage(Math.max(pageStart - PAGE, 0))} disabled={pageStart === 0}>‹ Previous</button>
-                    Rows {(pageStart + 1).toLocaleString()}–{Math.min(pageStart + PAGE, filteredGroups.length).toLocaleString()} of {filteredGroups.length.toLocaleString()}
-                    <button type="button" onClick={() => goPage(pageStart + PAGE)} disabled={pageStart + PAGE >= filteredGroups.length}>Next ›</button>
-                  </span>
+                  <Pager from={pageStart + 1} to={Math.min(pageStart + PAGE, filteredGroups.length)} total={filteredGroups.length}
+                    onPrev={() => goPage(Math.max(pageStart - PAGE, 0))} prevDisabled={pageStart === 0}
+                    onNext={() => goPage(pageStart + PAGE)} nextDisabled={pageStart + PAGE >= filteredGroups.length} />
                 )}
               </div>
               </div>

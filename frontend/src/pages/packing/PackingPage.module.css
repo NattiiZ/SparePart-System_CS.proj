@@ -1851,7 +1851,10 @@ html[data-theme="dark"] .action-main.action-main-price:not(:disabled) { backgrou
   display: inline-grid;
   grid-template-columns: 1fr;
   gap: 5px;
-  min-width: 76px;
+  /* กว้างเท่ากันทุกแถว พอดีเลขยาวสุด: --qty-w วัดจริงใน PackingPage.jsx */
+  width: var(--qty-w, auto);
+  min-width: 84px;
+  box-sizing: border-box;
 }
 .qty-progress .qty-nums {
   display: grid;
@@ -1865,7 +1868,7 @@ html[data-theme="dark"] .action-main.action-main-price:not(:disabled) { backgrou
 .qty-progress .qty-packed { justify-self: end; font-size: 13px; font-weight: 700; }
 .qty-progress .qty-slash { color: var(--color-slate-300); font-weight: 400; }
 .qty-progress .qty-total { justify-self: start; font-size: 13px; font-weight: 600; color: var(--color-slate-500); }
-.qty-progress .qty-bar { width: 100%; height: 4px; }
+.qty-progress .qty-bar { width: 72px; height: 4px; justify-self: center; } /* หลอดยาวเท่ากันทุกแถว ทั้งแบบ SO เดียวและหลาย SO */
 .qty-long .qty-packed, .qty-long .qty-total { font-size: 12px; }
 
 /* ===== แถว PO ที่รวมหลาย SO / หลายสัปดาห์ (กดกางดูใบย่อย) ===== */
@@ -2089,6 +2092,15 @@ html[data-theme="dark"] .confirm-cancel { background: transparent; color: var(--
 .sub-of { font-size: 11px; color: var(--color-slate-400, #94a3b8); max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .subLabel { cursor: pointer; }
 .subLabel .comboTag { margin-left: 2px; }
+/* แท็กตัวเลขบอกชุดแพ็ครวม: เลขเดียวกัน = แพ็คด้วยกัน */
+.combo-num { display: inline-grid; place-items: center; flex: none; width: 15px; height: 15px; margin-left: 5px; border-radius: 50%; background: color-mix(in srgb, var(--combo) 14%, transparent); color: var(--combo); font-style: normal; font-size: 10px; font-weight: 700; line-height: 1; font-variant-numeric: lining-nums tabular-nums; cursor: help; }
+.combo-num svg { display: block; width: 100%; height: 100%; }
+.combo-num text { fill: currentColor; font-size: 10px; font-weight: 700; }
+.combo-c1 { --combo: #2563eb; }
+.combo-c2 { --combo: #c2660a; }
+.combo-c3 { --combo: #7c3aed; }
+.combo-c4 { --combo: #0f857a; }
+html[data-theme="dark"] .combo-num { color: color-mix(in srgb, var(--combo) 45%, #fff); background: color-mix(in srgb, var(--combo) 28%, transparent); }
 
 /* แถว SO ค่อยๆ โผล่ตอนกาง PO */
 .subRow td { animation: subIn .22s ease; }

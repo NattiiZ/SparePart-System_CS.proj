@@ -14,6 +14,7 @@ import ResetFilterButton from "../../components/ResetFilterButton/ResetFilterBut
 
 import dropdownStyles from "../../components/Dropdown/Dropdown.module.css";
 import orderPageStyles from "./OrderPage.module.css";
+import Pager from "../../components/Pager/Pager";
 import OrderDetailModal from "./OrderDetailModal";
 import OrderRow from "./OrderRow";
 import { isCancelled, isUrgent } from "./orderDisplay";
@@ -80,7 +81,15 @@ function OrderPage({ onNavigate }) {
   const [sortUi, setSortUi] = useState({ key: null, dir: "asc" });
   const [selected, setSelected] = useState(() => new Set());
   const [sort, setSort] = useState({ key: null, dir: "asc" });
+  // กดเรียงที่หัวตาราง: จำความกว้างคอลัมน์ไว้ ตารางไม่ขยับตอนข้อมูลสลับ
+  const keepWidthsRef = useRef(null);
+  const keepWidths = () => {
+    keepWidthsRef.current = Array.from(tableContainerRef.current?.querySelectorAll("thead th") || [], (th) => th.getBoundingClientRect().width);
+    // ล็อกตั้งแต่ตอนคลิก ก่อนลูกศรหัวตาราง/แถวใหม่จะทำให้คอลัมน์คำนวณกว้างใหม่
+    setPageWidths(keepWidthsRef.current);
+  };
   const toggleSort = (key) => {
+    keepWidths();
     const next = sortUi.key !== key ? { key, dir: "asc" } : sortUi.dir === "asc" ? { key, dir: "desc" } : { key: null, dir: "asc" };
     setSortUi(next);
     startTransition(() => setSort(next));
@@ -235,9 +244,11 @@ function OrderPage({ onNavigate }) {
     });
   }, [baseOrders, sort]);
   // ชุดข้อมูลเปลี่ยน (กรอง/เรียง) → เริ่มแสดงจากชุดแรกและเลื่อนกลับบนสุด
-  useEffect(() => {
+  // useLayoutEffect: ล็อกความกว้างก่อนจอวาด ไม่งั้นเห็นตารางขยับ 1 เฟรมตอนกดเรียง/กรอง
+  useLayoutEffect(() => {
     setPageStart(0);
-    setPageWidths(null);
+    setPageWidths(keepWidthsRef.current);
+    keepWidthsRef.current = null;
     if (tableContainerRef.current) tableContainerRef.current.scrollTop = 0;
   }, [filteredOrders]);
   // เปลี่ยนหน้า: ล็อกความกว้างคอลัมน์ตามหน้าปัจจุบัน ตารางไม่ขยับ เปลี่ยนแค่ข้อมูล
@@ -253,10 +264,11 @@ function OrderPage({ onNavigate }) {
   // รีเซ็ตตัวกรอง/การเรียงทั้งหมดกลับค่าเริ่มต้น (ทุกสัปดาห์, ไม่กรองสถานะ, ไม่เรียง, ไม่ดูเฉพาะ Urgent)
   const filtersDirty = !!searchOrder || (selectedWeek && selectedWeek !== "all") || packedFilter !== "all" || sentFilter !== "all" || urgentUi || !!sortUi.key;
   const resetFilters = () => {
-    setSearchOrder("");
+    keepWidths(); // ล็อกความกว้างคอลัมน์ไว้ ตารางไม่เด้งตอนล้างตัวกรอง
     setUrgentUi(false);
     setSortUi({ key: null, dir: "asc" });
     startTransition(() => {
+      setSearchOrder(""); // อยู่ใน transition เดียวกัน ข้อมูลเปลี่ยนรอบเดียว ความกว้างที่ล็อกไม่หลุด
       setSelectedWeek("all");
       setPackedFilter("all");
       setSentFilter("all");
@@ -437,7 +449,7 @@ function OrderPage({ onNavigate }) {
                 <span className={orderPageStyles.fieldCap}>Week</span>
                 <Dropdown
                   value={selectedWeek}
-                  onChange={(v) => startTransition(() => setSelectedWeek(v))}
+                  onChange={(v) => { keepWidths(); startTransition(() => setSelectedWeek(v)); }}
                   title="Select week"
                   className={orderPageStyles.filterMin}
                   options={[
@@ -456,7 +468,7 @@ function OrderPage({ onNavigate }) {
                   <span className={orderPageStyles.fieldCap}>{name}</span>
                   <Dropdown
                     value={value}
-                    onChange={(v) => startTransition(() => setter(v))}
+                    onChange={(v) => { keepWidths(); startTransition(() => setter(v)); }}
                     title={`Filter by Status ${name}`}
                     className={orderPageStyles.filterStatus}
                     menuMinWidth={104}
@@ -562,11 +574,9 @@ function OrderPage({ onNavigate }) {
             <span>{loading || error || noFile ? "" : `${urgentOnly ? "Urgent only • " : ""}Showing ${filteredOrders.length.toLocaleString()} of ${orders.length.toLocaleString()} orders`}</span>
             {selectMode && <span className={orderPageStyles.rowSelectHint}>Tip: Shift+click to select a range</span>}
             {!loading && !error && !noFile && filteredOrders.length > PAGE && (
-              <span className={orderPageStyles.pager}>
-                <button type="button" onClick={() => goPage(Math.max(pageStart - PAGE, 0))} disabled={busy || pageStart === 0}>‹ Previous</button>
-                Rows {(pageStart + 1).toLocaleString()}–{Math.min(pageStart + PAGE, filteredOrders.length).toLocaleString()} of {filteredOrders.length.toLocaleString()}
-                <button type="button" onClick={() => goPage(pageStart + PAGE)} disabled={busy || pageStart + PAGE >= filteredOrders.length}>Next ›</button>
-              </span>
+              <Pager from={pageStart + 1} to={Math.min(pageStart + PAGE, filteredOrders.length)} total={filteredOrders.length}
+                onPrev={() => goPage(Math.max(pageStart - PAGE, 0))} prevDisabled={busy || pageStart === 0}
+                onNext={() => goPage(pageStart + PAGE)} nextDisabled={busy || pageStart + PAGE >= filteredOrders.length} />
             )}
           </div>
           </div>

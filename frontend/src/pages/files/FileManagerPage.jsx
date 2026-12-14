@@ -14,6 +14,7 @@ import { cancelImport, commitImport, getImportRows, importErrorText, previewUplo
 
 import dropdownStyles from "../../components/Dropdown/Dropdown.module.css";
 import fileManagerPageStyles from "./FileManagerPage.module.css";
+import Pager from "../../components/Pager/Pager";
 import { PREVIEW_PAGE_SIZE as PREVIEW_ROWS } from "../../config";
 import { formatFileSize, formatDate, formatTime, weekKey, weekLabel, columnLetter } from "./fileFormat";
 // ช่องข้อความยาวเท่านั้นที่ตัดด้วย … (มี title ให้ชี้ดูเต็ม) ช่องสั้นไม่ต้องตัด
@@ -572,21 +573,9 @@ function FileManager()
                                 ))}
 
                                 <span className={fileManagerPageStyles.sheetInfo}>
-                                    <button
-                                        className={fileManagerPageStyles.sheetTab}
-                                        onClick={() => handlePageChange(Math.max(preview.offset - preview.limit, 0))}
-                                        disabled={sheetLoading || preview.offset === 0}
-                                    >
-                                        ‹ Previous
-                                    </button>
-                                    Rows {preview.rows.length ? preview.offset + 1 : 0}–{preview.offset + preview.rows.length} of {preview.total_rows}
-                                    <button
-                                        className={fileManagerPageStyles.sheetTab}
-                                        onClick={() => handlePageChange(preview.offset + preview.limit)}
-                                        disabled={sheetLoading || preview.offset + preview.rows.length >= preview.total_rows}
-                                    >
-                                        Next ›
-                                    </button>
+                                    <Pager from={preview.rows.length ? preview.offset + 1 : 0} to={preview.offset + preview.rows.length} total={preview.total_rows}
+                                        onPrev={() => handlePageChange(Math.max(preview.offset - preview.limit, 0))} prevDisabled={sheetLoading || preview.offset === 0}
+                                        onNext={() => handlePageChange(preview.offset + preview.limit)} nextDisabled={sheetLoading || preview.offset + preview.rows.length >= preview.total_rows} />
                                 </span>
                             </div>
                             </>
