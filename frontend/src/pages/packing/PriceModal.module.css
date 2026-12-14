@@ -1,0 +1,484 @@
+/* ป็อปอัพตารางราคา (หัวตารางสีส้มอ่อน #FCD5B4 ตามแบบฟอร์ม Excel) */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: min(1320px, 98vw);
+  max-height: min(88vh, 820px);
+  overflow: hidden;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 10px;
+  background: var(--color-white);
+  box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.35);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--color-slate-200);
+  background: var(--color-slate-50);
+}
+
+.head-left {
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title-icon {
+  width: 18px;
+  height: 18px;
+  color: #c2410c;
+  flex-shrink: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-slate-900);
+}
+
+.subtitle {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--color-slate-500);
+}
+
+.meta-note {
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: var(--color-slate-400);
+}
+
+.head-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 9px;
+  width: 14px;
+  height: 14px;
+  color: var(--color-slate-400);
+  pointer-events: none;
+}
+
+.search-input {
+  height: 32px;
+  width: 210px;
+  padding: 0 10px 0 28px;
+  border: 1px solid var(--color-slate-300);
+  border-radius: 6px;
+  background: var(--color-white);
+  color: var(--color-slate-800);
+  font-size: 12px;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: #d97706;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
+}
+
+.export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--color-emerald-200);
+  border-radius: 6px;
+  background: var(--color-emerald-50);
+  color: var(--color-emerald-700);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+
+.export-btn:hover:not(:disabled) {
+  background: var(--color-emerald-100);
+}
+
+.export-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 6px;
+  background: var(--color-white);
+  color: var(--color-slate-500);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 150ms, color 150ms;
+}
+
+.close-btn:hover {
+  background: var(--color-slate-100);
+  color: var(--color-slate-800);
+}
+
+.icon {
+  width: 15px;
+  height: 15px;
+}
+
+.sheet-scroll {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 16px 20px;
+  background: var(--color-white);
+}
+
+/* ตารางสไตล์ Excel หน้าส้ม 12 คอลัมน์ */
+.table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  border: 1px solid #94a3b8;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 9px 10px;
+  border: 1px solid #64748b;
+  background: #fcd5b4;
+  color: #1e293b;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.table tbody td {
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  color: var(--color-slate-800);
+  background: var(--color-white);
+  vertical-align: middle;
+}
+
+.table tbody tr:hover td {
+  background: #fff7ed;
+}
+
+.center {
+  text-align: center;
+}
+
+.left {
+  text-align: left;
+}
+
+.right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.name-cell {
+  max-width: 240px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.desc-cell {
+  min-width: 240px;
+  max-width: 340px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.balance-cell {
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #1d4ed8;
+}
+
+.balance-warn {
+  color: #b45309;
+}
+
+.price-cell {
+  padding: 4px 6px !important;
+  text-align: right;
+}
+
+.price-input {
+  width: 92px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #1d4ed8;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  outline: none;
+  transition: border-color 120ms, background-color 120ms, box-shadow 120ms;
+}
+
+.price-input:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.price-input:focus {
+  border-color: #1d4ed8;
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.16);
+}
+
+.amount-cell {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--color-slate-900);
+}
+
+.amount-muted {
+  color: var(--color-slate-400);
+  font-weight: 400;
+}
+
+.total-row td {
+  padding: 9px 10px !important;
+  border: 1px solid #64748b !important;
+  background: #ffedd5 !important;
+  color: #0f172a !important;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.total-amount {
+  font-size: 13.5px;
+  color: #9a3412 !important;
+}
+
+.empty {
+  padding: 36px 16px !important;
+  text-align: center;
+  color: var(--color-slate-400);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--color-slate-200);
+  background: var(--color-slate-50);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 18px;
+}
+
+.summary-meta {
+  font-size: 12px;
+  color: var(--color-slate-500);
+}
+
+.summary-meta strong {
+  color: var(--color-slate-800);
+}
+
+.local-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffedd5;
+  color: #9a3412;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.grand-total {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--color-slate-600);
+}
+
+.grand-total-val {
+  font-size: 17px;
+  font-weight: 800;
+  color: #c2410c;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.saved-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-emerald-700);
+}
+
+.cancel-btn {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--color-slate-300);
+  border-radius: 6px;
+  background: var(--color-white);
+  color: var(--color-slate-700);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cancel-btn:hover {
+  background: var(--color-slate-100);
+}
+
+.save-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: #0f766e;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 150ms;
+}
+
+.save-btn:hover {
+  filter: brightness(1.1);
+}
+
+/* Dark theme support */
+html[data-theme="dark"] .title-icon,
+html[data-theme="dark"] .grand-total-val {
+  color: #fdba74;
+}
+
+html[data-theme="dark"] .table {
+  border-color: var(--color-slate-600);
+}
+
+html[data-theme="dark"] .table thead th {
+  background: #7c3f16;
+  border-color: #9a5425;
+  color: #fff7ed;
+}
+
+html[data-theme="dark"] .table tbody td {
+  border-color: var(--color-slate-700);
+}
+
+html[data-theme="dark"] .table tbody tr:hover td {
+  background: rgba(251, 146, 60, 0.08);
+}
+
+html[data-theme="dark"] .balance-cell,
+html[data-theme="dark"] .price-input {
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] .balance-warn {
+  color: #fbbf24;
+}
+
+html[data-theme="dark"] .price-input:hover {
+  border-color: var(--color-slate-600);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+html[data-theme="dark"] .price-input:focus {
+  border-color: #60a5fa;
+  background: var(--color-slate-800);
+}
+
+html[data-theme="dark"] .total-row td {
+  background: #432510 !important;
+  border-color: #7c3f16 !important;
+  color: #ffedd5 !important;
+}
+
+html[data-theme="dark"] .total-amount {
+  color: #fdba74 !important;
+}
+
+html[data-theme="dark"] .local-pill {
+  background: rgba(251, 146, 60, 0.18);
+  color: #fdba74;
+}
+
+html[data-theme="dark"] .saved-badge {
+  color: #7fd4a9;
+}
+
+html[data-theme="dark"] .save-btn {
+  background: #0d9488;
+}

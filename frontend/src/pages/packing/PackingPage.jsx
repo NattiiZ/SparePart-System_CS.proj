@@ -19,6 +19,7 @@ import EmptyState from "../../components/EmptyState/EmptyState";
 import ResetFilterButton from "../../components/ResetFilterButton/ResetFilterButton";
 import PackingListModal from "./PackingListModal";
 import PackingWorkstation from "./PackingWorkstation";
+import PriceModal from "./PriceModal";
 
 import dropdownStyles from "../../components/Dropdown/Dropdown.module.css";
 import packingPageStyles from "./PackingPage.module.css";
@@ -77,6 +78,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
   const selectedGroupRef = useRef(null);
   useEffect(() => { selectedGroupRef.current = selectedGroup; }, [selectedGroup]);
   const [previewPacking, setPreviewPacking] = useState(null); // { group, boxes, savedAt, updatedBy }
+  const [priceTarget, setPriceTarget] = useState(null); // { group, lines, loading }
   const [fileInfo, setFileInfo] = useState(() => ({ id: cached?.file?.id ?? null, sheet: cached?.sheet ?? "" }));
   const [packingMap, setPackingMap] = useState(() => Object.fromEntries((peekPackingSummaries() ?? []).map((r) => [r.key, r]))); // key -> สรุปสถานะ (draft/confirmed) จากฐานข้อมูล
   const [packingError, setPackingError] = useState("");
@@ -117,6 +119,18 @@ export default function PackingPage({ currentUser, onNavigate }) {
       canExport: rec.status === "confirmed",
       updatedBy: (rec.confirmedBy?.name ? rec.confirmedBy : rec.updatedBy) || null,
     });
+  };
+
+  // เปิดตารางราคาหน้าส้ม: ดึง lines สดจาก PL (ถ้ามี) เพื่อ sync Pending/Finshed อัตโนมัติ
+  const handleOpenPrice = async (group) => {
+    const target = packTarget(group);
+    setPriceTarget({ group: target, lines: null, loading: true });
+    try {
+      const rec = await getPackingRecord(target.key);
+      setPriceTarget((cur) => (cur?.group?.key === target.key ? { group: target, lines: rec?.lines || null, loading: false } : cur));
+    } catch {
+      setPriceTarget((cur) => (cur?.group?.key === target.key ? { group: target, lines: null, loading: false } : cur));
+    }
   };
 
   // silent = รีเฟรชเบื้องหลังเพราะมีข้อมูลใหม่: พลาดก็เก็บตารางเดิมไว้
@@ -581,9 +595,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                       className={`${packingPageStyles.actionMain} ${packingPageStyles.actionMainPrice}`}
                                       disabled={!showPrice}
                                       title={showPrice ? "Set price" : "Available once packing is finished"}
-                                      onClick={() => {
-                                        /* ใส่การทำงานของปุ่มนี้ตรงนี้ */
-                                      }}
+                                      onClick={() => handleOpenPrice(group)}
                                     >
                                       <CircleDollarSign className={packingPageStyles.iconSm} />
                                       <span>Price</span>
@@ -595,7 +607,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                       isAdmin
                                         ? canPack && !(child && isPicked(group) && picked.keys.length >= 2) && { label: confirmed ? "View packing" : "Pack", icon: PackageCheck, onClick: () => setSelectedGroup(packTarget(group)) }
                                         : hasSaved && { label: "Packing list", icon: FileText, onClick: () => handleOpenSavedPackingList(packTarget(group)) },
-                                      canPack && showPrice && { label: "Price", icon: CircleDollarSign, onClick: () => { /* ใส่การทำงานของปุ่มนี้ตรงนี้ */ } },
+                                      canPack && showPrice && { label: "Price", icon: CircleDollarSign, onClick: () => handleOpenPrice(group) },
                                     ].filter(Boolean)}
                                   />
                                   </span>
@@ -974,6 +986,16 @@ export default function PackingPage({ currentUser, onNavigate }) {
               window.history.back();
             }
           }}
+        />
+
+        {/* Modal ตารางราคาหน้าส้ม 12 คอลัมน์ (เก็บราคาใน localStorage) */}
+        <PriceModal
+          open={Boolean(priceTarget)}
+          group={priceTarget?.group}
+          lines={priceTarget?.lines}
+          loading={Boolean(priceTarget?.loading)}
+          currentUser={currentUser}
+          onClose={() => setPriceTarget(null)}
         />
 
         {/* ยืนยันก่อนแพ็ครวมหลาย SO */}
