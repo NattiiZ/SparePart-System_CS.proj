@@ -32,6 +32,10 @@ class PackingList(Base):
     # deferred: ไม่อยู่ใน SELECT ปกติ ฐานข้อมูลเก่าที่ยังไม่มีคอลัมน์นี้ ยังใช้งานใบปกติได้
     members = deferred(Column(JSON, nullable=True))
 
+    # ราคา USD ต่อรายการของใบนี้ {prices: {itemKey: ราคา}, status, savedAt, savedBy, confirmedAt, confirmedBy}
+    # deferred เหมือน members: ฐานข้อมูลที่ยังไม่มีคอลัมน์นี้ ยังแพ็คได้ตามปกติ
+    price = deferred(Column(JSON, nullable=True))
+
     # draft = บันทึกร่าง แก้ไขได้ / confirmed = ยืนยันแล้ว (ล็อก และอัปเดต Finshed ในไฟล์ Excel แล้ว)
     status = Column(String(20), nullable=False, server_default="draft")
 

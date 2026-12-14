@@ -5,7 +5,7 @@ import useDelayedFlag from "../../hooks/use-delayed-flag";
 import { createPortal } from "react-dom";
 import { CheckCircle2, ChevronDown, Layers, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, PackageCheck, SearchX, TriangleAlert, X } from "lucide-react";
 import Highlight from "../../components/highlight";
-import { getErrorMessage, getOrderSheet, getOrderSheets, getPackingRecord, getPackingSummaries, peekPackingSummaries, watchOrderVersion } from "../../services/api";
+import { getErrorMessage, getOrderSheet, getOrderSheets, getPackingSummaries, peekPackingSummaries, watchOrderVersion } from "../../services/api";
 import { ORDER_TYPES, getParam } from "../../utils/route";
 import {
   extractWeekNumber,
@@ -78,7 +78,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
   const [selectedGroup, setSelectedGroup] = useState(null);
   const selectedGroupRef = useRef(null);
   useEffect(() => { selectedGroupRef.current = selectedGroup; }, [selectedGroup]);
-  const [priceTarget, setPriceTarget] = useState(null); // { group, lines, loading }
+  const [priceTarget, setPriceTarget] = useState(null); // { group }
   const [fileInfo, setFileInfo] = useState(() => ({ id: cached?.file?.id ?? null, sheet: cached?.sheet ?? "" }));
   const [packingMap, setPackingMap] = useState(() => Object.fromEntries((peekPackingSummaries() ?? []).map((r) => [r.key, r]))); // key -> สรุปสถานะ (draft/confirmed) จากฐานข้อมูล
   const [packingError, setPackingError] = useState("");
@@ -104,17 +104,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
     }
   };
 
-  // เปิดตารางราคาหน้าส้ม: ดึง lines สดจาก PL (ถ้ามี) เพื่อ sync Pending/Finshed อัตโนมัติ
-  const handleOpenPrice = async (group) => {
-    const target = packTarget(group);
-    setPriceTarget({ group: target, lines: null, loading: true });
-    try {
-      const rec = await getPackingRecord(target.key);
-      setPriceTarget((cur) => (cur?.group?.key === target.key ? { group: target, lines: rec?.lines || null, loading: false } : cur));
-    } catch {
-      setPriceTarget((cur) => (cur?.group?.key === target.key ? { group: target, lines: null, loading: false } : cur));
-    }
-  };
+  // เปิดหน้าราคา (หน้านั้นโหลดรายการจากใบ Packing List ที่บันทึกไว้เอง)
+  const handleOpenPrice = (group) => setPriceTarget({ group: packTarget(group) });
 
   // silent = รีเฟรชเบื้องหลังเพราะมีข้อมูลใหม่: พลาดก็เก็บตารางเดิมไว้
   const fetchRealOrders = async (category, silent = false) => {
@@ -730,7 +721,13 @@ export default function PackingPage({ currentUser, onNavigate }) {
                 <span>Finish</span>
               </span>
             ) : (
-              <span className={`${packingPageStyles.statusTag} ${tone}`}>{po.statusLabel}</span>
+              /* ยังไม่มี SO ไหนเสร็จแต่เริ่มแพ็คแล้ว = Pending เส้นประ */
+              (() => {
+                const working = po.statusTone === "pending" && po.subs.some((g) => g.statusTone === "pending" && packedProgress(recFor(g)) && recFor(g).status !== "confirmed");
+                return (
+                  <span className={`${packingPageStyles.statusTag} ${tone} ${working ? packingPageStyles.statusTagWorking : ""}`} title={working ? "Packing in progress" : undefined}>{po.statusLabel}</span>
+                );
+              })()
             )}
             <span className={packingPageStyles.infoSlot} aria-hidden="true" />
           </div>
@@ -952,10 +949,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
           /* ============================================================== */
           <PackingPricePage
             group={priceTarget.group}
-            lines={priceTarget.lines}
-            loading={Boolean(priceTarget.loading)}
             categoryBadge={categoryBadge}
-            currentUser={currentUser}
             onBack={() => setPriceTarget(null)}
           />
         ) : (

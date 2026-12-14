@@ -296,7 +296,10 @@ CREATE TABLE public.packing_lists (
   confirmed_by_id varchar(50),
   confirmed_by_name varchar(255),
   -- ใบที่รวมหลาย SO ของ PO เดียวกัน: คีย์ใบย่อยที่รวมอยู่ (ใบปกติ = NULL)
-  members json
+  members json,
+  -- ราคา USD ของใบนี้ + สถานะยืนยันราคา
+  -- ฐานข้อมูลที่สร้างไว้ก่อนแล้ว ให้ผู้ดูแลรัน: ALTER TABLE public.packing_lists ADD COLUMN price json;
+  price json
 );
 
 CREATE INDEX ix_packing_lists_id ON public.packing_lists (id);
