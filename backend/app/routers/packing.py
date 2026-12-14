@@ -16,6 +16,7 @@ from app.models.packing_list import PackingList
 from app.models.user import User
 from app.services.order_sync import apply_packed
 from app.services.packing_export import build_packing_list_xlsx, safe_packing_filename
+from app.services.price_export import build_price_table_xlsx, safe_price_filename
 
 
 _table_ready = False
@@ -110,6 +111,25 @@ class PackingBody(BaseModel):
 
 class KeyBody(BaseModel):
     key: str = Field(min_length=1, max_length=500)
+
+
+class PriceExportRow(BaseModel):
+    item: str | int | float | None = None
+    name: str | None = None
+    salesDoc: str | None = None
+    poNo: str | None = None
+    customerPartNo: str | None = None
+    materialCode: str | None = None
+    materialDesc: str | None = None
+    pending: int | float = 0
+    finished: int | float = 0
+    priceUsd: str | int | float | None = None
+
+
+class PriceExportBody(BaseModel):
+    poNo: str | None = None
+    week: str | None = None
+    rows: list[PriceExportRow] = Field(default_factory=list)
 
 
 def _editor(user: User) -> tuple[str, str]:
@@ -436,3 +456,21 @@ def export_packing(key: str = Query(min_length=1), db: Session = Depends(get_db)
     if not rec:
         raise HTTPException(404, "No saved record for this purchase order")
     return _xlsx(rec)
+
+
+# ดาวน์โหลดตารางราคาหน้าส้ม (.xlsx) จากข้อมูลแถว + ราคาที่ส่งมาจากหน้าเว็บ
+@router.post("/price-export")
+def export_price_table(body: PriceExportBody, user: User = Depends(get_current_user)):
+    if user.role not in ("superadmin", "admin", "sales"):
+        raise HTTPException(403, "Only Sales and Admin can export price tables")
+    content = build_price_table_xlsx({
+        "poNo": body.poNo,
+        "week": body.week,
+        "rows": [r.model_dump() for r in body.rows],
+    })
+    filename = safe_price_filename(body.poNo, body.week)
+    return Response(
+        content=content,
+        media_type=XLSX_MEDIA_TYPE,
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
+    )

@@ -1,10 +1,11 @@
-// ป็อปอัพตารางราคาหน้าส้ม 12 คอลัมน์ (เก็บราคาชั่วคราวใน localStorage ยังไม่เพิ่มตาราง DB)
+// หน้าเต็มตารางราคาหน้าส้ม 12 คอลัมน์ (เก็บราคาชั่วคราวใน localStorage ยังไม่เพิ่มตาราง DB)
 // ดึงรายการ + Pending/Finshed สดจาก PL (ถ้ามี) เพื่อให้แก้ใน PL แล้วอัปเดตตามทันที
 import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
-import { Check, CircleDollarSign, FileSpreadsheet, Save, Search, X } from "lucide-react";
+import { ArrowLeft, Check, CircleDollarSign, FileSpreadsheet, Save, Search } from "lucide-react";
+import { downloadPriceTable, getErrorMessage } from "../../services/api";
 import { orderState } from "../../services/orders";
-import styles from "./PriceModal.module.css";
+import wsStyles from "./PackingWorkstation.module.css";
+import styles from "./PricePage.module.css";
 
 const STORAGE_PREFIX = "sp_price_usd_v1:";
 
@@ -42,11 +43,6 @@ function formatDateTime(iso) {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-function csvCell(val) {
-  const s = val == null ? "" : String(val);
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 // แปลงรายการจาก PL (rec.lines) หรือ fallback จาก group.items เป็น 12 คอลัมน์มาตรฐาน
@@ -93,31 +89,24 @@ function buildPriceRows(group, plLines) {
     });
 }
 
-export default function PriceModal({ open, group, lines, loading = false, currentUser, onClose }) {
+export default function PricePage({ group, lines, loading = false, categoryBadge, currentUser, onBack }) {
   const [prices, setPrices] = useState({});
   const [meta, setMeta] = useState({ updatedAt: null, updatedBy: "" });
   const [savedNotice, setSavedNotice] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
   const [query, setQuery] = useState("");
 
   // โหลดราคาที่บันทึกไว้ในเบราว์เซอร์เมื่อเปิดใบใหม่
   useEffect(() => {
-    if (!open || !group?.key) return;
+    if (!group?.key) return;
     const stored = loadStored(group.key);
     setPrices(stored.prices);
     setMeta({ updatedAt: stored.updatedAt, updatedBy: stored.updatedBy });
     setSavedNotice(false);
+    setExportError("");
     setQuery("");
-  }, [open, group?.key]);
-
-  // กดปุ่ม Esc เพื่อปิดป็อปอัพ
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [group?.key]);
 
   const rows = useMemo(() => buildPriceRows(group, lines), [group, lines]);
 
@@ -152,7 +141,7 @@ export default function PriceModal({ open, group, lines, loading = false, curren
     return { pending, finished, balance, amount, pricedCount };
   }, [rows, prices]);
 
-  if (!open || !group) return null;
+  if (!group) return null;
 
   const handlePriceChange = (itemKey, value) => {
     setPrices((prev) => ({ ...prev, [itemKey]: value }));
@@ -174,74 +163,77 @@ export default function PriceModal({ open, group, lines, loading = false, curren
     }
   };
 
-  const handleExportCsv = () => {
-    const headers = [
-      "Item",
-      "Name",
-      "Sales Document",
-      "Customer purchase order",
-      "CUSTOMER PART NO.",
-      "Material Code",
-      "Material Description",
-      "Pending",
-      "Finshed",
-      "Balance",
-      "Price USD",
-      "Amount",
-    ];
-    const body = rows.map((r) => {
-      const raw = prices[r.itemKey];
-      const unit = parseFloat(raw);
-      const hasPrice = raw !== undefined && raw !== "" && Number.isFinite(unit) && unit >= 0;
-      return [
-        r.item,
-        r.name,
-        r.salesDoc,
-        r.poNo,
-        r.customerPartNo,
-        r.materialCode,
-        r.materialDesc,
-        r.pending,
-        r.finished,
-        r.balance,
-        hasPrice ? unit.toFixed(2) : "",
-        hasPrice ? (r.finished * unit).toFixed(2) : "",
-      ].map(csvCell).join(",");
-    });
-    const totalLine = [
-      "", "", "", "", "", "", "TOTAL",
-      totals.pending,
-      totals.finished,
-      totals.balance,
-      "",
-      totals.amount.toFixed(2),
-    ].map(csvCell).join(",");
-
-    const csv = `\uFEFF${[headers.map(csvCell).join(","), ...body, totalLine].join("\r\n")}`;
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const safePo = String(group.poNo || "Order").replace(/[\\/:*?"<>|%]+/g, "_").slice(0, 60);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `Price_${group.week || ""}_${safePo}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleExportExcel = async () => {
+    try {
+      setExporting(true);
+      setExportError("");
+      await downloadPriceTable({
+        poNo: group.poNo,
+        week: group.week,
+        rows: rows.map((r) => {
+          const raw = prices[r.itemKey];
+          const unit = parseFloat(raw);
+          const hasPrice = raw !== undefined && raw !== "" && Number.isFinite(unit) && unit >= 0;
+          return {
+            item: r.item,
+            name: r.name,
+            salesDoc: r.salesDoc,
+            poNo: r.poNo,
+            customerPartNo: r.customerPartNo,
+            materialCode: r.materialCode,
+            materialDesc: r.materialDesc,
+            pending: r.pending,
+            finished: r.finished,
+            priceUsd: hasPrice ? unit : null,
+          };
+        }),
+      });
+    } catch (err) {
+      setExportError(getErrorMessage(err, "Couldn't export Excel file"));
+    } finally {
+      setExporting(false);
+    }
   };
 
   const savedText = formatDateTime(meta.updatedAt);
 
-  return createPortal(
-    <div className={styles.overlay} onClick={onClose}>
-      <div role="dialog" aria-modal="true" className={styles.modal} onClick={(e) => e.stopPropagation()}>
+  return (
+    <div className={styles.page}>
+      {/* หัวหน้าแบบเดียวกับ PackingWorkstation พร้อมปุ่มย้อนกลับ */}
+      <header className={wsStyles.head}>
+        <button type="button" className={wsStyles.backBtn} onClick={onBack}>
+          <ArrowLeft className={wsStyles.icon} />
+          <span>Back to Packing</span>
+        </button>
+
+        <div className={wsStyles.headMain}>
+          <div className={wsStyles.headTitle}>
+            <h1>PO {group.poNo}</h1>
+            {categoryBadge}
+            <span className={styles.priceBadge}>
+              <CircleDollarSign className={styles.priceBadgeIcon} />
+              Price (USD)
+            </span>
+          </div>
+          <p className={wsStyles.headCustomer} title={group.customer}>{group.customer}</p>
+        </div>
+
+        <div className={wsStyles.headSide}>
+          <span className={wsStyles.metaTag} title={group.so}>
+            <small>{group.members ? `${group.members.length} SO` : "SO"}</small>
+            {group.so}
+          </span>
+          <span className={wsStyles.metaTag}>
+            <small>Week</small>
+            {group.week}
+          </span>
+        </div>
+      </header>
+
+      <section className={styles.card}>
         <div className={styles.toolbar}>
           <div className={styles.headLeft}>
-            <div className={styles.titleRow}>
-              <CircleDollarSign className={styles.titleIcon} />
-              <h3 className={styles.title}>Price Table (USD)</h3>
-            </div>
-            <p className={styles.subtitle}>
-              {group.customer} • {group.week} • PO: {group.poNo} • SO: {group.so}
-            </p>
+            <h2 className={styles.title}>Price Table (USD)</h2>
             {(meta.updatedBy || savedText) && (
               <p className={styles.metaNote}>
                 Last saved in browser{meta.updatedBy ? ` by ${meta.updatedBy}` : ""}
@@ -264,20 +256,20 @@ export default function PriceModal({ open, group, lines, loading = false, curren
 
             <button
               type="button"
-              onClick={handleExportCsv}
-              disabled={rows.length === 0}
+              onClick={handleExportExcel}
+              disabled={exporting || rows.length === 0}
               className={styles.exportBtn}
-              title="Download CSV (opens in Excel)"
+              title="Download Excel (.xlsx)"
             >
               <FileSpreadsheet className={styles.icon} />
-              <span>Export CSV</span>
-            </button>
-
-            <button type="button" onClick={onClose} className={styles.closeBtn} title="Close" aria-label="Close">
-              <X className={styles.icon} />
+              <span>{exporting ? "Generating Excel..." : "Export Excel (.xlsx)"}</span>
             </button>
           </div>
         </div>
+
+        {exportError && (
+          <div className={styles.errorBanner}>{exportError}</div>
+        )}
 
         <div className={styles.sheetScroll}>
           <table className={styles.table}>
@@ -379,17 +371,13 @@ export default function PriceModal({ open, group, lines, loading = false, curren
                 <Check className={styles.icon} /> Saved
               </span>
             )}
-            <button type="button" onClick={onClose} className={styles.cancelBtn}>
-              Close
-            </button>
             <button type="button" onClick={handleSave} className={styles.saveBtn}>
               <Save className={styles.icon} />
               <span>Save Price</span>
             </button>
           </div>
         </div>
-      </div>
-    </div>,
-    document.body
+      </section>
+    </div>
   );
 }

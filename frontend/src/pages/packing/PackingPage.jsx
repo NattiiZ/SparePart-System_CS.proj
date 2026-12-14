@@ -19,7 +19,7 @@ import EmptyState from "../../components/EmptyState/EmptyState";
 import ResetFilterButton from "../../components/ResetFilterButton/ResetFilterButton";
 import PackingListModal from "./PackingListModal";
 import PackingWorkstation from "./PackingWorkstation";
-import PriceModal from "./PriceModal";
+import PricePage from "./PricePage";
 
 import dropdownStyles from "../../components/Dropdown/Dropdown.module.css";
 import packingPageStyles from "./PackingPage.module.css";
@@ -789,7 +789,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
   return (
     <div className="app-container page-fit">
       <main className="main-content fit-grow">
-        {!selectedGroup ? (
+        {!selectedGroup && !priceTarget ? (
           /* ============================================================== */
           /* 1. หน้ารายการ Packing (รูปทรงเหมือนหน้า Order — รวมตามใบสั่งซื้อ) */
           /* ============================================================== */
@@ -944,9 +944,21 @@ export default function PackingPage({ currentUser, onNavigate }) {
               </div>
             </section>
           </>
+        ) : priceTarget ? (
+          /* ============================================================== */
+          /* 2. หน้าตารางราคาหน้าส้ม 12 คอลัมน์ (เก็บราคาใน localStorage)    */
+          /* ============================================================== */
+          <PricePage
+            group={priceTarget.group}
+            lines={priceTarget.lines}
+            loading={Boolean(priceTarget.loading)}
+            categoryBadge={categoryBadge}
+            currentUser={currentUser}
+            onBack={() => setPriceTarget(null)}
+          />
         ) : (
           /* ============================================================== */
-          /* 2. โต๊ะแพ็คสินค้า (Pending Items ฝั่งซ้าย | Carton Manager ฝั่งขวา) */
+          /* 3. โต๊ะแพ็คสินค้า (Pending Items ฝั่งซ้าย | Carton Manager ฝั่งขวา) */
           /* ============================================================== */
           <PackingWorkstation
             group={selectedGroup}
@@ -986,16 +998,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
               window.history.back();
             }
           }}
-        />
-
-        {/* Modal ตารางราคาหน้าส้ม 12 คอลัมน์ (เก็บราคาใน localStorage) */}
-        <PriceModal
-          open={Boolean(priceTarget)}
-          group={priceTarget?.group}
-          lines={priceTarget?.lines}
-          loading={Boolean(priceTarget?.loading)}
-          currentUser={currentUser}
-          onClose={() => setPriceTarget(null)}
         />
 
         {/* ยืนยันก่อนแพ็ครวมหลาย SO */}
