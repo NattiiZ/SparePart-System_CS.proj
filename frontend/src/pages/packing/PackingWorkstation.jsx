@@ -632,7 +632,7 @@ export default function PackingWorkstation({ group, categoryBadge, fileId, sheet
           <span>
             Packing list issued
             {confirmedBy?.at ? ` on ${formatDateTime(confirmedBy.at)}` : ""}
-            {formatEditorLabel(confirmedBy) ? ` by ${formatEditorLabel(confirmedBy)}` : ""}. Boxes are locked.
+            {formatEditorLabel(confirmedBy) ? ` by ${formatEditorLabel(confirmedBy)}` : ""}. Boxes are locked
           </span>
           <button type="button" className={styles.linkBtn} onClick={() => setReopenOpen(true)}>
             <RotateCcw className={styles.iconXs} /> Reopen

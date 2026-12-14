@@ -514,6 +514,22 @@ export const downloadPackingList = async (key, fallbackFilename = "Packing_List.
   }
 };
 
+// ดาวน์โหลดตารางราคาหน้าส้ม (.xlsx) จากรายการ + ราคาที่กรอกในหน้าเว็บ
+export const downloadPriceTable = async (payload, fallbackFilename = "Price_Table.xlsx") => {
+  try {
+    const response = await api.post("/packing/price-export", payload, { responseType: "blob" });
+    const cd = response.headers?.["content-disposition"] || "";
+    const utf8Match = cd.match(/filename\*=UTF-8''([^;]+)/i);
+    saveBlob(response.data, utf8Match ? decodeURIComponent(utf8Match[1]) : fallbackFilename);
+  } catch (error) {
+    const data = error.response?.data;
+    if (data instanceof Blob) {
+      try { error.response.data = JSON.parse(await data.text()); } catch { /* ไม่ใช่ JSON */ }
+    }
+    throw error;
+  }
+};
+
 export const deleteFile = async (fileId) => {
   const response = await api.delete(`/files/${fileId}`);
   return response.data;
