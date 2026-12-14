@@ -28,8 +28,8 @@ UPLOAD_DIR = BASE_DIR.parent / "uploads"
 
 MAX_FILE_SIZE = 20 * 1024 * 1024
 
-# ไฟล์ template ให้ผู้ใช้โหลดจากหน้า Files (วางไฟล์เองที่ backend/templates/SparePartTacking_SP_RF_ Template)
-TEMPLATE_FILE = BASE_DIR / "templates" / "SparePartTacking_SP_RF_ Template"
+# ไฟล์ template ให้ผู้ใช้โหลดจากหน้า Files (วางไฟล์เองที่ backend/templates/SparePartTacking_SP_RF_ Template.xlsx)
+TEMPLATE_FILE = BASE_DIR / "templates" / "SparePartTacking_SP_RF_ Template.xlsx"
 
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
