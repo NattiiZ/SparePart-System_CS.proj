@@ -24,3 +24,6 @@
 .method-chip:hover { background: var(--color-slate-100); }
 .method-chip-on, .method-chip-on:hover { background: var(--brand, #0c5ca8); border-color: var(--brand, #0c5ca8); color: #fff; }
 .ship-error { color: var(--color-red-600); margin: 0; font-size: 12px; }
+
+/* แถวน้อย: พื้นที่ตารางยืดเต็มกรอบ แถบเลื่อนอยู่ล่างสุด ขอบกรอบไม่ขาดกลางจอ */
+:global(.table-card) > .scroll-fill { flex: 1 1 auto; min-height: 0; overflow: auto; }

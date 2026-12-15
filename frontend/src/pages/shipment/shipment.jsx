@@ -35,7 +35,7 @@ import LoadingCenter from "../../components/loading-center";
 import Pager from "../../components/pager";
 import ResetFilterButton from "../../components/reset-filter";
 import { TABLE_PAGE_SIZE as PAGE } from "../../config";
-import { SHIPMENT_TYPES, getParam, setParams } from "../../utils/route";
+import { SHIPMENT_TYPES, getParam, getSearchParam, setParams } from "../../utils/route";
 import { AGING_CLASS } from "../orders/orders-display";
 
 import StatusTabs from "../../components/status-tabs";
@@ -165,7 +165,7 @@ export default function ShipmentPage({ onNavigate }) {
   );
   const [sort, setSort] = useState({ key: null, dir: "asc" });
   const [urgentOnly, setUrgentOnly] = useState(false);
-  const [searchText, setSearchText] = useState("");
+  const [searchText, setSearchText] = useState(getSearchParam);
   const [page, setPage] = useState(1);
 
   // ฟอร์มกรอกข้อมูลจัดส่ง (invoice / วันที่ / รูปแบบ)
@@ -394,7 +394,7 @@ export default function ShipmentPage({ onNavigate }) {
           />
 
           <div className={`table-card fit-fill ${orderPageStyles.tableCard}`}>
-            <div className={`table-scroll ${packingPageStyles.packingScroll}`}>
+            <div className={`table-scroll ${packingPageStyles.packingScroll} ${styles.scrollFill}`}>
               <table className={packingPageStyles.packingTable}>
                 <colgroup>
                   {(statusFilter === "sent"
@@ -515,28 +515,27 @@ export default function ShipmentPage({ onNavigate }) {
                   )}
                 </tbody>
               </table>
-
-              {!loading && (noFile || error || filtered.length === 0) && (
-                <div className={`${orderPageStyles.emptyOverlay} ${error ? orderPageStyles.emptyOverlayError : ""}`}>
-                  {noFile ? (
-                    <EmptyState
-                      icon={FileX}
-                      title="No file uploaded yet"
-                      desc="Upload an Excel file on the Files page first."
-                      action={onNavigate && { label: "Go to Files", icon: FolderUp, onClick: () => onNavigate("file") }}
-                    />
-                  ) : error ? (
-                    <EmptyState icon={TriangleAlert} title="Couldn't load shipment data" desc={error} />
-                  ) : (
-                    <EmptyState
-                      icon={SearchX}
-                      title="No shipment orders found"
-                      desc={statusFilter === "ready" ? "No priced orders are waiting to be shipped for this filter." : "Try a different search or filter."}
-                    />
-                  )}
-                </div>
-              )}
             </div>
+            {!loading && (noFile || error || filtered.length === 0) && (
+              <div className={`${orderPageStyles.emptyOverlay} ${error ? orderPageStyles.emptyOverlayError : ""}`}>
+                {noFile ? (
+                  <EmptyState
+                    icon={FileX}
+                    title="No file uploaded yet"
+                    desc="Upload an Excel file on the Files page first."
+                    action={onNavigate && { label: "Go to Files", icon: FolderUp, onClick: () => onNavigate("file") }}
+                  />
+                ) : error ? (
+                  <EmptyState icon={TriangleAlert} title="Couldn't load shipment data" desc={error} />
+                ) : (
+                  <EmptyState
+                    icon={SearchX}
+                    title="No shipment orders found"
+                    desc={statusFilter === "ready" ? "No priced orders are waiting to be shipped for this filter." : "Try a different search or filter."}
+                  />
+                )}
+              </div>
+            )}
 
             <div className={`table-footer ${styles.footerRow}`}>
               <span>

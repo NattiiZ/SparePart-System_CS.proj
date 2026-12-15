@@ -64,6 +64,7 @@ export function buildStages(orders, packing) {
     const progress = packedProgress(rec, { so: String(first.so).trim() || "-", week: weekLabelOf(first.week) });
     stages[stage].push({
       key: id,
+      stage,
       so: first.so,
       poNo: first.poNo,
       type: typeOf(first.category),

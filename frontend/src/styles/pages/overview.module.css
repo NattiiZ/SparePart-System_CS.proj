@@ -431,3 +431,8 @@ html[data-theme="dark"] .stat-red { color: #f0a4ad; }
 @media (40rem <= width < 80rem) {
   .ov-main-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* รายการล่าง 4 กลุ่ม: จอกว้างเรียง 4 คอลัมน์ ให้ตรงกับการ์ดตัวเลขด้านบน */
+@media (width >= 80rem) {
+  .ov-main-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

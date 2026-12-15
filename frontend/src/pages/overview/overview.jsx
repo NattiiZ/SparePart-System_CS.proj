@@ -7,8 +7,8 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   BellRing,
-  ChartNoAxesColumn,
   CheckCircle2,
+  AlarmClockOff,
   CircleDollarSign,
   Clock,
   PackageCheck,
@@ -165,11 +165,7 @@ function WorkOverview({ onNavigate, currentUser }) {
   // ยังไม่มีวันที่ส่งจริงในระบบ: ส่งแล้ว + ครบกำหนดหรือแพ็คในสัปดาห์นี้
   const sentThisWeek = sent.filter((r) => r.dueThisWeek || isThisWeek(r.confirmedAt));
   const unpacked = [...pack, ...inPacking];
-  const unpackedThisWeek = unpacked.filter((r) => r.openThisWeek);
   const carriedText = (rows) => `${formatNumber(rows.filter((r) => r.carriedOver).length)} more overdue from earlier weeks`;
-  // ความคืบหน้า = SO ที่ครบกำหนดสัปดาห์นี้ แพ็คเสร็จแล้วกี่อัน
-  const weekDone = packed.filter((r) => r.dueThisWeek).length;
-  const weekTotal = weekDone + unpacked.filter((r) => r.dueThisWeek).length;
 
   const currentWeek = getIsoWeek(new Date());
   // ยังไม่มีไฟล์ Excel ในระบบเลย = ยังไม่มีข้อมูลออเดอร์ให้สรุป
@@ -221,14 +217,30 @@ function WorkOverview({ onNavigate, currentUser }) {
     detail: (r) => `${formatNumber(r.qty)} pcs · due ${r.due || "-"}`, ...openIn("order"),
   };
 
-  const lists = isPacker ? [stagePack, stagePacking, stagePacked] : [stagePrice, stageShip, stageSent];
-  // การ์ดสุดท้าย = ตัวเลขภาพรวมของสัปดาห์ ไม่มีรายการด้านล่าง
-  const summary = isPacker
-    ? { title: "Week Progress", value: show(weekTotal ? Math.floor((weekDone / weekTotal) * 100) : 0), unit: "%",
-        sub: `${formatNumber(weekDone)} of ${formatNumber(weekTotal)} SOs due this week packed`,
-        icon: ChartNoAxesColumn, tone: "blue", onClick: () => onNavigate("packing") }
-    : { title: "Not Packed, Due This Week", value: show(unpackedThisWeek.length), unit: "SOs", sub: carriedText(unpacked.filter((r) => !r.openThisWeek)),
-        icon: Clock, tone: "amber", onClick: () => onNavigate("order") };
+  // เกินวันส่ง (ทุกสัปดาห์) ของงานที่ฝ่ายนี้ต้องทำ: เกินนานสุดก่อน
+  const overdueRows = (isPacker ? unpacked : [...price, ...ship])
+    .filter((r) => r.days !== null && r.days < 0)
+    .sort((a, b) => a.days - b.days);
+  const STAGE_LABEL = { pack: "Waiting to pack", packing: "Being packed", price: "Waiting for price", ship: "Waiting to ship" };
+  // กดรายการ = ไปหน้าที่ต้องดำเนินการ: แพ็ค/ราคา = Packing, จัดส่ง = Shipment (ไปแท็บที่งานนั้นอยู่)
+  const goPacking = (tab) => (r) => onNavigate("packing", `${jobSearch(r.type, r.so, r.poNo)}&tab=${tab}`);
+  const goShipment = (tab) => (r) => onNavigate("shipment", `?type=${tab}&q=${encodeURIComponent(r.so && r.so !== "-" ? r.so : r.poNo)}`);
+  const goStage = (r) => (r.stage === "ship" ? goShipment("pending")(r) : goPacking("todo")(r));
+  stagePack.onOpen = goPacking("todo"); stagePack.onMore = () => onNavigate("packing");
+  stagePacking.onOpen = goPacking("todo"); stagePacking.onMore = () => onNavigate("packing");
+  stagePacked.onOpen = goPacking("done"); stagePacked.onMore = () => onNavigate("packing");
+  stagePrice.onOpen = goPacking("todo"); stagePrice.onMore = () => onNavigate("packing");
+  stageShip.onOpen = goShipment("pending"); stageShip.onMore = () => onNavigate("shipment");
+  stageSent.onOpen = goShipment("sent"); stageSent.onMore = () => onNavigate("shipment", "?type=sent");
+  const stageOverdue = {
+    id: "overdue", title: "Overdue", rows: overdueRows, sub: "Past the delivery date, not done yet",
+    icon: AlarmClockOff, tone: "red", empty: "Nothing is overdue",
+    detail: (r) => `${STAGE_LABEL[r.stage]} · ${formatNumber(-r.days)} days overdue`,
+    onOpen: goStage, onMore: () => onNavigate(isPacker ? "packing" : "shipment"),
+  };
+
+  // การ์ดบน = จำนวนงาน (รอ / เสร็จ / เกินวันส่ง) รายการล่าง = งานแต่ละกลุ่ม กดแล้วไปหน้านั้น
+  const lists = [...(isPacker ? [stagePack, stagePacking, stagePacked] : [stagePrice, stageShip, stageSent]), stageOverdue];
 
   return (
     <div className="app-container">
@@ -248,12 +260,12 @@ function WorkOverview({ onNavigate, currentUser }) {
         <div className={styles.ovStatsGrid}>
           {lists.map((c) => (
             <StatCard key={c.id} title={c.title} value={show(c.rows.length)} unit="SOs" sub={sub(c.sub)} icon={c.icon} tone={c.tone}
+              alert={c.id === "overdue" && c.rows.length > 0}
               onClick={() => scrollToId(`overview-${c.id}`)} />
           ))}
-          <StatCard title={summary.title} value={summary.value} unit={summary.unit} sub={sub(summary.sub)} icon={summary.icon} tone={summary.tone} onClick={summary.onClick} />
         </div>
 
-        <div className={styles.ovMainGrid}>
+        <div className={`${styles.ovMainGrid} ${styles.ovMainGrid4}`}>
           {lists.map((l) => (
             <QueueCard key={l.id} id={`overview-${l.id}`} title={l.title} rows={l.rows} loading={waiting} failed={failed}
               empty={noFile ? "No order data yet" : l.empty} detail={l.detail} onOpen={l.onOpen} onMore={l.onMore} />
