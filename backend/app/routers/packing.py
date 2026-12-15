@@ -12,7 +12,7 @@ Finshed ของรายการไม่ถูกเขียนที่น
 ยืนยัน / ยกเลิกการยืนยัน จึงแค่เปลี่ยนสถานะใบ ค่าเปลี่ยนตามเองและคืนค่าเดิมเองเสมอ
 """
 import logging
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from urllib.parse import quote
 
@@ -44,10 +44,13 @@ def require_tables(db: Session = Depends(get_db)):
     global _tables_ready
     if not _tables_ready:
         check = inspect(db.get_bind())
-        if not all(check.has_table(t) for t in PACKING_TABLES):
+        ready = all(check.has_table(t) for t in PACKING_TABLES) and any(
+            c["name"] == "invoice_no" for c in check.get_columns("packing_lists")
+        )
+        if not ready:
             raise HTTPException(
                 503,
-                "The packing tables are missing or outdated. Ask an administrator to update the database structure (see sql/3_migrate_v2.sql)"
+                "The packing tables are missing or outdated. Ask an administrator to update the database structure (see sql/3_migrate_v2.sql and sql/4_add_shipment_fields.sql)"
             )
         _tables_ready = True
 
@@ -96,6 +99,13 @@ class KeyBody(BaseModel):
 class PriceBody(BaseModel):
     key: str = Field(min_length=1, max_length=500)
     prices: dict[str, float] = Field(default_factory=dict)
+
+
+class ShipmentBody(BaseModel):
+    key: str = Field(min_length=1, max_length=500)
+    invoiceNo: str = Field(min_length=1, max_length=100)
+    shipDate: date
+    shipMethod: str = Field(min_length=1, max_length=50)
 
 
 # ---------- ตัวช่วย ----------
@@ -218,6 +228,9 @@ def _summary(rec: PackingList, view: dict) -> dict:
         "updatedBy": _person(rec.saved_by, rec.saver),
         "confirmedAt": _iso(rec.confirmed_at),
         "confirmedBy": _person(rec.confirmed_by, rec.confirmer),
+        "invoiceNo": rec.invoice_no,
+        "shipDate": rec.ship_date.isoformat() if rec.ship_date else None,
+        "shipMethod": rec.ship_method,
     }
 
 
@@ -582,3 +595,18 @@ def reopen_price(body: KeyBody, db: Session = Depends(get_db), user: User = Depe
     rec.updated_at = _now()
     _commit(db, "reopen the price")
     return _price_out(db, body.key)
+
+
+# ---------- ข้อมูลการจัดส่ง (Sales/Admin กรอกหลังยืนยันราคาแล้ว) ----------
+@router.put("/shipment")
+def save_shipment(body: ShipmentBody, db: Session = Depends(get_db), user: User = Depends(require_price)):
+    rec = _load(db, body.key)
+    if not rec or rec.price_status != "confirmed":
+        raise HTTPException(409, "Confirm the price first, then enter the shipment details")
+    rec.invoice_no = body.invoiceNo.strip()
+    rec.ship_date = body.shipDate
+    rec.ship_method = body.shipMethod.strip()
+    rec.ship_saved_at = rec.updated_at = _now()
+    rec.ship_saved_by = user.user_id
+    _commit(db, "save the shipment details")
+    return _out(db, body.key)

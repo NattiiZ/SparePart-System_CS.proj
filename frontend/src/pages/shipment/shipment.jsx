@@ -1,47 +1,52 @@
-// หน้า Shipment (สำหรับ Sales / Admin): ติดตามรายการที่แพ็คเสร็จแล้วแยกตามวิธีส่ง (Loading)
+// หน้า Shipment (สำหรับ Sales / Admin): ติดตามรายการที่ทำราคาแล้ว รอส่ง / ส่งแล้ว และกรอกข้อมูลจัดส่ง
 import { useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle,
-  Box,
-  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ChevronsUpDown,
   FileText,
   FileX,
   FolderUp,
   PackageCheck,
-  Plane,
   SearchX,
-  Ship,
   TriangleAlert,
-  Truck,
 } from "lucide-react";
 import {
   getErrorMessage,
   getLatestOrderSheet,
   getOrderSheets,
   getPackingSummaries,
+  saveShipment,
   peekPackingSummaries,
   watchOrderVersion,
 } from "../../services/api";
 import {
-  CATEGORIES,
   extractWeekNumber,
   loadAllOrders,
   orderState,
+  parseDate,
 } from "../../services/orders";
 import { subKeyOf } from "../packing/packing-groups";
 import { openPackingList } from "../packing/open-packing-list";
-import Dropdown from "../../components/dropdown";
+import ConfirmDialog from "../../components/confirm-dialog";
 import EmptyState from "../../components/empty-state";
 import Highlight from "../../components/highlight";
 import LoadingCenter from "../../components/loading-center";
 import Pager from "../../components/pager";
 import ResetFilterButton from "../../components/reset-filter";
 import { TABLE_PAGE_SIZE as PAGE } from "../../config";
+import { SHIPMENT_TYPES, getParam, setParams } from "../../utils/route";
+import { AGING_CLASS } from "../orders/orders-display";
 
+import StatusTabs from "../../components/status-tabs";
+import packingPageStyles from "../../styles/pages/packing.module.css";
 import orderPageStyles from "../../styles/pages/orders.module.css";
 import styles from "../../styles/pages/shipment.module.css";
 
 // ลำดับมาตรฐานของคอลัมน์ Loading ตามไฟล์ Excel จริง
+// รูปแบบการจัดส่งที่เลือกได้ตอนกรอกข้อมูลจัดส่ง
+const SHIP_METHODS = ["BY AIR", "By HTC", "FCL", "FGL", "LCL"];
+
 const LOADING_PRESETS = ["BY AIR", "By HTC", "FCL", "FGL", "LCL", "-"];
 
 function normalizeLoading(raw) {
@@ -56,14 +61,10 @@ function loadingFromRow(row) {
   return normalizeLoading(hit ? hit[1] : "");
 }
 
-function loadingBadgeMeta(value) {
-  const key = String(value || "-").toUpperCase();
-  if (key === "BY AIR") return { cls: styles.loadAir, Icon: Plane };
-  if (key === "BY HTC") return { cls: styles.loadHtc, Icon: Truck };
-  if (key === "FCL") return { cls: styles.loadFcl, Icon: Ship };
-  if (key === "FGL") return { cls: styles.loadFgl, Icon: Box };
-  if (key === "LCL") return { cls: styles.loadLcl, Icon: Ship };
-  return { cls: styles.loadOther, Icon: null };
+function formatDate(iso) {
+  if (!iso) return "-";
+  const [y, m, d] = iso.split("-");
+  return `${d}/${m}/${y}`;
 }
 
 // รวมรายการที่แพ็คเสร็จแล้ว (Status Packed = Finish) เป็น 1 แถวต่อ PO/SO/Week/Customer
@@ -140,11 +141,13 @@ function buildShipmentGroups(orders) {
   });
 }
 
-const STATUS_OPTIONS = [
-  { value: "ready", label: "Ready to Ship" },
-  { value: "sent", label: "Shipped" },
-  { value: "all", label: "All Priced" },
-];
+// ค่าที่ใช้เรียงของแต่ละคอลัมน์ (null = ไม่มีค่า ไว้ท้ายเสมอ)
+const SORT_VALUE = {
+  aging: (g) => g.daysLeft ?? null,
+  week: (g) => g.weekNum || null,
+  targetDelivery: (g) => parseDate(g.targetDelivery)?.getTime() ?? null,
+  shipDate: (g, rec) => (rec?.shipDate ? Date.parse(rec.shipDate) : null),
+};
 
 export default function ShipmentPage({ onNavigate }) {
   const [orders, setOrders] = useState([]);
@@ -156,14 +159,20 @@ export default function ShipmentPage({ onNavigate }) {
     Object.fromEntries((peekPackingSummaries() ?? []).map((r) => [r.key, r]))
   );
 
-  // ตัวกรอง: ค่าเริ่มต้น = Ready to Ship (แพ็คเสร็จแล้ว รอส่ง)
-  const [statusFilter, setStatusFilter] = useState("ready");
-  const [loadingFilter, setLoadingFilter] = useState("all");
-  const [categoryFilter, setCategoryFilter] = useState("all");
-  const [weekFilter, setWeekFilter] = useState("all");
+  // แท็บด้านบน: ยังไม่ส่ง / ส่งแล้ว (เก็บใน URL ?type=sent)
+  const [statusFilter, setStatusFilter] = useState(() =>
+    getParam("type", SHIPMENT_TYPES, SHIPMENT_TYPES[0].id) === "sent" ? "sent" : "ready"
+  );
+  const [sort, setSort] = useState({ key: null, dir: "asc" });
   const [urgentOnly, setUrgentOnly] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [page, setPage] = useState(1);
+
+  // ฟอร์มกรอกข้อมูลจัดส่ง (invoice / วันที่ / รูปแบบ)
+  const [shipTarget, setShipTarget] = useState(null);
+  const [shipForm, setShipForm] = useState({ invoiceNo: "", shipDate: "", shipMethod: "" });
+  const [shipBusy, setShipBusy] = useState(false);
+  const [shipError, setShipError] = useState("");
 
   const loadData = async (silent = false) => {
     try {
@@ -221,15 +230,6 @@ export default function ShipmentPage({ onNavigate }) {
     const ready = groups.filter((g) => g.shipStatus === "ready");
     const sent = groups.filter((g) => g.shipStatus === "sent");
     const urgentOrOverdue = ready.filter((g) => g.urgent || (g.daysLeft !== null && g.daysLeft < 0));
-    const loadingCounts = new Map();
-
-    // นับยอดแยกตามวิธีส่ง (อิงตามแท็บสถานะที่เลือกอยู่)
-    const scope = statusFilter === "all" ? groups : groups.filter((g) => g.shipStatus === statusFilter);
-    scope.forEach((g) => {
-      g.loadings.forEach((ld) => {
-        loadingCounts.set(ld, (loadingCounts.get(ld) || 0) + 1);
-      });
-    });
 
     return {
       readyCount: ready.length,
@@ -237,37 +237,7 @@ export default function ShipmentPage({ onNavigate }) {
       sentCount: sent.length,
       sentQty: sent.reduce((s, g) => s + g.totalQty, 0),
       urgentCount: urgentOrOverdue.length,
-      loadingCounts,
     };
-  }, [groups, statusFilter]);
-
-  // รายการตัวเลือก Loading (คง 6 ค่าหลักตาม Excel + ค่าอื่นถ้ามี)
-  const loadingOptions = useMemo(() => {
-    const found = new Set([...LOADING_PRESETS, ...stats.loadingCounts.keys()]);
-    const ordered = Array.from(found).sort((a, b) => {
-      const ia = LOADING_PRESETS.indexOf(a);
-      const ib = LOADING_PRESETS.indexOf(b);
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b);
-    });
-    return [
-      { value: "all", label: "All Loading" },
-      ...ordered.map((v) => ({
-        value: v,
-        label: `${v === "-" ? "Unassigned (-)" : v} · ${(stats.loadingCounts.get(v) || 0).toLocaleString()}`,
-      })),
-    ];
-  }, [stats.loadingCounts]);
-
-  const weekOptions = useMemo(() => {
-    const counts = new Map();
-    groups.forEach((g) => {
-      if (g.weekNum > 0) counts.set(g.week, (counts.get(g.week) || 0) + 1);
-    });
-    const sorted = Array.from(counts.entries()).sort((a, b) => extractWeekNumber(b[0]) - extractWeekNumber(a[0]));
-    return [
-      { value: "all", label: "All Weeks" },
-      ...sorted.map(([w, c]) => ({ value: w, label: `${w} · ${c.toLocaleString()}` })),
-    ];
   }, [groups]);
 
   // กรอง + เรียงงานด่วน / เลยกำหนดส่งขึ้นก่อน
@@ -275,24 +245,28 @@ export default function ShipmentPage({ onNavigate }) {
     const q = searchText.trim().toLowerCase();
     return groups
       .filter((g) => {
-        if (statusFilter !== "all" && g.shipStatus !== statusFilter) return false;
-        if (loadingFilter !== "all" && !g.loadings.includes(loadingFilter)) return false;
-        if (categoryFilter !== "all" && g.category !== categoryFilter) return false;
-        if (weekFilter !== "all" && g.week !== weekFilter) return false;
+        if (g.shipStatus !== statusFilter) return false;
         if (urgentOnly && !(g.urgent || (g.daysLeft !== null && g.daysLeft < 0))) return false;
         if (!q) return true;
-        return [g.poNo, g.so, g.customer, g.week, g.categoryLabel, ...g.loadings]
+        return [g.poNo, g.so, g.customer, g.week, g.categoryLabel, g.invoiceNo]
           .some((v) => String(v || "").toLowerCase().includes(q));
       })
       .sort((a, b) => {
-        // งานยังไม่ส่งมาก่อน -> ด่วน/เลยกำหนดขึ้นบนสุด -> สัปดาห์ล่าสุด
-        if (a.isSent !== b.isSent) return a.isSent ? 1 : -1;
+        if (sort.key) {
+          const m = sort.dir === "asc" ? 1 : -1;
+          const val = SORT_VALUE[sort.key];
+          const x = val(a, recFor(a)), y = val(b, recFor(b));
+          if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+          return m * (x - y);
+        }
+        // ไม่ได้เรียง: ด่วน/เลยกำหนดขึ้นบนสุด -> สัปดาห์ล่าสุด
         const da = a.daysLeft ?? 9999;
         const db = b.daysLeft ?? 9999;
         if (da !== db) return da - db;
         return (b.weekNum || 0) - (a.weekNum || 0);
       });
-  }, [groups, statusFilter, loadingFilter, categoryFilter, weekFilter, urgentOnly, searchText]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groups, statusFilter, urgentOnly, searchText, sort, packingMap, memberOf]);
 
   // รีเซ็ตกลับหน้า 1 เมื่อเปลี่ยนตัวกรอง
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE));
@@ -301,18 +275,12 @@ export default function ShipmentPage({ onNavigate }) {
   const pageRows = filtered.slice(pageStart, pageStart + PAGE);
 
   const hasCustomFilter =
-    statusFilter !== "ready" ||
-    loadingFilter !== "all" ||
-    categoryFilter !== "all" ||
-    weekFilter !== "all" ||
     urgentOnly ||
+    sort.key !== null ||
     searchText.trim() !== "";
 
   const resetFilters = () => {
-    setStatusFilter("ready");
-    setLoadingFilter("all");
-    setCategoryFilter("all");
-    setWeekFilter("all");
+    setSort({ key: null, dir: "asc" });
     setUrgentOnly(false);
     setSearchText("");
     setPage(1);
@@ -320,272 +288,226 @@ export default function ShipmentPage({ onNavigate }) {
 
   const searchQ = searchText.trim();
 
+  const toggleSort = (key) => {
+    setSort((cur) => (cur.key !== key ? { key, dir: "asc" } : cur.dir === "asc" ? { key, dir: "desc" } : { key: null, dir: "asc" }));
+    setPage(1);
+  };
+  // หัวคอลัมน์ที่กดเรียงได้ (น้อย→มาก, มาก→น้อย, ยกเลิก) เหมือนหน้า Packing
+  const sortTh = (key, label, widthClass = "") => {
+    const active = sort.key === key;
+    const Icon = !active ? ChevronsUpDown : sort.dir === "asc" ? ChevronUp : ChevronDown;
+    return (
+      <th className={`${packingPageStyles.thSort} ${widthClass}`} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+        <button type="button" className={`${orderPageStyles.sortBtn} ${active ? orderPageStyles.sortBtnOn : ""}`} onClick={() => toggleSort(key)} title="Sort">
+          {label}
+          <Icon className={orderPageStyles.sortIcon} />
+        </button>
+      </th>
+    );
+  };
+
+  const changeTab = (id) => {
+    if (id === statusFilter) return;
+    setStatusFilter(id);
+    setUrgentOnly(false);
+    setSort({ key: null, dir: "asc" });
+    setPage(1);
+    setParams({ type: id === "sent" ? "sent" : null });
+  };
+
+  const openShipForm = (g, rec) => {
+    setShipTarget({ key: rec.key, label: `${g.poNo} / ${g.so}` });
+    setShipForm({
+      invoiceNo: rec.invoiceNo || "",
+      shipDate: rec.shipDate || new Date().toISOString().slice(0, 10),
+      shipMethod: rec.shipMethod || (SHIP_METHODS.includes(g.primaryLoading) ? g.primaryLoading : ""),
+    });
+    setShipError("");
+  };
+
+  const submitShipment = async () => {
+    const invoiceNo = shipForm.invoiceNo.trim();
+    if (!invoiceNo || !shipForm.shipDate || !shipForm.shipMethod) {
+      setShipError("Please fill in invoice, ship date and shipping method");
+      return;
+    }
+    try {
+      setShipBusy(true);
+      await saveShipment({ key: shipTarget.key, invoiceNo, shipDate: shipForm.shipDate, shipMethod: shipForm.shipMethod });
+      setShipTarget(null);
+      await loadData(true);
+    } catch (err) {
+      setShipError(getErrorMessage(err, "Couldn't save the shipment details"));
+    } finally {
+      setShipBusy(false);
+    }
+  };
+
   return (
     <div className="app-container page-fit">
-      <main className={`main-content fit-grow ${styles.page}`}>
-        {/* 1. การ์ดสรุปด้านบน 4 ใบ */}
-        <section className={styles.statsGrid}>
-          <button
-            type="button"
-            className={`${styles.statCard} ${statusFilter === "ready" && !urgentOnly ? styles.statCardActive : ""}`}
-            onClick={() => { setStatusFilter("ready"); setUrgentOnly(false); setPage(1); }}
-          >
-            <div className={styles.statTop}>
-              <span className={styles.statLabel}>Ready to Ship</span>
-              <span className={`${styles.statIconBox} ${styles.toneBlue}`}>
-                <PackageCheck className={styles.statIcon} />
-              </span>
-            </div>
-            <div className={styles.statValRow}>
-              <span className={styles.statVal}>{loading ? "…" : stats.readyCount.toLocaleString()}</span>
-              <span className={styles.statUnit}>orders</span>
-            </div>
-            <p className={styles.statSub}>
-              {loading ? "Loading..." : `${stats.readyQty.toLocaleString()} pcs packed & awaiting shipment`}
-            </p>
-          </button>
-
-          <button
-            type="button"
-            className={`${styles.statCard} ${statusFilter === "sent" ? styles.statCardActive : ""}`}
-            onClick={() => { setStatusFilter("sent"); setUrgentOnly(false); setPage(1); }}
-          >
-            <div className={styles.statTop}>
-              <span className={styles.statLabel}>Shipped</span>
-              <span className={`${styles.statIconBox} ${styles.toneGreen}`}>
-                <CheckCircle2 className={styles.statIcon} />
-              </span>
-            </div>
-            <div className={styles.statValRow}>
-              <span className={styles.statVal}>{loading ? "…" : stats.sentCount.toLocaleString()}</span>
-              <span className={styles.statUnit}>orders</span>
-            </div>
-            <p className={styles.statSub}>
-              {loading ? "Loading..." : `${stats.sentQty.toLocaleString()} pcs marked as sent`}
-            </p>
-          </button>
-
-          <button
-            type="button"
-            className={`${styles.statCard} ${urgentOnly ? styles.statCardActive : ""}`}
-            onClick={() => {
-              setStatusFilter("ready");
-              setUrgentOnly((v) => !v);
-              setPage(1);
-            }}
-          >
-            <div className={styles.statTop}>
-              <span className={styles.statLabel}>Urgent / Overdue</span>
-              <span className={`${styles.statIconBox} ${styles.toneRed}`}>
-                <AlertTriangle className={styles.statIcon} />
-              </span>
-            </div>
-            <div className={styles.statValRow}>
-              <span className={`${styles.statVal} ${stats.urgentCount > 0 ? styles.statValRed : ""}`}>
-                {loading ? "…" : stats.urgentCount.toLocaleString()}
-              </span>
-              <span className={styles.statUnit}>orders</span>
-            </div>
-            <p className={styles.statSub}>Ready orders needing priority dispatch</p>
-          </button>
-
-          <div className={`${styles.statCard} ${styles.statCardStatic}`}>
-            <div className={styles.statTop}>
-              <span className={styles.statLabel}>By Loading Method</span>
-              <span className={`${styles.statIconBox} ${styles.toneAmber}`}>
-                <Truck className={styles.statIcon} />
-              </span>
-            </div>
-            <div className={styles.loadingPills}>
-              {LOADING_PRESETS.map((ld) => {
-                const count = stats.loadingCounts.get(ld) || 0;
-                const active = loadingFilter === ld;
-                return (
-                  <button
-                    key={ld}
-                    type="button"
-                    className={`${styles.loadingChip} ${active ? styles.loadingChipOn : ""}`}
-                    onClick={() => { setLoadingFilter(active ? "all" : ld); setPage(1); }}
-                    title={`Filter by ${ld}`}
-                  >
-                    <span>{ld}</span>
-                    <strong>{loading ? "…" : count}</strong>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* 2. ตาราง Shipment พร้อมตัวกรอง */}
-        <section className="file-section fit-grow">
+      <main className="main-content fit-grow">
+        <section className="file-section fit-grow fit-fill">
           <div className="section-header">
             <div>
               <h1 className={orderPageStyles.pageTitle}>
-                Shipment List
-                {loadingFilter !== "all" && (
-                  <span className={orderPageStyles.weekBadge}>
-                    {loadingFilter === "-" ? "Unassigned" : loadingFilter}
-                  </span>
-                )}
+                Shipment Table
               </h1>
             </div>
 
-            <div className={styles.toolbar}>
-              <div className={styles.searchWrap}>
+            <div className={orderPageStyles.filterRow}>
+              <div className={orderPageStyles.fieldCol}>
                 <input
                   className="search-input"
                   type="text"
-                  placeholder="Search PO, SO, customer..."
+                  placeholder="Search PO, SO, customer, invoice..."
                   value={searchText}
                   onChange={(e) => { setSearchText(e.target.value); setPage(1); }}
                 />
               </div>
 
-              <Dropdown
-                value={loadingFilter}
-                onChange={(v) => { setLoadingFilter(v); setPage(1); }}
-                title="Filter by Loading method"
-                className={styles.filterLoading}
-                options={loadingOptions}
-              />
-
-              <Dropdown
-                value={statusFilter}
-                onChange={(v) => { setStatusFilter(v); setPage(1); }}
-                title="Filter by shipment status"
-                className={styles.filterStatus}
-                options={STATUS_OPTIONS}
-              />
-
-              <Dropdown
-                value={categoryFilter}
-                onChange={(v) => { setCategoryFilter(v); setPage(1); }}
-                title="Filter by category"
-                className={styles.filterCat}
-                options={[{ value: "all", label: "All Categories" }, ...CATEGORIES.map((c) => ({ value: c.id, label: c.label }))]}
-              />
-
-              <Dropdown
-                value={weekFilter}
-                onChange={(v) => { setWeekFilter(v); setPage(1); }}
-                title="Filter by week"
-                className={styles.filterWeek}
-                options={weekOptions}
-              />
+              {statusFilter === "ready" && (
+                <button
+                  type="button"
+                  className={`order-urgent-filter ${urgentOnly ? orderPageStyles.orderUrgentFilterOn : ""}`}
+                  aria-pressed={urgentOnly}
+                  title={urgentOnly ? "Click to show all" : "Click to show urgent / overdue only"}
+                  onClick={() => { setUrgentOnly((v) => !v); setPage(1); }}
+                >
+                  <TriangleAlert className={orderPageStyles.orderUrgentIcon} />
+                  Urgent
+                  <strong className={orderPageStyles.urgentCount}>{stats.urgentCount.toLocaleString()}</strong>
+                </button>
+              )}
 
               <ResetFilterButton active={hasCustomFilter} onClick={resetFilters} />
             </div>
           </div>
 
-          <div className="table-card">
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
+          <StatusTabs
+            tabs={[
+              { id: "ready", label: "Not Shipped", count: stats.readyCount },
+              { id: "sent", label: "Shipped", count: stats.sentCount },
+            ]}
+            value={statusFilter}
+            onChange={changeTab}
+            loading={loading}
+          />
+
+          <div className={`table-card fit-fill ${orderPageStyles.tableCard}`}>
+            <div className={`table-scroll ${packingPageStyles.packingScroll}`}>
+              <table className={packingPageStyles.packingTable}>
+                <colgroup>
+                  {(statusFilter === "sent"
+                    ? ["colCustomer", "colSo", "colItems", "colQty", "colWeek", "colStatus", "colAging", "colStatus", "colActions"]
+                    : ["colCustomer", "colSo", "colItems", "colQty", "colWeek", "colAging", "colStatus", "colActions"]
+                  ).map((c, i) => <col key={`${c}${i}`} className={packingPageStyles[c]} />)}
+                </colgroup>
                 <thead>
                   <tr>
-                    <th>PO / Customer</th>
-                    <th className={styles.colCenter}>SO</th>
-                    <th className={styles.colCenter}>Category</th>
-                    <th className={styles.colCenter}>Q&apos;TY / Boxes</th>
-                    <th className={styles.colCenter}>Week</th>
-                    <th className={styles.colCenter}>Target Delivery</th>
-                    <th className={styles.colCenter}>Loading</th>
-                    <th className={styles.colCenter}>Status Sent</th>
-                    <th className={styles.colCenter}>Actions</th>
+                    <th className={packingPageStyles.thCustomer}><span className={orderPageStyles.orderDotSlot} />Customer</th>
+                    <th className={packingPageStyles.thSo}>SO</th>
+                    <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin90}`} title="Number of different parts in this order">Items</th>
+                    <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin90}`}>Q'TY</th>
+                    {sortTh("week", "Week", packingPageStyles.thMin90)}
+                    {statusFilter === "sent" ? (
+                      <>
+                        <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin140}`}>Invoice No.</th>
+                        {sortTh("shipDate", "Ship Date", packingPageStyles.thMin110)}
+                        <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin140}`}>Method</th>
+                      </>
+                    ) : (
+                      <>
+                        {sortTh("aging", "Aging (days)", packingPageStyles.thMin110)}
+                        <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin140}`}>Status Sent</th>
+                      </>
+                    )}
+                    <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin180}`}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={9} className="empty-state" style={{ padding: "36px 12px" }}>
+                      <td colSpan={statusFilter === "sent" ? 9 : 8} className={`empty-state ${orderPageStyles.emptyCell}`}>
                         <LoadingCenter>Loading shipment orders...</LoadingCenter>
                       </td>
+                    </tr>
+                  ) : filtered.length === 0 || noFile || error ? (
+                    <tr className={orderPageStyles.emptyRow}>
+                      <td colSpan={statusFilter === "sent" ? 9 : 8} />
                     </tr>
                   ) : (
                     pageRows.map((g) => {
                       const rec = recFor(g);
                       const hasPl = Boolean(rec && rec.boxCount > 0);
-                      const agingCls =
-                        g.agingLevel === "overdue"
-                          ? styles.agingOverdue
-                          : g.agingLevel === "urgent"
-                          ? styles.agingUrgent
-                          : styles.agingOk;
-
                       return (
-                        <tr key={g.key} className={styles.row}>
-                          <td className={styles.colPo}>
-                            <div className={styles.poLine}>
-                              {g.urgent && <TriangleAlert className={styles.urgentIcon} title="Urgent order" />}
-                              <span><Highlight text={g.poNo} q={searchQ} /></span>
-                            </div>
-                            <div className={styles.customerLine} title={g.customer}>
-                              <Highlight text={g.customer} q={searchQ} />
-                            </div>
-                          </td>
-
-                          <td className={styles.colSo}>
-                            <Highlight text={g.so} q={searchQ} />
-                          </td>
-
-                          <td className={styles.colCenter}>
-                            <span className={`${styles.catTag} ${g.category === "job_door" ? styles.catTagDoor : ""}`}>
-                              {g.categoryLabel}
+                        <tr key={g.key} className={packingPageStyles.packingRow}>
+                          <td className={packingPageStyles.cellCustomer}>
+                            <span className={`${orderPageStyles.orderPo} ${packingPageStyles.poNumber}`}>
+                              <span className={orderPageStyles.orderDotSlot}>
+                                {g.urgent && <TriangleAlert className={orderPageStyles.orderUrgentMark} role="img" aria-label="Urgent" title="Urgent" />}
+                              </span>
+                              <span className={packingPageStyles.poText} title={g.poNo}><Highlight text={g.poNo} q={searchQ} /></span>
                             </span>
-                          </td>
-
-                          <td className={styles.colNum}>
-                            <span>{g.totalQty.toLocaleString()} pcs</span>
-                            <span className={styles.qtySub}>
-                              {g.itemCount} {g.itemCount === 1 ? "part" : "parts"}
-                              {hasPl ? ` · ${rec.boxCount} ${rec.boxCount === 1 ? "box" : "boxes"}` : ""}
-                            </span>
-                          </td>
-
-                          <td className={`${styles.colCenter} ${styles.weekText}`}>{g.week}</td>
-
-                          <td className={styles.colCenter}>
-                            <div className={styles.dueWrap}>
-                              <span className={styles.dueDate}>{g.targetDelivery}</span>
-                              {!g.isSent && g.aging && g.aging !== "-" && (
-                                <span className={`${styles.agingPill} ${agingCls}`}>{g.aging}</span>
-                              )}
+                            <div title={g.customer} className={`${packingPageStyles.customerLine} ${packingPageStyles.customerLineMuted}`}>
+                              <span className={packingPageStyles.customerName}><Highlight text={g.customer} q={searchQ} /></span>
                             </div>
                           </td>
-
-                          <td className={styles.colCenter}>
-                            <div className={styles.loadingGroup}>
-                              {g.loadings.map((ld) => {
-                                const { cls, Icon } = loadingBadgeMeta(ld);
-                                return (
-                                  <span key={ld} className={`${styles.loadBadge} ${cls}`}>
-                                    {Icon && <Icon className={styles.loadIcon} />}
-                                    <span>{ld}</span>
-                                  </span>
-                                );
-                              })}
+                          <td className={packingPageStyles.cellSo}><Highlight text={g.so} q={searchQ} /></td>
+                          <td className={packingPageStyles.cellItems}>{g.itemCount.toLocaleString()}</td>
+                          <td className={packingPageStyles.cellQty} title={hasPl ? `${rec.boxCount} ${rec.boxCount === 1 ? "box" : "boxes"}` : undefined}>
+                            {g.totalQty.toLocaleString()}
+                          </td>
+                          <td className={packingPageStyles.cellWeek}><Highlight text={g.week} q={searchQ} /></td>
+                          {statusFilter === "sent" ? (
+                            <>
+                              <td className={packingPageStyles.cellCenter}><Highlight text={rec?.invoiceNo || "-"} q={searchQ} /></td>
+                              <td className={packingPageStyles.cellCenter}>{formatDate(rec?.shipDate)}</td>
+                              <td className={packingPageStyles.cellCenter}>
+                                {rec?.shipMethod ? <span className={`${packingPageStyles.statusTag} ${packingPageStyles.statusTagDone}`}>{rec.shipMethod}</span> : <span className={orderPageStyles.dash}>-</span>}
+                              </td>
+                            </>
+                          ) : (
+                            <>
+                              <td className={packingPageStyles.cellCenter}>
+                                {g.agingLevel === "muted" || g.daysLeft == null ? (
+                                  <span className={orderPageStyles.dash}>-</span>
+                                ) : (
+                                  <span className={`${orderPageStyles.agingValue} ${AGING_CLASS[g.agingLevel] || ""}`} title="Most overdue item (days from the delivery date)">{g.daysLeft}</span>
+                                )}
+                              </td>
+                              <td className={packingPageStyles.cellCenter}>
+                                <div className={packingPageStyles.statusInline}>
+                                  <span className={`${packingPageStyles.statusTag} ${packingPageStyles.statusTagPending}`}>Pending</span>
+                                </div>
+                              </td>
+                            </>
+                          )}
+                          <td className={packingPageStyles.cellActions}>
+                            <div className={packingPageStyles.actionGroup}>
+                              <span className={packingPageStyles.actionAnchor}>
+                                {rec && (
+                                  <button
+                                    type="button"
+                                    className={`${packingPageStyles.actionMain} ${rec.invoiceNo ? packingPageStyles.actionMainView : ""}`}
+                                    onClick={() => openShipForm(g, rec)}
+                                    title="Enter invoice, ship date and shipping method"
+                                  >
+                                    <PackageCheck className={packingPageStyles.iconSm} />
+                                    <span>{rec.invoiceNo ? "Edit" : "Ship"}</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  className={packingPageStyles.actionMore}
+                                  disabled={!hasPl}
+                                  onClick={() => openPackingList(g.key)}
+                                  title={hasPl ? "View Packing List" : "No packing list saved in system"}
+                                  aria-label="View Packing List"
+                                >
+                                  <FileText className={packingPageStyles.iconSm} />
+                                </button>
+                              </span>
                             </div>
-                          </td>
-
-                          <td className={styles.colCenter}>
-                            {g.isSent ? (
-                              <span className={styles.statusSent}>Shipped</span>
-                            ) : (
-                              <span className={styles.statusReady}>Ready to Ship</span>
-                            )}
-                          </td>
-
-                          <td className={styles.colCenter}>
-                            <button
-                              type="button"
-                              className={styles.plBtn}
-                              disabled={!hasPl}
-                              onClick={() => openPackingList(g.key)}
-                              title={hasPl ? "View Packing List" : "No packing list saved in system"}
-                            >
-                              <FileText className={styles.btnIcon} />
-                              <span>PL</span>
-                            </button>
                           </td>
                         </tr>
                       );
@@ -637,6 +559,58 @@ export default function ShipmentPage({ onNavigate }) {
           </div>
         </section>
       </main>
+
+      <ConfirmDialog
+        open={Boolean(shipTarget)}
+        title="Shipment details"
+        message={shipTarget?.label}
+        confirmLabel="Save"
+        busy={shipBusy}
+        onConfirm={submitShipment}
+        onCancel={() => setShipTarget(null)}
+      >
+        <div className={styles.shipForm}>
+          <div className={styles.field}>
+            <label htmlFor="ship-invoice">Invoice No.</label>
+            <input
+              id="ship-invoice"
+              className={styles.fieldInput}
+              type="text"
+              maxLength={100}
+              placeholder="e.g. INV-2026-0001"
+              autoFocus
+              value={shipForm.invoiceNo}
+              onChange={(e) => setShipForm((f) => ({ ...f, invoiceNo: e.target.value }))}
+            />
+          </div>
+          <div className={styles.field}>
+            <label htmlFor="ship-date">Ship date</label>
+            <input
+              id="ship-date"
+              className={styles.fieldInput}
+              type="date"
+              value={shipForm.shipDate}
+              onChange={(e) => setShipForm((f) => ({ ...f, shipDate: e.target.value }))}
+            />
+          </div>
+          <div className={styles.field}>
+            <label>Shipping method</label>
+            <div className={styles.methodGroup}>
+              {SHIP_METHODS.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={`${styles.methodChip} ${shipForm.shipMethod === m ? styles.methodChipOn : ""}`}
+                  onClick={() => setShipForm((f) => ({ ...f, shipMethod: m }))}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          </div>
+          {shipError && <p className={styles.shipError}>{shipError}</p>}
+        </div>
+      </ConfirmDialog>
     </div>
   );
 }

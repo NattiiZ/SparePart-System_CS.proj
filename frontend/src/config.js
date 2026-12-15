@@ -21,11 +21,11 @@ export const ROLE_LABELS = { superadmin: "Super Admin", admin: "Admin", sales: "
 
 // เมนูที่แต่ละฝ่ายเห็น (id ตาม MENU_PATHS ใน utils/route.js) แอดมินเห็นทุกเมนูไว้ช่วยตรวจปัญหา
 // สิทธิ์จริงตรวจซ้ำที่ backend (require_roles ใน routers) แก้ที่นี่แล้วแก้ที่นั่นให้ตรงกันด้วย
-const ALL_MENUS = ["overview", "order", "packing", "file", "dashboard", "shipment", "accounts"];
+const ALL_MENUS = ["overview", "order", "packing", "shipment", "file", "dashboard", "accounts"];
 const ROLE_MENUS = {
   superadmin: ALL_MENUS,
   admin: ALL_MENUS,
-  sales: ["overview", "order", "packing", "file", "shipment"],
+  sales: ["overview", "order", "packing", "shipment", "file"],
   packer: ["overview", "order", "packing"],
 };
 export const canOpenMenu = (role, menu) => (ROLE_MENUS[role] || ["overview"]).includes(menu);

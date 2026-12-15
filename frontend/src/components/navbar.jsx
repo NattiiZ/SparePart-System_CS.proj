@@ -184,9 +184,9 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "order", label: "Orders", icon: ShoppingBag, children: ORDER_TYPES },
     { id: "packing", label: "Packing", icon: Boxes, children: ORDER_TYPES },
+    { id: "shipment", label: "Shipment", icon: Truck },
     { id: "file", label: "Files", icon: FileSpreadsheet },
     { id: "dashboard", label: "Dashboard", icon: BarChart3 },
-    { id: "shipment", label: "Shipment", icon: Truck },
     { id: "accounts", label: "Users", icon: Users },
   ].filter((m) => canOpenMenu(currentUser?.role, m.id)); // เมนูของแต่ละฝ่ายตั้งที่ config.js
 

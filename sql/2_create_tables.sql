@@ -442,6 +442,12 @@ CREATE TABLE public.packing_lists (
     price_saved_by varchar(50) REFERENCES public.users (user_id) ON UPDATE CASCADE,
     price_confirmed_at timestamptz,
     price_confirmed_by varchar(50) REFERENCES public.users (user_id) ON UPDATE CASCADE,
+    -- ข้อมูลการจัดส่ง (Sales/Admin กรอกหลังยืนยันราคา) NULL = ยังไม่กรอก
+    invoice_no varchar(100),
+    ship_date date,
+    ship_method varchar(50),
+    ship_saved_at timestamptz,
+    ship_saved_by varchar(50) REFERENCES public.users (user_id) ON UPDATE CASCADE,
     -- แก้อะไรก็ตามในใบ (รวมยกเลิกการยืนยัน / ราคา) ใช้เป็นเวอร์ชันข้อมูลของหน้าเว็บ
     updated_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT ck_packing_lists_status CHECK (status IN ('draft', 'confirmed')),

@@ -16,7 +16,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.order_import import ImportBatch, ItemHistory, OrderItem, OrderItemProgress, OrderSheet, SheetColumn
-from app.models.packing_list import PackingList
+from app.models.packing_list import PackingList, PackingListItem
 from app.services.files.excel import display_value
 from app.services.orders.reader import SYSTEM_OWNED, base_key, is_formula_cell
 
@@ -172,20 +172,25 @@ def read_db_sheet(db: Session, sheet: str | None, offset: int, limit: int) -> di
     count = limit - len(rows)
     if count > 0:
         found = (
-            db.query(OrderItem, OrderItemProgress.finished_qty, OrderItemProgress.finished_at)
+            db.query(OrderItem, OrderItemProgress.finished_qty, OrderItemProgress.finished_at, PackingList.ship_date)
             .outerjoin(OrderItemProgress, OrderItemProgress.order_item_id == OrderItem.id)
+            .outerjoin(PackingListItem, PackingListItem.order_item_id == OrderItem.id)
+            .outerjoin(PackingList, PackingList.id == PackingListItem.packing_list_id)
             .filter(OrderItem.sheet_id == match.id, OrderItem.missing.is_(False))
             .order_by(OrderItem.item_no)
             .offset(first)
             .limit(count)
             .all()
         )
-        for item, finished, done_at in found:
+        for item, finished, done_at, ship_date in found:
             cells = item.cells or {}
             row = [None] * max_col
             for c in columns:
                 if base_key(c.col_key) in SYSTEM_OWNED:
                     value = finished or 0
+                elif ship_date and base_key(c.col_key) == "status sent":
+                    # กรอกข้อมูลจัดส่งแล้ว = ส่งแล้ว (ไม่แก้ไฟล์เดิม จึงไม่ถูกทับตอนนำเข้าใหม่)
+                    value = "Finish"
                 else:
                     value = decode_cell(cells.get(c.col_key))
                 row[c.position - 1] = display_value(value)

@@ -4,7 +4,7 @@
 # 1 รายการของ order อยู่ได้แค่ใบเดียว (UNIQUE order_item_id) ฐานข้อมูลกันซ้ำให้เอง
 # กล่องกับรายการที่ใส่ในกล่องต้องเป็นของใบเดียวกัน (FK แบบหลายคอลัมน์)
 from sqlalchemy import (
-    CheckConstraint, Column, DateTime, ForeignKey, ForeignKeyConstraint, Integer, Numeric,
+    CheckConstraint, Column, Date, DateTime, ForeignKey, ForeignKeyConstraint, Integer, Numeric,
     SmallInteger, String, UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
@@ -54,6 +54,13 @@ class PackingList(Base):
     price_confirmed_at = Column(DateTime(timezone=True))
     price_confirmed_by = Column(String(50), user_fk())
 
+    # ข้อมูลการจัดส่ง (Sales/Admin กรอกหลังยืนยันราคา) NULL = ยังไม่กรอก
+    invoice_no = Column(String(100))
+    ship_date = Column(Date)
+    ship_method = Column(String(50))
+    ship_saved_at = Column(DateTime(timezone=True))
+    ship_saved_by = Column(String(50), user_fk())
+
     # แก้อะไรก็ตามในใบ ใช้เป็นเวอร์ชันข้อมูลของหน้าเว็บ (จำนวนที่แพ็คคำนวณจากใบที่ยืนยัน)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
@@ -61,6 +68,7 @@ class PackingList(Base):
     confirmer = _user(confirmed_by)
     price_saver = _user(price_saved_by)
     price_confirmer = _user(price_confirmed_by)
+    ship_saver = _user(ship_saved_by)
 
     items = relationship(
         "PackingListItem", back_populates="packing_list", cascade="all, delete-orphan",
