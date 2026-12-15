@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { AlertTriangle } from "lucide-react";
 import { getImportRows, importErrorText } from "../../services/order-import";
 import LoadingCenter from "../../components/loading-center";
+import FileNotes from "./files-notes";
 
 import styles from "../../styles/pages/files-review.module.css";
 
@@ -122,9 +123,9 @@ export default function FilesImportReview({ batch, busy, error, onCommit, onCanc
         </header>
 
         {(batch.summary?.file_warnings || []).length > 0 && (
-          <ul className={styles.notes}>
-            {batch.summary.file_warnings.map((w, i) => <li key={i}><b>{w.sheet}:</b> {w.message}</li>)}
-          </ul>
+          <div className={styles.notes}>
+            <FileNotes notes={batch.summary.file_warnings} />
+          </div>
         )}
 
         <nav className={styles.tabs}>

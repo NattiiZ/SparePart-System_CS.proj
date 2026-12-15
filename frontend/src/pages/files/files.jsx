@@ -9,13 +9,14 @@ import LoadingCenter from "../../components/loading-center";
 import EmptyState from "../../components/empty-state";
 import ResetFilterButton from "../../components/reset-filter";
 import FilesImportReview from "./files-review";
+import FileNotes from "./files-notes";
 import { cancelImport, commitImport, getImportRows, importErrorText, previewUpload } from "../../services/order-import";
 
 
 import dropdownStyles from "../../styles/components/dropdown.module.css";
 import fileManagerPageStyles from "../../styles/pages/files.module.css";
 import Pager from "../../components/pager";
-import { getIsoWeek } from "../../services/orders";
+import { getIsoWeek, isWeekFileMissing } from "../../services/orders";
 import useModalExit from "../../hooks/use-modal-exit";
 import { PREVIEW_PAGE_SIZE as PREVIEW_ROWS } from "../../config";
 import { formatFileSize, formatDate, formatTime, weekKey, weekLabel, columnLetter } from "./files-format";
@@ -323,7 +324,7 @@ function FilesPage()
                     <div className={`error-message ${fileManagerPageStyles.notice}`}>
                         <div>
                             <b>File saved. Notes:</b>
-                            {notices.map((n, i) => <div key={i}>{n.sheet}: {n.message}</div>)}
+                            <FileNotes notes={notices} />
                         </div>
                         <button onClick={() => setNotices([])}>×</button>
                     </div>
@@ -335,7 +336,7 @@ function FilesPage()
                         <h1>File List</h1>
                             {activeFile && (
                                 <p className={fileManagerPageStyles.fmStatus}>
-                                    {activeFile.week_no >= getIsoWeek(new Date())
+                                    {!isWeekFileMissing(activeFile.week_no)
                                         ? <span className={fileManagerPageStyles.fmStatusOk}>W{getIsoWeek(new Date())} uploaded</span>
                                         : <span className={fileManagerPageStyles.fmStatusWarn}>W{getIsoWeek(new Date())} not uploaded yet</span>}
                                     {" · "}Last upload {formatDate(activeFile.uploaded_at)} {formatTime(activeFile.uploaded_at)}
@@ -354,15 +355,17 @@ function FilesPage()
 
                             <div className={fileManagerPageStyles.filemanagerWeek}>
                                 <Dropdown
+                                    prefix="Week:"
                                     value={weekFilter}
                                     onChange={setWeekFilter}
                                     title="Select week"
                                     className={fileManagerPageStyles.filterMin}
                                     options={[
-                                        { value: "", label: <><span className={dropdownStyles.dropdownMark} />All Weeks</> },
+                                        { value: "", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
                                         // จุดสีเขียวหน้าสุด = สัปดาห์ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
                                         ...weekOptions.map((key, idx) => ({
                                             value: key,
+                                            valueLabel: weekLabel(key),
                                             label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? "Latest week" : undefined} />{weekLabel(key)} · {weekCounts.get(key)} files</>,
                                         })),
                                     ]}
@@ -381,7 +384,7 @@ function FilesPage()
                         <button
                             className="upload-button"
                             onClick={() => fileInputRef.current?.click()}
-                            disabled={uploading}
+                            disabled={uploading || !!pendingUpload || !!review}
                         >
                             + Upload File
                         </button>

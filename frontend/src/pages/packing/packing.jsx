@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { CheckCircle2, ChevronDown, Layers, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, PackageCheck, SearchX, TriangleAlert, X } from "lucide-react";
 import Highlight from "../../components/highlight";
 import { getErrorMessage, getOrderSheet, getOrderSheets, getPackingSummaries, peekPackingSummaries, watchOrderVersion } from "../../services/api";
-import { ORDER_TYPES, getParam } from "../../utils/route";
+import { ORDER_TYPES, getParam, getSearchParam, setParams } from "../../utils/route";
 import {
   extractWeekNumber,
   findSheetForCategory,
@@ -30,7 +30,7 @@ import PackingInfo from "./packing-info";
 import PackingRowMenu from "./packing-menu";
 import { groupOrdersForPacking, poKeyOf, soLooksWrong, groupByPo, buildCombo, packedProgress } from "./packing-groups";
 import { AGING_CLASS } from "../orders/orders-display";
-import { MENU_ANIM_MS, TABLE_PAGE_SIZE as PAGE } from "../../config";
+import { canOpenMenu, MENU_ANIM_MS, TABLE_PAGE_SIZE as PAGE } from "../../config";
 
 // ---------- ค่าคงที่ของหน้า ----------
 // ใบย่อย (หน่วยที่แพ็ค) = 1 ลูกค้า / 1 SO / 1 PO ในสัปดาห์นั้น แล้วตารางรวมใบย่อยเป็น 1 แถวต่อ PO (กางดูได้)
@@ -60,7 +60,11 @@ export default function PackingPage({ currentUser, onNavigate }) {
   const [orderCategory] = useState(() =>
     getParam("type", ORDER_TYPES, ORDER_TYPES[0].id) === "door" ? "job_door" : "normal"
   );
-  const [searchText, setSearchText] = useState("");
+  const [searchText, setSearchText] = useState(getSearchParam);
+  // แก้คำค้นหาแล้ว เอา ?q= ออกจาก URL กด F5 จะได้ไม่กลับไปค้นหาคำเดิม
+  useEffect(() => {
+    if (searchText !== getSearchParam()) setParams({ q: null });
+  }, [searchText]);
   const [selectedWeek, setSelectedWeek] = useState("all");
   const defaultWeek = "all"; // เริ่มต้น/รีเซ็ต = ทุกสัปดาห์
   const [statusFilter, setStatusFilter] = useState("all");
@@ -856,14 +860,16 @@ export default function PackingPage({ currentUser, onNavigate }) {
                   {/* Dropdown ตัวกรองเลือก Week (เหมือนหน้า Orders) */}
                   <div className={packingPageStyles.weekFilter}>
                     <Dropdown
+                      prefix="Week:"
                       value={selectedWeek}
                       onChange={setSelectedWeek}
                       title="Select week"
                       className={packingPageStyles.filterMin}
                       options={[
-                        { value: "all", label: <><span className={dropdownStyles.dropdownMark} />All Weeks</> },
+                        { value: "all", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
                         ...availableWeeks.map((item, idx) => ({
                           value: item.week,
+                          valueLabel: item.week,
                           label: (
                             <>
                               <span
@@ -879,15 +885,13 @@ export default function PackingPage({ currentUser, onNavigate }) {
                   </div>
 
                   <Dropdown
+                    prefix="Packed:"
                     value={statusFilter}
                     onChange={setStatusFilter}
-                    title="Filter by packing status"
-                    className={orderPageStyles.filterStatus}
-                    menuMinWidth={120}
-                    options={STATUS_FILTER_OPTIONS.map((o) => ({
-                      ...o,
-                      label: o.value === "all" ? "All statuses" : o.label,
-                    }))}
+                    title="Filter by Status Packed"
+                    className={orderPageStyles.filterStatusNamed}
+                    menuMinWidth={104}
+                    options={STATUS_FILTER_OPTIONS}
                   />
 
                   <button
@@ -955,7 +959,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                       icon={FileX}
                       title="No file uploaded yet"
                       desc="Upload an Excel file on the Files page first."
-                      action={onNavigate && { label: "Go to Files", icon: FolderUp, onClick: () => onNavigate("file") }}
+                      action={onNavigate && canOpenMenu(currentUser?.role, "file") && { label: "Go to Files", icon: FolderUp, onClick: () => onNavigate("file") }}
                     />
                   ) : error ? (
                     <EmptyState icon={TriangleAlert} title="Couldn't load packing data" desc={error} />

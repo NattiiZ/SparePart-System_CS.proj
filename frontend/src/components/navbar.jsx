@@ -33,7 +33,7 @@ import { ORDER_TYPES, getParam } from "../utils/route";
 import { getIsoWeek } from "../services/orders";
 
 import styles from "../styles/components/navbar.module.css";
-import { NOTIFY_POLL_MS } from "../config";
+import { NOTIFY_POLL_MS, canOpenMenu } from "../config";
 // ต้องตรงกับเวลา animation ของ .sidebar-flyout ใน Navbar.css
 const FLYOUT_MS = 170;
 
@@ -185,11 +185,8 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
     { id: "packing", label: "Packing", icon: Boxes, children: ORDER_TYPES },
     { id: "file", label: "Files", icon: FileSpreadsheet },
     { id: "dashboard", label: "Dashboard", icon: BarChart3 },
-    // เฉพาะ superadmin / admin
-    ...(isAdmin
-      ? [{ id: "accounts", label: "Users", icon: Users }]
-      : []),
-  ];
+    { id: "accounts", label: "Users", icon: Users },
+  ].filter((m) => canOpenMenu(currentUser?.role, m.id)); // เมนูของแต่ละฝ่ายตั้งที่ config.js
 
   // หัวข้อบน topbar: ชื่อเมนูหลัก และชื่อหน้าย่อย (ถ้ามี)
   const currentItem = menuList.find((m) => m.id === currentMenu);
