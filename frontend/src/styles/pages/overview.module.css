@@ -555,3 +555,28 @@ html[data-theme="dark"] .stat-red { color: #f0a4ad; }
     font-size: 12px;
   }
 }
+
+.ov-head-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.ov-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+}
+button.ov-notice { cursor: pointer; }
+button.ov-notice:hover { filter: brightness(0.97); }
+.ov-notice strong { font-size: 1rem; }
+.ov-notice-bad { border-color: var(--badge-cancel-bd); color: var(--badge-cancel-fg); background-color: var(--badge-cancel-bg); }
+.ov-notice-warn { border-color: var(--badge-pending-bd); color: var(--badge-pending-fg); background-color: var(--badge-pending-bg); }
+.ov-notice-info { border-color: var(--badge-progress-bd); color: var(--badge-progress-fg); background-color: var(--badge-progress-bg); }
+.ov-notice-ok { border-color: var(--badge-done-bd); color: var(--badge-done-fg); background-color: var(--badge-done-bg); }

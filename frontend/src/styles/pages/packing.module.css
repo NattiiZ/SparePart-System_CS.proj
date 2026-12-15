@@ -2069,6 +2069,8 @@ html[data-theme="dark"] .action-main-picked { background: transparent; border-co
   height: 30px; padding: 0 14px; border: 1px solid var(--color-slate-300, #cbd5e1); border-radius: 4px;
   background: var(--color-white); color: var(--color-slate-700, #334155); font-size: 12px; font-weight: 700; cursor: pointer;
 }
+/* ปุ่ม Pack together ในกล่องยืนยัน: กว้างตามข้อความ (ในตารางกว้างคงที่) */
+.confirm-actions .combo-btn { width: auto; padding: 0 14px; }
 .confirm-cancel:hover { background: var(--color-slate-100, #f1f5f9); }
 html[data-theme="dark"] .confirm-box { background: var(--color-slate-800, #1e293b); }
 html[data-theme="dark"] .confirm-box h3, html[data-theme="dark"] .confirm-list li span:first-child { color: var(--color-slate-100, #f1f5f9); }
@@ -2307,3 +2309,12 @@ html[data-theme="dark"] .subRowHit td { background: var(--color-white); }
 .cell-center { text-align: center !important; white-space: nowrap !important; }
 .cell-relative { position: relative !important; }
 .cell-actions { padding: 12px 16px 12px 16px !important; white-space: nowrap !important; }
+
+/* จอคอมแคบ: ลดความกว้างขั้นต่ำของคอลัมน์ ปุ่มในคอลัมน์ Actions จะไม่ตกขอบ */
+@media (min-width: 1024px) and (max-width: 1399px) {
+  .th-customer { min-width: 180px !important; }
+  .th-so { min-width: 84px !important; }
+  .th-min-90 { min-width: 72px !important; }
+  .th-min-140 { min-width: 120px !important; }
+  .th-min-180 { min-width: 160px !important; }
+}

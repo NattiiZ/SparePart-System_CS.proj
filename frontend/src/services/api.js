@@ -503,22 +503,6 @@ export const savePrice = async (key, prices) => (await api.put("/packing/price",
 export const confirmPrice = async (key, prices) => (await api.post("/packing/price/confirm", { key, prices })).data;
 export const reopenPrice = async (key) => (await api.post("/packing/price/reopen", { key })).data;
 
-// ไฟล์ Packing List (ชีต confirm มีราคา + ชีต PACKING)
-export const downloadPriceFile = async (key, fallbackFilename = "Packing_List.xlsx") => {
-  try {
-    const response = await api.get("/packing/price/export", { params: { key }, responseType: "blob" });
-    const cd = response.headers?.["content-disposition"] || "";
-    const utf8Match = cd.match(/filename\*=UTF-8''([^;]+)/i);
-    saveBlob(response.data, utf8Match ? decodeURIComponent(utf8Match[1]) : fallbackFilename);
-  } catch (error) {
-    const data = error.response?.data;
-    if (data instanceof Blob) {
-      try { error.response.data = JSON.parse(await data.text()); } catch { /* ไม่ใช่ JSON */ }
-    }
-    throw error;
-  }
-};
-
 export const deleteFile = async (fileId) => {
   const response = await api.delete(`/files/${fileId}`);
   return response.data;

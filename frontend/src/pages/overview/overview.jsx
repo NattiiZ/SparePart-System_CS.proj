@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CheckCircle2,
   Clock,
+  CircleDollarSign,
   FileWarning,
   Inbox,
   PackageOpen,
@@ -17,12 +18,13 @@ import {
   getErrorMessage,
   getLatestOrderSheet,
   getOrderSheets,
+  getPackingSummaries,
   getPasswordResetRequests,
   getRegisterRequests,
   getUsers,
   isAdminRole,
 } from "../../services/api";
-import { getIsoWeek, isOpen, loadAllOrders, summarize } from "../../services/orders";
+import { getIsoWeek, isOpen, loadAllOrders, summarize, weekText } from "../../services/orders";
 import LoadingCenter from "../../components/loading-center";
 
 import styles from "../../styles/pages/overview.module.css";
@@ -94,6 +96,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
   const [counts, setCounts] = useState({ register: 0, reset: 0 });
   const [regRows, setRegRows] = useState([]);
   const [users, setUsers] = useState([]);
+  const [packing, setPacking] = useState([]); // สรุปใบแพ็ค ใช้ทำแจ้งเตือน
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -107,6 +110,10 @@ export default function OverviewPage({ onNavigate, currentUser }) {
       })
       .catch((err) => !cancelled && setError(getErrorMessage(err, "Couldn't load order data")))
       .finally(() => !cancelled && setLoading(false));
+
+    getPackingSummaries()
+      .then((list) => !cancelled && setPacking(list))
+      .catch(() => {});
 
     if (isAdmin) {
       Promise.all([getRegisterRequests("pending"), getPasswordResetRequests("pending"), getUsers()])
@@ -180,6 +187,30 @@ export default function OverviewPage({ onNavigate, currentUser }) {
   const showOrders = (v) => (loading ? "…" : noFile ? "-" : formatNumber(v));
   const show = (v) => (loading ? "…" : formatNumber(v));
 
+  // Sales/Admin: แพ็คเสร็จแล้วแต่ยังไม่ยืนยันราคา / Packer: ใบที่ยังแพ็คค้าง
+  const toPrice = packing.filter((r) => r.status === "confirmed" && r.priceStatus !== "confirmed").length;
+  const drafts = packing.filter((r) => r.status === "draft").length;
+  const alert = (key, count, label, tone, icon, go) => ({ key, count, label, tone, icon, go });
+  const alerts = (
+    role === "packer"
+      ? [
+          alert("late", overdue.length, "overdue", "ovNoticeBad", AlertTriangle, ["packing"]),
+          alert("today", dueToday.length, "due today", "ovNoticeWarn", CalendarClock, ["packing"]),
+          alert("draft", drafts, "unfinished packing", "ovNoticeInfo", PackageOpen, ["packing"]),
+        ]
+      : isAdmin
+        ? [
+            alert("reg", counts.register, "account requests", "ovNoticeWarn", UserCheck, ["accounts", "?section=register"]),
+            alert("reset", counts.reset, "password resets", "ovNoticeWarn", KeyRound, ["accounts", "?section=reset"]),
+            alert("price", toPrice, "waiting for price", "ovNoticeInfo", CircleDollarSign, ["packing"]),
+          ]
+        : [
+            alert("price", toPrice, "waiting for price", "ovNoticeInfo", CircleDollarSign, ["packing"]),
+            alert("late", overdue.length, "overdue", "ovNoticeBad", AlertTriangle, ["order"]),
+            alert("soon", dueToday.length + dueSoon.length, "due within 3 days", "ovNoticeWarn", Clock, ["order"]),
+          ]
+  ).filter((a) => a.count > 0);
+
   return (
     <div className="app-container">
       <main className={`main-content ${styles.ovPage}`}>
@@ -188,6 +219,21 @@ export default function OverviewPage({ onNavigate, currentUser }) {
             <h1>Welcome{currentUser?.name ? `, ${currentUser.name}` : ""}</h1>
             <p>{view.intro}</p>
           </div>
+          {/* มุมขวา: เรื่องที่ฝ่ายนี้ต้องจัดการ กดไปหน้านั้นได้ */}
+          {!loading && !error && (
+            <div className={styles.ovHeadSide}>
+              {alerts.length === 0 ? (
+                <span className={`${styles.ovNotice} ${styles.ovNoticeOk}`}><CheckCircle2 className={styles.iconSm} /> Nothing needs attention</span>
+              ) : (
+                alerts.map((a) => (
+                  <button key={a.key} type="button" className={`${styles.ovNotice} ${styles[a.tone]}`} onClick={() => onNavigate(...a.go)}>
+                    <a.icon className={styles.iconSm} />
+                    <strong>{formatNumber(a.count)}</strong> {a.label}
+                  </button>
+                ))
+              )}
+            </div>
+          )}
         </header>
 
         {error && <div className="error-message">{error}</div>}
@@ -239,6 +285,53 @@ export default function OverviewPage({ onNavigate, currentUser }) {
             );
           })}
         </div>
+
+        {/* แอดมิน: การ์ดด้านบนเป็นเรื่องบัญชี เพิ่มสถานะงานของระบบให้ด้วย */}
+        {isAdmin && !noFile && (
+          <>
+            <h2 className="ov-section-title">Order Status</h2>
+            <div className={styles.ovStatsGrid}>
+              {[
+                { key: "open", title: "Open Orders", value: open.length, sub: `${formatNumber(data.inProgress)} in progress`, icon: Inbox, tone: "blue", go: ["order"] },
+                { key: "today", title: "Due Today", value: dueToday.length, sub: `${formatNumber(dueSoon.length)} more within 3 days`, icon: CalendarClock, tone: "amber", go: ["packing"] },
+                { key: "late", title: "Overdue", value: overdue.length, sub: "Not packed and past due", icon: AlertTriangle, tone: "red", go: ["packing"] },
+                { key: "done", title: `Completed in ${weekText(workWeek)}`, value: data.week.done, sub: `${data.week.percent}% of ${formatNumber(data.week.active)} orders`, icon: CheckCircle2, tone: "green", go: ["dashboard"] },
+              ].map((c) => (
+                <button key={c.key} type="button" onClick={() => onNavigate(...c.go)} className={`ov-card ${styles.ovStat} group`}>
+                  <div className={styles.ovRowBetween}>
+                    <span className="ov-stat-title">{c.title}</span>
+                    <span className={`${styles.ovIconBox} ${TONE[c.tone]}`}>
+                      <c.icon className={styles.ovIcon} />
+                    </span>
+                  </div>
+                  <div className={styles.ovStatValueRow}>
+                    <span className={`${styles.ovStatValue} ${c.tone === "red" && c.value > 0 ? styles.statRed : ""}`}>{showOrders(c.value)}</span>
+                    <span className={styles.ovStatUnit}>orders</span>
+                  </div>
+                  <p className={styles.ovStatSub}>{c.sub}</p>
+                </button>
+              ))}
+            </div>
+            {overdue.length > 0 && (
+              <section className={`ov-card ${styles.ovSideCard}`}>
+                <h2 className="ov-section-title">Most Overdue</h2>
+                {[...overdue].sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 5).map((o, i) => (
+                  <button
+                    key={`${o.category}-${o.item}-${i}`}
+                    type="button"
+                    className={`${styles.ovSideRow} group`}
+                    onClick={() => onNavigate("order", `?type=${o.category === "job_door" ? "door" : "spare"}`)}
+                  >
+                    <span className={`${styles.ovTag} ${styles.ovTagBlue}`}>{o.categoryLabel}</span>
+                    <span className={styles.ovSideLabel}>{o.haierPartNo}</span>
+                    <span className={styles.ovSideValue}>SO {o.so} · {formatNumber(o.qty)} pcs</span>
+                    <span className={styles.ovSideLate}>{-o.daysLeft}d late</span>
+                  </button>
+                ))}
+              </section>
+            )}
+          </>
+        )}
 
         {isAdmin ? (
           <div className={styles.ovMainGrid}>
@@ -337,7 +430,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                   {urgent.slice(0, 8).map((o, idx) => (
                     <tr
                       key={`${o.category}-${o.item}-${idx}`}
-                      onClick={() => onNavigate(role === "packer" ? "packing" : "order", role === "packer" ? "" : `?type=${o.category === "job_door" ? "door" : "spare"}`)}
+                      onClick={() => onNavigate(role === "packer" ? "packing" : "order", `?type=${o.category === "job_door" ? "door" : "spare"}`)}
                       className={styles.ovRow}
                     >
                       <td>
@@ -382,7 +475,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                   key={c.id}
                   type="button"
                   className={`${styles.ovSideRow} group`}
-                  onClick={() => (role === "packer" ? onNavigate("packing") : onNavigate("order", `?type=${c.type}`))}
+                  onClick={() => onNavigate(role === "packer" ? "packing" : "order", `?type=${c.type}`)}
                 >
                   <span className={`${styles.ovTag} ${c.tag}`}>{c.label}</span>
                   <span className={styles.ovSideValue}>

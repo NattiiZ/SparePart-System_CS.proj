@@ -1,7 +1,8 @@
 // หน้าใส่ราคา USD ของใบ Packing List ที่ยืนยันแล้ว: บันทึกร่างอัตโนมัติ ยืนยัน (ล็อก) เปิดแก้ใหม่ และ export
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, ArrowLeft, CheckCircle2, CloudCheck, CloudOff, FileSpreadsheet, Loader2, Lock, RefreshCw, RotateCcw, Search } from "lucide-react";
-import { confirmPrice, downloadPriceFile, getErrorMessage, getPriceRecord, reopenPrice, savePrice } from "../../../services/api";
+import { confirmPrice, getErrorMessage, getPriceRecord, reopenPrice, savePrice } from "../../../services/api";
+import ConfirmSheetModal from "./confirm-sheet";
 import ConfirmDialog from "../../../components/confirm-dialog";
 import { PACKING_AUTOSAVE_MS as AUTOSAVE_MS } from "../../../config";
 import wsStyles from "../../../styles/pages/packing-station.module.css";
@@ -47,6 +48,8 @@ function buildPriceRows(group, lines) {
 
 export default function PackingPricePage({ group, categoryBadge, onBack }) {
   const [lines, setLines] = useState([]);
+  const [boxes, setBoxes] = useState([]); // ใช้ระบายสีแถวในชีตราคา
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [prices, setPrices] = useState({});
   const [record, setRecord] = useState(null); // ราคาที่อยู่ในฐานข้อมูล (สถานะ / ใคร / เมื่อไหร่)
   const [loading, setLoading] = useState(true);
@@ -56,7 +59,6 @@ export default function PackingPricePage({ group, categoryBadge, onBack }) {
   const [version, setVersion] = useState(0);
   const [dialog, setDialog] = useState(""); // "" | confirm | reopen
   const [busy, setBusy] = useState(false);
-  const [exporting, setExporting] = useState(false);
   const [query, setQuery] = useState("");
 
   const locked = record?.status === "confirmed";
@@ -71,6 +73,7 @@ export default function PackingPricePage({ group, categoryBadge, onBack }) {
       .then((data) => {
         if (!alive) return;
         setLines(data.lines || []);
+        setBoxes(data.boxes || []);
         setRecord(data.price);
         const stored = data.price?.prices || {};
         pricesRef.current = stored;
@@ -183,18 +186,6 @@ export default function PackingPricePage({ group, categoryBadge, onBack }) {
     onBack();
   };
 
-  const handleExport = async () => {
-    try {
-      setExporting(true);
-      setErrorMsg("");
-      await downloadPriceFile(group.key);
-    } catch (err) {
-      setErrorMsg(getErrorMessage(err, "Couldn't export Excel file"));
-    } finally {
-      setExporting(false);
-    }
-  };
-
   const savedBy = record?.savedBy?.name;
   const savedText = formatDateTime(record?.savedAt);
 
@@ -204,7 +195,7 @@ export default function PackingPricePage({ group, categoryBadge, onBack }) {
       <header className={wsStyles.head}>
         <button type="button" className={wsStyles.backBtn} onClick={handleBack}>
           <ArrowLeft className={wsStyles.icon} />
-          <span>Back to Packing</span>
+          <span>Back</span>
         </button>
 
         <div className={wsStyles.headMain}>
@@ -370,12 +361,12 @@ export default function PackingPricePage({ group, categoryBadge, onBack }) {
         </div>
 
         <div className={wsStyles.footActions}>
-          {locked ? (
-            <button type="button" onClick={handleExport} disabled={exporting} className={wsStyles.primaryBtn}>
-              <FileSpreadsheet className={wsStyles.icon} />
-              <span>{exporting ? "Generating Excel..." : "Export Excel"}</span>
-            </button>
-          ) : (
+          {/* ดูชีต confirm พร้อมราคา ได้ทุกสถานะ */}
+          <button type="button" disabled={loading || !!loadError} onClick={() => setSheetOpen(true)} className={locked ? wsStyles.primaryBtn : wsStyles.secondaryBtn}>
+            <FileSpreadsheet className={wsStyles.icon} />
+            <span>View prices</span>
+          </button>
+          {!locked && (
             <button
               type="button"
               className={wsStyles.primaryBtn}
@@ -390,6 +381,10 @@ export default function PackingPricePage({ group, categoryBadge, onBack }) {
         </div>
       </footer>
 
+      {sheetOpen && (
+        <ConfirmSheetModal group={group} lines={lines} boxes={boxes} prices={prices} onClose={() => setSheetOpen(false)} />
+      )}
+
       <ConfirmDialog
         open={dialog === "confirm"}
         title="Confirm this price?"
@@ -403,7 +398,7 @@ export default function PackingPricePage({ group, categoryBadge, onBack }) {
         open={dialog === "reopen"}
         tone="danger"
         title="Reopen this price?"
-        message="The prices will be unlocked for editing and must be confirmed again before export."
+        message="Prices will be unlocked. Confirm again to include them in Excel."
         confirmLabel="Reopen"
         busy={busy}
         onConfirm={runDialog}

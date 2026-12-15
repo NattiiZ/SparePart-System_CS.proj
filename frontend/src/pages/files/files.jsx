@@ -15,6 +15,7 @@ import { cancelImport, commitImport, getImportRows, importErrorText, previewUplo
 import dropdownStyles from "../../styles/components/dropdown.module.css";
 import fileManagerPageStyles from "../../styles/pages/files.module.css";
 import Pager from "../../components/pager";
+import { getIsoWeek } from "../../services/orders";
 import useModalExit from "../../hooks/use-modal-exit";
 import { PREVIEW_PAGE_SIZE as PREVIEW_ROWS } from "../../config";
 import { formatFileSize, formatDate, formatTime, weekKey, weekLabel, columnLetter } from "./files-format";
@@ -310,35 +311,6 @@ function FilesPage()
     return (
         <div className="app-container page-fit">
             <main className="main-content fit-grow">
-                <header className="topbar">
-                    <div />
-
-                    <div className={fileManagerPageStyles.filemanagerHeaderActions}>
-                        <button
-                            className="refresh-button"
-                            onClick={handleDownloadTemplate}
-                            title="Download Excel template"
-                        >
-                            ↓ Template
-                        </button>
-
-                        <button
-                            className="upload-button"
-                            onClick={() => fileInputRef.current?.click()}
-                            disabled={uploading}
-                        >
-                            + Upload File
-                        </button>
-                    </div>
-
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".xlsx"
-                        hidden
-                        onChange={handlePickFile}
-                    />
-                </header>
 
                 {error && (
                     <div className="error-message">
@@ -361,6 +333,14 @@ function FilesPage()
                     <div className="section-header">
                         <div>
                         <h1>File List</h1>
+                            {activeFile && (
+                                <p className={fileManagerPageStyles.fmStatus}>
+                                    {activeFile.week_no >= getIsoWeek(new Date())
+                                        ? <span className={fileManagerPageStyles.fmStatusOk}>W{getIsoWeek(new Date())} uploaded</span>
+                                        : <span className={fileManagerPageStyles.fmStatusWarn}>W{getIsoWeek(new Date())} not uploaded yet</span>}
+                                    {" · "}Last upload {formatDate(activeFile.uploaded_at)} {formatTime(activeFile.uploaded_at)}
+                                </p>
+                            )}
                         </div>
                         {/* เรียงและหน้าตาเหมือนหน้า Orders: ช่องค้นหาก่อน แล้วตัวกรองสัปดาห์ */}
                         <div className={fileManagerPageStyles.filemanagerSearchWrap}>
@@ -390,6 +370,28 @@ function FilesPage()
                             </div>
 
                             <ResetFilterButton active={!!hasFilter} onClick={clearFilters} title="Reset filters" />
+                        <button
+                            className="refresh-button"
+                            onClick={handleDownloadTemplate}
+                            title="Download Excel template"
+                        >
+                            ↓ Template
+                        </button>
+
+                        <button
+                            className="upload-button"
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={uploading}
+                        >
+                            + Upload File
+                        </button>
+                    <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".xlsx"
+                        hidden
+                        onChange={handlePickFile}
+                    />
                         </div>
                         
                     </div>
@@ -399,19 +401,21 @@ function FilesPage()
                         <table className={fileManagerPageStyles.fmTable}>
                         <colgroup>
                             <col />
-                            <col className={fileManagerPageStyles.colW114} />
-                            <col className={fileManagerPageStyles.colW110} />
-                            <col className={fileManagerPageStyles.colW70} />
-                            <col className={fileManagerPageStyles.colW90} />
-                            <col className={fileManagerPageStyles.colW350} />
+                            <col className={fileManagerPageStyles.colWeek} />
+                            <col className={fileManagerPageStyles.colDate} />
+                            <col className={fileManagerPageStyles.colTime} />
+                            <col className={fileManagerPageStyles.colSize} />
+                            <col className={fileManagerPageStyles.colBy} />
+                            <col className={fileManagerPageStyles.colActions} />
                         </colgroup>
                         <thead>
                             <tr>
-                            <th className={fileManagerPageStyles.fmColName}>File Name</th>
+                            <th className={fileManagerPageStyles.fmColName}><span className={fileManagerPageStyles.fmNameHead}>File Name</span></th>
                             <th className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmColDataFirst}`}>Week</th>
                             <th className={fileManagerPageStyles.fmColData}>Upload Date</th>
                             <th className={fileManagerPageStyles.fmColData}>Time</th>
                             <th className={fileManagerPageStyles.fmColData}>Size</th>
+                                <th className={fileManagerPageStyles.fmColData}>Uploaded by</th>
                             <th className={fileManagerPageStyles.filemanagerActionsCol}>Actions</th>
                             </tr>
                         </thead>
@@ -419,13 +423,13 @@ function FilesPage()
                         <tbody>
                             {loading ? (
                             <tr>
-                                <td colSpan="6" className="empty-state">
+                                <td colSpan="7" className="empty-state">
                                 <LoadingCenter>{loadingLabel}</LoadingCenter>
                                 </td>
                             </tr>
                             ) : filteredFiles.length === 0 ? (
                             <tr>
-                                <td colSpan="6" className={fileManagerPageStyles.fmEmptyCell}>
+                                <td colSpan="7" className={fileManagerPageStyles.fmEmptyCell}>
                                 {files.length === 0 ? (
                                     // ยังไม่มีไฟล์เลย: ชวนอัปโหลดก่อน (ทุกหน้าใช้ข้อมูลจากไฟล์นี้)
                                     <EmptyState
@@ -444,14 +448,14 @@ function FilesPage()
                                 <tr key={file.id} className={newFileIds.has(file.id) ? fileManagerPageStyles.fmRowNew : undefined}>
                                 <td className={fileManagerPageStyles.fmColName}>
                                     <div className="file-name">
-                                    <div className="excel-icon">XLS</div>
+                                    {/* ช่องติ๊ก: ไฟล์ที่ระบบใช้อยู่ (แถวอื่นเว้นช่องไว้ ชื่อจะตรงแนว) */}
+                                    <span className={fileManagerPageStyles.fmMark}>
+                                        {file.id === activeFile?.id && (
+                                            <CheckCircle2 className={fileManagerPageStyles.fmMarkIcon} role="img" aria-label="Active file"><title>Active file (used across the system)</title></CheckCircle2>
+                                        )}
+                                    </span>
                                     <div className={fileManagerPageStyles.fmNameWrap}>
                                         <span className={fileManagerPageStyles.fmNameText} title={file.original_filename}>{file.original_filename}</span>
-                                        {file.id === activeFile?.id && (
-                                            <span className={fileManagerPageStyles.filemanagerActiveBadge} title="Active file (used across the system)">
-                                                <CheckCircle2 className={fileManagerPageStyles.iconXs} /> Active
-                                            </span>
-                                        )}
                                     </div>
                                     </div>
                                 </td>
@@ -460,6 +464,7 @@ function FilesPage()
                                 <td className={fileManagerPageStyles.fmColData}>{formatDate(file.uploaded_at)}</td>
                                 <td className={fileManagerPageStyles.fmColData}>{formatTime(file.uploaded_at)}</td>
                                 <td className={fileManagerPageStyles.fmColData}>{formatFileSize(file.file_size)}</td>
+                                <td className={fileManagerPageStyles.fmColData}>{file.uploaded_by || "-"}</td>
 
                                 <td className={fileManagerPageStyles.filemanagerActionsCol}>
                                     <div className={`action-buttons ${fileManagerPageStyles.filemanagerActions}`}>

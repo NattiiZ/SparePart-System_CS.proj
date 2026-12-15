@@ -43,6 +43,8 @@ class LineBuilder:
             "reqDate": str(text(item.req_date)),
             "loading": text(item.loading),
             "pending": max(item.order_qty or 0, 0),
+            # ยกเลิก = Pending เป็น 0 หรือ Status Sent เป็น Cancel (เกณฑ์เดียวกับหน้า Orders)
+            "cancelled": (item.order_qty or 0) <= 0 or "cancel" in str(item.status_sent or "").lower(),
         }
 
 

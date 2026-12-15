@@ -484,16 +484,22 @@ def reopen_packing(body: KeyBody, db: Session = Depends(get_db), user: User = De
 
 # ดาวน์โหลดไฟล์ Packing List (.xlsx) จากข้อมูลที่บันทึกไว้
 @router.get("/export")
-def export_packing(key: str = Query(min_length=1), db: Session = Depends(get_db)):
+def export_packing(key: str = Query(min_length=1), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     rec = _load(db, key)
     if not rec:
         raise HTTPException(404, "No saved record for this purchase order")
-    return _xlsx(rec, _view(rec, LineBuilder(db)))
+    # จุดดาวน์โหลดเดียว: ยืนยันราคาแล้ว = มีราคาในไฟล์ (เฉพาะคนที่มีสิทธิ์เห็นราคา)
+    with_prices = rec.price_status == "confirmed" and _can_price(user)
+    return _xlsx(rec, _view(rec, LineBuilder(db)), with_prices=with_prices)
 
 
 # ---------- ราคา (ทำได้หลังยืนยันใบแพ็คแล้ว) ----------
+def _can_price(user: User) -> bool:
+    return user.role in ("superadmin", "admin", "sales")
+
+
 def require_price(user: User = Depends(get_current_user)) -> User:
-    if user.role not in ("superadmin", "admin", "sales"):
+    if not _can_price(user):
         raise HTTPException(403, "Only Sales and Admin can work with prices")
     return user
 
@@ -519,7 +525,7 @@ def _price_out(db: Session, key: str) -> dict:
             "confirmedAt": _iso(rec.price_confirmed_at),
             "confirmedBy": _person(rec.price_confirmed_by, rec.price_confirmer),
         }
-    return {"lines": view["lines"], "price": price}
+    return {"lines": view["lines"], "boxes": view["boxes"], "price": price}
 
 
 def _apply_prices(rec: PackingList, body: PriceBody, user: User) -> None:
@@ -576,12 +582,3 @@ def reopen_price(body: KeyBody, db: Session = Depends(get_db), user: User = Depe
     rec.updated_at = _now()
     _commit(db, "reopen the price")
     return _price_out(db, body.key)
-
-
-# ไฟล์ Packing List เดียวกัน (ชีต confirm + PACKING) โดยชีต confirm มีราคาที่ยืนยันแล้ว
-@router.get("/price/export")
-def export_price(key: str = Query(min_length=1), db: Session = Depends(get_db), user: User = Depends(require_price)):
-    rec = _price_record(db, key)
-    if rec.price_status != "confirmed":
-        raise HTTPException(409, "Confirm the price before exporting")
-    return _xlsx(rec, _view(rec, LineBuilder(db)), with_prices=True)

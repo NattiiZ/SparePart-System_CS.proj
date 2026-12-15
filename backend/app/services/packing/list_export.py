@@ -332,7 +332,7 @@ def _box_color_of_items(boxes) -> dict:
 
 
 def _write_confirm_sheet(ws, payload: dict) -> None:
-    lines = payload.get("lines") or []
+    lines = [ln for ln in payload.get("lines") or [] if not ln.get("cancelled")]  # ไม่ใส่รายการที่ยกเลิก
     colors = _box_color_of_items(payload.get("boxes") or [])
     # มีราคา (export จากหน้าราคา) = เพิ่มคอลัมน์ N, O ต่อท้าย
     prices = payload.get("prices")

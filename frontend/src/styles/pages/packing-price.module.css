@@ -229,3 +229,36 @@
     color: var(--color-slate-500);
   }
 }
+
+/* ชีต confirm บนจอ: กระดาษขาวเหมือนใน Excel ทั้งธีมสว่าง/มืด */
+/* พื้นที่เลื่อนไม่มี padding และเส้นตารางแบบ separate: หัวตารางติดบนสุด แถวไม่โผล่เหนือหัว */
+.sheet-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.sheet {
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #fff;
+  color: #000;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.sheet th,
+.sheet td {
+  border: 0;
+  border-right: 1px solid #000;
+  border-bottom: 1px solid #000;
+  padding: 7px 10px;
+  text-align: center;
+}
+.sheet th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fcd5b4;
+  font-size: 11px;
+}
+.sheet-total td { font-weight: 700; }
