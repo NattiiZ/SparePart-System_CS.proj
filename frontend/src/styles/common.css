@@ -512,7 +512,7 @@ td {
     flex-direction: column;
     height: calc(100vh - 64px);
     min-height: 0;
-    overflow-y: auto;
+    overflow: hidden; /* จอคอม: ไม่ใช้สกรอลบาร์หลักของหน้า (เลื่อนในตารางแทน) กันแถบโผล่-หายตอนโหลดแล้วเนื้อหาขยับ */
   }
 
   .fit-grow {
@@ -573,6 +573,7 @@ td {
 @media (max-width: 1023px) {
   .page-fit {
     height: calc(100dvh - 56px);
+    overflow-y: auto; /* มือถือ/แท็บเล็ต: ต้องเลื่อนทั้งหน้าได้ */
   }
 }
 

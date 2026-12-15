@@ -26,4 +26,37 @@
 .ship-error { color: var(--color-red-600); margin: 0; font-size: 12px; }
 
 /* แถวน้อย: พื้นที่ตารางยืดเต็มกรอบ แถบเลื่อนอยู่ล่างสุด ขอบกรอบไม่ขาดกลางจอ */
-:global(.table-card) > .scroll-fill { flex: 1 1 auto; min-height: 0; overflow: auto; }
+/* แถบเลื่อนแนวตั้งแสดงตลอด: ตารางเต็มกรอบ ไม่มีช่องว่างขวา และความกว้างไม่เปลี่ยนเมื่อแถวเพิ่ม/ลด */
+:global(.table-card) > .scroll-fill {
+  flex: 1 1 auto; min-height: 0;
+  overflow-x: auto; overflow-y: scroll;
+  scrollbar-gutter: auto;
+}
+
+/* ---------- ตาราง Shipment (แยกจากตาราง Packing: ความกว้างคอลัมน์ตายตัว ไม่ล้นขวา ไม่ขยับ) ---------- */
+.ship-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.ship-table-ready { min-width: 1000px; }
+.ship-table-sent { min-width: 1120px; }
+
+.c-so { width: 110px; }
+.c-items { width: 80px; }
+.c-qty { width: 90px; }
+.c-week { width: 90px; }
+.c-aging { width: 120px; }
+.c-status { width: 130px; }
+.c-invoice { width: 170px; }
+.c-date { width: 120px; }
+.c-method { width: 110px; }
+.c-actions { width: 170px; }
+
+.ship-table th, .ship-table td { padding: 12px 8px; vertical-align: middle; }
+.th-customer, .td-customer { text-align: left; padding-left: 16px !important; }
+.th-customer { white-space: nowrap; }
+.th-c, .td-c { text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.td-bold { font-weight: 600; color: var(--color-slate-800); }
+.td-week { font-weight: 600; color: var(--brand, #0c5ca8); }
+.td-customer { min-width: 0; overflow: hidden; }
+
+/* ปุ่ม Ship + ไอคอน PL วางเรียงในช่องเดียว (ไม่ลอยออกนอกช่อง) */
+.actions { display: flex; justify-content: center; }
+.actions-inner { display: inline-flex; align-items: center; gap: 6px; }

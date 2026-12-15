@@ -1,7 +1,7 @@
 // หน้า Files: รายการไฟล์ อัปโหลด ตรวจก่อนนำเข้า และดูตัวอย่างชีต
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle2, Download, Eye, FileSpreadsheet, SearchX, Trash2 } from "lucide-react";
+import { CheckCircle2, Download, Eye, FileSpreadsheet, FileUp, SearchX, Trash2 } from "lucide-react";
 import { getFiles, getFilePreview, deleteFile, downloadFile, downloadTemplate, getErrorMessage } from "../../services/api";
 import Dropdown from "../../components/dropdown";
 import ConfirmDialog from "../../components/confirm-dialog";
@@ -369,19 +369,12 @@ function FilesPage()
 
                 <section className="file-section fit-grow">
                     <div className="section-header">
-                        <div>
                         <h1>File List</h1>
-                            {activeFile && (
-                                <p className={fileManagerPageStyles.fmStatus}>
-                                    {!isWeekFileMissing(activeFile.week_no)
-                                        ? <span className={fileManagerPageStyles.fmStatusOk}>W{getIsoWeek(new Date())} uploaded</span>
-                                        : <span className={fileManagerPageStyles.fmStatusWarn}>W{getIsoWeek(new Date())} not uploaded yet</span>}
-                                    {" · "}Last upload {formatDate(activeFile.uploaded_at)} {formatTime(activeFile.uploaded_at)}
-                                </p>
-                            )}
-                        </div>
-                        {/* เรียงและหน้าตาเหมือนหน้า Orders: ช่องค้นหาก่อน แล้วตัวกรองสัปดาห์ และปี */}
-                        <div className={fileManagerPageStyles.filemanagerSearchWrap}>
+                    </div>
+
+                    {/* เหมือนหน้า Users: ซ้าย = ค้นหา + ตัวกรอง ขวา = สถานะไฟล์สัปดาห์นี้ + ปุ่ม */}
+                    <div className={fileManagerPageStyles.fmToolbar}>
+                        <div className={fileManagerPageStyles.fmFilters}>
                             <input
                                 className="search-input"
                                 type="text"
@@ -389,7 +382,6 @@ function FilesPage()
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                             />
-
                             <div className={fileManagerPageStyles.filemanagerWeek}>
                                 <Dropdown
                                     filter="md"
@@ -408,14 +400,20 @@ function FilesPage()
                                     options={filterOptions(yearOptions, "Latest year")}
                                 />
                             </div>
-
                             <ResetFilterButton active={!!hasFilter} onClick={clearFilters} title="Reset filters" />
-                        <button
+                        </div>
+                        <div className={fileManagerPageStyles.fmHeadActions}>
+                            {activeFile ? (
+                            !isWeekFileMissing(activeFile.week_no)
+                                ? <span className={`${fileManagerPageStyles.fmBadge} ${fileManagerPageStyles.fmBadgeOk}`}>W{getIsoWeek(new Date())} uploaded</span>
+                                : <span className={`${fileManagerPageStyles.fmBadge} ${fileManagerPageStyles.fmBadgeWarn}`}>W{getIsoWeek(new Date())} not uploaded yet</span>
+                        ) : <span />}
+                            <button
                             className={`refresh-button ${fileManagerPageStyles.fileAction}`}
                             onClick={handleDownloadTemplate}
                             title="Download Excel template"
                         >
-                            ↓ Template
+                            <Download className={fileManagerPageStyles.fmBtnIcon} /> Template
                         </button>
 
                         <button
@@ -424,7 +422,7 @@ function FilesPage()
                             onClick={() => fileInputRef.current?.click()}
                             disabled={uploading || !!pendingUpload || !!review}
                         >
-                            + Upload
+                            <FileUp className={fileManagerPageStyles.fmBtnIcon} /> Upload
                         </button>
                     <input
                         ref={fileInputRef}
@@ -434,7 +432,6 @@ function FilesPage()
                         onChange={handlePickFile}
                     />
                         </div>
-                        
                     </div>
 
                     <div className="table-card">
