@@ -14,6 +14,7 @@ import DashboardPage from "./pages/dashboard/dashboard";
 import LoginPage from "./pages/login/login";
 import SetPasswordPage from "./pages/login/set-password";
 import UsersPage from "./pages/users/users";
+import ShipmentPage from "./pages/shipment/shipment";
 import {
   IDLE_MS, getConnectionProblem, getCurrentUser, getLastActivity, getLatestOrderSheet, getOrderSheets, getToken, logout, markActivity
 } from "./services/api";
@@ -274,6 +275,7 @@ function App() {
         {menu === "order" && !needsType && <OrdersPage currentUser={currentUser} onNavigate={navigate} />}
         {menu === "packing" && !needsType && <PackingPage currentUser={currentUser} onNavigate={navigate} />}
         {menu === "dashboard" && <DashboardPage onNavigate={navigate} />}
+        {menu === "shipment" && <ShipmentPage currentUser={currentUser} onNavigate={navigate} />}
         {menu === "accounts" && <UsersPage currentUser={currentUser} />}
       </main>
 

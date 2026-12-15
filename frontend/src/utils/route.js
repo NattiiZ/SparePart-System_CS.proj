@@ -5,6 +5,7 @@ export const MENU_PATHS = {
   packing: "/packing",
   file: "/files",
   dashboard: "/dashboard",
+  shipment: "/shipment",
   accounts: "/users",
 };
 
