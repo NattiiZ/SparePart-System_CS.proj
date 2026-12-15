@@ -828,7 +828,7 @@ html[data-theme="dark"] .row-cancelled .order-detail-btn { color: #93bfe8 !impor
 
 
 /* ไอคอนลอยอยู่ขวาแท็ก (absolute) ไม่ดันความกว้างคอลัมน์ แท็กอยู่กลางที่เดิมตลอด */
-.status-wrap { position: relative; display: inline-flex; align-items: center; }
+.status-wrap { position: relative; display: inline-flex; align-items: center; margin-inline: 16px; }
 .status-action { position: absolute; left: 100%; top: 50%; width: 26px; padding-left: 4px; transform: translateY(-50%); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 .status-wrap:hover .status-action, .status-action:focus-within { opacity: 1; pointer-events: auto; }
 .status-action-btn { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--color-slate-400); cursor: pointer; transition: background-color 0.15s, color 0.15s; }
