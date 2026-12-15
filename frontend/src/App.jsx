@@ -4,6 +4,7 @@ import { ServerOff, WifiOff } from "lucide-react";
 import "./styles/common.css";
 
 import Navbar from "./components/navbar";
+import TypeChooser from "./components/type-chooser";
 import OverviewPage from "./pages/overview/overview";
 import FilesPage from "./pages/files/files";
 import OrdersPage from "./pages/orders/orders";
@@ -16,7 +17,7 @@ import UsersPage from "./pages/users/users";
 import {
   IDLE_MS, getConnectionProblem, getCurrentUser, getLastActivity, getLatestOrderSheet, getOrderSheets, getToken, isAdminRole, logout, markActivity
 } from "./services/api";
-import { MENU_PATHS, menuFromPath } from "./utils/route";
+import { MENU_PATHS, ORDER_TYPES, getParam, menuFromPath } from "./utils/route";
 import { loadAllOrders } from "./services/orders";
 
 import styles from "./styles/App.module.css";
@@ -54,11 +55,18 @@ function App() {
   const [navKey, setNavKey] = useState(0);
   const navigate = (next, search = "") => {
     const url = MENU_PATHS[next] + search;
+    // เข้าตาราง Orders / Packing จากหน้าอื่น: แทรกหน้าเลือกประเภทไว้ในประวัติก่อน กด Back จะได้กลับมาเลือกใหม่
+    if (search.startsWith("?type=") && window.location.pathname !== MENU_PATHS[next]) {
+      window.history.pushState(null, "", MENU_PATHS[next]);
+    }
     if (url !== window.location.pathname + window.location.search) window.history.pushState(null, "", url);
     setCurrentMenu(next);
     // เปิดหน้าใหม่ให้อ่านแท็บย่อยจาก URL แม้อยู่หน้าเดิม
     if (search) setNavKey((k) => k + 1);
   };
+
+  // Orders / Packing ที่ยังไม่ได้เลือกประเภท (ไม่มี ?type=) แสดงหน้าเลือกก่อน
+  const needsType = (menu === "order" || menu === "packing") && !getParam("type", ORDER_TYPES, null);
 
   // URL ที่ไม่รู้จักหรือไม่มีสิทธิ์ แก้ให้ตรงกับหน้าที่แสดงจริง
   useEffect(() => {
@@ -251,8 +259,9 @@ function App() {
           <OverviewPage onNavigate={navigate} currentUser={currentUser} />
         )}
         {menu === "file" && <FilesPage />}
-        {menu === "order" && <OrdersPage onNavigate={navigate} />}
-        {menu === "packing" && <PackingPage currentUser={currentUser} onNavigate={navigate} />}
+        {needsType && <TypeChooser menu={menu} onNavigate={navigate} />}
+        {menu === "order" && !needsType && <OrdersPage onNavigate={navigate} />}
+        {menu === "packing" && !needsType && <PackingPage currentUser={currentUser} onNavigate={navigate} />}
         {menu === "dashboard" && <DashboardPage onNavigate={navigate} />}
         {menu === "accounts" && <UsersPage currentUser={currentUser} />}
       </main>

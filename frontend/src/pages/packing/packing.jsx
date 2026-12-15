@@ -551,6 +551,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
                               const hasSaved = Boolean(savedRec && savedRec.boxCount > 0);
                               const confirmed = savedRec?.status === "confirmed";
                               const showPrice = canPrice && group.statusTone === "done";
+                              // ยืนยันราคาแล้ว = ปุ่ม Price เปลี่ยนเป็น View (แบบเดียวกับ Pack)
+                              const priced = savedRec?.priceStatus === "confirmed";
                               return (
                                 <div className={packingPageStyles.actionGroup}>
                                   {/* ปุ่มหลักอยู่กลางช่องเสมอ ปุ่ม ⋯ ลอยต่อทางขวา (มี/ไม่มี ปุ่มหลักก็ไม่ขยับ) */}
@@ -585,13 +587,13 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                   ) : canPrice ? (
                                     <button
                                       type="button"
-                                      className={`${packingPageStyles.actionMain} ${packingPageStyles.actionMainPrice}`}
+                                      className={`${packingPageStyles.actionMain} ${priced ? packingPageStyles.actionMainView : packingPageStyles.actionMainPrice}`}
                                       disabled={!showPrice}
-                                      title={showPrice ? "Set price" : "Available once packing is finished"}
+                                      title={!showPrice ? "Available once packing is finished" : priced ? "View price" : "Set price"}
                                       onClick={() => handleOpenPrice(group)}
                                     >
                                       <CircleDollarSign className={packingPageStyles.iconSm} />
-                                      <span>Price</span>
+                                      <span>{priced ? "View" : "Price"}</span>
                                     </button>
                                   ) : null}
                                   {/* งานรอง (ดูใบ Packing List / ราคา) อยู่ในเมนู ⋯ ไม่มีก็เว้นช่องไว้ ปุ่มหลักตรงแนวทุกแถว */}
@@ -600,7 +602,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                       isAdmin
                                         ? canPack && !(child && isPicked(group) && picked.keys.length >= 2) && { label: confirmed ? "View packing" : "Pack", icon: PackageCheck, onClick: () => setSelectedGroup(packTarget(group)) }
                                         : hasSaved && { label: "Packing list", icon: FileText, onClick: () => openPackingList(packTarget(group).key) },
-                                      canPack && showPrice && { label: "Price", icon: CircleDollarSign, onClick: () => handleOpenPrice(group) },
+                                      canPack && showPrice && { label: priced ? "View price" : "Price", icon: CircleDollarSign, onClick: () => handleOpenPrice(group) },
                                     ].filter(Boolean)}
                                   />
                                   </span>
@@ -948,7 +950,10 @@ export default function PackingPage({ currentUser, onNavigate }) {
           <PackingPricePage
             group={priceTarget.group}
             categoryBadge={categoryBadge}
-            onBack={() => setPriceTarget(null)}
+            onBack={() => {
+              setPriceTarget(null);
+              refreshPacking(); // สถานะราคาอาจเปลี่ยน ปุ่มในตารางต้องตาม
+            }}
           />
         ) : (
           /* ============================================================== */

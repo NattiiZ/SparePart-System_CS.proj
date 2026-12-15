@@ -148,7 +148,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
   }
   const currentSubType =
     currentMenu === "order" || currentMenu === "packing"
-      ? getParam("type", ORDER_TYPES, ORDER_TYPES[0].id)
+      ? getParam("type", ORDER_TYPES, null)
       : null;
 
   // การแจ้งเตือน: คำขอที่รออนุมัติ (เฉพาะแอดมิน)

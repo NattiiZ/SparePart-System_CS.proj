@@ -337,7 +337,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                   {urgent.slice(0, 8).map((o, idx) => (
                     <tr
                       key={`${o.category}-${o.item}-${idx}`}
-                      onClick={() => onNavigate(role === "packer" ? "packing" : "order", role === "packer" ? "" : `?type=${o.category === "job_door" ? "door" : "spare"}`)}
+                      onClick={() => onNavigate(role === "packer" ? "packing" : "order", `?type=${o.category === "job_door" ? "door" : "spare"}`)}
                       className={styles.ovRow}
                     >
                       <td>
@@ -382,7 +382,7 @@ export default function OverviewPage({ onNavigate, currentUser }) {
                   key={c.id}
                   type="button"
                   className={`${styles.ovSideRow} group`}
-                  onClick={() => (role === "packer" ? onNavigate("packing") : onNavigate("order", `?type=${c.type}`))}
+                  onClick={() => onNavigate(role === "packer" ? "packing" : "order", `?type=${c.type}`)}
                 >
                   <span className={`${styles.ovTag} ${c.tag}`}>{c.label}</span>
                   <span className={styles.ovSideValue}>
