@@ -4,11 +4,15 @@ import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 
 import styles from "../styles/components/dropdown.module.css";
+
+const FILTER_SIZE = { sm: "dropdownFilterSm", md: "dropdownFilterMd", lg: "dropdownFilterLg" };
+
 // dropdown แทน <select> ที่ตกแต่งรายการไม่ได้
 // เมนูใช้ position: fixed จึงไม่ถูกตัดเมื่ออยู่ในตารางที่ overflow
 // และ render ไว้ที่ body (portal) เพราะแอนิเมชัน transform ของหน้าเพจทำให้ fixed เพี้ยนตำแหน่ง
 // options: [{ value, label, valueLabel? }] valueLabel = ข้อความบนปุ่มเมื่อเลือกแล้ว (ไม่ใส่ = ใช้ label)
 // prefix: ชื่อตัวกรองหน้าค่าที่เลือก เช่น "Packed:" (แสดงบนปุ่มเท่านั้น ไม่ซ้ำในรายการ)
+// filter: ช่องตัวกรองของหน้า เมนูกว้างเท่าปุ่ม / ความกว้าง: true = กลาง, "sm" = Orders Packing, "md" = Files, "lg" = Users
 export default function Dropdown({
   options,
   value,
@@ -20,7 +24,7 @@ export default function Dropdown({
   prefix,
   className = "",
   highlight = false,
-  menuMinWidth = 160,
+  filter = false,
 }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState(null);
@@ -35,7 +39,7 @@ export default function Dropdown({
       const r = triggerRef.current.getBoundingClientRect();
       const menuH = Math.min(options.length * 36 + 12, 240);
       const below = window.innerHeight - r.bottom > menuH + 8;
-      const width = Math.max(r.width, menuMinWidth);
+      const width = filter ? r.width : Math.max(r.width, 160);
       setPos({
         // ไม่ให้เมนูล้นขอบขวาของหน้าจอ
         left: Math.max(8, Math.min(r.left, window.innerWidth - width - 12)),
@@ -50,7 +54,7 @@ export default function Dropdown({
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
-  }, [open, options.length]);
+  }, [open, options.length, filter]);
 
   useEffect(() => {
     if (!open) return;
@@ -81,7 +85,7 @@ export default function Dropdown({
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`${styles.dropdownTrigger} ${open ? styles.dropdownTriggerOpen : ""} ${highlight ? styles.dropdownTriggerHighlight : ""} ${className}`}
+        className={`${styles.dropdownTrigger} ${filter ? styles.dropdownFilter : ""} ${styles[FILTER_SIZE[filter]] ?? ""} ${open ? styles.dropdownTriggerOpen : ""} ${highlight ? styles.dropdownTriggerHighlight : ""} ${className}`}
       >
         {Icon && <Icon className={styles.dropdownIcon} />}
         <span className={selected ? styles.dropdownValue : styles.dropdownPlaceholder}>

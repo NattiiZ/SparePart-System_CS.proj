@@ -177,20 +177,20 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
           />
         </div>
         <Dropdown
-          prefix="Status:"
+          filter="lg"
+          prefix={statusFilter === "all" ? "Status:" : undefined}
           title="Filter by status"
           value={statusFilter}
           onChange={setStatusFilter}
           options={[{ value: "all", label: "All" }, ...Object.entries(STATUS).map(([id, s]) => ({ value: id, label: s.label }))]}
-          className={styles.filterStatus}
         />
         <Dropdown
-          prefix="Department:"
+          filter="lg"
+          prefix={roleFilter === "all" ? "Department:" : undefined}
           title="Filter by department"
           value={roleFilter}
           onChange={setRoleFilter}
           options={[{ value: "all", label: "All" }, ...roleOptions(roles)]}
-          className={styles.filterRole}
         />
         <ResetFilterButton
           active={!!query || statusFilter !== "all" || roleFilter !== "all"}

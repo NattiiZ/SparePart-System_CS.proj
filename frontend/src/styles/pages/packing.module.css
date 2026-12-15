@@ -1017,10 +1017,6 @@ html[data-theme="dark"] .packing-ws-step-done .packing-ws-step-no { background: 
     border-color: var(--color-blue-200);
   }
 
-  .filter-min {
-    min-width: 11rem;
-  }
-
   .stack {
     display: inline-flex;
     flex-direction: column;
