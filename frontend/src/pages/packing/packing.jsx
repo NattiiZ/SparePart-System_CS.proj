@@ -61,7 +61,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
   const [selectedWeek, setSelectedWeek] = useState("all");
   const defaultWeek = "all"; // เริ่มต้น/รีเซ็ต = ทุกสัปดาห์
   // แท็บบน: todo = ยังไม่ทำ / done = ทำแล้ว (ฝ่ายแพ็ค = แพ็ค, ฝ่ายขาย = ทำราคา)
-  const [statusFilter, setStatusFilter] = useState("todo");
+  const [statusFilter, setStatusFilter] = useState(() => getParam("tab", [{ id: "todo" }, { id: "done" }], "todo"));
   const [urgentOnly, setUrgentOnly] = useState(false);
   const [sort, setSort] = useState({ key: null, dir: "asc" });
   // กดหัวคอลัมน์: น้อย→มาก, มาก→น้อย, ยกเลิก (เหมือนหน้า Orders)
