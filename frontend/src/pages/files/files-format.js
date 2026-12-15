@@ -40,10 +40,11 @@ export function weekKey(file)
     return `${year}-W${String(week).padStart(2, "0")}`;
 }
 
-export function weekLabel(key)
+// แยกสัปดาห์กับปีเป็นข้อความ (ปีของสัปดาห์ ISO ไม่ใช่ปีของวันที่อัปโหลด ปลายธันวาคมอาจเป็นสัปดาห์ 1 ของปีถัดไป)
+export function fileWeek(file)
 {
-    const [year, week] = key.split("-W");
-    return `${Number(week)} / ${year}`;
+    const [year, week] = weekKey(file).split("-W");
+    return { year, week: String(Number(week)) };
 }
 
 export function columnLetter(index)

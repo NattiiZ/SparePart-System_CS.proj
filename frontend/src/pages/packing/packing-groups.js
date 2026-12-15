@@ -11,7 +11,7 @@ export function agingLevelOf(days) {
   return "ok";
 }
 
-const weekLabelOf = (week) => {
+export const weekLabelOf = (week) => {
   const n = extractWeekNumber(week);
   return n > 0 ? `W${String(n).padStart(2, "0")}` : String(week || "-").trim();
 };

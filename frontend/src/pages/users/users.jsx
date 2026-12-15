@@ -269,15 +269,18 @@ export default function UsersPage({ currentUser }) {
       ) : (
       <div className="table-card">
       <div className="table-scroll">
-        <table className={styles.table}>
+        <table className={`${styles.table} ${styles.tableFixed}`}>
+          <colgroup>
+            {["13%", "9.5%", "16.5%", "23%", "12%", "26%"].map((width, i) => <col key={i} style={{ width }} />)}
+          </colgroup>
           <thead className={styles.theadRow}>
             <tr>
-              <th className={styles.cell}>Employee ID</th>
               <th className={styles.cell}>Full name</th>
-              <th className={styles.cell}>Email</th>
+              <th className={styles.cell}>Employee ID</th>
               <th className={styles.cell}>Department</th>
-              <th className={styles.cell}>{tab === "approved" ? "Account created" : "Requested on"}</th>
-              <th className={styles.cellRight}></th>
+              <th className={styles.cell}>Email</th>
+              <th className={styles.cellCenter}>{tab === "approved" ? "Account created" : "Requested on"}</th>
+              <th className={styles.cellCenter}>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -294,9 +297,8 @@ export default function UsersPage({ currentUser }) {
               const busy = busyId === row.id;
               return (
                 <tr key={row.id} className={styles.row}>
+                  <td className={styles.cellName}>{row.first_name} {row.last_name}</td>
                   <td className={styles.cellMono}>{row.employee_id}</td>
-                  <td className={styles.cell}>{row.first_name} {row.last_name}</td>
-                  <td className={styles.cell}>{row.email}</td>
                   <td className={styles.cell}>
                     {tab === "pending" ? (
                       <Dropdown
@@ -312,7 +314,8 @@ export default function UsersPage({ currentUser }) {
                       roleLabel(row.role)
                     )}
                   </td>
-                  <td className={styles.cellMuted}>{formatDate(row.created_at)}</td>
+                  <td className={styles.cellEmail} title={row.email}>{row.email}</td>
+                  <td className={`${styles.cellMuted} ${styles.cellCenter}`}>{formatDate(row.created_at)}</td>
                   <td className={styles.cell}>
                     <div className={styles.actions}>
                       {tab === "pending" && (

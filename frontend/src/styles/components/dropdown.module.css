@@ -37,6 +37,19 @@
   }
 }
 
+/* ช่องตัวกรอง: Orders / Packing (sm) เท่าปุ่ม Urgent, Files (md) เท่าปุ่ม Template / Upload
+   Dashboard = ค่ากลาง, Users (lg) พอดี "Department: All" + เผื่อท้าย */
+.dropdown-filter {
+  width: 8rem;
+  flex-shrink: 0;
+  gap: 0.25rem;
+  padding-inline: 0.5rem 0.375rem;
+}
+.dropdown-filter.dropdown-filter-sm { width: 128px; }
+.dropdown-filter.dropdown-filter-md { width: 7.5rem; }
+.dropdown-filter.dropdown-filter-lg { width: 9rem; }
+.dropdown-filter .dropdown-chevron { width: 0.75rem; height: 0.75rem; }
+
 .dropdown-trigger-open {
   border-color: var(--brand);
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--brand) 20%, transparent);
@@ -158,3 +171,6 @@ html[data-theme="dark"] .dropdown-option-active {
 .dropdown-chevron-open {
   rotate: 180deg;
 }
+
+/* ชื่อตัวกรองหน้าค่าที่เลือก */
+.dropdown-prefix { color: var(--color-slate-500); }

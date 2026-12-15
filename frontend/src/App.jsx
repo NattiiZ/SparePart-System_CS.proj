@@ -16,10 +16,11 @@ import SetPasswordPage from "./pages/login/set-password";
 import UsersPage from "./pages/users/users";
 import ShipmentPage from "./pages/shipment/shipment";
 import {
-  IDLE_MS, getConnectionProblem, getCurrentUser, getLastActivity, getLatestOrderSheet, getOrderSheets, getToken, isAdminRole, logout, markActivity
+  IDLE_MS, getConnectionProblem, getCurrentUser, getLastActivity, getLatestOrderSheet, getOrderSheets, getToken, logout, markActivity
 } from "./services/api";
 import { MENU_PATHS, ORDER_TYPES, getParam, menuFromPath } from "./utils/route";
 import { loadAllOrders } from "./services/orders";
+import { canOpenMenu } from "./config";
 
 import styles from "./styles/App.module.css";
 const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "scroll", "wheel", "touchstart"];
@@ -52,14 +53,8 @@ function App() {
 
   // เมนูปัจจุบันที่เลือกอยู่: overview, file, order, packing, dashboard, accounts (อ่านจาก URL)
   const [currentMenu, setCurrentMenu] = useState(menuFromPath);
-  // ไม่ใช่แอดมินเข้า /users ไม่ได้ ให้ไป overview
-
-  const canShipment = isAdminRole(currentUser?.role) || currentUser?.role === "sales";
-  const menu =
-    (currentMenu === "accounts" && !isAdminRole(currentUser?.role)) ||
-    (currentMenu === "shipment" && !canShipment)
-      ? "overview"
-      : currentMenu;
+  // เมนูที่ฝ่ายนี้ไม่มีสิทธิ์ (เช่น พิมพ์ URL เอง) ให้ไป overview
+  const menu = canOpenMenu(currentUser?.role, currentMenu) ? currentMenu : "overview";
 
   // search เช่น "?section=reset" เปิดแท็บย่อยของหน้านั้น
   const [navKey, setNavKey] = useState(0);
@@ -277,7 +272,7 @@ function App() {
         )}
         {menu === "file" && <FilesPage />}
         {needsType && <TypeChooser menu={menu} onNavigate={navigate} />}
-        {menu === "order" && !needsType && <OrdersPage onNavigate={navigate} />}
+        {menu === "order" && !needsType && <OrdersPage currentUser={currentUser} onNavigate={navigate} />}
         {menu === "packing" && !needsType && <PackingPage currentUser={currentUser} onNavigate={navigate} />}
         {menu === "dashboard" && <DashboardPage onNavigate={navigate} />}
         {menu === "shipment" && <ShipmentPage currentUser={currentUser} onNavigate={navigate} />}

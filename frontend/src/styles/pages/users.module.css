@@ -284,6 +284,18 @@
     line-height: 1.33333;
   }
 
+  /* ความกว้างคอลัมน์ตายตัว */
+  .table-fixed {
+    min-width: 61rem;
+    table-layout: fixed;
+  }
+  .table-fixed td {
+    overflow-wrap: anywhere;
+  }
+  .table-fixed th {
+    white-space: nowrap;
+  }
+
   .thead-row {
     text-align: left;
     color: var(--color-slate-500);
@@ -295,10 +307,26 @@
     padding-block: 0.5rem;
   }
 
-  .cell-right {
+  .cell-center {
+    padding-inline: 0.5rem;
+    padding-block: 0.5rem;
+    text-align: center;
+  }
+
+  .cell-name {
     padding-inline: 0.75rem;
     padding-block: 0.5rem;
-    text-align: right;
+    font-weight: 600;
+    white-space: normal !important; /* ชื่อยาวขึ้นบรรทัดใหม่ ไม่ทับคอลัมน์ถัดไป */
+  }
+
+  /* อีเมลยาวเกินช่อง = ตัดด้วย ... (ชี้ดูเต็มได้) */
+  .cell-email {
+    padding-inline: 0.75rem;
+    padding-block: 0.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .row {
@@ -326,7 +354,7 @@
 
   .actions {
     display: flex;
-    justify-content: flex-end;
+    justify-content: center;
     gap: 0.5rem;
   }
 

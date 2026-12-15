@@ -205,6 +205,13 @@ export function getIsoWeek(date) {
   return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
 }
 
+// ไฟล์ล่าสุดเป็นของสัปดาห์ก่อนๆ = ยังไม่มีไฟล์ของสัปดาห์นี้
+// ข้ามปี: ต้นปีเลขไฟล์มากกว่าเลขสัปดาห์นี้มาก (W52 กับ W01) = ไฟล์ของปีก่อน
+export function isWeekFileMissing(fileWeek, currentWeek = getIsoWeek(new Date())) {
+  const week = fileWeek || 0;
+  return week < currentWeek || week - currentWeek > 26;
+}
+
 // สถานะของแต่ละแถว: done | progress | cancel | pending (ค่าว่าง = ยังไม่เริ่ม)
 // รองรับทั้งคอลัมน์ Status Packed (Finished / Prepared / Cancel) และคอลัมน์ Status ของระบบ (Pending / In Progress / Done)
 export function orderState(status) {

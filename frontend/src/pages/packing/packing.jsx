@@ -3,10 +3,10 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import useAfterDelay from "../../hooks/use-after-delay";
 import useDelayedFlag from "../../hooks/use-delayed-flag";
 import { createPortal } from "react-dom";
-import { CheckCircle2, ChevronDown, Layers, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, PackageCheck, SearchX, TriangleAlert, X } from "lucide-react";
+import { CheckCircle2, ChevronDown, Layers, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, Package, PackageCheck, SearchX, TriangleAlert, X } from "lucide-react";
 import Highlight from "../../components/highlight";
 import { getErrorMessage, getOrderSheet, getOrderSheets, getPackingSummaries, peekPackingSummaries, watchOrderVersion } from "../../services/api";
-import { ORDER_TYPES, getParam } from "../../utils/route";
+import { ORDER_TYPES, getParam, getSearchParam, setParams } from "../../utils/route";
 import {
   extractWeekNumber,
   findSheetForCategory,
@@ -30,7 +30,7 @@ import PackingInfo from "./packing-info";
 import PackingRowMenu from "./packing-menu";
 import { groupOrdersForPacking, poKeyOf, soLooksWrong, groupByPo, buildCombo, packedProgress } from "./packing-groups";
 import { AGING_CLASS } from "../orders/orders-display";
-import { MENU_ANIM_MS, TABLE_PAGE_SIZE as PAGE } from "../../config";
+import { canOpenMenu, MENU_ANIM_MS, TABLE_PAGE_SIZE as PAGE } from "../../config";
 
 // ---------- ค่าคงที่ของหน้า ----------
 // ใบย่อย (หน่วยที่แพ็ค) = 1 ลูกค้า / 1 SO / 1 PO ในสัปดาห์นั้น แล้วตารางรวมใบย่อยเป็น 1 แถวต่อ PO (กางดูได้)
@@ -60,7 +60,11 @@ export default function PackingPage({ currentUser, onNavigate }) {
   const [orderCategory] = useState(() =>
     getParam("type", ORDER_TYPES, ORDER_TYPES[0].id) === "door" ? "job_door" : "normal"
   );
-  const [searchText, setSearchText] = useState("");
+  const [searchText, setSearchText] = useState(getSearchParam);
+  // แก้คำค้นหาแล้ว เอา ?q= ออกจาก URL กด F5 จะได้ไม่กลับไปค้นหาคำเดิม
+  useEffect(() => {
+    if (searchText !== getSearchParam()) setParams({ q: null });
+  }, [searchText]);
   const [selectedWeek, setSelectedWeek] = useState("all");
   const defaultWeek = "all"; // เริ่มต้น/รีเซ็ต = ทุกสัปดาห์
   const [statusFilter, setStatusFilter] = useState("all");
@@ -200,16 +204,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
 
   // รายการ Week ทั้งหมดที่มีในไฟล์ เรียงจากสัปดาห์ล่าสุด (มากไปน้อย)
   const availableWeeks = useMemo(() => {
-    const weekMap = new Map();
-    groupedOrders.forEach((group) => {
-      if (group.weekNum > 0) {
-        weekMap.set(group.week, (weekMap.get(group.week) || 0) + 1);
-      }
-    });
-
-    return Array.from(weekMap.entries())
-      .sort((a, b) => extractWeekNumber(b[0]) - extractWeekNumber(a[0]))
-      .map(([week, count]) => ({ week, count }));
+    const weeks = new Set(groupedOrders.filter((group) => group.weekNum > 0).map((group) => group.week));
+    return [...weeks].sort((a, b) => extractWeekNumber(b) - extractWeekNumber(a));
   }, [groupedOrders]);
 
   // กรองตาม Week และคำค้นหา
@@ -341,20 +337,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
   };
   const inDetail = !!selectedGroup || !!priceTarget;
   // ตัวกรอง/เรียงเปลี่ยน → กลับหน้าแรกและเลื่อนขึ้นบนสุด
-  // เปลี่ยนหน้า: ล็อกความกว้างคอลัมน์ตามหน้าปัจจุบัน ตารางไม่ขยับ (เหมือนหน้า Orders) / กรองใหม่ปลดล็อก
-  const [pageWidths, setPageWidths] = useState(null);
-  // กด Urgent: จำความกว้างคอลัมน์ก่อนกรอง แล้วล็อกไว้ ตารางไม่ขยับ
-  const keepWidthsRef = useRef(null);
-  const lockCurrentWidths = () => {
-    const ths = tableScrollRef.current?.querySelectorAll("thead th") || [];
-    keepWidthsRef.current = pageWidths || Array.from(ths, (th) => th.getBoundingClientRect().width);
-    setPageWidths(keepWidthsRef.current); // ล็อกตั้งแต่ตอนคลิก
-  };
-  // useLayoutEffect: ล็อกความกว้างก่อนจอวาด ไม่งั้นเห็นตารางขยับ 1 เฟรมตอนกดเรียง/กรอง
   useLayoutEffect(() => {
     setPageStart(0);
-    setPageWidths(keepWidthsRef.current);
-    keepWidthsRef.current = null;
     if (tableScrollRef.current) tableScrollRef.current.scrollTop = 0;
     // ดูเฉพาะตัวกรอง/เรียง: ข้อมูลโหลดใหม่ (เช่น กลับจากหน้าแพ็ค) ไม่เด้งไปหน้าแรก
   }, [searchText, selectedWeek, statusFilter, urgentOnly, sort]);
@@ -363,10 +347,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
     setPageStart(Math.floor((filteredGroups.length - 1) / PAGE) * PAGE);
   }
   const goPage = (start) => {
-    if (!pageWidths) {
-      const ths = tableScrollRef.current?.querySelectorAll("thead th") || [];
-      setPageWidths(Array.from(ths, (th) => th.getBoundingClientRect().width));
-    }
     setPageStart(start);
     if (tableScrollRef.current) tableScrollRef.current.scrollTop = 0;
   };
@@ -377,15 +357,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
   const shownGroups = useDeferredValue(afterMenuAnim && packingKnown ? pageGroups : NO_GROUPS, NO_GROUPS);
   // ยังวาดหน้าใหม่ไม่เสร็จ (ชุดเดิมยังโชว์) / เกิน 300ms ค่อยขึ้นโหลด เร็วกว่านั้นสลับเลย
   const showBusy = useDelayedFlag(afterMenuAnim && packingKnown && shownGroups !== pageGroups, 300);
-  useLayoutEffect(() => {
-    const ths = tableScrollRef.current?.querySelectorAll("thead th");
-    ths?.forEach((th, i) => {
-      const w = pageWidths?.[i];
-      th.style.boxSizing = w ? "border-box" : "";
-      th.style.width = w ? `${w}px` : "";
-    });
-  }, [pageWidths, inDetail]);
-
   // กรอบ Q'TY กว้างเท่ากันทุกแถว พอดีกับตัวเลขที่ยาวสุดที่แสดงอยู่: วัดความกว้างจริงของเลข แล้วตั้ง --qty-w ให้ทั้งตาราง
   useLayoutEffect(() => {
     const box = tableScrollRef.current;
@@ -411,7 +382,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
 
   const filtersDirty = !!searchText || selectedWeek !== defaultWeek || statusFilter !== "all" || urgentOnly || !!sort.key;
   const resetFilters = () => {
-    lockCurrentWidths(); // ตารางไม่เด้งตอนล้างตัวกรอง
     setSearchText("");
     setSelectedWeek(defaultWeek);
     setStatusFilter("all");
@@ -430,7 +400,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
         <button
           type="button"
           className={`${orderPageStyles.sortBtn} ${active ? orderPageStyles.sortBtnOn : ""}`}
-          onClick={() => { lockCurrentWidths(); toggleSort(key); }}
+          onClick={() => toggleSort(key)}
           title="Sort"
         >
           {label}
@@ -498,7 +468,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                     <TriangleAlert className={orderPageStyles.orderUrgentMark} role="img" aria-label="Urgent" title="Urgent" />
                                   )}
                                 </span>
-                                <span><Highlight text={group.poNo} q={searchQ} /></span>
+                                <span className={packingPageStyles.poText} title={group.poNo}><Highlight text={group.poNo} q={searchQ} /></span>
                               </span>
                               <div
                                 title={group.customer}
@@ -606,7 +576,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                       onClick={() => openPackingList(packTarget(group).key)}
                                     >
                                       <FileText className={packingPageStyles.iconSm} />
-                                      <span>PL</span>
+                                      <span>Packing List</span>
                                     </button>
                                   ) : canPack ? (
                                     <button
@@ -665,7 +635,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
             <span className={orderPageStyles.orderDotSlot}>
               {po.urgent && <TriangleAlert className={orderPageStyles.orderUrgentMark} role="img" aria-label="Has urgent SO" title="Has urgent SO" />}
             </span>
-            <span><Highlight text={po.poNo} q={searchQ} /></span>
+            <span className={packingPageStyles.poText} title={po.poNo}><Highlight text={po.poNo} q={searchQ} /></span>
           </span>
           <div
             title={po.customer}
@@ -828,7 +798,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
           /* 1. หน้ารายการ Packing (รูปทรงเหมือนหน้า Order — รวมตามใบสั่งซื้อ) */
           /* ============================================================== */
           <>
-            <section className="file-section fit-grow">
+            <section className="file-section fit-grow fit-fill">
               <div className="section-header">
                 <div>
                   <h1 className={orderPageStyles.pageTitle}>
@@ -856,21 +826,24 @@ export default function PackingPage({ currentUser, onNavigate }) {
                   {/* Dropdown ตัวกรองเลือก Week (เหมือนหน้า Orders) */}
                   <div className={packingPageStyles.weekFilter}>
                     <Dropdown
+                      filter="sm"
+                      prefix="Week:"
                       value={selectedWeek}
                       onChange={setSelectedWeek}
                       title="Select week"
-                      className={packingPageStyles.filterMin}
+                      className={orderPageStyles.filterField}
                       options={[
-                        { value: "all", label: <><span className={dropdownStyles.dropdownMark} />All Weeks</> },
-                        ...availableWeeks.map((item, idx) => ({
-                          value: item.week,
+                        { value: "all", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
+                        ...availableWeeks.map((week, idx) => ({
+                          value: week,
+                          valueLabel: week,
                           label: (
                             <>
                               <span
                                 className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`}
                                 title={idx === 0 ? "Latest week" : undefined}
                               />
-                              {item.week} · {item.count.toLocaleString()} orders
+                              {week}
                             </>
                           ),
                         })),
@@ -879,15 +852,15 @@ export default function PackingPage({ currentUser, onNavigate }) {
                   </div>
 
                   <Dropdown
+                    filter="sm"
+                    // เลือกค่าแล้วใช้ไอคอนแทนคำนำหน้า ช่องจึงแคบได้
+                    prefix={statusFilter === "all" ? "Packed:" : undefined}
+                    icon={statusFilter === "all" ? undefined : Package}
                     value={statusFilter}
                     onChange={setStatusFilter}
-                    title="Filter by packing status"
-                    className={orderPageStyles.filterStatus}
-                    menuMinWidth={120}
-                    options={STATUS_FILTER_OPTIONS.map((o) => ({
-                      ...o,
-                      label: o.value === "all" ? "All statuses" : o.label,
-                    }))}
+                    title="Filter by Status Packed"
+                    className={orderPageStyles.filterField}
+                    options={STATUS_FILTER_OPTIONS}
                   />
 
                   <button
@@ -896,7 +869,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                     aria-pressed={urgentOnly}
                     disabled={loading || noFile || !!error || groupedOrders.length === 0}
                     title={urgentOnly ? "Show all" : "Show urgent only"}
-                    onClick={() => { lockCurrentWidths(); setUrgentOnly((v) => !v); }}
+                    onClick={() => setUrgentOnly((v) => !v)}
                   >
                     <TriangleAlert className={orderPageStyles.orderUrgentIcon} />
                     Urgent
@@ -908,12 +881,16 @@ export default function PackingPage({ currentUser, onNavigate }) {
               </div>
 
               {/* ดูเฉพาะ Urgent: ขอบ/พื้นตารางโทนแดงแบบหน้า Orders */}
-              <div className={`table-card ${urgentOnly ? `${orderPageStyles.urgentView} ${packingPageStyles.urgentRows}` : ""} ${orderPageStyles.tableCard}`}>
+              <div className={`table-card fit-fill ${urgentOnly ? `${orderPageStyles.urgentView} ${packingPageStyles.urgentRows}` : ""} ${orderPageStyles.tableCard}`}>
               {showBusy && <LoadingCenter>Updating...</LoadingCenter>}
               <div ref={tableScrollRef} className={`table-scroll ${packingPageStyles.packingScroll} ${showBusy ? orderPageStyles.noPointer : ""}`}>
-                <table
-                  style={{ ...(pageWidths ? { width: pageWidths.reduce((x, y) => x + y, 0), tableLayout: "fixed" } : {}) }}
-                >
+                {/* ความกว้างคอลัมน์ตายตัว (CSS) ไม่ขึ้นกับแถวที่แสดง ค้นหา/กรองแล้วตารางไม่ขยับ */}
+                <table className={packingPageStyles.packingTable}>
+                  <colgroup>
+                    {["colCustomer", "colSo", "colItems", "colQty", "colWeek", "colAging", "colStatus", "colActions"].map((c) => (
+                      <col key={c} className={packingPageStyles[c]} />
+                    ))}
+                  </colgroup>
                   <thead>
                     <tr>
                       <th className={packingPageStyles.thCustomer}>
@@ -955,7 +932,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                       icon={FileX}
                       title="No file uploaded yet"
                       desc="Upload an Excel file on the Files page first."
-                      action={onNavigate && { label: "Go to Files", icon: FolderUp, onClick: () => onNavigate("file") }}
+                      action={onNavigate && canOpenMenu(currentUser?.role, "file") && { label: "Go to Files", icon: FolderUp, onClick: () => onNavigate("file") }}
                     />
                   ) : error ? (
                     <EmptyState icon={TriangleAlert} title="Couldn't load packing data" desc={error} />

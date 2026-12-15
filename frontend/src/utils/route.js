@@ -26,6 +26,9 @@ export const getParam = (key, options, fallback) => {
   return options.some((o) => o.id === value) ? value : fallback;
 };
 
+// คำค้นหาที่หน้าอื่นส่งมา (?q=เลข SO จาก Overview)
+export const getSearchParam = () => new URLSearchParams(window.location.search).get("q") || "";
+
 // เปลี่ยนแท็บย่อยใน URL โดยไม่เพิ่มประวัติ Back (null = ลบออก)
 export const setParams = (params) => {
   const query = new URLSearchParams(window.location.search);

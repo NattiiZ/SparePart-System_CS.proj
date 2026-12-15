@@ -80,5 +80,5 @@ html::-webkit-scrollbar-thumb:hover {
 }
 
 /* ไฮไลต์คำค้นในตาราง (components/Highlight.jsx) */
-mark.hl-mark { background: #fde68a; color: #78350f; border-radius: 3px; padding: 0 1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+mark.hl-mark { background: #fde68a; color: #78350f; border-radius: 3px; padding: 0 1px; margin: 0 -1px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 html[data-theme="dark"] mark.hl-mark { background: rgba(251, 191, 36, .3); color: #fde68a; }
