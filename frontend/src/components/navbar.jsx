@@ -60,25 +60,50 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
     switchTheme(theme === "dark" ? "light" : "dark", setTheme);
   };
   // เปิดเว็บใหม่ = เมนูกางเสมอ (จำการหุบ/กางแค่ในแท็บนี้)
+  const firstRun = useRef(true);
   const [isCollapsed, setIsCollapsed] = useState(() => sessionStorage.getItem("navCollapsed") === "1");
   useEffect(() => {
     sessionStorage.setItem("navCollapsed", isCollapsed ? "1" : "0");
-    // หด/ขยายเมนู: เนื้อหาหน้าย้ายไปตำแหน่งใหม่ทันที (จัดวางใหม่ครั้งเดียว) แล้วเลื่อนเข้าที่ด้วย transform
-    // แทนการค่อยๆ เปลี่ยน margin ซึ่งทำให้ตารางใหญ่ต้องจัดวางใหม่ทุกเฟรม = กระตุก
+    // เมนูขยับทันที ส่วนเนื้อหาหน้าจางลง → ย้ายตำแหน่งตอนจาง (จัดวางครั้งเดียว) → ค่อยๆ ชัดกลับ ซ่อนการกระโดด
+    const body = document.body;
+    body.classList.toggle("nav-collapsed", isCollapsed);
     const page = document.querySelector(".app-page");
-    const before = page?.getBoundingClientRect().left;
-    document.body.classList.toggle("nav-collapsed", isCollapsed);
-    const after = page?.getBoundingClientRect().left;
-    const shift = before - after;
-    if (page && shift && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      page.animate([{ transform: `translateX(${shift}px)` }, { transform: "none" }], {
-        duration: 450,
-        easing: "cubic-bezier(0.65, 0, 0.35, 1)",
-      });
+    const apply = () => body.classList.toggle("page-collapsed", isCollapsed);
+    const desktop = window.matchMedia("(min-width: 1024px)").matches;
+    if (!page || !desktop || firstRun.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      firstRun.current = false;
+      apply();
+      return;
     }
+    // จางลงเบาๆ พร้อมเลื่อนไปทางที่เนื้อหากำลังจะไป แล้วโผล่จากอีกด้านเลื่อนเข้าที่ (ทิศเดียวกับการเคลื่อนของเมนู)
+    const dir = isCollapsed ? -1 : 1;
+    // ตัดส่วนที่ล้นแนวนอนระหว่างเลื่อน ไม่ให้ scrollbar ของหน้าโผล่/หายแล้วทำให้ตารางขยับ
+    const root = document.documentElement;
+    root.style.overflowX = "clip";
+    const out = page.animate(
+      [{ opacity: 1, transform: "none" }, { opacity: 0.3, transform: `translateX(${dir * 0}px)` }],
+      { duration: 200, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
+    );
+    let back;
+    out.onfinish = () => {
+      apply();
+      back = page.animate(
+        [{ opacity: 0.3, transform: `translateX(${-dir * 0}px)` }, { opacity: 1, transform: "none" }],
+        { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
+      out.cancel();
+      back.onfinish = back.oncancel = () => { root.style.overflowX = ""; };
+    };
+    return () => {
+      out.onfinish = null;
+      out.cancel();
+      back?.cancel();
+      root.style.overflowX = "";
+      apply();
+    };
   }, [isCollapsed]);
   // ออกจากระบบ (Navbar หายไป) ค่อยล้าง class / ไม่ล้างทุกครั้งที่สลับ ไม่งั้นวัดตำแหน่งก่อนหน้าผิด
-  useEffect(() => () => document.body.classList.remove("nav-collapsed"), []);
+  useEffect(() => () => document.body.classList.remove("nav-collapsed", "page-collapsed"), []);
   // ย่อเมนูอยู่: เมนูย่อยเฟดออกมาจากขอบแถบเมนู (null = ปิด, closing = กำลังเฟดกลับ)
   const [flyout, setFlyout] = useState(null);
   const flyoutTimer = useRef(null);
@@ -259,7 +284,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
                       }}
                       title={isCollapsed && !flyout ? item.label : undefined}
                       aria-haspopup={isCollapsed ? "menu" : undefined}
-                      className={`${styles.sidebarNavItem} group ${isActive ? (isSubOpen ? styles.sidebarNavParentActive : styles.sidebarNavItemActive) : ""} ${flyoutOpen && flyout.item.id === item.id ? styles.sidebarNavFlyoutOpen : ""}`}
+                      className={`${styles.sidebarNavItem} group ${isActive ? (isSubOpen ? styles.sidebarNavParentActive : styles.sidebarNavItemActive) : ""} ${flyoutOpen && !isActive && flyout.item.id === item.id ? styles.sidebarNavFlyoutOpen : ""}`}
                       aria-expanded={isSubOpen}
                     >
                       <div className={styles.navbarFlexCol}>
