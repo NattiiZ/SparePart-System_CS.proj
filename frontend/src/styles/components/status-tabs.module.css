@@ -1,0 +1,51 @@
+/* แท็บสถานะเหนือตาราง: ติดขอบบนของกรอบตาราง เส้นใต้สีแบรนด์ที่แท็บที่เลือก */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+  border-bottom: 1px solid var(--color-slate-200);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: -1px;
+  padding: 8px 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-slate-500);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 140ms, border-color 140ms;
+}
+
+.tab:hover { color: var(--color-slate-800); }
+
+.tab-active,
+.tab-active:hover {
+  border-bottom-color: var(--brand, #0c5ca8);
+  color: var(--brand, #0c5ca8);
+}
+
+.count {
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-slate-100);
+  color: var(--color-slate-500);
+  font-size: 11px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.tab-active .count {
+  background: var(--color-blue-50);
+  color: var(--brand, #0c5ca8);
+}
+
+html[data-theme="dark"] .tab-active,
+html[data-theme="dark"] .tab-active:hover { color: #93bfe8; border-bottom-color: #93bfe8; }
+html[data-theme="dark"] .tab-active .count { color: #93bfe8; }

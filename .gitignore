@@ -14,3 +14,6 @@ uploads/
 .claude/
 docs/order-import/test-files/
 docs/order-import/test-files.zip
+
+# graphify (เครื่องมือวิเคราะห์โค้ด)
+graphify-out/

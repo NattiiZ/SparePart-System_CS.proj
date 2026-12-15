@@ -16,6 +16,12 @@ export const ORDER_TYPES = [
   { id: "door", label: "Door Foam" },
 ];
 
+// เมนูย่อยของ Shipment (/shipment?type=...) — pending = ยังไม่ส่ง (ค่าเริ่มต้น), sent = ส่งแล้ว
+export const SHIPMENT_TYPES = [
+  { id: "pending", label: "Not Shipped" },
+  { id: "sent", label: "Shipped" },
+];
+
 // path ที่ไม่รู้จัก = overview
 export const menuFromPath = () =>
   Object.keys(MENU_PATHS).find((menu) => MENU_PATHS[menu] === window.location.pathname) || "overview";

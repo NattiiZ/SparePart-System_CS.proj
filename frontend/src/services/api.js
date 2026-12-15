@@ -501,6 +501,7 @@ export const downloadPackingList = async (key, fallbackFilename = "Packing_List.
 export const getPriceRecord = async (key) => (await api.get("/packing/price", { params: { key } })).data;
 export const savePrice = async (key, prices) => (await api.put("/packing/price", { key, prices })).data;
 export const confirmPrice = async (key, prices) => (await api.post("/packing/price/confirm", { key, prices })).data;
+export const saveShipment = async (body) => (await api.put("/packing/shipment", body)).data;
 export const reopenPrice = async (key) => (await api.post("/packing/price/reopen", { key })).data;
 
 export const deleteFile = async (fileId) => {

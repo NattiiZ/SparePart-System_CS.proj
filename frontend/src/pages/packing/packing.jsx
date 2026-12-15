@@ -3,9 +3,10 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import useAfterDelay from "../../hooks/use-after-delay";
 import useDelayedFlag from "../../hooks/use-delayed-flag";
 import { createPortal } from "react-dom";
-import { CheckCircle2, ChevronDown, Layers, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, Package, PackageCheck, SearchX, TriangleAlert, X } from "lucide-react";
+import { CheckCircle2, ChevronDown, Layers, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, PackageCheck, SearchX, TriangleAlert, X } from "lucide-react";
 import Highlight from "../../components/highlight";
 import { getErrorMessage, getOrderSheet, getOrderSheets, getPackingSummaries, peekPackingSummaries, watchOrderVersion } from "../../services/api";
+import StatusTabs from "../../components/status-tabs";
 import { ORDER_TYPES, getParam, getSearchParam, setParams } from "../../utils/route";
 import {
   extractWeekNumber,
@@ -37,14 +38,6 @@ import { canOpenMenu, MENU_ANIM_MS, TABLE_PAGE_SIZE as PAGE } from "../../config
 const NO_GROUPS = [];
 
 
-// ตัวเลือกกรองสถานะแพ็ค (ตาม statusTone ของแต่ละใบสั่งซื้อ)
-const STATUS_FILTER_OPTIONS = [
-  { value: "all", label: "All" },
-  { value: "pending", label: "Pending" },
-  { value: "done", label: "Finish" },
-  { value: "cancel", label: "Cancel" },
-];
-
 // คอลัมน์ที่เรียงได้ (เฉพาะที่หน้า Orders เรียงได้เหมือนกัน)
 const SORT_VALUE = {
   week: (g) => g.weekNum || null,
@@ -67,7 +60,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
   }, [searchText]);
   const [selectedWeek, setSelectedWeek] = useState("all");
   const defaultWeek = "all"; // เริ่มต้น/รีเซ็ต = ทุกสัปดาห์
-  const [statusFilter, setStatusFilter] = useState("all");
+  // แท็บบน: todo = ยังไม่ทำ / done = ทำแล้ว (ฝ่ายแพ็ค = แพ็ค, ฝ่ายขาย = ทำราคา)
+  const [statusFilter, setStatusFilter] = useState("todo");
   const [urgentOnly, setUrgentOnly] = useState(false);
   const [sort, setSort] = useState({ key: null, dir: "asc" });
   // กดหัวคอลัมน์: น้อย→มาก, มาก→น้อย, ยกเลิก (เหมือนหน้า Orders)
@@ -201,6 +195,19 @@ export default function PackingPage({ currentUser, onNavigate }) {
   // แอดมิน: ปุ่มหลักในแถว SO = ดูใบ Packing List (แพ็ค/ดูโต๊ะแพ็ค ย้ายไปเมนู ⋯)
   const isAdmin = ["superadmin", "admin"].includes(currentUser?.role);
   const canPrice = ["superadmin", "admin", "sales"].includes(currentUser?.role);
+  const priceView = currentUser?.role === "sales";
+  // SO ที่ยกเลิกไม่แสดง / ฝ่ายขายเห็นเฉพาะงานที่แพ็คเสร็จแล้ว (แท็บ ยังไม่ทำราคา / ทำราคาแล้ว)
+  const tabOf = (group) => {
+    if (group.statusTone === "cancel") return null;
+    if (priceView) {
+      if (group.statusTone !== "done") return null;
+      return recFor(group)?.priceStatus === "confirmed" ? "done" : "todo";
+    }
+    return group.statusTone === "done" ? "done" : "todo";
+  };
+  const TABS = priceView
+    ? [{ id: "todo", label: "No Price" }, { id: "done", label: "Priced" }]
+    : [{ id: "todo", label: "Not Packed" }, { id: "done", label: "Packed" }];
 
   // รายการ Week ทั้งหมดที่มีในไฟล์ เรียงจากสัปดาห์ล่าสุด (มากไปน้อย)
   const availableWeeks = useMemo(() => {
@@ -208,34 +215,37 @@ export default function PackingPage({ currentUser, onNavigate }) {
     return [...weeks].sort((a, b) => extractWeekNumber(b) - extractWeekNumber(a));
   }, [groupedOrders]);
 
+  const matchesSearch = (group, q) =>
+    !q || [group.customer, group.poNo, group.so, group.week, group.statusLabel, group.aging]
+      .some((v) => String(v || "").toLowerCase().includes(q));
+
   // กรองตาม Week และคำค้นหา
   const matchedGroups = useMemo(() => {
     return groupedOrders.filter((group) => {
       if (selectedWeek && selectedWeek !== "all") {
         if (group.weekNum !== extractWeekNumber(selectedWeek)) return false;
       }
-      if (statusFilter !== "all" && group.statusTone !== statusFilter) return false;
+      if (tabOf(group) !== statusFilter) return false;
 
-      const q = searchText.toLowerCase().trim();
-      if (!q) return true;
-
-      return (
-        String(group.customer || "").toLowerCase().includes(q) ||
-        String(group.poNo || "").toLowerCase().includes(q) ||
-        String(group.so || "").toLowerCase().includes(q) ||
-        String(group.week || "").toLowerCase().includes(q) ||
-        String(group.statusLabel || "").toLowerCase().includes(q) ||
-        String(group.aging || "").toLowerCase().includes(q)
-      );
+      return matchesSearch(group, searchText.toLowerCase().trim());
     });
-  }, [groupedOrders, selectedWeek, searchText, statusFilter]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupedOrders, selectedWeek, searchText, statusFilter, packingMap, memberOf, priceView]);
 
   // จำนวนใบย่อยทั้งหมดของแต่ละ PO (ไว้บอกว่ามีสัปดาห์/SO อื่นที่ถูกกรองออก)
   const subsPerPo = useMemo(() => {
     const m = new Map();
-    groupedOrders.forEach((g) => m.set(poKeyOf(g), (m.get(poKeyOf(g)) || 0) + 1));
+    groupedOrders.forEach((g) => { if (g.statusTone !== "cancel") m.set(poKeyOf(g), (m.get(poKeyOf(g)) || 0) + 1); });
     return m;
   }, [groupedOrders]);
+
+  // จำนวนในแต่ละแท็บ
+  const tabCounts = useMemo(() => {
+    const c = { todo: 0, done: 0 };
+    groupedOrders.forEach((g) => { const t = tabOf(g); if (t) c[t] += 1; });
+    return c;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupedOrders, packingMap, memberOf, priceView]);
 
   // กรองที่ระดับใบย่อย (SO + Week) แล้วค่อยรวมเป็น 1 แถวต่อ PO
   const matchedPos = useMemo(() => groupByPo(matchedGroups, subsPerPo), [matchedGroups, subsPerPo]);
@@ -380,11 +390,10 @@ export default function PackingPage({ currentUser, onNavigate }) {
     savedScrollRef.current = null;
   }, [inDetail, loading, shownGroups]);
 
-  const filtersDirty = !!searchText || selectedWeek !== defaultWeek || statusFilter !== "all" || urgentOnly || !!sort.key;
+  const filtersDirty = !!searchText || selectedWeek !== defaultWeek || urgentOnly || !!sort.key;
   const resetFilters = () => {
     setSearchText("");
     setSelectedWeek(defaultWeek);
-    setStatusFilter("all");
     setUrgentOnly(false);
     setSort({ key: null, dir: "asc" });
   };
@@ -851,18 +860,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
                     />
                   </div>
 
-                  <Dropdown
-                    filter="sm"
-                    // เลือกค่าแล้วใช้ไอคอนแทนคำนำหน้า ช่องจึงแคบได้
-                    prefix={statusFilter === "all" ? "Packed:" : undefined}
-                    icon={statusFilter === "all" ? undefined : Package}
-                    value={statusFilter}
-                    onChange={setStatusFilter}
-                    title="Filter by Status Packed"
-                    className={orderPageStyles.filterField}
-                    options={STATUS_FILTER_OPTIONS}
-                  />
-
                   <button
                     type="button"
                     className={`order-urgent-filter ${urgentOnly ? orderPageStyles.orderUrgentFilterOn : ""}`}
@@ -881,6 +878,13 @@ export default function PackingPage({ currentUser, onNavigate }) {
               </div>
 
               {/* ดูเฉพาะ Urgent: ขอบ/พื้นตารางโทนแดงแบบหน้า Orders */}
+              <StatusTabs
+                tabs={TABS.map((t) => ({ ...t, count: tabCounts[t.id] }))}
+                value={statusFilter}
+                onChange={setStatusFilter}
+                loading={loading}
+              />
+
               <div className={`table-card fit-fill ${urgentOnly ? `${orderPageStyles.urgentView} ${packingPageStyles.urgentRows}` : ""} ${orderPageStyles.tableCard}`}>
               {showBusy && <LoadingCenter>Updating...</LoadingCenter>}
               <div ref={tableScrollRef} className={`table-scroll ${packingPageStyles.packingScroll} ${showBusy ? orderPageStyles.noPointer : ""}`}>
