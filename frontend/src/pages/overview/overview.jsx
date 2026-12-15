@@ -42,11 +42,14 @@ const INTRO = {
 };
 
 // รายการ SO ที่ค้างอยู่ในขั้นนั้น กดแล้วเปิด SO นั้นในตาราง / View all = เปิดทั้งตาราง
-function QueueCard({ id, title, rows, empty, loading, failed, detail, onOpen, onMore }) {
+const QUEUE_TONE = { blue: styles.ovToneBlue, green: styles.ovToneGreen, amber: styles.ovToneAmber, red: styles.ovToneRed };
+
+function QueueCard({ id, title, rows, empty, loading, failed, detail, onOpen, onMore, icon: Icon, tone, alert }) {
   const ready = !loading && !failed;
   return (
-    <section className={`ov-card ${styles.ovSideCard}`} id={id}>
-      <div className={styles.ovRowBetween}>
+    <section className={`ov-card ${styles.ovSideCard} ${alert ? styles.queueAlert : ""}`} id={id}>
+      <div className={styles.queueHead}>
+        {Icon && <span className={`${styles.queueIcon} ${QUEUE_TONE[tone] || ""}`}><Icon className={styles.queueIconSvg} /></span>}
         <h2 className="ov-section-title">{title}</h2>
         {ready && rows.length > 0 && <span className={styles.ovCountPill}>{formatNumber(rows.length)}</span>}
       </div>
@@ -267,7 +270,7 @@ function WorkOverview({ onNavigate, currentUser }) {
 
         <div className={`${styles.ovMainGrid} ${styles.ovMainGrid4}`}>
           {lists.map((l) => (
-            <QueueCard key={l.id} id={`overview-${l.id}`} title={l.title} rows={l.rows} loading={waiting} failed={failed}
+            <QueueCard key={l.id} id={`overview-${l.id}`} title={l.title} rows={l.rows} loading={waiting} failed={failed} icon={l.icon} tone={l.tone} alert={l.id === "overdue" && l.rows.length > 0}
               empty={noFile ? "No order data yet" : l.empty} detail={l.detail} onOpen={l.onOpen} onMore={l.onMore} />
           ))}
         </div>

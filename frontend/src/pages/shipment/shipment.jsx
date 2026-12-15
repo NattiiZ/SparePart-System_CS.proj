@@ -293,11 +293,11 @@ export default function ShipmentPage({ onNavigate }) {
     setPage(1);
   };
   // หัวคอลัมน์ที่กดเรียงได้ (น้อย→มาก, มาก→น้อย, ยกเลิก) เหมือนหน้า Packing
-  const sortTh = (key, label, widthClass = "") => {
+  const sortTh = (key, label) => {
     const active = sort.key === key;
     const Icon = !active ? ChevronsUpDown : sort.dir === "asc" ? ChevronUp : ChevronDown;
     return (
-      <th className={`${packingPageStyles.thSort} ${widthClass}`} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+      <th className={styles.thC} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
         <button type="button" className={`${orderPageStyles.sortBtn} ${active ? orderPageStyles.sortBtnOn : ""}`} onClick={() => toggleSort(key)} title="Sort">
           {label}
           <Icon className={orderPageStyles.sortIcon} />
@@ -395,39 +395,53 @@ export default function ShipmentPage({ onNavigate }) {
 
           <div className={`table-card fit-fill ${orderPageStyles.tableCard}`}>
             <div className={`table-scroll ${packingPageStyles.packingScroll} ${styles.scrollFill}`}>
-              <table className={packingPageStyles.packingTable}>
+              <table className={`${styles.shipTable} ${statusFilter === "sent" ? styles.shipTableSent : styles.shipTableReady}`}>
                 <colgroup>
-                  {(statusFilter === "sent"
-                    ? ["colCustomer", "colSo", "colItems", "colQty", "colWeek", "colStatus", "colAging", "colStatus", "colActions"]
-                    : ["colCustomer", "colSo", "colItems", "colQty", "colWeek", "colAging", "colStatus", "colActions"]
-                  ).map((c, i) => <col key={`${c}${i}`} className={packingPageStyles[c]} />)}
+                  <col />
+                  <col className={styles.cSo} />
+                  <col className={styles.cItems} />
+                  <col className={styles.cQty} />
+                  <col className={styles.cWeek} />
+                  {statusFilter === "sent" ? (
+                    <>
+                      <col className={styles.cInvoice} />
+                      <col className={styles.cDate} />
+                      <col className={styles.cMethod} />
+                    </>
+                  ) : (
+                    <>
+                      <col className={styles.cAging} />
+                      <col className={styles.cStatus} />
+                    </>
+                  )}
+                  <col className={styles.cActions} />
                 </colgroup>
                 <thead>
                   <tr>
-                    <th className={packingPageStyles.thCustomer}><span className={orderPageStyles.orderDotSlot} />Customer</th>
-                    <th className={packingPageStyles.thSo}>SO</th>
-                    <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin90}`} title="Number of different parts in this order">Items</th>
-                    <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin90}`}>Q'TY</th>
-                    {sortTh("week", "Week", packingPageStyles.thMin90)}
+                    <th className={styles.thCustomer}><span className={orderPageStyles.orderDotSlot} />Customer</th>
+                    <th className={styles.thC}>SO</th>
+                    <th className={styles.thC} title="Number of different parts in this order">Items</th>
+                    <th className={styles.thC}>Q'TY</th>
+                    {sortTh("week", "Week")}
                     {statusFilter === "sent" ? (
                       <>
-                        <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin140}`}>Invoice No.</th>
-                        {sortTh("shipDate", "Ship Date", packingPageStyles.thMin110)}
-                        <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin140}`}>Method</th>
+                        <th className={styles.thC}>Invoice No.</th>
+                        {sortTh("shipDate", "Ship Date")}
+                        <th className={styles.thC}>Method</th>
                       </>
                     ) : (
                       <>
-                        {sortTh("aging", "Aging (days)", packingPageStyles.thMin110)}
-                        <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin140}`}>Status Sent</th>
+                        {sortTh("aging", "Aging (days)")}
+                        <th className={styles.thC}>Status Sent</th>
                       </>
                     )}
-                    <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin180}`}>Actions</th>
+                    <th className={styles.thC}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading ? (
-                    <tr>
-                      <td colSpan={statusFilter === "sent" ? 9 : 8} className={`empty-state ${orderPageStyles.emptyCell}`}>
+                    <tr className={orderPageStyles.emptyRow}>
+                      <td colSpan={statusFilter === "sent" ? 9 : 8} className="empty-state">
                         <LoadingCenter>Loading shipment orders...</LoadingCenter>
                       </td>
                     </tr>
@@ -441,7 +455,7 @@ export default function ShipmentPage({ onNavigate }) {
                       const hasPl = Boolean(rec && rec.boxCount > 0);
                       return (
                         <tr key={g.key} className={packingPageStyles.packingRow}>
-                          <td className={packingPageStyles.cellCustomer}>
+                          <td className={styles.tdCustomer}>
                             <span className={`${orderPageStyles.orderPo} ${packingPageStyles.poNumber}`}>
                               <span className={orderPageStyles.orderDotSlot}>
                                 {g.urgent && <TriangleAlert className={orderPageStyles.orderUrgentMark} role="img" aria-label="Urgent" title="Urgent" />}
@@ -452,39 +466,39 @@ export default function ShipmentPage({ onNavigate }) {
                               <span className={packingPageStyles.customerName}><Highlight text={g.customer} q={searchQ} /></span>
                             </div>
                           </td>
-                          <td className={packingPageStyles.cellSo}><Highlight text={g.so} q={searchQ} /></td>
-                          <td className={packingPageStyles.cellItems}>{g.itemCount.toLocaleString()}</td>
-                          <td className={packingPageStyles.cellQty} title={hasPl ? `${rec.boxCount} ${rec.boxCount === 1 ? "box" : "boxes"}` : undefined}>
+                          <td className={styles.tdC}><Highlight text={g.so} q={searchQ} /></td>
+                          <td className={`${styles.tdC} ${styles.tdBold}`}>{g.itemCount.toLocaleString()}</td>
+                          <td className={`${styles.tdC} ${styles.tdBold}`} title={hasPl ? `${rec.boxCount} ${rec.boxCount === 1 ? "box" : "boxes"}` : undefined}>
                             {g.totalQty.toLocaleString()}
                           </td>
-                          <td className={packingPageStyles.cellWeek}><Highlight text={g.week} q={searchQ} /></td>
+                          <td className={`${styles.tdC} ${styles.tdWeek}`}><Highlight text={g.week} q={searchQ} /></td>
                           {statusFilter === "sent" ? (
                             <>
-                              <td className={packingPageStyles.cellCenter}><Highlight text={rec?.invoiceNo || "-"} q={searchQ} /></td>
-                              <td className={packingPageStyles.cellCenter}>{formatDate(rec?.shipDate)}</td>
-                              <td className={packingPageStyles.cellCenter}>
+                              <td className={styles.tdC}><Highlight text={rec?.invoiceNo || "-"} q={searchQ} /></td>
+                              <td className={styles.tdC}>{formatDate(rec?.shipDate)}</td>
+                              <td className={styles.tdC}>
                                 {rec?.shipMethod ? <span className={`${packingPageStyles.statusTag} ${packingPageStyles.statusTagDone}`}>{rec.shipMethod}</span> : <span className={orderPageStyles.dash}>-</span>}
                               </td>
                             </>
                           ) : (
                             <>
-                              <td className={packingPageStyles.cellCenter}>
+                              <td className={styles.tdC}>
                                 {g.agingLevel === "muted" || g.daysLeft == null ? (
                                   <span className={orderPageStyles.dash}>-</span>
                                 ) : (
                                   <span className={`${orderPageStyles.agingValue} ${AGING_CLASS[g.agingLevel] || ""}`} title="Most overdue item (days from the delivery date)">{g.daysLeft}</span>
                                 )}
                               </td>
-                              <td className={packingPageStyles.cellCenter}>
+                              <td className={styles.tdC}>
                                 <div className={packingPageStyles.statusInline}>
                                   <span className={`${packingPageStyles.statusTag} ${packingPageStyles.statusTagPending}`}>Pending</span>
                                 </div>
                               </td>
                             </>
                           )}
-                          <td className={packingPageStyles.cellActions}>
-                            <div className={packingPageStyles.actionGroup}>
-                              <span className={packingPageStyles.actionAnchor}>
+                          <td className={styles.tdC}>
+                            <div className={styles.actions}>
+                              <span className={styles.actionsInner}>
                                 {rec && (
                                   <button
                                     type="button"
