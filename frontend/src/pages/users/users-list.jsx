@@ -252,16 +252,20 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
 
       <div className="table-card">
       <div className="table-scroll">
-        <table className={styles.table}>
+        {/* ความกว้างคอลัมน์ตายตัว ค้นหา/กรองแล้วตารางไม่ขยับ */}
+        <table className={`${styles.table} ${styles.tableFixed}`}>
+          <colgroup>
+            {["15.5%", "10%", "20%", "20%", "11%", "12%", "11.5%"].map((width, i) => <col key={i} style={{ width }} />)}
+          </colgroup>
           <thead className={styles.theadRow}>
             <tr>
-              <th className={styles.cell}>Employee ID</th>
               <th className={styles.cell}>Full name</th>
-              <th className={styles.cell}>Email</th>
+              <th className={styles.cell}>Employee ID</th>
               <th className={styles.cell}>Department</th>
-              <th className={styles.cell}>Status</th>
-              <th className={styles.cell}>Created</th>
-              <th className={styles.cellRight}></th>
+              <th className={styles.cell}>Email</th>
+              <th className={styles.cellCenter}>Status</th>
+              <th className={styles.cellCenter}>Created</th>
+              <th className={styles.cellCenter}>Access</th>
             </tr>
           </thead>
           <tbody>
@@ -277,8 +281,7 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
               const pending = pendingRoles[u.id];
               return (
                 <tr key={u.id} className={`${styles.row} ${u.is_active ? "" : styles.rowMuted}`}>
-                  <td className={styles.cellMono}><Highlight text={u.id} q={query} /></td>
-                  <td className={styles.cell}>
+                  <td className={styles.cellName}>
                     <Highlight text={u.full_name} q={query} />
                     {u.is_superadmin && (
                       <span className={styles.adminBadge}>
@@ -286,7 +289,7 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
                       </span>
                     )}
                   </td>
-                  <td className={styles.cell}><Highlight text={u.email} q={query} /></td>
+                  <td className={styles.cellMono}><Highlight text={u.id} q={query} /></td>
                   <td className={styles.cell}>
                     <div className={styles.roleEdit}>
                       <Dropdown
@@ -301,9 +304,9 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
                       {pending && (
                         <>
                           <button type="button" onClick={() => confirmRole(u)} disabled={busy}
-                            title="Confirm department change"
+                            title="Confirm department change" aria-label="Confirm department change"
                             className={styles.confirmButton}>
-                            <Check className={styles.iconSm} /> {busy ? "Saving" : "Confirm"}
+                            <Check className={styles.iconSm} />
                           </button>
                           <button type="button" onClick={() => cancelRole(u)} disabled={busy}
                             title="Cancel" aria-label="Cancel"
@@ -314,21 +317,23 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
                       )}
                     </div>
                   </td>
-                  <td className={styles.cell}>
+                  <td className={styles.cellEmail} title={u.email}><Highlight text={u.email} q={query} /></td>
+                  <td className={styles.cellCenter}>
                     <span className={`${styles.statusBadge} ${STATUS[statusOf(u)].cls}`}>
                       {STATUS[statusOf(u)].label}
                     </span>
                   </td>
-                  <td className={styles.cellMuted}>{formatDate(u.created_at)}</td>
+                  <td className={`${styles.cellMuted} ${styles.cellCenter}`}>{formatDate(u.created_at)}</td>
+                  {/* เปิด/ปิดสิทธิ์เข้าสู่ระบบ: สวิตช์ + คำบอกสถานะ */}
                   <td className={styles.cell}>
-                    <div className={styles.end}>
+                    <div className={styles.accessWrap}>
                       <button
                         type="button"
                         role="switch"
                         aria-checked={u.is_active}
-                        aria-label="Account enabled"
+                        aria-label="Access"
                         disabled={busy || !!locked}
-                        title={locked || (u.is_active ? "Click to disable" : "Click to enable")}
+                        title={locked || (u.is_active ? "Click to turn this account off" : "Click to turn this account on")}
                         onClick={() => toggleActive(u)}
                         className={styles.switchButton}
                       >
@@ -338,6 +343,9 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
                           <span className={`${styles.switchThumb} ${
                             u.is_active ? styles.switchThumbOn : ""
                           }`} />
+                        </span>
+                        <span className={`${styles.switchLabel} ${u.is_active ? styles.switchLabelOn : styles.switchLabelOff}`}>
+                          {u.is_active ? "On" : "Off"}
                         </span>
                       </button>
                     </div>

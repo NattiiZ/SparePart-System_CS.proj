@@ -219,6 +219,17 @@
     line-height: 1.33333;
   }
 
+  .table-fixed {
+    min-width: 61rem;
+    table-layout: fixed;
+  }
+  .table-fixed th {
+    white-space: nowrap;
+  }
+  .table-fixed td {
+    overflow-wrap: anywhere;
+  }
+
   .thead-row {
     text-align: left;
     color: var(--color-slate-500);
@@ -230,10 +241,31 @@
     padding-block: 0.5rem;
   }
 
-  .cell-right {
+  .cell-center {
+    padding-inline: 0.5rem;
+    padding-block: 0.5rem;
+    text-align: center;
+  }
+
+  .cell-name {
     padding-inline: 0.75rem;
     padding-block: 0.5rem;
-    text-align: right;
+    font-weight: 600;
+    white-space: normal !important; /* ชื่อยาวขึ้นบรรทัดใหม่ ไม่ทับคอลัมน์ถัดไป */
+  }
+
+  /* อีเมลยาวเกินช่อง = ตัดด้วย ... (ชี้ดูเต็มได้) */
+  .cell-email {
+    padding-inline: 0.75rem;
+    padding-block: 0.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .access-wrap {
+    display: flex;
+    justify-content: center;
   }
 
   .cell-empty {
@@ -285,18 +317,18 @@
     gap: 0.375rem;
   }
 
+  /* กว้างเต็มช่อง (ไม่เกิน 12rem) มีปุ่มยืนยัน/ยกเลิก = หดให้ปุ่ม ตารางจึงไม่ต้องเผื่อที่ว่างไว้ */
   .role-select {
-    width: 9rem;
+    flex: 0 1 12rem;
+    width: 12rem;
+    min-width: 0;
     padding-block: 0.375rem;
   }
 
   .confirm-button {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
-    padding-inline: 0.625rem;
-    padding-block: 0.375rem;
-    font-weight: 700;
+    padding: 0.4375rem;
     color: #ffffff;
     background-color: #0C5CA8;
     border-radius: 4px;
@@ -406,7 +438,7 @@
   }
 
   .switch-label {
-    width: 4rem;
+    width: 1.375rem;
     text-align: left;
     font-weight: 600;
   }

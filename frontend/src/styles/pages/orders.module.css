@@ -134,6 +134,7 @@
   max-height: calc(100vh - 322px);
   min-height: 400px;
   overflow: auto;
+  scrollbar-gutter: stable; /* แถบเลื่อนโผล่/หายแล้วความกว้างไม่เปลี่ยน */
   border: 1px solid var(--color-slate-200);
   border-radius: 4px;
   background: var(--color-white);
@@ -168,7 +169,7 @@
 }
 
 :global(.order-table) th, :global(.order-table) td {
-  padding: 10px 12px;
+  padding: 10px 8px;
   white-space: nowrap;
   font-size: 13px;
   color: var(--color-slate-800);
@@ -749,9 +750,6 @@ html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr { background
 /* คลิกที่แถวเพื่อดูรายละเอียด */
 .order-row { cursor: pointer; }
 .order-row:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
-.row-open-hint { display: inline-flex; align-items: center; gap: 5px; margin-left: 12px; margin-right: auto; color: var(--color-slate-500); }
-.row-open-hint svg { width: 14px; height: 14px; flex-shrink: 0; }
-@media (max-width: 767px) { .row-open-hint { margin-left: 0; } }
 .row-select-hint { margin-left: 12px; color: var(--color-slate-500); }
 
 /* ปุ่มเริ่มแบบย่อ กดแล้วขยายด้วยแอนิเมชันครั้งเดียวไปขนาดที่รองรับตัวเลขเต็ม (ไม่ขยายเพิ่มตามเลข) */
@@ -882,8 +880,6 @@ html[data-theme="dark"] .order-urgent-filter-on,
 html[data-theme="dark"] .order-urgent-filter-on:hover { background: #dc2626; border-color: #fecaca; color: #ffffff; }
 html[data-theme="dark"] .order-urgent-filter-on strong { background: #ffffff !important; color: #b91c1c !important; }
 
-/* ดู Urgent (ความกว้างล็อก): เนื้อหาที่ยาวกว่าตัดด้วย ... ไม่ดันคอลัมน์ให้ขยับ */
-.urgent-view :global(.order-table) tbody td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* โหมดมืด Urgent: ปกติเป็นปุ่มโครงเส้น (พื้นโปร่ง) กดแล้วแดงเต็ม + วงเรือง ต่างกันชัด ตารางทั้งก้อนเป็นพื้นอมแดงตอนดู Urgent */
 html[data-theme="dark"] :global(.order-urgent-filter) { background: transparent; border-color: rgba(248, 113, 113, 0.75); color: #f0a4ad; }
@@ -1018,15 +1014,19 @@ html[data-theme="dark"] .so-warn { color: #f87171; }
 
 /* ---------- กรอบตาราง ---------- */
 .table-card { position: relative !important; }
-.no-select { user-select: none !important; }
+.no-select { -webkit-user-select: none !important; user-select: none !important; }
 .no-pointer { pointer-events: none !important; }
 .empty-cell { padding: 32px 12px !important; }
 
 /* ---------- หัวคอลัมน์ ---------- */
 .th-center { text-align: center !important; }
 .th-right { text-align: right !important; }
-.th-po { min-width: 130px !important; }
-.th-desc { width: 300px !important; max-width: 300px !important; }
+.th-status { min-width: 92px !important; } /* แท็ก 68px + padding */
+.th-po { min-width: 272px !important; } /* เท่ากันทั้ง Spare Part / Door Foam */
+/* --desc-fit คำนวณใน orders.jsx ให้ Week จบพอดีขอบตาราง / 190px = กว้างขั้นต่ำ */
+.th-desc { width: max(190px, var(--desc-fit, 190px)) !important; min-width: max(190px, var(--desc-fit, 190px)) !important; max-width: max(190px, var(--desc-fit, 190px)) !important; }
+/* Haier Part / Customer Part กว้างเท่ากัน */
+.th-part, .cell-part-no { min-width: 147px; max-width: 147px; }
 
 /* ---------- ช่องข้อมูลในแถว ---------- */
 .cell-center { text-align: center !important; }
@@ -1034,12 +1034,24 @@ html[data-theme="dark"] .so-warn { color: #f87171; }
 .cell-bold-center { text-align: center !important; font-weight: 600 !important; }
 .cell-item { text-align: center !important; color: var(--color-slate-400) !important; }
 .cell-mono-center { text-align: center !important; font-family: monospace !important; }
-.cell-desc { max-width: 300px !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+.cell-desc { max-width: max(190px, var(--desc-fit, 190px)) !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 .cell-qty { text-align: right !important; font-weight: 600 !important; }
-.cell-part-no { font-family: monospace !important; color: var(--color-slate-500) !important; }
+.cell-part-no { font-family: monospace !important; color: var(--color-slate-500) !important; overflow: hidden; text-overflow: ellipsis; }
+/* ระยะ SO ถึงป้ายสถานะ ให้เท่ากับระยะ PO ถึง SO */
+:global(.order-table) .col-so { min-width: 111px; padding-right: 25px; }
 .cell-week { text-align: center !important; color: var(--color-slate-500) !important; font-weight: 600 !important; }
 .cell-muted { text-align: center !important; color: var(--color-slate-500) !important; }
-.cell-customer { color: var(--color-slate-500) !important; max-width: 330px !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+.cell-customer { color: var(--color-slate-500) !important; max-width: 285px !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+
+/* ตัวจองความกว้างในหัวตาราง (ColumnSizer): แบบอักษรเดียวกับช่องข้อมูลของคอลัมน์นั้น */
+.sizer-bold { font-weight: 600 !important; }
+.sizer-mono, .sizer-mono > span { font-family: monospace !important; }
+/* ข้อความที่ยาวผิดปกติ (PO / SO) ตัดด้วย ... คอลัมน์ถัดไปจึงไม่ถูกดันออกไปไกล */
+.sizer-po { max-width: 256px; }
+.po-text { max-width: 234px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sizer-so, .so-text { max-width: 78px; }
+.so-text { display: inline-block; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.sizer-customer { max-width: 269px; } /* .cell-customer 285px - padding 16px */
 
 /* ---------- Aging (ใช้ร่วมกับหน้า Packing) ---------- */
 .aging-value { font-weight: 600 !important; color: var(--color-slate-700) !important; }

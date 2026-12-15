@@ -345,20 +345,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
   };
   const inDetail = !!selectedGroup || !!priceTarget;
   // ตัวกรอง/เรียงเปลี่ยน → กลับหน้าแรกและเลื่อนขึ้นบนสุด
-  // เปลี่ยนหน้า: ล็อกความกว้างคอลัมน์ตามหน้าปัจจุบัน ตารางไม่ขยับ (เหมือนหน้า Orders) / กรองใหม่ปลดล็อก
-  const [pageWidths, setPageWidths] = useState(null);
-  // กด Urgent: จำความกว้างคอลัมน์ก่อนกรอง แล้วล็อกไว้ ตารางไม่ขยับ
-  const keepWidthsRef = useRef(null);
-  const lockCurrentWidths = () => {
-    const ths = tableScrollRef.current?.querySelectorAll("thead th") || [];
-    keepWidthsRef.current = pageWidths || Array.from(ths, (th) => th.getBoundingClientRect().width);
-    setPageWidths(keepWidthsRef.current); // ล็อกตั้งแต่ตอนคลิก
-  };
-  // useLayoutEffect: ล็อกความกว้างก่อนจอวาด ไม่งั้นเห็นตารางขยับ 1 เฟรมตอนกดเรียง/กรอง
   useLayoutEffect(() => {
     setPageStart(0);
-    setPageWidths(keepWidthsRef.current);
-    keepWidthsRef.current = null;
     if (tableScrollRef.current) tableScrollRef.current.scrollTop = 0;
     // ดูเฉพาะตัวกรอง/เรียง: ข้อมูลโหลดใหม่ (เช่น กลับจากหน้าแพ็ค) ไม่เด้งไปหน้าแรก
   }, [searchText, selectedWeek, statusFilter, urgentOnly, sort]);
@@ -367,10 +355,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
     setPageStart(Math.floor((filteredGroups.length - 1) / PAGE) * PAGE);
   }
   const goPage = (start) => {
-    if (!pageWidths) {
-      const ths = tableScrollRef.current?.querySelectorAll("thead th") || [];
-      setPageWidths(Array.from(ths, (th) => th.getBoundingClientRect().width));
-    }
     setPageStart(start);
     if (tableScrollRef.current) tableScrollRef.current.scrollTop = 0;
   };
@@ -381,15 +365,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
   const shownGroups = useDeferredValue(afterMenuAnim && packingKnown ? pageGroups : NO_GROUPS, NO_GROUPS);
   // ยังวาดหน้าใหม่ไม่เสร็จ (ชุดเดิมยังโชว์) / เกิน 300ms ค่อยขึ้นโหลด เร็วกว่านั้นสลับเลย
   const showBusy = useDelayedFlag(afterMenuAnim && packingKnown && shownGroups !== pageGroups, 300);
-  useLayoutEffect(() => {
-    const ths = tableScrollRef.current?.querySelectorAll("thead th");
-    ths?.forEach((th, i) => {
-      const w = pageWidths?.[i];
-      th.style.boxSizing = w ? "border-box" : "";
-      th.style.width = w ? `${w}px` : "";
-    });
-  }, [pageWidths, inDetail]);
-
   // กรอบ Q'TY กว้างเท่ากันทุกแถว พอดีกับตัวเลขที่ยาวสุดที่แสดงอยู่: วัดความกว้างจริงของเลข แล้วตั้ง --qty-w ให้ทั้งตาราง
   useLayoutEffect(() => {
     const box = tableScrollRef.current;
@@ -415,7 +390,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
 
   const filtersDirty = !!searchText || selectedWeek !== defaultWeek || statusFilter !== "all" || urgentOnly || !!sort.key;
   const resetFilters = () => {
-    lockCurrentWidths(); // ตารางไม่เด้งตอนล้างตัวกรอง
     setSearchText("");
     setSelectedWeek(defaultWeek);
     setStatusFilter("all");
@@ -434,7 +408,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
         <button
           type="button"
           className={`${orderPageStyles.sortBtn} ${active ? orderPageStyles.sortBtnOn : ""}`}
-          onClick={() => { lockCurrentWidths(); toggleSort(key); }}
+          onClick={() => toggleSort(key)}
           title="Sort"
         >
           {label}
@@ -502,7 +476,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                     <TriangleAlert className={orderPageStyles.orderUrgentMark} role="img" aria-label="Urgent" title="Urgent" />
                                   )}
                                 </span>
-                                <span><Highlight text={group.poNo} q={searchQ} /></span>
+                                <span className={packingPageStyles.poText} title={group.poNo}><Highlight text={group.poNo} q={searchQ} /></span>
                               </span>
                               <div
                                 title={group.customer}
@@ -610,7 +584,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                       onClick={() => openPackingList(packTarget(group).key)}
                                     >
                                       <FileText className={packingPageStyles.iconSm} />
-                                      <span>PL</span>
+                                      <span>Packing List</span>
                                     </button>
                                   ) : canPack ? (
                                     <button
@@ -669,7 +643,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
             <span className={orderPageStyles.orderDotSlot}>
               {po.urgent && <TriangleAlert className={orderPageStyles.orderUrgentMark} role="img" aria-label="Has urgent SO" title="Has urgent SO" />}
             </span>
-            <span><Highlight text={po.poNo} q={searchQ} /></span>
+            <span className={packingPageStyles.poText} title={po.poNo}><Highlight text={po.poNo} q={searchQ} /></span>
           </span>
           <div
             title={po.customer}
@@ -832,7 +806,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
           /* 1. หน้ารายการ Packing (รูปทรงเหมือนหน้า Order — รวมตามใบสั่งซื้อ) */
           /* ============================================================== */
           <>
-            <section className="file-section fit-grow">
+            <section className="file-section fit-grow fit-fill">
               <div className="section-header">
                 <div>
                   <h1 className={orderPageStyles.pageTitle}>
@@ -900,7 +874,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                     aria-pressed={urgentOnly}
                     disabled={loading || noFile || !!error || groupedOrders.length === 0}
                     title={urgentOnly ? "Show all" : "Show urgent only"}
-                    onClick={() => { lockCurrentWidths(); setUrgentOnly((v) => !v); }}
+                    onClick={() => setUrgentOnly((v) => !v)}
                   >
                     <TriangleAlert className={orderPageStyles.orderUrgentIcon} />
                     Urgent
@@ -912,12 +886,16 @@ export default function PackingPage({ currentUser, onNavigate }) {
               </div>
 
               {/* ดูเฉพาะ Urgent: ขอบ/พื้นตารางโทนแดงแบบหน้า Orders */}
-              <div className={`table-card ${urgentOnly ? `${orderPageStyles.urgentView} ${packingPageStyles.urgentRows}` : ""} ${orderPageStyles.tableCard}`}>
+              <div className={`table-card fit-fill ${urgentOnly ? `${orderPageStyles.urgentView} ${packingPageStyles.urgentRows}` : ""} ${orderPageStyles.tableCard}`}>
               {showBusy && <LoadingCenter>Updating...</LoadingCenter>}
               <div ref={tableScrollRef} className={`table-scroll ${packingPageStyles.packingScroll} ${showBusy ? orderPageStyles.noPointer : ""}`}>
-                <table
-                  style={{ ...(pageWidths ? { width: pageWidths.reduce((x, y) => x + y, 0), tableLayout: "fixed" } : {}) }}
-                >
+                {/* ความกว้างคอลัมน์ตายตัว (CSS) ไม่ขึ้นกับแถวที่แสดง ค้นหา/กรองแล้วตารางไม่ขยับ */}
+                <table className={packingPageStyles.packingTable}>
+                  <colgroup>
+                    {["colCustomer", "colSo", "colItems", "colQty", "colWeek", "colAging", "colStatus", "colActions"].map((c) => (
+                      <col key={c} className={packingPageStyles[c]} />
+                    ))}
+                  </colgroup>
                   <thead>
                     <tr>
                       <th className={packingPageStyles.thCustomer}>

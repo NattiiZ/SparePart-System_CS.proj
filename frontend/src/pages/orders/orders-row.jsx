@@ -59,13 +59,13 @@ const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen
                           <span className={orderPageStyles.orderDotSlot}>
                             {isUrgent(order) && <TriangleAlert className={orderPageStyles.orderUrgentMark} role="img" aria-label="Urgent" title="Urgent" />}
                           </span>
-                          <span>{H(order.poNo)}</span>
+                          <span className={orderPageStyles.poText} title={order.poNo}>{H(order.poNo)}</span>
                         </span>
                       </td>
                       <td className={`col-key ${orderPageStyles.colSo} ${orderPageStyles.cellMonoCenter}`}>
                         {/* SO ไม่ใช่เลข 10 หลัก (เช่น "รอ SCM ทำราคา") = ตัวแดง แบบเดียวกับหน้า Packing */}
                         {order.so && order.so !== "-" && !/^\d{10}$/.test(order.so)
-                          ? <span className={orderPageStyles.soWarn} title="This SO doesn't look like a valid SO number. Check the Excel file.">{H(order.so)}</span>
+                          ? <span className={`${orderPageStyles.soWarn} ${orderPageStyles.soText}`} title="This SO doesn't look like a valid SO number. Check the Excel file.">{H(order.so)}</span>
                           : H(order.so)}
                       </td>
                       <td className={orderPageStyles.cellCenter}><StatusBadge value={order.statusPacked} onLink={(st) => onStatusLink(order, "packed", st)} linkTitle={LINK_TITLES.packed} kind="packed" /></td>
@@ -81,8 +81,8 @@ const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen
                         {H(order.partDescription)}
                       </td>
                       <td className={`col-key ${orderPageStyles.colQty} ${orderPageStyles.cellQty}`}>{order.qty?.toLocaleString()}</td>
-                      <td className={orderPageStyles.cellPartNo}>{H(order.haierPartNo)}</td>
-                      <td className={orderPageStyles.cellPartNo}>{H(order.customerPartNo)}</td>
+                      <td className={orderPageStyles.cellPartNo} title={order.haierPartNo}>{H(order.haierPartNo)}</td>
+                      <td className={orderPageStyles.cellPartNo} title={order.customerPartNo}>{H(order.customerPartNo)}</td>
                       {isJobDoor && (
                         <td className={orderPageStyles.cellMonoCenter}>{order.jobNo ? H(order.jobNo) : "-"}</td>
                       )}
@@ -92,7 +92,7 @@ const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen
                       </td>
                       <td className={orderPageStyles.cellMuted}>{H(order.startDate)}</td>
                       <td className={`col-key ${orderPageStyles.colTarget} ${orderPageStyles.cellBoldCenter}`}>{H(order.targetDelivery)}</td>
-                      <td className={orderPageStyles.cellCustomer}>{H(order.customer)}</td>
+                      <td className={orderPageStyles.cellCustomer} title={order.customer}>{H(order.customer)}</td>
                       <td className={orderPageStyles.cellMuted}>{H(order.customerId)}</td>
                       <td className={orderPageStyles.cellMuted}>{H(order.orderReceived)}</td>
                     </tr>
