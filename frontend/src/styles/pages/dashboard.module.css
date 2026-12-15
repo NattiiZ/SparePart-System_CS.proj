@@ -453,14 +453,6 @@ html[data-theme="dark"] .db-overdue { color: #f0a4ad; }
 
 /* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
 @layer utilities {
-  .filter-wide {
-    width: 11rem;
-  }
-
-  .filter-narrow {
-    width: 8rem;
-  }
-
   .icon-sm {
     width: 0.875rem;
     height: 0.875rem;

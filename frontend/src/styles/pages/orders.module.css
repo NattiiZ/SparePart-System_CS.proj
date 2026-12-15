@@ -321,11 +321,6 @@
   stroke-width: 2.2;
 }
 
-/* สูงเท่าช่องค้นหา/Week (ใช้ขนาดปกติของ Dropdown) ลดแค่ความยาว */
-.filter-status {
-  min-width: 9.25rem;
-}
-
 /* กันตารางขยับเมื่อ scrollbar แนวตั้งโผล่/หายตอนกรองหรือเปลี่ยนโหมด */
 :global(.order-table-container) {
   scrollbar-gutter: stable;
@@ -694,10 +689,6 @@ html[data-theme="dark"] .order-urgent-mark { color: #f0a4ad; }
     border-color: var(--color-blue-200);
   }
 
-  .filter-min {
-    min-width: 9.5rem;
-  }
-
   .row-detail-icon {
     padding: 0.25rem;
     border-radius: 4px;
@@ -804,10 +795,6 @@ html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr { background
 
 .status-filter { display: inline-flex; align-items: center; gap: 6px; }
 .status-filter-name { font-size: 11px; font-weight: 700; color: var(--color-slate-500); letter-spacing: 0.02em; }
-/* พอดีกับข้อความยาวสุด (Pending) เผื่อไว้นิดเดียว */
-.filter-status { min-width: 6.5rem; }
-/* มีชื่อนำหน้า เช่น "Packed: Pending" เปลี่ยนค่าแล้วปุ่มไม่ขยับ */
-.filter-status-named { width: 9.25rem; }
 
 .field-col { display: flex; flex-direction: column; gap: 3px; }
 
@@ -969,10 +956,8 @@ html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr.order-row.ro
   .field-col {
     min-width: 0;
   }
-  .filter-min,
-  .filter-status,
-  .filter-status-named {
-    width: 100%;
+  .filter-field {
+    width: 100% !important; /* เต็มช่องตารางแทนความกว้างกลางใน dropdown.module.css */
     min-width: 0;
   }
   .title-actions {

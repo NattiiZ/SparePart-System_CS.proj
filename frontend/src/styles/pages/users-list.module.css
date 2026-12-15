@@ -65,14 +65,6 @@
     }
   }
 
-  .filter-status {
-    width: 11rem;
-  }
-
-  .filter-role {
-    width: 14rem;
-  }
-
   .toolbar-count {
     margin-left: auto;
     font-size: 0.75rem;

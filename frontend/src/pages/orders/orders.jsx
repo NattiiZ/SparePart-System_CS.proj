@@ -7,7 +7,7 @@ import { ORDER_TYPES, getParam, getSearchParam, setParams } from "../../utils/ro
 import { longestTexts } from "../../utils/longest-texts";
 import ColumnSizer from "../../components/column-sizer";
 import Dropdown from "../../components/dropdown";
-import { CheckSquare, FileX, FolderUp, ChevronDown, ChevronUp, ChevronsUpDown, SearchX, TriangleAlert } from "lucide-react";
+import { CheckSquare, FileX, FolderUp, ChevronDown, ChevronUp, ChevronsUpDown, Package, SearchX, TriangleAlert, Truck } from "lucide-react";
 
 import { cachedOrdersFor, extractWeekNumber, findSheetForCategory, orderState, parseDate, parseOrdersFromPreview } from "../../services/orders";
 import LoadingCenter from "../../components/loading-center";
@@ -199,18 +199,8 @@ function OrdersPage({ currentUser, onNavigate }) {
 
   // รายการ Week ทั้งหมดที่มีในไฟล์ เรียงจากสัปดาห์ล่าสุด (มากไปน้อย เช่น W46, W45, ...)
   const availableWeeks = useMemo(() => {
-    const weekMap = new Map();
-    orders.forEach((row) => {
-      const w = extractWeekNumber(row.week);
-      if (w > 0) {
-        const key = `W${String(w).padStart(2, "0")}`;
-        weekMap.set(key, (weekMap.get(key) || 0) + 1);
-      }
-    });
-
-    return Array.from(weekMap.entries())
-      .sort((a, b) => extractWeekNumber(b[0]) - extractWeekNumber(a[0]))
-      .map(([week, count]) => ({ week, count }));
+    const weeks = new Set(orders.map((row) => extractWeekNumber(row.week)).filter((w) => w > 0));
+    return [...weeks].sort((a, b) => b - a).map((w) => `W${String(w).padStart(2, "0")}`);
   }, [orders]);
 
   const matchedOrders = useMemo(() => {
@@ -446,32 +436,35 @@ function OrdersPage({ currentUser, onNavigate }) {
 
               <div className={orderPageStyles.fieldCol}>
                 <Dropdown
+                  filter="sm"
                   prefix="Week:"
                   value={selectedWeek}
                   onChange={(v) => startTransition(() => setSelectedWeek(v))}
                   title="Select week"
-                  className={orderPageStyles.filterMin}
+                  className={orderPageStyles.filterField}
                   options={[
                     { value: "all", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
                     // จุดสีเขียวหน้าสุด = สัปดาห์ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
-                    ...availableWeeks.map((item, idx) => ({
-                      value: item.week,
-                      valueLabel: item.week,
-                      label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? "Latest week" : undefined} />{item.week} · {item.count.toLocaleString()} items</>,
+                    ...availableWeeks.map((week, idx) => ({
+                      value: week,
+                      valueLabel: week,
+                      label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? "Latest week" : undefined} />{week}</>,
                     })),
                   ]}
                 />
               </div>
 
-              {[["Packed", packedFilter, setPackedFilter], ["Sent", sentFilter, setSentFilter]].map(([name, value, setter]) => (
+              {[["Packed", packedFilter, setPackedFilter, Package], ["Sent", sentFilter, setSentFilter, Truck]].map(([name, value, setter, icon]) => (
                 <div key={name} className={orderPageStyles.fieldCol}>
                   <Dropdown
-                    prefix={`${name}:`}
+                    filter="sm"
+                    // เลือกค่าแล้วใช้ไอคอนแทนคำนำหน้า ช่องจึงแคบได้
+                    prefix={value === "all" ? `${name}:` : undefined}
+                    icon={value === "all" ? undefined : icon}
                     value={value}
                     onChange={(v) => startTransition(() => setter(v))}
                     title={`Filter by Status ${name}`}
-                    className={orderPageStyles.filterStatusNamed}
-                    menuMinWidth={104}
+                    className={orderPageStyles.filterField}
                     options={STATUS_FILTER_OPTIONS}
                   />
                 </div>

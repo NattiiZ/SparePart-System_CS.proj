@@ -287,18 +287,13 @@ function FilesPage()
     // ทุกคำที่พิมพ์ (คั่นด้วยเว้นวรรค) ต้องอยู่ในชื่อไฟล์
     const searchTerms = search.toLowerCase().split(/\s+/).filter(Boolean);
 
-    // ปี / สัปดาห์ที่มีไฟล์ ล่าสุดก่อน พร้อมจำนวนไฟล์ (สัปดาห์นับเฉพาะปีที่เลือก)
+    // ปี / สัปดาห์ที่มีไฟล์ ล่าสุดก่อน (สัปดาห์เฉพาะของปีที่เลือก)
     const weekYears = files
         .map((file) => ({ key: weekKey(file), ...fileWeek(file) }))
         .sort((a, b) => b.key.localeCompare(a.key));
-    const countBy = (rows, field) => {
-        const counts = new Map();
-        rows.forEach((row) => counts.set(row[field], (counts.get(row[field]) || 0) + 1));
-        return [...counts];
-    };
     const inYear = (year) => weekYears.filter((row) => !year || row.year === year);
-    const yearOptions = countBy(weekYears, "year");
-    const weekOptions = countBy(inYear(yearFilter), "week");
+    const yearOptions = [...new Set(weekYears.map((row) => row.year))];
+    const weekOptions = [...new Set(inYear(yearFilter).map((row) => row.week))];
 
     // เปลี่ยนปีแล้วปีนั้นไม่มีสัปดาห์ที่เลือกไว้ = กลับไปทุกสัปดาห์
     const handleYearChange = (year) => {
@@ -308,12 +303,12 @@ function FilesPage()
     };
 
     // จุดสีเขียวหน้าสุด = ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
-    const filterOptions = (counts, latestTitle) => [
+    const filterOptions = (values, latestTitle) => [
         { value: "", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
-        ...counts.map(([value, count], idx) => ({
+        ...values.map((value, idx) => ({
             value,
             valueLabel: value,
-            label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? latestTitle : undefined} />{value} · {count} {count === 1 ? "file" : "files"}</>,
+            label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? latestTitle : undefined} />W{value}</>,
         })),
     ];
 
@@ -397,19 +392,19 @@ function FilesPage()
 
                             <div className={fileManagerPageStyles.filemanagerWeek}>
                                 <Dropdown
+                                    filter="md"
                                     prefix="Week:"
                                     value={weekFilter}
                                     onChange={setWeekFilter}
                                     title="Select week"
-                                    className={fileManagerPageStyles.filterMin}
                                     options={filterOptions(weekOptions, "Latest week")}
                                 />
                                 <Dropdown
+                                    filter="md"
                                     prefix="Year:"
                                     value={yearFilter}
                                     onChange={handleYearChange}
                                     title="Select year"
-                                    className={fileManagerPageStyles.filterMin}
                                     options={filterOptions(yearOptions, "Latest year")}
                                 />
                             </div>

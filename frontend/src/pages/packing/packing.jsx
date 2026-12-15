@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import useAfterDelay from "../../hooks/use-after-delay";
 import useDelayedFlag from "../../hooks/use-delayed-flag";
 import { createPortal } from "react-dom";
-import { CheckCircle2, ChevronDown, Layers, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, PackageCheck, SearchX, TriangleAlert, X } from "lucide-react";
+import { CheckCircle2, ChevronDown, Layers, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, Package, PackageCheck, SearchX, TriangleAlert, X } from "lucide-react";
 import Highlight from "../../components/highlight";
 import { getErrorMessage, getOrderSheet, getOrderSheets, getPackingSummaries, peekPackingSummaries, watchOrderVersion } from "../../services/api";
 import { ORDER_TYPES, getParam, getSearchParam, setParams } from "../../utils/route";
@@ -204,16 +204,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
 
   // รายการ Week ทั้งหมดที่มีในไฟล์ เรียงจากสัปดาห์ล่าสุด (มากไปน้อย)
   const availableWeeks = useMemo(() => {
-    const weekMap = new Map();
-    groupedOrders.forEach((group) => {
-      if (group.weekNum > 0) {
-        weekMap.set(group.week, (weekMap.get(group.week) || 0) + 1);
-      }
-    });
-
-    return Array.from(weekMap.entries())
-      .sort((a, b) => extractWeekNumber(b[0]) - extractWeekNumber(a[0]))
-      .map(([week, count]) => ({ week, count }));
+    const weeks = new Set(groupedOrders.filter((group) => group.weekNum > 0).map((group) => group.week));
+    return [...weeks].sort((a, b) => extractWeekNumber(b) - extractWeekNumber(a));
   }, [groupedOrders]);
 
   // กรองตาม Week และคำค้นหา
@@ -834,23 +826,24 @@ export default function PackingPage({ currentUser, onNavigate }) {
                   {/* Dropdown ตัวกรองเลือก Week (เหมือนหน้า Orders) */}
                   <div className={packingPageStyles.weekFilter}>
                     <Dropdown
+                      filter="sm"
                       prefix="Week:"
                       value={selectedWeek}
                       onChange={setSelectedWeek}
                       title="Select week"
-                      className={packingPageStyles.filterMin}
+                      className={orderPageStyles.filterField}
                       options={[
                         { value: "all", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
-                        ...availableWeeks.map((item, idx) => ({
-                          value: item.week,
-                          valueLabel: item.week,
+                        ...availableWeeks.map((week, idx) => ({
+                          value: week,
+                          valueLabel: week,
                           label: (
                             <>
                               <span
                                 className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`}
                                 title={idx === 0 ? "Latest week" : undefined}
                               />
-                              {item.week} · {item.count.toLocaleString()} orders
+                              {week}
                             </>
                           ),
                         })),
@@ -859,12 +852,14 @@ export default function PackingPage({ currentUser, onNavigate }) {
                   </div>
 
                   <Dropdown
-                    prefix="Packed:"
+                    filter="sm"
+                    // เลือกค่าแล้วใช้ไอคอนแทนคำนำหน้า ช่องจึงแคบได้
+                    prefix={statusFilter === "all" ? "Packed:" : undefined}
+                    icon={statusFilter === "all" ? undefined : Package}
                     value={statusFilter}
                     onChange={setStatusFilter}
                     title="Filter by Status Packed"
-                    className={orderPageStyles.filterStatusNamed}
-                    menuMinWidth={104}
+                    className={orderPageStyles.filterField}
                     options={STATUS_FILTER_OPTIONS}
                   />
 

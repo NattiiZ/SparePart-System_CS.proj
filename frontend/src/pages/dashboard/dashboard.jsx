@@ -180,14 +180,15 @@ export default function DashboardPage({ onNavigate }) {
   const filters = (
     <>
             <Dropdown
-              prefix="Category:"
+              filter
+              prefix={category === "all" ? "Category:" : undefined}
               value={category}
               onChange={setCategory}
               title="Select category"
-              className={dashboardPageStyles.filterWide}
               options={[{ value: "all", label: "All" }, ...CATEGORIES.map((c) => ({ value: c.id, label: c.label }))]}
             />
             <Dropdown
+              filter
               prefix="Year:"
               value={selectedYear}
               onChange={(y) => {
@@ -195,17 +196,16 @@ export default function DashboardPage({ onNavigate }) {
                 setWeek("");
               }}
               title="Select year"
-              className={dashboardPageStyles.filterNarrow}
               options={(years.length ? years : [selectedYear]).map((y) => ({ value: y, label: String(y) }))}
             />
             <Dropdown
+              filter
               prefix="Week:"
               value={selectedKey}
               onChange={setWeek}
               title="Select week or full year"
-              className={dashboardPageStyles.filterWide}
               options={[
-                { value: "all", valueLabel: "All", label: "All (full year)" },
+                { value: "all", label: "All" },
                 ...[...yearWeeks].reverse().map((w) => ({ value: w.key, label: w.label })),
               ]}
             />
