@@ -261,7 +261,7 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
             <tr>
               <th className={styles.cell}>Full name</th>
               <th className={styles.cell}>Employee ID</th>
-              <th className={styles.cell}>Department</th>
+              <th className={styles.cellCenter}><span className={styles.roleHead}>Department</span></th>
               <th className={styles.cell}>Email</th>
               <th className={styles.cellCenter}>Status</th>
               <th className={styles.cellCenter}>Created</th>
