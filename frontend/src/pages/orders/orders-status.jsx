@@ -17,7 +17,7 @@ const LINK_ICONS = {
 };
 
 export default function StatusBadge({ value, onLink, linkTitle, kind }) {
-  if (!value) return <span className={orderPageStyles.statusEmpty}>-</span>;
+  if (!value) return <span className={orderPageStyles.statusWrap}><span className={orderPageStyles.statusEmpty}>-</span></span>;
   const state = orderState(value);
   const badge = (
     <span className={`${orderPageStyles.statusBadge} ${BADGE_CLASS[state]}`}>
@@ -25,7 +25,8 @@ export default function StatusBadge({ value, onLink, linkTitle, kind }) {
     </span>
   );
   const Icon = onLink ? LINK_ICONS[kind]?.[state] : null;
-  if (!Icon) return badge;
+  // ไม่มีไอคอนก็ห่อ statusWrap เหมือนกัน เพื่อให้เว้นขวาเท่ากันและแท็กตรงแถวทุกแถว
+  if (!Icon) return <span className={orderPageStyles.statusWrap}>{badge}</span>;
   // ไอคอนลอยอยู่ขวาแท็ก (absolute) ไม่ดันความกว้างคอลัมน์ โผล่เฉพาะตอนชี้แท็ก
   return (
     <span className={orderPageStyles.statusWrap}>
