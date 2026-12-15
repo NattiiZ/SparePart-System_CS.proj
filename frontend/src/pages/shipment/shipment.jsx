@@ -143,7 +143,7 @@ function buildShipmentGroups(orders) {
 const STATUS_OPTIONS = [
   { value: "ready", label: "Ready to Ship" },
   { value: "sent", label: "Shipped" },
-  { value: "all", label: "All Packed" },
+  { value: "all", label: "All Priced" },
 ];
 
 export default function ShipmentPage({ onNavigate }) {
@@ -208,10 +208,16 @@ export default function ShipmentPage({ onNavigate }) {
   }, [packingMap]);
   const recFor = (g) => packingMap[g.key] || memberOf.get(g.key);
 
-  const groups = useMemo(() => buildShipmentGroups(orders), [orders]);
+  const groups = useMemo(
+  () =>
+    buildShipmentGroups(orders).filter(
+      (g) => (packingMap[g.key] || memberOf.get(g.key))?.priceStatus === "confirmed"
+    ),
+  [orders, packingMap, memberOf]
+);
 
   // สรุปการ์ดด้านบน
-  const stats = useMemo(() => {
+    const stats = useMemo(() => {
     const ready = groups.filter((g) => g.shipStatus === "ready");
     const sent = groups.filter((g) => g.shipStatus === "sent");
     const urgentOrOverdue = ready.filter((g) => g.urgent || (g.daysLeft !== null && g.daysLeft < 0));
@@ -603,7 +609,7 @@ export default function ShipmentPage({ onNavigate }) {
                     <EmptyState
                       icon={SearchX}
                       title="No shipment orders found"
-                      desc={statusFilter === "ready" ? "No packed orders are waiting to be shipped for this filter." : "Try a different search or filter."}
+                      desc={statusFilter === "ready" ? "No priced orders are waiting to be shipped for this filter." : "Try a different search or filter."}
                     />
                   )}
                 </div>
