@@ -26,6 +26,7 @@ import {
   IdCard,
   Sun,
   Moon,
+  Truck,
 } from "lucide-react";
 import { getTheme, switchTheme } from "../utils/theme";
 import { getLoginAt, getPasswordResetRequests, getRegisterRequests, isAdminRole } from "../services/api";
@@ -185,6 +186,9 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
     { id: "packing", label: "Packing", icon: Boxes, children: ORDER_TYPES },
     { id: "file", label: "Files", icon: FileSpreadsheet },
     { id: "dashboard", label: "Dashboard", icon: BarChart3 },
+    ...(isAdmin || currentUser?.role === "sales"
+  ? [{ id: "shipment", label: "Shipment", icon: Truck}]
+  : []),
     // เฉพาะ superadmin / admin
     ...(isAdmin
       ? [{ id: "accounts", label: "Users", icon: Users }]
