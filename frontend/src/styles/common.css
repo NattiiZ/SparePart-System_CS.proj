@@ -540,6 +540,12 @@ td {
     min-height: 180px;
   }
 
+  /* การ์ดตารางสูงเต็มที่ว่างเสมอ แถวน้อยลงตอนค้นหาแล้วกรอบไม่หด */
+  .page-fit > .fit-grow:has(> .fit-fill),
+  .fit-grow > .fit-fill {
+    flex-grow: 1;
+  }
+
   .fit-list {
     overflow-y: auto;
   }

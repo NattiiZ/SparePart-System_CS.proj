@@ -1,5 +1,5 @@
 // หน้า Files: รายการไฟล์ อัปโหลด ตรวจก่อนนำเข้า และดูตัวอย่างชีต
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, Download, Eye, FileSpreadsheet, SearchX, Trash2 } from "lucide-react";
 import { getFiles, getFilePreview, deleteFile, downloadFile, downloadTemplate, getErrorMessage } from "../../services/api";
@@ -19,7 +19,7 @@ import Pager from "../../components/pager";
 import { getIsoWeek, isWeekFileMissing } from "../../services/orders";
 import useModalExit from "../../hooks/use-modal-exit";
 import { PREVIEW_PAGE_SIZE as PREVIEW_ROWS } from "../../config";
-import { formatFileSize, formatDate, formatTime, weekKey, weekLabel, columnLetter } from "./files-format";
+import { formatFileSize, formatDate, formatTime, weekKey, fileWeek, columnLetter } from "./files-format";
 // ช่องข้อความยาวเท่านั้นที่ตัดด้วย … (มี title ให้ชี้ดูเต็ม) ช่องสั้นไม่ต้องตัด
 // การตัดข้อความทุกช่อง (overflow: hidden + ellipsis) ในตารางหลายหมื่นช่องทำให้เลื่อนตารางกระตุก
 const LONG_CELL = 28;
@@ -34,6 +34,7 @@ function FilesPage()
     const [files, setFiles] = useState([]);
     const [search, setSearch] = useState("");
     const [weekFilter, setWeekFilter] = useState("");
+    const [yearFilter, setYearFilter] = useState("");
     const [selectedFile, setSelectedFile] = useState(null);
     const [preview, setPreview] = useState(null);
     // เปลี่ยนหน้า (Previous/Next): ล็อกความกว้างคอลัมน์ตามหน้าปัจจุบัน ตารางไม่ขยับ เปลี่ยนแค่ข้อมูล
@@ -52,6 +53,23 @@ function FilesPage()
     const [loadingLabel, setLoadingLabel] = useState("Loading data...");
     const [newFileIds, setNewFileIds] = useState(() => new Set()); // แถวที่เพิ่งอัป: ใส่ animation ตอนโผล่
     const fileInputRef = useRef(null);
+    const tableRef = useRef(null);
+
+    // ความกว้างชื่อไฟล์ที่ยาวสุดจากทุกไฟล์ (ไม่ใช่เฉพาะที่กรองอยู่) กรองแล้วคอลัมน์จึงไม่ขยับ
+    useLayoutEffect(() => {
+        let active = true;
+        const measure = () => {
+            const table = tableRef.current;
+            if (!active || !table) return;
+            const ctx = document.createElement("canvas").getContext("2d");
+            ctx.font = `600 13px ${getComputedStyle(table).fontFamily}`;
+            const widest = Math.max(0, ...files.map((f) => ctx.measureText(f.original_filename || "").width));
+            table.style.setProperty("--name-text", `${Math.ceil(widest)}px`);
+        };
+        measure();
+        document.fonts?.ready.then(measure);   // ฟอนต์โหลดเสร็จทีหลัง ความกว้างเปลี่ยน
+        return () => { active = false; };
+    }, [files]);
 
     // updating = true: หลังอัปโหลด แสดง "Updating..." กลางตารางอย่างน้อยครู่หนึ่ง แล้วให้แถวใหม่ค่อยๆ เลื่อนขึ้นมา
     const fetchFiles = async (updating = false) => {
@@ -265,31 +283,55 @@ function FilesPage()
     // ไฟล์ที่ระบบใช้แสดงข้อมูลอยู่ = ไฟล์ที่อัปโหลดล่าสุด (backend เรียงล่าสุดก่อน)
     const activeFile = files[0] || null;
 
-    // ช่องค้นหา = ชื่อไฟล์อย่างเดียว ส่วนสัปดาห์เลือกจากดรอปดาวน์
+    // ช่องค้นหา = ชื่อไฟล์อย่างเดียว ส่วนสัปดาห์กับปีเลือกจากดรอปดาวน์
     // ทุกคำที่พิมพ์ (คั่นด้วยเว้นวรรค) ต้องอยู่ในชื่อไฟล์
     const searchTerms = search.toLowerCase().split(/\s+/).filter(Boolean);
 
-    // สัปดาห์ที่มีไฟล์ ล่าสุดก่อน พร้อมจำนวนไฟล์
-    const weekCounts = new Map();
-    files.forEach((file) => {
-        const key = weekKey(file);
-        weekCounts.set(key, (weekCounts.get(key) || 0) + 1);
-    });
-    const weekOptions = [...weekCounts.keys()].sort().reverse();
+    // ปี / สัปดาห์ที่มีไฟล์ ล่าสุดก่อน พร้อมจำนวนไฟล์ (สัปดาห์นับเฉพาะปีที่เลือก)
+    const weekYears = files
+        .map((file) => ({ key: weekKey(file), ...fileWeek(file) }))
+        .sort((a, b) => b.key.localeCompare(a.key));
+    const countBy = (rows, field) => {
+        const counts = new Map();
+        rows.forEach((row) => counts.set(row[field], (counts.get(row[field]) || 0) + 1));
+        return [...counts];
+    };
+    const inYear = (year) => weekYears.filter((row) => !year || row.year === year);
+    const yearOptions = countBy(weekYears, "year");
+    const weekOptions = countBy(inYear(yearFilter), "week");
+
+    // เปลี่ยนปีแล้วปีนั้นไม่มีสัปดาห์ที่เลือกไว้ = กลับไปทุกสัปดาห์
+    const handleYearChange = (year) => {
+        setYearFilter(year);
+        if (weekFilter && !inYear(year).some((row) => row.week === weekFilter))
+            setWeekFilter("");
+    };
+
+    // จุดสีเขียวหน้าสุด = ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
+    const filterOptions = (counts, latestTitle) => [
+        { value: "", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
+        ...counts.map(([value, count], idx) => ({
+            value,
+            valueLabel: value,
+            label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? latestTitle : undefined} />{value} · {count} {count === 1 ? "file" : "files"}</>,
+        })),
+    ];
 
     const filteredFiles = files.filter((file) => {
-        if (weekFilter && weekKey(file) !== weekFilter)
+        const { year, week } = fileWeek(file);
+        if ((yearFilter && year !== yearFilter) || (weekFilter && week !== weekFilter))
             return false;
 
         const name = (file.original_filename || "").toLowerCase();
         return searchTerms.every((term) => name.includes(term));
     });
 
-    const hasFilter = searchTerms.length > 0 || weekFilter;
+    const hasFilter = searchTerms.length > 0 || weekFilter || yearFilter;
 
     const clearFilters = () => {
         setSearch("");
         setWeekFilter("");
+        setYearFilter("");
     };
 
     const [previewClosing, closePreview] = useModalExit(() => {
@@ -343,7 +385,7 @@ function FilesPage()
                                 </p>
                             )}
                         </div>
-                        {/* เรียงและหน้าตาเหมือนหน้า Orders: ช่องค้นหาก่อน แล้วตัวกรองสัปดาห์ */}
+                        {/* เรียงและหน้าตาเหมือนหน้า Orders: ช่องค้นหาก่อน แล้วตัวกรองสัปดาห์ และปี */}
                         <div className={fileManagerPageStyles.filemanagerSearchWrap}>
                             <input
                                 className="search-input"
@@ -360,21 +402,21 @@ function FilesPage()
                                     onChange={setWeekFilter}
                                     title="Select week"
                                     className={fileManagerPageStyles.filterMin}
-                                    options={[
-                                        { value: "", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
-                                        // จุดสีเขียวหน้าสุด = สัปดาห์ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
-                                        ...weekOptions.map((key, idx) => ({
-                                            value: key,
-                                            valueLabel: weekLabel(key),
-                                            label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? "Latest week" : undefined} />{weekLabel(key)} · {weekCounts.get(key)} files</>,
-                                        })),
-                                    ]}
+                                    options={filterOptions(weekOptions, "Latest week")}
+                                />
+                                <Dropdown
+                                    prefix="Year:"
+                                    value={yearFilter}
+                                    onChange={handleYearChange}
+                                    title="Select year"
+                                    className={fileManagerPageStyles.filterMin}
+                                    options={filterOptions(yearOptions, "Latest year")}
                                 />
                             </div>
 
                             <ResetFilterButton active={!!hasFilter} onClick={clearFilters} title="Reset filters" />
                         <button
-                            className="refresh-button"
+                            className={`refresh-button ${fileManagerPageStyles.fileAction}`}
                             onClick={handleDownloadTemplate}
                             title="Download Excel template"
                         >
@@ -382,11 +424,12 @@ function FilesPage()
                         </button>
 
                         <button
-                            className="upload-button"
+                            className={`upload-button ${fileManagerPageStyles.fileAction}`}
+                            title="Upload Excel file"
                             onClick={() => fileInputRef.current?.click()}
                             disabled={uploading || !!pendingUpload || !!review}
                         >
-                            + Upload File
+                            + Upload
                         </button>
                     <input
                         ref={fileInputRef}
@@ -400,11 +443,12 @@ function FilesPage()
                     </div>
 
                     <div className="table-card">
-                    <div className="table-wrapper table-scroll">
-                        <table className={fileManagerPageStyles.fmTable}>
+                    <div className={`table-wrapper table-scroll ${fileManagerPageStyles.fmScroll}`}>
+                        <table ref={tableRef} className={fileManagerPageStyles.fmTable}>
                         <colgroup>
-                            <col />
+                            <col className={fileManagerPageStyles.colName} />
                             <col className={fileManagerPageStyles.colWeek} />
+                            <col className={fileManagerPageStyles.colYear} />
                             <col className={fileManagerPageStyles.colDate} />
                             <col className={fileManagerPageStyles.colTime} />
                             <col className={fileManagerPageStyles.colSize} />
@@ -414,11 +458,12 @@ function FilesPage()
                         <thead>
                             <tr>
                             <th className={fileManagerPageStyles.fmColName}><span className={fileManagerPageStyles.fmNameHead}>File Name</span></th>
-                            <th className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmColDataFirst}`}>Week</th>
-                            <th className={fileManagerPageStyles.fmColData}>Upload Date</th>
+                            <th className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmGroupStart}`}>Week</th>
+                            <th className={fileManagerPageStyles.fmColData}>Year</th>
+                            <th className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmGroupStart}`}>Upload Date</th>
                             <th className={fileManagerPageStyles.fmColData}>Time</th>
                             <th className={fileManagerPageStyles.fmColData}>Size</th>
-                                <th className={fileManagerPageStyles.fmColData}>Uploaded by</th>
+                            <th className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmGroupStart}`}>Uploaded by</th>
                             <th className={fileManagerPageStyles.filemanagerActionsCol}>Actions</th>
                             </tr>
                         </thead>
@@ -426,13 +471,13 @@ function FilesPage()
                         <tbody>
                             {loading ? (
                             <tr>
-                                <td colSpan="7" className="empty-state">
+                                <td colSpan="8" className="empty-state">
                                 <LoadingCenter>{loadingLabel}</LoadingCenter>
                                 </td>
                             </tr>
                             ) : filteredFiles.length === 0 ? (
                             <tr>
-                                <td colSpan="7" className={fileManagerPageStyles.fmEmptyCell}>
+                                <td colSpan="8" className={fileManagerPageStyles.fmEmptyCell}>
                                 {files.length === 0 ? (
                                     // ยังไม่มีไฟล์เลย: ชวนอัปโหลดก่อน (ทุกหน้าใช้ข้อมูลจากไฟล์นี้)
                                     <EmptyState
@@ -463,11 +508,12 @@ function FilesPage()
                                     </div>
                                 </td>
 
-                                <td className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmColDataFirst}`}>{weekLabel(weekKey(file))}</td>
-                                <td className={fileManagerPageStyles.fmColData}>{formatDate(file.uploaded_at)}</td>
+                                <td className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmGroupStart} ${fileManagerPageStyles.fmKey}`}>{fileWeek(file).week}</td>
+                                <td className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmKey}`}>{fileWeek(file).year}</td>
+                                <td className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmGroupStart}`}>{formatDate(file.uploaded_at)}</td>
                                 <td className={fileManagerPageStyles.fmColData}>{formatTime(file.uploaded_at)}</td>
                                 <td className={fileManagerPageStyles.fmColData}>{formatFileSize(file.file_size)}</td>
-                                <td className={fileManagerPageStyles.fmColData}>{file.uploaded_by || "-"}</td>
+                                <td className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmGroupStart} ${fileManagerPageStyles.fmUploader}`}>{file.uploaded_by || "-"}</td>
 
                                 <td className={fileManagerPageStyles.filemanagerActionsCol}>
                                     <div className={`action-buttons ${fileManagerPageStyles.filemanagerActions}`}>

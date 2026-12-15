@@ -4,8 +4,10 @@ import useAfterDelay from "../../hooks/use-after-delay";
 import useDelayedFlag from "../../hooks/use-delayed-flag";
 import { getErrorMessage, getOrderSheet, getOrderSheets, peekOrderSheet, watchOrderVersion } from "../../services/api";
 import { ORDER_TYPES, getParam, getSearchParam, setParams } from "../../utils/route";
+import { longestTexts } from "../../utils/longest-texts";
+import ColumnSizer from "../../components/column-sizer";
 import Dropdown from "../../components/dropdown";
-import { MousePointerClick, CheckSquare, FileX, FolderUp, ChevronDown, ChevronUp, ChevronsUpDown, SearchX, TriangleAlert } from "lucide-react";
+import { CheckSquare, FileX, FolderUp, ChevronDown, ChevronUp, ChevronsUpDown, SearchX, TriangleAlert } from "lucide-react";
 
 import { cachedOrdersFor, extractWeekNumber, findSheetForCategory, orderState, parseDate, parseOrdersFromPreview } from "../../services/orders";
 import LoadingCenter from "../../components/loading-center";
@@ -19,7 +21,7 @@ import OrderDetailModal from "./orders-detail";
 import OrderRow from "./orders-row";
 import { openPackingList } from "../packing/open-packing-list";
 import { subKeyOf } from "../packing/packing-groups";
-import { isCancelled, isUrgent } from "./orders-display";
+import { agingText, isCancelled, isUrgent } from "./orders-display";
 import { ORDER_FIRST_COL, ORDER_SELECT_ENABLED, canOpenMenu, MENU_ANIM_MS, TABLE_PAGE_SIZE as PAGE } from "../../config";
 
 // ---------- ค่าคงที่ของหน้า ----------
@@ -35,6 +37,26 @@ const SORT_VALUE = {
   startDate: (o) => dateVal(o.startDate),
   targetDelivery: (o) => dateVal(o.targetDelivery),
 };
+
+// คอลัมน์ที่กว้างตามข้อความ (คอลัมน์อื่นกว้างคงที่อยู่แล้ว)
+const SIZED_COLUMNS = {
+  item: (o) => o.item,
+  po: (o) => o.poNo,
+  so: (o) => o.so,
+  aging: agingText,
+  qty: (o) => o.qty?.toLocaleString(),
+  job: (o) => o.jobNo,
+  week: (o) => o.week,
+  submitDate: (o) => o.submitDate,
+  startDate: (o) => o.startDate,
+  targetDelivery: (o) => o.targetDelivery,
+  customer: (o) => o.customer,
+  customerId: (o) => o.customerId,
+  received: (o) => o.orderReceived,
+};
+
+// ตัวหนังสือหนาในแถว ตัวจองความกว้างก็ต้องหนาเท่ากัน
+const SORT_SIZER = { aging: orderPageStyles.sizerBold, week: orderPageStyles.sizerBold, submitDate: orderPageStyles.sizerBold, targetDelivery: orderPageStyles.sizerBold };
 
 // ตัวเลือกของ Dropdown กรองสถานะ เช่น "Packed: ทั้งหมด", "Packed: เสร็จแล้ว"
 const STATUS_FILTER_OPTIONS = [
@@ -79,7 +101,6 @@ function OrdersPage({ currentUser, onNavigate }) {
   const actionsRef = useRef(null);
   // ตำแหน่งปุ่มให้ตรงคอลัมน์ตาราง: เลือก = ไม่เกินขอบขวา Item, Urgent = เริ่มที่ขอบซ้ายตัวเลข PO
   const [align, setAlign] = useState({ pad: 0, selectW: 118, gap: 8 });
-  const [colWidths, setColWidths] = useState(null);
   const [selectMode, setSelectMode] = useState(false);
   // สถานะที่ปุ่ม/หัวตารางใช้แสดงผลทันที (ตัวตารางจริงตามหลังผ่าน transition)
   const [selectUi, setSelectUi] = useState(false);
@@ -87,15 +108,7 @@ function OrdersPage({ currentUser, onNavigate }) {
   const [sortUi, setSortUi] = useState({ key: null, dir: "asc" });
   const [selected, setSelected] = useState(() => new Set());
   const [sort, setSort] = useState({ key: null, dir: "asc" });
-  // กดเรียงที่หัวตาราง: จำความกว้างคอลัมน์ไว้ ตารางไม่ขยับตอนข้อมูลสลับ
-  const keepWidthsRef = useRef(null);
-  const keepWidths = () => {
-    keepWidthsRef.current = Array.from(tableContainerRef.current?.querySelectorAll("thead th") || [], (th) => th.getBoundingClientRect().width);
-    // ล็อกตั้งแต่ตอนคลิก ก่อนลูกศรหัวตาราง/แถวใหม่จะทำให้คอลัมน์คำนวณกว้างใหม่
-    setPageWidths(keepWidthsRef.current);
-  };
   const toggleSort = (key) => {
-    keepWidths();
     const next = sortUi.key !== key ? { key, dir: "asc" } : sortUi.dir === "asc" ? { key, dir: "desc" } : { key: null, dir: "asc" };
     setSortUi(next);
     startTransition(() => setSort(next));
@@ -178,6 +191,12 @@ function OrdersPage({ currentUser, onNavigate }) {
     return watchOrderVersion(() => fetchRealOrders(orderCategory, true));
   }, [orderCategory]);
 
+  // ความกว้างคอลัมน์มาจากข้อมูลทั้งหมด ไม่ใช่เฉพาะแถวที่แสดง ค้นหา/กรองแล้วตารางไม่ขยับ
+  const columnTexts = useMemo(
+    () => Object.fromEntries(Object.entries(SIZED_COLUMNS).map(([key, read]) => [key, longestTexts(orders, read)])),
+    [orders],
+  );
+
   // รายการ Week ทั้งหมดที่มีในไฟล์ เรียงจากสัปดาห์ล่าสุด (มากไปน้อย เช่น W46, W45, ...)
   const availableWeeks = useMemo(() => {
     const weekMap = new Map();
@@ -250,27 +269,19 @@ function OrdersPage({ currentUser, onNavigate }) {
     });
   }, [baseOrders, sort]);
   // ชุดข้อมูลเปลี่ยน (กรอง/เรียง) → เริ่มแสดงจากชุดแรกและเลื่อนกลับบนสุด
-  // useLayoutEffect: ล็อกความกว้างก่อนจอวาด ไม่งั้นเห็นตารางขยับ 1 เฟรมตอนกดเรียง/กรอง
   useLayoutEffect(() => {
     setPageStart(0);
-    setPageWidths(keepWidthsRef.current);
-    keepWidthsRef.current = null;
     if (tableContainerRef.current) tableContainerRef.current.scrollTop = 0;
   }, [filteredOrders]);
-  // เปลี่ยนหน้า: ล็อกความกว้างคอลัมน์ตามหน้าปัจจุบัน ตารางไม่ขยับ เปลี่ยนแค่ข้อมูล
   // แถวชุดเดิมโชว์ไว้ระหว่างวาดชุดใหม่ (useDeferredValue) นานเกิน 300ms ค่อยขึ้นโหลด
-  const [pageWidths, setPageWidths] = useState(null);
   const goPage = (start) => {
-    if (!pageWidths) setPageWidths(Array.from(tableContainerRef.current?.querySelectorAll("thead th") || [], (th) => th.getBoundingClientRect().width));
     if (tableContainerRef.current) tableContainerRef.current.scrollTop = 0;
     setPageStart(start);
   };
-  const lockWidths = urgentOnly && colWidths ? colWidths : pageWidths;
 
   // รีเซ็ตตัวกรอง/การเรียงทั้งหมดกลับค่าเริ่มต้น (ทุกสัปดาห์, ไม่กรองสถานะ, ไม่เรียง, ไม่ดูเฉพาะ Urgent)
   const filtersDirty = !!searchOrder || (selectedWeek && selectedWeek !== "all") || packedFilter !== "all" || sentFilter !== "all" || urgentUi || !!sortUi.key;
   const resetFilters = () => {
-    keepWidths(); // ล็อกความกว้างคอลัมน์ไว้ ตารางไม่เด้งตอนล้างตัวกรอง
     setUrgentUi(false);
     setSortUi({ key: null, dir: "asc" });
     startTransition(() => {
@@ -310,6 +321,7 @@ function OrdersPage({ currentUser, onNavigate }) {
     const Icon = !active ? ChevronsUpDown : sortUi.dir === "asc" ? ChevronUp : ChevronDown;
     return (
       <th
+        data-col={key}
         className={`${orderPageStyles.thCenter} ${extra.className || ""}`}
         aria-sort={active ? (sortUi.dir === "asc" ? "ascending" : "descending") : "none"}
       >
@@ -317,6 +329,7 @@ function OrdersPage({ currentUser, onNavigate }) {
           {label}
           <Icon className={orderPageStyles.sortIcon} />
         </button>
+        <ColumnSizer texts={columnTexts[key]} className={SORT_SIZER[key]} />
       </th>
     );
   };
@@ -344,24 +357,25 @@ function OrdersPage({ currentUser, onNavigate }) {
     if (kind === "packed" && state === "done") openPackingList(subKeyOf(order));
   }, []);
 
-  // ดู Urgent: ล็อกความกว้างหัวคอลัมน์ทุกอันตามที่วัดไว้ตอนกด (border-box + min-width) คอลัมน์ไม่ขยับเมื่อเหลือแถวน้อยลง
+  // Part Description กว้างเท่าที่เหลือ ให้คอลัมน์ Week จบพอดีขอบขวาของตาราง (จอแคบ = กว้างขั้นต่ำตาม CSS)
   useLayoutEffect(() => {
-    const ths = tableContainerRef.current?.querySelectorAll("thead th");
-    if (!ths) return;
-    ths.forEach((th, i) => {
-      if (lockWidths && lockWidths[i]) {
-        if (th.dataset.w === undefined) th.dataset.w = th.style.width || "-";
-        th.style.boxSizing = "border-box";
-        th.style.width = `${lockWidths[i]}px`;
-        th.style.minWidth = `${lockWidths[i]}px`;
-      } else if (th.dataset.w !== undefined) {
-        th.style.width = th.dataset.w === "-" ? "" : th.dataset.w;
-        th.style.minWidth = "";
-        th.style.boxSizing = "";
-        delete th.dataset.w;
-      }
-    });
-  });
+    const box = tableContainerRef.current;
+    const table = box?.querySelector("table");
+    const desc = table?.querySelector('th[data-col="desc"]');
+    const week = table?.querySelector('th[data-col="week"]');
+    if (!desc || !week) return;
+    const fit = () => {
+      const others = week.getBoundingClientRect().right - table.getBoundingClientRect().left - desc.getBoundingClientRect().width;
+      box.style.setProperty("--desc-fit", `${Math.floor(box.clientWidth - others)}px`);
+    };
+    fit();
+    // จอ/เมนูซ้ายเปลี่ยนขนาด หรือคอลัมน์อื่นเปลี่ยนตามข้อมูล = คำนวณใหม่
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    // ดูทุกหัวคอลัมน์ด้วย: บางคอลัมน์เปลี่ยนได้โดยที่ความกว้างรวมของตารางเท่าเดิม
+    table.querySelectorAll("thead th").forEach((th) => observer.observe(th));
+    return () => observer.disconnect();
+  }, [orderCategory]);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -384,7 +398,7 @@ function OrdersPage({ currentUser, onNavigate }) {
   return (
     <div className="app-container page-fit">
       <main className="main-content fit-grow">
-        <section className="file-section fit-grow">
+        <section className="file-section fit-grow fit-fill">
           <div className="section-header">
             <div>
               <h1 className={orderPageStyles.pageTitle}>
@@ -434,7 +448,7 @@ function OrdersPage({ currentUser, onNavigate }) {
                 <Dropdown
                   prefix="Week:"
                   value={selectedWeek}
-                  onChange={(v) => { keepWidths(); startTransition(() => setSelectedWeek(v)); }}
+                  onChange={(v) => startTransition(() => setSelectedWeek(v))}
                   title="Select week"
                   className={orderPageStyles.filterMin}
                   options={[
@@ -454,7 +468,7 @@ function OrdersPage({ currentUser, onNavigate }) {
                   <Dropdown
                     prefix={`${name}:`}
                     value={value}
-                    onChange={(v) => { keepWidths(); startTransition(() => setter(v)); }}
+                    onChange={(v) => startTransition(() => setter(v))}
                     title={`Filter by Status ${name}`}
                     className={orderPageStyles.filterStatusNamed}
                     menuMinWidth={104}
@@ -470,10 +484,6 @@ function OrdersPage({ currentUser, onNavigate }) {
                 disabled={urgentOff}
                 title={urgentOff ? "No urgent orders" : urgentUi ? "Click to show all" : "Click to show urgent only"}
                 onClick={() => {
-                  // เปิด: ล็อกความกว้างคอลัมน์ตามตารางตอนนี้ไว้ ไม่ให้หดเมื่อเหลือแถวน้อยลง
-                  // ปิด: ไม่ล้างค่าที่ล็อกทันที (แถวด่วนยังโชว์อยู่ระหว่างวาดชุดเต็ม ถ้าล้างตอนนี้คอลัมน์จะหดแล้วเด้ง)
-                  //      lockWidths ใช้ colWidths เฉพาะตอน urgentOnly อยู่แล้ว พอชุดเต็มขึ้นก็เลิกใช้เอง
-                  if (!urgentUi) setColWidths(Array.from(tableContainerRef.current?.querySelectorAll("thead th") || [], (th) => th.getBoundingClientRect().width));
                   const on = !urgentUi;
                   setUrgentUi(on);
                   startTransition(() => setUrgentOnly(on));
@@ -489,14 +499,12 @@ function OrdersPage({ currentUser, onNavigate }) {
           </div>
 
           <OrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} />
-          <div className={`table-card ${orderPageStyles.tableCard} ${urgentOnly ? orderPageStyles.urgentView : ""}`}>
+          <div className={`table-card fit-fill ${orderPageStyles.tableCard} ${urgentOnly ? orderPageStyles.urgentView : ""}`}>
           {showBusy && <LoadingCenter>Updating...</LoadingCenter>}
           <div ref={tableContainerRef} className={`order-table-container ${selectMode ? `${orderPageStyles.selecting} ${orderPageStyles.noSelect}` : ""} ${showBusy ? orderPageStyles.noPointer : ""}`}>
             <table
               className="order-table"
-              style={lockWidths
-                ? { width: lockWidths.reduce((x, y) => x + y, 0), tableLayout: "fixed", borderCollapse: "collapse" }
-                : { width: "max-content", minWidth: "100%", borderCollapse: "collapse" }}
+              style={{ width: "max-content", minWidth: "100%", borderCollapse: "collapse" }}
             >
               <thead>
                 <tr>
@@ -504,23 +512,24 @@ function OrdersPage({ currentUser, onNavigate }) {
                   {sortTh("item", "Item")}
                   <th className={`col-key ${orderPageStyles.thPo}`}>
                     <span className={orderPageStyles.orderDotSlot} />PO. NO
+                    <ColumnSizer texts={columnTexts.po} className={`${orderPageStyles.sizerBold} ${orderPageStyles.sizerPo}`} lead={<span className={orderPageStyles.orderDotSlot} />} />
                   </th>
-                  <th className={`col-key ${orderPageStyles.thCenter}`}>SO</th>
+                  <th className={`col-key ${orderPageStyles.thCenter} ${orderPageStyles.colSo}`}>SO<ColumnSizer texts={columnTexts.so} className={`${orderPageStyles.sizerMono} ${orderPageStyles.sizerSo}`} /></th>
                   <th className={orderPageStyles.thCenter}>Status Packed</th>
-                  <th className={orderPageStyles.thCenter}>Status Sent</th>
+                  <th className={`${orderPageStyles.thCenter} ${orderPageStyles.thStatus}`}>Status Sent</th>
                   {sortTh("aging", "Aging (days)")}
-                  <th className={orderPageStyles.thDesc}>Part Description</th>
-                  <th className={`col-key ${orderPageStyles.thRight}`}>Q'TY</th>
-                  <th>Haier Part No.</th>
-                  <th>Customer Part No.</th>
-                  {orderCategory === "job_door" && <th className={orderPageStyles.thCenter}>Job no.</th>}
+                  <th data-col="desc" className={orderPageStyles.thDesc}>Part Description</th>
+                  <th className={`col-key ${orderPageStyles.thRight}`}>Q'TY<ColumnSizer texts={columnTexts.qty} className={orderPageStyles.sizerBold} /></th>
+                  <th className={orderPageStyles.thPart}>Haier Part No.</th>
+                  <th className={orderPageStyles.thPart}>Customer Part No.</th>
+                  {orderCategory === "job_door" && <th className={orderPageStyles.thCenter}>Job no.<ColumnSizer texts={columnTexts.job} className={orderPageStyles.sizerMono} /></th>}
                   {sortTh("week", "Week")}
                   {sortTh("submitDate", "Submit Date")}
                   {sortTh("startDate", "Start Date")}
                   {sortTh("targetDelivery", "Target Delivery", { className: "col-key" })}
-                  <th>Customer</th>
-                  <th className={orderPageStyles.thCenter}>Customer ID</th>
-                  <th className={orderPageStyles.thCenter}>Order Received / Type</th>
+                  <th>Customer<ColumnSizer texts={columnTexts.customer} className={orderPageStyles.sizerCustomer} /></th>
+                  <th className={orderPageStyles.thCenter}>Customer ID<ColumnSizer texts={columnTexts.customerId} /></th>
+                  <th className={orderPageStyles.thCenter}>Order Received / Type<ColumnSizer texts={columnTexts.received} /></th>
                 </tr>
               </thead>
 
@@ -581,9 +590,6 @@ function OrdersPage({ currentUser, onNavigate }) {
           <div className="table-footer">
             <span>{loading || error || noFile ? "" : `${urgentOnly ? "Urgent only • " : ""}Showing ${filteredOrders.length.toLocaleString()} of ${orders.length.toLocaleString()} orders`}</span>
             {selectMode && <span className={orderPageStyles.rowSelectHint}>Tip: Shift+click to select a range</span>}
-            {!selectMode && !loading && !error && !noFile && filteredOrders.length > 0 && (
-              <span className={orderPageStyles.rowOpenHint}><MousePointerClick aria-hidden="true" />Click a row to view details</span>
-            )}
             {!loading && !error && !noFile && filteredOrders.length > PAGE && (
               <Pager from={pageStart + 1} to={Math.min(pageStart + PAGE, filteredOrders.length)} total={filteredOrders.length}
                 onPrev={() => goPage(Math.max(pageStart - PAGE, 0))} prevDisabled={busy || pageStart === 0}

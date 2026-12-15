@@ -1651,6 +1651,49 @@ button.pw-progress-open:hover {
   scrollbar-color: var(--color-slate-400) var(--color-slate-100);
 }
 
+/* ความกว้างคอลัมน์ตายตัว (SO = ส่วนที่เหลือ) ข้อความสั้น/ยาวไม่ทำให้ตารางขยับ */
+.packing-table { width: 100%; min-width: 1040px; table-layout: fixed; }
+/* เลข PO ยาวเกินช่อง = ตัดด้วย ... (ชี้ดูเต็มได้) */
+.po-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 4 บล็อก: PO | SO | Items-Aging | Status + Actions
+   ช่องว่าง PO-SO, SO-Items, Aging-Status, Status-Actions เท่ากันทุกจอ:
+   SO กับ Status ไม่ตั้งความกว้าง = แบ่งพื้นที่ที่เหลือเท่ากัน ช่องอื่นเป็น px
+   ปรับได้ 3 ค่า: --action-btn (ความกว้างปุ่มหลัก) --detail-col (ระยะในบล็อกรายละเอียด ยิ่งแคบ ช่องว่างระหว่างบล็อกยิ่งกว้าง) และ --name-col (ช่องชื่อ)
+   274px = จุดจบของชื่อลูกค้าความยาวทั่วไป ใช้เป็นขอบขวาของบล็อก PO */
+.packing-table {
+  --detail-col: 92px;
+  --name-col: 322px;
+  --action-btn: 100px; /* ปุ่มทุกแบบกว้างเท่ากัน กระชับพอดีคำว่า Packing List */
+  --name-rest: calc(var(--name-col) - 274px);
+}
+.col-customer { width: var(--name-col); }
+.col-so, .col-status { width: auto; }
+.col-items, .col-qty, .col-week, .col-aging { width: var(--detail-col); }
+.col-actions { width: calc(66px + var(--name-rest) + var(--action-btn)); }
+.packing-table th, .packing-table td { padding-left: 4px !important; padding-right: 4px !important; }
+.packing-table tr > :first-child { padding-left: 16px !important; padding-right: 4px !important; }
+.packing-table tr > .cell-sub { padding-left: 22px !important; }
+.packing-table tr > :nth-child(2) {
+  padding-left: max(0px, (var(--detail-col) - 15px) / 2 - var(--name-rest)) !important;
+  padding-right: max(0px, var(--name-rest) - (var(--detail-col) - 15px) / 2) !important;
+}
+.packing-table tr > :nth-child(7) {
+  padding-left: max(0px, 15px + var(--name-rest) - (var(--detail-col) - 25px) / 2) !important;
+  padding-right: 0 !important;
+}
+.packing-table th:nth-child(7) { overflow: visible !important; z-index: 21 !important; } /* หัว Status Packed กว้างกว่าป้ายเล็กน้อย */
+.packing-table tr > :nth-child(8) { padding-left: calc(15px + var(--name-rest)) !important; padding-right: 50px !important; } /* 50px = ปุ่ม ⋯ 36px + ขอบขวา 14px */
+@media (min-width: 1600px) {
+  .packing-table { --detail-col: 115px; --name-col: 326px; }
+}
+@media (min-width: 1800px) {
+  .packing-table { --detail-col: 145px; --name-col: 340px; }
+}
+@media (max-width: 1399px) {
+  .packing-table { --detail-col: 80px; --name-col: 293px; min-width: 965px; }
+  .packing-table th { padding-left: 0 !important; padding-right: 0 !important; font-size: 11px !important; }
+}
+
 /* ===== ช่อง Actions หน้ารายการ Packing: ชิดขวา ปุ่มหลักตรงแนวทุกแถว ปุ่มไอคอนต่อทางซ้าย ===== */
 .action-group {
   display: flex;
@@ -1663,9 +1706,10 @@ button.pw-progress-open:hover {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  width: 76px;
+  width: var(--action-btn, 100px);
   height: 30px;
   flex-shrink: 0;
+  white-space: nowrap;
   border: 1px solid transparent;
   border-radius: 4px;
   background: var(--brand, #0c5ca8);
@@ -1993,7 +2037,7 @@ html[data-theme="dark"] .row-menu button:hover { background: var(--color-slate-7
 /* ปุ่มกาง/หุบ SO ของแถว PO (ช่อง Actions): ปุ่มเส้นขอบ ขนาดเท่าปุ่มหลัก */
 .po-expand {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  width: 76px; height: 30px; padding: 0; border: 1px solid var(--color-slate-300, #cbd5e1); border-radius: 4px;
+  width: var(--action-btn, 100px); height: 30px; padding: 0; border: 1px solid var(--color-slate-300, #cbd5e1); border-radius: 4px;
   background: var(--color-white); color: var(--color-slate-700, #334155);
   font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color .15s, border-color .15s;
 }
@@ -2029,7 +2073,7 @@ html[data-theme="dark"] .po-expand:hover, html[data-theme="dark"] .po-expand[ari
 /* ===== แพ็ค SO ที่เลือก: สีเขียวของระบบ (แยกจากปุ่ม Pack สีน้ำเงิน) + กล่องยืนยัน ===== */
 .combo-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  width: 76px; height: 30px; padding: 0; border: 1px solid var(--color-emerald-700, #047857); border-radius: 4px;
+  width: var(--action-btn, 100px); height: 30px; padding: 0; border: 1px solid var(--color-emerald-700, #047857); border-radius: 4px;
   background: var(--color-emerald-600, #059669); color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap;
   cursor: pointer;
   animation: comboIn .2s ease;
@@ -2305,7 +2349,6 @@ html[data-theme="dark"] .subRowHit td { background: var(--color-white); }
   font-size: 11px !important;
   margin-top: 2px !important;
   margin-left: 22px !important;
-  max-width: 220px !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;

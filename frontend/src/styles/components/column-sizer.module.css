@@ -1,0 +1,14 @@
+.sizer {
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  white-space: nowrap;
+  font-weight: 400;
+  font-size: 13px; /* เท่าช่องข้อมูลใน .order-table */
+}
+.line { display: block; }
+
+@media (max-width: 767px) {
+  .sizer { font-size: 12px; }
+}

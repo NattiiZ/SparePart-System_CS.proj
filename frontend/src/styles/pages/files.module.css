@@ -212,6 +212,21 @@
   gap: 0.625rem;
 }
 
+/* จอโน้ตบุ๊ก: ย่อช่องค้นหาให้ตัวกรองกับปุ่มอยู่บรรทัดเดียว */
+@media (min-width: 1200px) and (max-width: 1399px) {
+  .filemanager-search-wrap :global(.search-input) { width: 10rem; min-width: 0; }
+}
+
+/* ปุ่ม Template / Upload ขนาดเท่ากัน */
+.filemanager-search-wrap .file-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 7.5rem;
+  height: 2.25rem;
+  padding: 0;
+}
+
 .filemanager-week {
   display: flex;
   align-items: center;
@@ -369,9 +384,24 @@
   color: #b45309;
 }
 
+/* ความกว้างคอลัมน์คิดจากกรอบตาราง (cqw) */
+.fm-scroll { container-type: inline-size; }
+
+/* ชื่อไฟล์ | Week Year | Upload Date Time Size | Uploaded by | ปุ่ม
+   ที่เหลือจากชื่อไฟล์ ข้อความ และปุ่ม แบ่งเป็นช่องว่าง 8.8 ส่วน:
+   สองข้างของรายละเอียด 1.6 x 2, ระหว่างหมวดย่อย 1.6 x 2, ในหมวดย่อย 0.8 x 3
+   --name-text = ชื่อไฟล์ที่ยาวสุด (files.jsx) ถ้ายาวเกินจะตัดด้วย … เพื่อให้ช่องว่างไม่แคบกว่า 18px ต่อส่วน */
 .fm-table {
+  --table-w: max(980px, 100cqw);
+  --text-w: 318px; /* ผลรวมความกว้างข้อความใน .col-week ถึง .col-by */
+  --actions-w: 242px; /* กลุ่มปุ่ม + ขอบขวา */
+  --free-w: calc(var(--table-w) - var(--text-w) - var(--actions-w));
+  --name-w: min(max(var(--name-text, 0px) + 44px, 200px), var(--free-w) - 8.8 * 18px);
+  --gap: calc((var(--free-w) - var(--name-w)) / 8.8);
+  --gap-in: calc(var(--gap) * 0.8);
+  --gap-out: calc(var(--gap) * 1.6);
   table-layout: fixed;
-  min-width: 1100px;
+  width: var(--table-w);
 }
 
 .fm-col-name :global(.file-name) {
@@ -392,22 +422,33 @@
 .fm-col-data {
   text-align: center !important;
   color: var(--color-slate-600);
-  padding-left: 14px !important;
-  padding-right: 14px !important;
+  padding-left: var(--gap-in) !important;
+  padding-right: 0 !important;
 }
 
 th.fm-col-data {
   color: var(--color-slate-500);
 }
 
-.fm-col-data-first {
-  padding-left: 24px !important;
-}
+.fm-table .fm-col-name { padding-right: 0 !important; }
+
+/* ข้อมูลหลักของแถว (Week, Year) เน้นเท่าชื่อไฟล์ */
+.fm-table .fm-key { font-weight: 600; color: var(--color-slate-800); }
+/* คนอัป: สีน้ำเงินของระบบ แยกจากข้อมูลอื่น */
+.fm-table .fm-uploader { font-weight: 600; color: var(--brand); }
+html[data-theme="dark"] .fm-table .fm-uploader { color: #93bfe8; }
+
+/* ช่องแรกของหมวดย่อย: เว้นห่างจากหมวดก่อนหน้า */
+.fm-table .fm-group-start { padding-left: var(--gap-out) !important; }
 
 .fm-table .filemanager-actions-col {
   width: auto;
-  padding-left: 24px !important;
-  text-align: center;
+  padding-left: 0 !important;
+}
+/* หัว Actions อยู่กลางกลุ่มปุ่ม (ปุ่มชิดขวา) */
+.fm-table th.filemanager-actions-col {
+  padding-right: 102px !important;
+  text-align: right;
 }
 
 .fm-table .filemanager-actions {
@@ -477,7 +518,7 @@ html[data-theme="dark"] .filemanager-btn-latest:hover {
 /* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
 @layer utilities {
   .filter-min {
-    min-width: 11rem;
+    min-width: 8rem;
   }
 
   .icon-xs {
@@ -560,12 +601,15 @@ html[data-theme="dark"] .toast-icon-error { color: #f0a4ad; }
 .fm-status-ok { font-weight: 700; color: var(--badge-done-fg); }
 .fm-status-warn { font-weight: 700; color: var(--badge-pending-fg); }
 
-/* คอลัมน์ข้อมูล Week ถึง Uploaded by: เว้นให้อ่านสบาย ที่เหลือเป็นของชื่อไฟล์ */
-.col-week, .col-date { width: 112px !important; }
-.col-time { width: 86px !important; }
-.col-size { width: 106px !important; }
-.col-by { width: 132px !important; }
-.col-actions { width: 320px !important; }
+/* ความกว้างข้อความ + ช่องว่างด้านหน้า (ดู .fm-table) */
+.col-name { width: var(--name-w) !important; }
+.col-week { width: calc(35px + var(--gap-out)) !important; }
+.col-year { width: calc(32px + var(--gap-in)) !important; }
+.col-date { width: calc(79px + var(--gap-out)) !important; }
+.col-time { width: calc(34px + var(--gap-in)) !important; }
+.col-size { width: calc(58px + var(--gap-in)) !important; }
+.col-by { width: calc(80px + var(--gap-out)) !important; }
+.col-actions { width: auto !important; }
 
 /* ช่องติ๊กไฟล์ที่ใช้อยู่ กว้าง 20px + ช่องไฟ 10px / หัวคอลัมน์เยื้องเท่ากันให้ตรงชื่อไฟล์ */
 .fm-mark { display: inline-flex; flex: none; width: 20px; margin-right: 10px; }
