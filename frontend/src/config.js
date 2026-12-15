@@ -19,6 +19,25 @@ export const MAX_PASSWORD = 128;
 // ชื่อแผนกภาษาอังกฤษ (แปลงจากรหัส role)
 export const ROLE_LABELS = { superadmin: "Super Admin", admin: "Admin", sales: "Sales", packer: "Packer" };
 
+// เมนูที่แต่ละฝ่ายเห็น (id ตาม MENU_PATHS ใน utils/route.js) แอดมินเห็นทุกเมนูไว้ช่วยตรวจปัญหา
+// สิทธิ์จริงตรวจซ้ำที่ backend (require_roles ใน routers) แก้ที่นี่แล้วแก้ที่นั่นให้ตรงกันด้วย
+const ALL_MENUS = ["overview", "order", "packing", "file", "dashboard", "accounts"];
+const ROLE_MENUS = {
+  superadmin: ALL_MENUS,
+  admin: ALL_MENUS,
+  sales: ["overview", "order", "packing", "file"],
+  packer: ["overview", "order", "packing"],
+};
+export const canOpenMenu = (role, menu) => (ROLE_MENUS[role] || ["overview"]).includes(menu);
+
+// ---------- Orders ----------
+// ปุ่ม Select (เลือกหลายแถว) ปิดชั่วคราว เปลี่ยนเป็น true เพื่อเปิดใช้อีกครั้ง ปุ่มจะกลับมาอยู่ใต้ชื่อตารางที่เดิม
+export const ORDER_SELECT_ENABLED = false;
+// ปุ่มรูปตาหน้าแถว ปิดชั่วคราว (คลิกที่แถวเพื่อดูรายละเอียดแทน) เปลี่ยนเป็น true = กลับมาอยู่ช่องแรกที่เดิม
+export const ORDER_EYE_ENABLED = false;
+// ช่องแรกของตารางใช้ร่วมกันทั้งปุ่มตาและช่องติ๊ก ปิดทั้งคู่ = ไม่มีช่องนี้ ตารางชิดซ้าย
+export const ORDER_FIRST_COL = ORDER_EYE_ENABLED || ORDER_SELECT_ENABLED;
+
 // ---------- Polling / refresh ----------
 // เช็คการแจ้งเตือนใหม่ใน Navbar
 export const NOTIFY_POLL_MS = 60 * 1000;

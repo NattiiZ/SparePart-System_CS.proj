@@ -8,8 +8,8 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, Query
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
-from app.core.auth import get_current_user
-from app.core.config import TEMPLATE_FILE, XLSX_MEDIA_TYPE
+from app.core.auth import get_current_user, require_roles
+from app.core.config import FILE_ROLES, TEMPLATE_FILE, XLSX_MEDIA_TYPE
 from app.database.connection import get_db
 from app.models.order_import import ImportBatch, ItemHistory, OrderItem, OrderSheet
 from app.models.packing_list import PackingListItem
@@ -27,7 +27,7 @@ router = APIRouter(
     prefix="/files",
     tags=["Files"],
     # ทุก endpoint ในไฟล์นี้ต้อง login
-    dependencies=[Depends(get_current_user)]
+    dependencies=[Depends(require_roles(*FILE_ROLES))]
 )
 
 

@@ -158,3 +158,6 @@ html[data-theme="dark"] .dropdown-option-active {
 .dropdown-chevron-open {
   rotate: 180deg;
 }
+
+/* ชื่อตัวกรองหน้าค่าที่เลือก */
+.dropdown-prefix { color: var(--color-slate-500); }

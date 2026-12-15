@@ -7,7 +7,8 @@ import styles from "../styles/components/dropdown.module.css";
 // dropdown แทน <select> ที่ตกแต่งรายการไม่ได้
 // เมนูใช้ position: fixed จึงไม่ถูกตัดเมื่ออยู่ในตารางที่ overflow
 // และ render ไว้ที่ body (portal) เพราะแอนิเมชัน transform ของหน้าเพจทำให้ fixed เพี้ยนตำแหน่ง
-// options: [{ value, label }]
+// options: [{ value, label, valueLabel? }] valueLabel = ข้อความบนปุ่มเมื่อเลือกแล้ว (ไม่ใส่ = ใช้ label)
+// prefix: ชื่อตัวกรองหน้าค่าที่เลือก เช่น "Packed:" (แสดงบนปุ่มเท่านั้น ไม่ซ้ำในรายการ)
 export default function Dropdown({
   options,
   value,
@@ -16,6 +17,7 @@ export default function Dropdown({
   disabled = false,
   title,
   icon: Icon,
+  prefix,
   className = "",
   highlight = false,
   menuMinWidth = 160,
@@ -83,7 +85,8 @@ export default function Dropdown({
       >
         {Icon && <Icon className={styles.dropdownIcon} />}
         <span className={selected ? styles.dropdownValue : styles.dropdownPlaceholder}>
-          {selected ? selected.label : placeholder}
+          {prefix && <span className={styles.dropdownPrefix}>{prefix} </span>}
+          {selected ? selected.valueLabel ?? selected.label : placeholder}
         </span>
         <ChevronDown className={`${styles.dropdownChevron} ${open ? styles.dropdownChevronOpen : ""}`} />
       </button>

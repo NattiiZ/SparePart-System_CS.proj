@@ -525,6 +525,7 @@ html[data-theme="dark"] .toast-icon-error { color: #f0a4ad; }
   color: var(--color-amber-800);
   border-color: var(--color-amber-200);
 }
+.notice > div { flex: 1; min-width: 0; }
 
 /* ช่องข้อความตอนไม่มีไฟล์ / ค้นไม่เจอ */
 .fm-empty-cell {

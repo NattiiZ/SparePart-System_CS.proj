@@ -1,6 +1,7 @@
 // แถวเดียวของตาราง Orders (memo ไว้ ไม่วาดใหม่ถ้าข้อมูลแถวไม่เปลี่ยน)
 import { memo } from "react";
 import { Ban, Eye, TriangleAlert } from "lucide-react";
+import { ORDER_EYE_ENABLED, ORDER_FIRST_COL } from "../../config";
 import Highlight from "../../components/highlight";
 import StatusBadge from "./orders-status";
 import { AGING_CLASS, agingText, isCancelled, isUrgent } from "./orders-display";
@@ -14,8 +15,20 @@ const LINK_TITLES = {
 const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen, onStatusLink, q }) {
   // ส่วนที่ตรงกับคำค้น = ไฮไลต์เหลือง
   const H = (v) => <Highlight text={v} q={q} />;
+  // คลิกที่แถว (หรือ Tab มาที่แถวแล้วกด Enter) = ดูรายละเอียด
+  const openByClick = (e) => {
+    if (e.target.closest("button, a, input")) return;
+    if (window.getSelection()?.toString()) return; // ลากคลุมข้อความเพื่อคัดลอก ไม่ใช่คลิก
+    onOpen(order);
+  };
+  const openByEnter = (e) => {
+    if (e.key !== "Enter" || e.target !== e.currentTarget) return;
+    e.preventDefault();
+    onOpen(order);
+  };
   return (
-                    <tr data-idx={idx} data-cancelled={isCancelled(order) || undefined} className={`${orderPageStyles.orderRow} ${isCancelled(order) ? orderPageStyles.rowCancelled : ""} ${checked ? orderPageStyles.rowPicked : ""}`} onDoubleClick={() => onOpen(order)}>
+                    <tr data-idx={idx} data-cancelled={isCancelled(order) || undefined} className={`${orderPageStyles.orderRow} ${isCancelled(order) ? orderPageStyles.rowCancelled : ""} ${checked ? orderPageStyles.rowPicked : ""}`} tabIndex={0} onClick={openByClick} onKeyDown={openByEnter}>
+                      {ORDER_FIRST_COL && (
                       <td className={orderPageStyles.orderDetailCol}>
                         <span className={orderPageStyles.detailSlot}>
                         {/* ช่องติ๊กกับปุ่มดูรายละเอียดมีอยู่ตลอด สลับการแสดงด้วย CSS (class selecting บนกรอบตาราง)
@@ -26,6 +39,7 @@ const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen
                         ) : (
                           <input type="checkbox" className={orderPageStyles.rowCheck} checked={checked} readOnly aria-label="Select row" />
                         )}
+                        {ORDER_EYE_ENABLED && (
                         <button
                           type="button"
                           onClick={() => onOpen(order)}
@@ -35,8 +49,10 @@ const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen
                         >
                           <Eye className={orderPageStyles.icon} />
                         </button>
+                        )}
                         </span>
                       </td>
+                      )}
                       <td className={orderPageStyles.cellItem}>{H(order.item)}</td>
                       <td className={`col-key ${orderPageStyles.colPo} ${orderPageStyles.cellBold}`}>
                         <span className={orderPageStyles.orderPo}>

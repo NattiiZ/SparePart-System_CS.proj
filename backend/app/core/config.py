@@ -64,6 +64,9 @@ REGISTER_ROLES = ("sales", "packer")  # สมัครเป็น admin เอ
 ROLES = ("admin", *REGISTER_ROLES)
 # role ที่เข้าหน้าจัดการผู้ใช้ได้
 ADMIN_ROLES = ("superadmin", "admin")
+# สิทธิ์ตามฝ่าย (ต้องตรงกับ ROLE_MENUS ใน frontend/src/config.js)
+FILE_ROLES = (*ADMIN_ROLES, "sales")   # อัปโหลด / นำเข้า / ลบไฟล์
+PACK_ROLES = (*ADMIN_ROLES, "packer")  # บันทึก / ยืนยัน / ยกเลิกใบแพ็ค
 
 
 # ---------- Session / login ----------

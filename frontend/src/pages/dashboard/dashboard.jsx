@@ -180,13 +180,15 @@ export default function DashboardPage({ onNavigate }) {
   const filters = (
     <>
             <Dropdown
+              prefix="Category:"
               value={category}
               onChange={setCategory}
               title="Select category"
               className={dashboardPageStyles.filterWide}
-              options={[{ value: "all", label: "All Categories" }, ...CATEGORIES.map((c) => ({ value: c.id, label: c.label }))]}
+              options={[{ value: "all", label: "All" }, ...CATEGORIES.map((c) => ({ value: c.id, label: c.label }))]}
             />
             <Dropdown
+              prefix="Year:"
               value={selectedYear}
               onChange={(y) => {
                 setYear(y);
@@ -194,16 +196,17 @@ export default function DashboardPage({ onNavigate }) {
               }}
               title="Select year"
               className={dashboardPageStyles.filterNarrow}
-              options={(years.length ? years : [selectedYear]).map((y) => ({ value: y, label: `Year ${y}` }))}
+              options={(years.length ? years : [selectedYear]).map((y) => ({ value: y, label: String(y) }))}
             />
             <Dropdown
+              prefix="Week:"
               value={selectedKey}
               onChange={setWeek}
               title="Select week or full year"
               className={dashboardPageStyles.filterWide}
               options={[
-                { value: "all", label: `Full Year ${selectedYear}` },
-                ...[...yearWeeks].reverse().map((w) => ({ value: w.key, label: `Week ${w.label}` })),
+                { value: "all", valueLabel: "All", label: "All (full year)" },
+                ...[...yearWeeks].reverse().map((w) => ({ value: w.key, label: w.label })),
               ]}
             />
             <ResetFilterButton

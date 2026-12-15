@@ -18,7 +18,7 @@ export default function OrderDetailModal({ order, onClose }) {
   return (
     <div
       className={orderPageStyles.detailOverlay}
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      onMouseDown={(e) => e.target === e.currentTarget && e.detail < 2 && onClose()} // detail 2 = จังหวะที่สองของดับเบิ้ลคลิกที่แถว ไม่ปิด
     >
       <div role="dialog" aria-modal="true" className={orderPageStyles.detailDialog}>
         <div className={orderPageStyles.detailHeader}>

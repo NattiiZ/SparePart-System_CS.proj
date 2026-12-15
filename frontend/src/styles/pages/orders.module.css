@@ -746,6 +746,12 @@ html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr { background
 /* Urgent: ปุ่มขนาดคงที่ ช่องตัวเลขกว้างพอสำหรับหลักพัน (เช่น 1,234) ไม่ล้น ไม่ขยาย */
 :global(.order-urgent-filter) { width: 132px; padding: 0 8px 0 10px; gap: 6px; }
 .urgent-count { width: 44px; min-width: 44px; padding: 0; overflow: hidden; }
+/* คลิกที่แถวเพื่อดูรายละเอียด */
+.order-row { cursor: pointer; }
+.order-row:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.row-open-hint { display: inline-flex; align-items: center; gap: 5px; margin-left: 12px; margin-right: auto; color: var(--color-slate-500); }
+.row-open-hint svg { width: 14px; height: 14px; flex-shrink: 0; }
+@media (max-width: 767px) { .row-open-hint { margin-left: 0; } }
 .row-select-hint { margin-left: 12px; color: var(--color-slate-500); }
 
 /* ปุ่มเริ่มแบบย่อ กดแล้วขยายด้วยแอนิเมชันครั้งเดียวไปขนาดที่รองรับตัวเลขเต็ม (ไม่ขยายเพิ่มตามเลข) */
@@ -802,9 +808,10 @@ html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr { background
 .status-filter-name { font-size: 11px; font-weight: 700; color: var(--color-slate-500); letter-spacing: 0.02em; }
 /* พอดีกับข้อความยาวสุด (Pending) เผื่อไว้นิดเดียว */
 .filter-status { min-width: 6.5rem; }
+/* มีชื่อนำหน้า เช่น "Packed: Pending" เปลี่ยนค่าแล้วปุ่มไม่ขยับ */
+.filter-status-named { width: 9.25rem; }
 
 .field-col { display: flex; flex-direction: column; gap: 3px; }
-.field-cap { font-size: 10.5px; font-weight: 700; color: var(--color-slate-500); letter-spacing: 0.02em; padding-left: 2px; }
 
 /* แถวที่ Cancel: พื้นเทาจาง ตัวอักษรหม่น เลือกไม่ได้ (ปุ่มดูเหตุผลยังกดได้) */
 .row-cancelled,
@@ -948,7 +955,7 @@ html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr.order-row.ro
 @media (max-width: 767px) {
   :global(.section-header):has(.title-actions) > div:last-child {
     display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
     gap: 6px !important;
     align-items: end;
     width: 100%;
@@ -956,11 +963,19 @@ html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr.order-row.ro
   :global(.section-header):has(.title-actions) > div:last-child > .field-col:first-child {
     grid-column: 1 / -1;
   }
+  /* มือถือ: ค้นหา / Week + Packed / Sent + Urgent + Reset */
+  :global(.section-header):has(.title-actions) > div:last-child > .field-col:nth-child(3) {
+    grid-column: 2 / -1;
+  }
+  :global(.section-header):has(.title-actions) > div:last-child > :global(.order-urgent-filter) {
+    width: 100%;
+  }
   .field-col {
     min-width: 0;
   }
   .filter-min,
-  .filter-status {
+  .filter-status,
+  .filter-status-named {
     width: 100%;
     min-width: 0;
   }
@@ -981,6 +996,11 @@ html[data-theme="dark"] .so-warn { color: #f87171; }
 
 /* ---------- หัวหน้า / แถบกรอง ---------- */
 .page-title { display: flex !important; align-items: center !important; }
+/* หน้า Orders จอกว้าง: ชื่อตารางสูงเท่าปุ่มตัวกรอง ตัวหนังสือจึงอยู่แนวกลางเดียวกัน */
+@media (min-width: 768px) {
+  .page-title:has(+ .title-actions) { min-height: 34px; }
+  .page-title + .title-actions { margin-top: 3px; }
+}
 .week-badge {
   margin-left: 8px !important;
   display: inline-block !important;
@@ -991,8 +1011,10 @@ html[data-theme="dark"] .so-warn { color: #f87171; }
   font-size: 12px !important;
   font-weight: 600 !important;
 }
-.select-slot { display: inline-flex !important; flex-shrink: 0 !important; }
-.filter-row { display: flex !important; align-items: flex-end !important; gap: 10px !important; flex-wrap: wrap !important; }
+/* ปุ่ม Select ปิดอยู่ (ORDER_SELECT_ENABLED = false): ไม่เว้นที่ว่างใต้ชื่อตาราง */
+.title-actions:has(> .select-slot:empty) { display: none; }
+.select-slot { display: inline-flex !important; min-height: 34px; flex-shrink: 0 !important; }
+.filter-row { display: flex !important; align-self: flex-start; align-items: center !important; gap: 10px !important; flex-wrap: wrap !important; }
 
 /* ---------- กรอบตาราง ---------- */
 .table-card { position: relative !important; }

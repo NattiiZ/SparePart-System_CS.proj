@@ -23,8 +23,8 @@ from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
-from app.core.auth import get_current_user
-from app.core.config import XLSX_MEDIA_TYPE
+from app.core.auth import get_current_user, require_roles
+from app.core.config import PACK_ROLES, XLSX_MEDIA_TYPE
 from app.database.connection import get_db
 from app.models.order_import import OrderItem
 from app.models.packing_list import PackingBox, PackingBoxItem, PackingList, PackingListItem
@@ -414,7 +414,7 @@ def get_packing(key: str = Query(min_length=1), db: Session = Depends(get_db)):
 
 # บันทึกร่าง (ยังไม่ยืนยัน) แก้ไขได้เรื่อยๆ
 @router.put("/record")
-def save_packing(body: PackingBody, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def save_packing(body: PackingBody, db: Session = Depends(get_db), user: User = Depends(require_roles(*PACK_ROLES))):
     rec = _load(db, body.key)
     if rec and rec.status == "confirmed":
         raise HTTPException(409, "This list is already confirmed and cannot be edited. Click \"Unconfirm\" first to edit it")
@@ -442,7 +442,7 @@ def save_packing(body: PackingBody, db: Session = Depends(get_db), user: User = 
 
 # ยืนยัน: ล็อกใบ  Finshed ของแต่ละรายการ = จำนวนในกล่อง (คำนวณจากใบที่ยืนยัน)
 @router.post("/confirm")
-def confirm_packing(body: PackingBody, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def confirm_packing(body: PackingBody, db: Session = Depends(get_db), user: User = Depends(require_roles(*PACK_ROLES))):
     rec = _load(db, body.key)
     if rec and rec.status == "confirmed":
         raise HTTPException(409, "This list is already confirmed")
@@ -465,7 +465,7 @@ def confirm_packing(body: PackingBody, db: Session = Depends(get_db), user: User
 
 # ยกเลิกการยืนยัน: กลับเป็นร่างให้แก้ไขได้ (Finshed กลับเป็นค่าเดิมเองเพราะคำนวณจากใบที่ยืนยันเท่านั้น)
 @router.post("/reopen")
-def reopen_packing(body: KeyBody, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def reopen_packing(body: KeyBody, db: Session = Depends(get_db), user: User = Depends(require_roles(*PACK_ROLES))):
     rec = _load(db, body.key)
     if not rec:
         raise HTTPException(404, "Packing list not found")

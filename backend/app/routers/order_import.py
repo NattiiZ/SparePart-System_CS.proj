@@ -9,7 +9,8 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.core.auth import get_current_user
+from app.core.auth import get_current_user, require_roles
+from app.core.config import FILE_ROLES
 from app.database.connection import get_db
 from app.models.order_import import (
     ImportBatch, ImportRow, OrderItem, OrderSheet, week_start,
@@ -37,7 +38,7 @@ def require_tables(db: Session = Depends(get_db)):
 router = APIRouter(
     prefix="/imports",
     tags=["Order import"],
-    dependencies=[Depends(get_current_user), Depends(require_tables)]
+    dependencies=[Depends(require_roles(*FILE_ROLES)), Depends(require_tables)]
 )
 
 

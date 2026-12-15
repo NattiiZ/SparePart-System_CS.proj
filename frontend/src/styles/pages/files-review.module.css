@@ -40,12 +40,12 @@
 .stats .warn { background: var(--color-amber-50); color: var(--color-amber-800); }
 
 .notes {
+  flex-shrink: 0; /* รายการด้านล่างยาวมากจะบีบแถบนี้จนข้อความขาด */
   margin: 0;
-  padding: 0.5rem 1.25rem 0.5rem 2.25rem;
-  font-size: 0.78rem;
+  padding: 0.6rem 1.25rem;
   color: var(--color-amber-800);
   background: var(--color-amber-50);
-  max-height: 6rem;
+  max-height: min(17rem, 35vh);
   overflow: auto;
 }
 

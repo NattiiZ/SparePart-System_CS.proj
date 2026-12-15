@@ -3,9 +3,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import useAfterDelay from "../../hooks/use-after-delay";
 import useDelayedFlag from "../../hooks/use-delayed-flag";
 import { getErrorMessage, getOrderSheet, getOrderSheets, peekOrderSheet, watchOrderVersion } from "../../services/api";
-import { ORDER_TYPES, getParam } from "../../utils/route";
+import { ORDER_TYPES, getParam, getSearchParam, setParams } from "../../utils/route";
 import Dropdown from "../../components/dropdown";
-import { CheckSquare, FileX, FolderUp, ChevronDown, ChevronUp, ChevronsUpDown, SearchX, TriangleAlert } from "lucide-react";
+import { MousePointerClick, CheckSquare, FileX, FolderUp, ChevronDown, ChevronUp, ChevronsUpDown, SearchX, TriangleAlert } from "lucide-react";
 
 import { cachedOrdersFor, extractWeekNumber, findSheetForCategory, orderState, parseDate, parseOrdersFromPreview } from "../../services/orders";
 import LoadingCenter from "../../components/loading-center";
@@ -20,7 +20,7 @@ import OrderRow from "./orders-row";
 import { openPackingList } from "../packing/open-packing-list";
 import { subKeyOf } from "../packing/packing-groups";
 import { isCancelled, isUrgent } from "./orders-display";
-import { MENU_ANIM_MS, TABLE_PAGE_SIZE as PAGE } from "../../config";
+import { ORDER_FIRST_COL, ORDER_SELECT_ENABLED, canOpenMenu, MENU_ANIM_MS, TABLE_PAGE_SIZE as PAGE } from "../../config";
 
 // ---------- ค่าคงที่ของหน้า ----------
 const NO_ROWS = { start: 0, rows: [] };
@@ -45,7 +45,7 @@ const STATUS_FILTER_OPTIONS = [
 ];
 
 
-function OrdersPage({ onNavigate }) {
+function OrdersPage({ currentUser, onNavigate }) {
   const tableContainerRef = useRef(null);
 
   // หมวดหมู่เลือกจากเมนูย่อยใน Navbar (?type=spare|door) หน้าจะโหลดใหม่ทุกครั้งที่เปลี่ยน
@@ -53,7 +53,11 @@ function OrdersPage({ onNavigate }) {
   const [orderCategory] = useState(() =>
     getParam("type", ORDER_TYPES, ORDER_TYPES[0].id) === "door" ? "job_door" : "normal"
   );
-  const [searchOrder, setSearchOrder] = useState("");
+  const [searchOrder, setSearchOrder] = useState(getSearchParam);
+  // แก้คำค้นหาแล้ว เอา ?q= ออกจาก URL กด F5 จะได้ไม่กลับไปค้นหาคำเดิม
+  useEffect(() => {
+    if (searchOrder !== getSearchParam()) setParams({ q: null });
+  }, [searchOrder]);
   const deferredSearch = useDeferredValue(searchOrder);
   const [selectedWeek, setSelectedWeek] = useState("");
   const [urgentOnly, setUrgentOnly] = useState(false);
@@ -105,7 +109,7 @@ function OrdersPage({ onNavigate }) {
   const selectModeRef = useRef(false);
   useLayoutEffect(() => { selectModeRef.current = selectMode; }, [selectMode]);
   const openDetail = useCallback((o) => { if (!selectModeRef.current) setDetailOrder(o); }, []);
-  const COLS = orderCategory === "job_door" ? 20 : 19;
+  const COLS = (orderCategory === "job_door" ? 19 : 18) + (ORDER_FIRST_COL ? 1 : 0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   // ยังไม่มีไฟล์ Excel ในระบบ
@@ -392,7 +396,9 @@ function OrdersPage({ onNavigate }) {
                 )}
               </h1>
               <div ref={actionsRef} className={orderPageStyles.titleActions} style={{ paddingLeft: align.pad, gap: align.gap }}>
+              {/* ช่องของปุ่ม Select: ตำแหน่งเดิมคือใต้ชื่อตาราง ปิดปุ่มอยู่ = ช่องหุบ (CSS) เปิดกลับมาแล้วปุ่มอยู่ที่เดิม */}
               <span className={orderPageStyles.selectSlot} style={{ width: align.selectW }}>
+              {ORDER_SELECT_ENABLED && (
               <button
                 type="button"
                 className={`${orderPageStyles.orderSelectButton} ${selectUi ? orderPageStyles.orderSelectButtonOn : ""}`}
@@ -406,7 +412,56 @@ function OrdersPage({ onNavigate }) {
                 Select
                 <span className={`${orderPageStyles.orderSelectCount} ${selectUi ? orderPageStyles.orderSelectCountOn : ""}`}>{selected.size.toLocaleString()}</span>
               </button>
+              )}
               </span>
+              </div>
+            </div>
+
+            <div className={orderPageStyles.filterRow}>
+              <div className={orderPageStyles.fieldCol}>
+                <div className={orderPageStyles.orderFlexRow}>
+                  <input
+                    className="search-input"
+                    type="text"
+                    placeholder="Search part no., SO..."
+                    value={searchOrder}
+                    onChange={(e) => setSearchOrder(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className={orderPageStyles.fieldCol}>
+                <Dropdown
+                  prefix="Week:"
+                  value={selectedWeek}
+                  onChange={(v) => { keepWidths(); startTransition(() => setSelectedWeek(v)); }}
+                  title="Select week"
+                  className={orderPageStyles.filterMin}
+                  options={[
+                    { value: "all", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
+                    // จุดสีเขียวหน้าสุด = สัปดาห์ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
+                    ...availableWeeks.map((item, idx) => ({
+                      value: item.week,
+                      valueLabel: item.week,
+                      label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? "Latest week" : undefined} />{item.week} · {item.count.toLocaleString()} items</>,
+                    })),
+                  ]}
+                />
+              </div>
+
+              {[["Packed", packedFilter, setPackedFilter], ["Sent", sentFilter, setSentFilter]].map(([name, value, setter]) => (
+                <div key={name} className={orderPageStyles.fieldCol}>
+                  <Dropdown
+                    prefix={`${name}:`}
+                    value={value}
+                    onChange={(v) => { keepWidths(); startTransition(() => setter(v)); }}
+                    title={`Filter by Status ${name}`}
+                    className={orderPageStyles.filterStatusNamed}
+                    menuMinWidth={104}
+                    options={STATUS_FILTER_OPTIONS}
+                  />
+                </div>
+              ))}
 
               <button
                 type="button"
@@ -428,54 +483,6 @@ function OrdersPage({ onNavigate }) {
                 Urgent
                 <strong className={orderPageStyles.urgentCount}>{urgentOrders.length.toLocaleString()}</strong>
               </button>
-              </div>
-            </div>
-
-            <div className={orderPageStyles.filterRow}>
-              <div className={orderPageStyles.fieldCol}>
-                {/* <span className={orderPageStyles.fieldCap}>Search</span> */}
-                <div className={orderPageStyles.orderFlexRow}>
-                  <input
-                    className="search-input"
-                    type="text"
-                    placeholder="Search part no., SO..."
-                    value={searchOrder}
-                    onChange={(e) => setSearchOrder(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className={orderPageStyles.fieldCol}>
-                <span className={orderPageStyles.fieldCap}>Week</span>
-                <Dropdown
-                  value={selectedWeek}
-                  onChange={(v) => { keepWidths(); startTransition(() => setSelectedWeek(v)); }}
-                  title="Select week"
-                  className={orderPageStyles.filterMin}
-                  options={[
-                    { value: "all", label: <><span className={dropdownStyles.dropdownMark} />All Weeks</> },
-                    // จุดสีเขียวหน้าสุด = สัปดาห์ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
-                    ...availableWeeks.map((item, idx) => ({
-                      value: item.week,
-                      label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? "Latest week" : undefined} />{item.week} · {item.count.toLocaleString()} items</>,
-                    })),
-                  ]}
-                />
-              </div>
-
-              {[["Packed", packedFilter, setPackedFilter], ["Sent", sentFilter, setSentFilter]].map(([name, value, setter]) => (
-                <div key={name} className={orderPageStyles.fieldCol}>
-                  <span className={orderPageStyles.fieldCap}>{name}</span>
-                  <Dropdown
-                    value={value}
-                    onChange={(v) => { keepWidths(); startTransition(() => setter(v)); }}
-                    title={`Filter by Status ${name}`}
-                    className={orderPageStyles.filterStatus}
-                    menuMinWidth={104}
-                    options={STATUS_FILTER_OPTIONS}
-                  />
-                </div>
-              ))}
 
               <ResetFilterButton onClick={resetFilters} active={filtersDirty} />
             </div>
@@ -493,7 +500,7 @@ function OrdersPage({ onNavigate }) {
             >
               <thead>
                 <tr>
-                  <th className={orderPageStyles.orderDetailCol} aria-label="Details" />
+                  {ORDER_FIRST_COL && <th className={orderPageStyles.orderDetailCol} aria-label="Details" />}
                   {sortTh("item", "Item")}
                   <th className={`col-key ${orderPageStyles.thPo}`}>
                     <span className={orderPageStyles.orderDotSlot} />PO. NO
@@ -518,6 +525,7 @@ function OrdersPage({ onNavigate }) {
               </thead>
 
               <tbody
+                title={!selectMode && shownRows.length > 0 ? "Click to view details" : undefined}
                 onClick={(e) => {
                   // โหมดเลือก: คลิกที่แถว/ช่องติ๊ก (Shift+คลิก = เลือกทั้งช่วง) อ่านค่า Shift จาก click จริง
                   if (!selectMode) return;
@@ -561,7 +569,7 @@ function OrdersPage({ onNavigate }) {
                   icon={FileX}
                   title="No file uploaded yet"
                   desc="Upload an Excel file on the Files page first."
-                  action={onNavigate && { label: "Go to Files", icon: FolderUp, onClick: () => onNavigate("file") }}
+                  action={onNavigate && canOpenMenu(currentUser?.role, "file") && { label: "Go to Files", icon: FolderUp, onClick: () => onNavigate("file") }}
                 />
               ) : error ? (
                 <EmptyState icon={TriangleAlert} title="Couldn't load orders" desc={error} />
@@ -573,6 +581,9 @@ function OrdersPage({ onNavigate }) {
           <div className="table-footer">
             <span>{loading || error || noFile ? "" : `${urgentOnly ? "Urgent only • " : ""}Showing ${filteredOrders.length.toLocaleString()} of ${orders.length.toLocaleString()} orders`}</span>
             {selectMode && <span className={orderPageStyles.rowSelectHint}>Tip: Shift+click to select a range</span>}
+            {!selectMode && !loading && !error && !noFile && filteredOrders.length > 0 && (
+              <span className={orderPageStyles.rowOpenHint}><MousePointerClick aria-hidden="true" />Click a row to view details</span>
+            )}
             {!loading && !error && !noFile && filteredOrders.length > PAGE && (
               <Pager from={pageStart + 1} to={Math.min(pageStart + PAGE, filteredOrders.length)} total={filteredOrders.length}
                 onPrev={() => goPage(Math.max(pageStart - PAGE, 0))} prevDisabled={busy || pageStart === 0}
