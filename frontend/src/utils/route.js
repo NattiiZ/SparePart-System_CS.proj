@@ -33,5 +33,5 @@ export const setParams = (params) => {
     else query.delete(key);
   }
   const search = query.toString();
-  window.history.replaceState(null, "", window.location.pathname + (search ? `?${search}` : ""));
+  window.history.replaceState(window.history.state, "", window.location.pathname + (search ? `?${search}` : ""));
 };

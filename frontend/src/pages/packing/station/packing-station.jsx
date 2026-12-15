@@ -599,7 +599,7 @@ export default function PackingWorkstation({ group, categoryBadge, onBack, onDon
       <header className={styles.head}>
         <button type="button" className={styles.backBtn} onClick={handleBack} disabled={leaving}>
           {leaving ? <Loader2 className={`${styles.icon} ${styles.spin}`} /> : <ArrowLeft className={styles.icon} />}
-          <span>Orders to pack</span>
+          <span>Back</span>
         </button>
         <div className={styles.headMain}>
           <div className={styles.headTitle}>
@@ -1112,7 +1112,7 @@ export default function PackingWorkstation({ group, categoryBadge, onBack, onDon
         open={reopenOpen}
         tone="danger"
         title="Reopen this packing list?"
-        message="The packed quantities will be removed from the order status and the boxes will be unlocked for editing."
+        message="Packed quantities leave the order status and boxes are unlocked."
         confirmLabel="Reopen"
         busy={reopening}
         onConfirm={handleReopen}

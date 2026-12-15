@@ -195,7 +195,7 @@ export default function PackingPricePage({ group, categoryBadge, onBack }) {
       <header className={wsStyles.head}>
         <button type="button" className={wsStyles.backBtn} onClick={handleBack}>
           <ArrowLeft className={wsStyles.icon} />
-          <span>Back to Packing</span>
+          <span>Back</span>
         </button>
 
         <div className={wsStyles.headMain}>
@@ -398,7 +398,7 @@ export default function PackingPricePage({ group, categoryBadge, onBack }) {
         open={dialog === "reopen"}
         tone="danger"
         title="Reopen this price?"
-        message="The prices will be unlocked for editing and must be confirmed again before they appear in the Excel file."
+        message="Prices will be unlocked. Confirm again to include them in Excel."
         confirmLabel="Reopen"
         busy={busy}
         onConfirm={runDialog}

@@ -6,6 +6,7 @@ import {
   ShoppingBag,
   Boxes,
   BarChart3,
+  ArrowLeft,
   ChevronDown,
   LogOut,
   Calendar,
@@ -44,7 +45,7 @@ const ROLE_ICONS = {
   packer: Package,
 };
 
-export default function Navbar({ currentMenu = "overview", onSelectMenu: selectMenu, currentUser, onLogout }) {
+export default function Navbar({ currentMenu = "overview", onSelectMenu: selectMenu, currentUser, onLogout, onBack }) {
   // จอเล็ก: เมนูซ้ายเป็นแผงเลื่อนออกมา เลือกหน้าแล้วปิดเอง
   const [isNavOpen, setIsNavOpen] = useState(false);
   const onSelectMenu = (...args) => {
@@ -211,7 +212,6 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
       <aside
         className={`sidebar-root ${isNavOpen ? styles.sidebarRootOpen : ""}`}
         onClick={handleSidebarClick}
-        title={isCollapsed ? "Click empty area to expand menu" : "Click empty area to collapse menu"}
       >
         <div>
           {/* ส่วนหัวแบรนด์: โลโก้และชื่อระบบ Spare Part System */}
@@ -394,6 +394,12 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
           <button type="button" onClick={toggleNav} className={styles.topbarMenuButton} title="Open menu" aria-label="Open menu">
             <Menu className={styles.topbarIcon} />
           </button>
+          {/* ย้อนกลับ (หน้าแพ็ค/ราคามีปุ่มของตัวเอง CSS จะซ่อนปุ่มนี้) */}
+          {currentMenu !== "overview" && (
+            <button type="button" onClick={onBack} className={styles.topbarBack} title="Back" aria-label="Back">
+              <ArrowLeft className={styles.iconSm} />
+            </button>
+          )}
           {/* หัวข้อหน้าปัจจุบัน + หน้าย่อย */}
           {pageTitle && (
             <div className={styles.topbarTitle}>

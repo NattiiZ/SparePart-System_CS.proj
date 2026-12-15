@@ -194,11 +194,11 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
           title="Reset filters"
         />
         <span className={styles.toolbarCount}>
-          {counts.active} active accounts
+          <strong>{counts.active}</strong> active accounts
         </span>
         <button type="button" onClick={toggleForm}
           className={styles.addButton}>
-          <UserPlus className={styles.icon} /> Create user
+          <UserPlus className={styles.icon} /> New user
         </button>
       </div>
 
@@ -322,6 +322,7 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
                         type="button"
                         role="switch"
                         aria-checked={u.is_active}
+                        aria-label="Account enabled"
                         disabled={busy || !!locked}
                         title={locked || (u.is_active ? "Click to disable" : "Click to enable")}
                         onClick={() => toggleActive(u)}
@@ -333,9 +334,6 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
                           <span className={`${styles.switchThumb} ${
                             u.is_active ? styles.switchThumbOn : ""
                           }`} />
-                        </span>
-                        <span className={`${styles.switchLabel} ${u.is_active ? styles.switchLabelOn : styles.switchLabelOff}`}>
-                          {u.is_active ? "Enabled" : "Disabled"}
                         </span>
                       </button>
                     </div>

@@ -371,7 +371,7 @@
 
 .fm-table {
   table-layout: fixed;
-  min-width: 980px;
+  min-width: 1100px;
 }
 
 .fm-col-name :global(.file-name) {
@@ -392,8 +392,8 @@
 .fm-col-data {
   text-align: center !important;
   color: var(--color-slate-600);
-  padding-left: 6px !important;
-  padding-right: 6px !important;
+  padding-left: 14px !important;
+  padding-right: 14px !important;
 }
 
 th.fm-col-data {
@@ -411,7 +411,7 @@ th.fm-col-data {
 }
 
 .fm-table .filemanager-actions {
-  justify-content: center;
+  justify-content: flex-end; /* ปุ่มชิดขวา ที่ว่างอยู่หน้าปุ่ม ห่างจาก Uploaded by */
 }
 
 .fm-name-wrap {
@@ -554,3 +554,20 @@ html[data-theme="dark"] .toast-icon-error { color: #f0a4ad; }
 .col-w70 { width: 70px !important; }
 .col-w90 { width: 90px !important; }
 .col-w350 { width: 350px !important; }
+
+.fm-status { font-size: 0.75rem; color: var(--color-slate-500); }
+.fm-status-ok { font-weight: 700; color: var(--badge-done-fg); }
+.fm-status-warn { font-weight: 700; color: var(--badge-pending-fg); }
+
+/* คอลัมน์ข้อมูล Week ถึง Uploaded by: เว้นให้อ่านสบาย ที่เหลือเป็นของชื่อไฟล์ */
+.col-week, .col-date { width: 112px !important; }
+.col-time { width: 86px !important; }
+.col-size { width: 106px !important; }
+.col-by { width: 132px !important; }
+.col-actions { width: 320px !important; }
+
+/* ช่องติ๊กไฟล์ที่ใช้อยู่ กว้าง 20px + ช่องไฟ 10px / หัวคอลัมน์เยื้องเท่ากันให้ตรงชื่อไฟล์ */
+.fm-mark { display: inline-flex; flex: none; width: 20px; margin-right: 10px; }
+.fm-mark-icon { width: 20px; height: 20px; color: var(--badge-done-fg); }
+.fm-col-name :global(.file-name) { gap: 0; }
+.fm-name-head { padding-left: 30px; }

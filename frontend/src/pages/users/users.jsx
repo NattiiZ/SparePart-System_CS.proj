@@ -9,6 +9,7 @@ import {
   deleteUser,
   getAllRoles,
   getErrorMessage,
+  getPasswordResetRequests,
   getRegisterRequests,
   getUsers,
   reissueSetupLink,
@@ -46,7 +47,6 @@ export default function UsersPage({ currentUser }) {
   // users = User list, register = Account requests, reset = Password reset requests
   // แท็บย่อยอ่าน/เก็บใน URL (?section=...&tab=...) ค่าเริ่มต้นไม่ใส่ใน URL
   const [section, setSection] = useState(() => getParam("section", SECTIONS, "users"));
-  const current = SECTIONS.find((s) => s.id === section);
   // ชื่อ role ดึงจาก user_roles (name_th)
   const [roles, setRoles] = useState([]);
 
@@ -105,6 +105,19 @@ export default function UsersPage({ currentUser }) {
     setParams({ tab: id === "pending" ? null : id });
     load();
   };
+
+  // จำนวนคำขอที่รออนุมัติ โชว์บนแท็บ (โหลดใหม่เมื่อสลับแท็บ / รายการเปลี่ยน)
+  const [pendingCounts, setPendingCounts] = useState({});
+  const [countTick, setCountTick] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([getRegisterRequests("pending"), getPasswordResetRequests("pending")])
+      .then(([reg, reset]) => !cancelled && setPendingCounts({ register: reg.length, reset: reset.length }))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [section, countTick, loading]);
 
   const changeSection = (id) => {
     setSection(id);
@@ -169,11 +182,6 @@ export default function UsersPage({ currentUser }) {
 
   return (
     <div className={`${styles.page} page-fit`}>
-      <div>
-        <h1 className={styles.title}>{current.title}</h1>
-        {/* <p className="text-[13.5px] text-slate-500">{current.desc}</p> */}
-      </div>
-
       <div className={styles.menu}>
         {SECTIONS.map((s) => (
           <button
@@ -187,12 +195,17 @@ export default function UsersPage({ currentUser }) {
             }`}
           >
             {s.label}
+            {pendingCounts[s.id] > 0 && <span className={styles.badge}>{pendingCounts[s.id]}</span>}
           </button>
         ))}
         {/* ปุ่มRefreshอยู่แถวเดียวกับแท็บ ชิดขวา */}
         <button
           type="button"
-          onClick={() => (section === "register" ? load() : setPanelKey((k) => k + 1))}
+          onClick={() => {
+            setCountTick((k) => k + 1);
+            if (section === "register") load();
+            else setPanelKey((k) => k + 1);
+          }}
           className={`${styles.pushRight} refresh-button`}
         >
           <RefreshCw className={`${styles.icon} ${section === "register" && loading ? styles.spin : ""}`} /> Refresh

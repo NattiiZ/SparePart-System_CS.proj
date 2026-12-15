@@ -217,7 +217,7 @@ export default function FilesImportReview({ batch, busy, error, onCommit, onCanc
         )}
 
         <footer className={styles.foot}>
-          <span className={styles.footNote}>Dates as YYYY-MM-DD. The stored file is updated to match your choices.</span>
+          <span className={styles.footNote}>Dates as YYYY-MM-DD. The file will be updated.</span>
           <button type="button" className={styles.cancel} disabled={busy} onClick={onCancel}>Cancel upload</button>
           <button type="button" className={confirmDelete ? styles.saveDanger : styles.save} disabled={busy || !loaded} onClick={submit}>
             {busy ? <><span className="spinner" />Saving...</> : confirmDelete ? `Delete ${deleting.length} & save` : "Save"}

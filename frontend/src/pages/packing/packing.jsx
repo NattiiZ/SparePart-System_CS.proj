@@ -51,6 +51,9 @@ const SORT_VALUE = {
   aging: (g) => g.agingDays ?? null,
 };
 
+// คีย์ใบรวมใหม่ (ไม่ซ้ำกันด้วยเวลา)
+const newComboKey = (po) => `combo__${po.poKey}__${Date.now()}`;
+
 export default function PackingPage({ currentUser, onNavigate }) {
   // หมวดหมู่เลือกจากเมนูย่อยใน Navbar (?type=spare|door) หน้าจะโหลดใหม่ทุกครั้งที่เปลี่ยน
   // "normal" (Spare Part - Sheet Planning) | "job_door" (Door Foam - Sheet Door)
@@ -104,7 +107,10 @@ export default function PackingPage({ currentUser, onNavigate }) {
   };
 
   // เปิดหน้าราคา (หน้านั้นโหลดรายการจากใบ Packing List ที่บันทึกไว้เอง)
-  const handleOpenPrice = (group) => setPriceTarget({ group: packTarget(group) });
+  const handleOpenPrice = (group) => {
+    rememberScroll();
+    setPriceTarget({ group: packTarget(group) });
+  };
 
   // silent = รีเฟรชเบื้องหลังเพราะมีข้อมูลใหม่: พลาดก็เก็บตารางเดิมไว้
   const fetchRealOrders = async (category, silent = false) => {
@@ -289,7 +295,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
     // เลือกใบเดียว = แพ็คเดี่ยวเลย ไม่ต้องยืนยัน
     if (subs.length === 1) {
       setPicked({ po: null, keys: [] });
-      setSelectedGroup(subs[0]);
+      openStation(subs[0]);
       return;
     }
     setConfirmCombo({ po, subs });
@@ -298,7 +304,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
     const { po, subs } = confirmCombo;
     setConfirmCombo(null);
     setPicked({ po: null, keys: [] });
-    setSelectedGroup(buildCombo(subs, `combo__${po.poKey}__${Date.now()}`));
+    openStation(buildCombo(subs, newComboKey(po)));
   };
   const searchQ = searchText.toLowerCase().trim();
   const soHit = (g) => !!searchQ && g.so.toLowerCase().includes(searchQ) && !g.poNo.toLowerCase().includes(searchQ);
@@ -323,6 +329,17 @@ export default function PackingPage({ currentUser, onNavigate }) {
   // แบ่งหน้าละ PAGE ใบ (เหมือนหน้า Orders) วาดน้อยลง เปิดหน้า/สลับเมนูไม่ค้าง
   const [pageStart, setPageStart] = useState(0);
   const tableScrollRef = useRef(null);
+  // ตำแหน่งที่เลื่อนอยู่ตอนเปิดหน้าแพ็ค/ราคา กลับมาแล้วเลื่อนไปที่เดิม
+  const savedScrollRef = useRef(null);
+  const rememberScroll = () => {
+    const box = tableScrollRef.current;
+    savedScrollRef.current = { top: box?.scrollTop ?? 0, left: box?.scrollLeft ?? 0, page: window.scrollY };
+  };
+  const openStation = (group) => {
+    rememberScroll();
+    setSelectedGroup(group);
+  };
+  const inDetail = !!selectedGroup || !!priceTarget;
   // ตัวกรอง/เรียงเปลี่ยน → กลับหน้าแรกและเลื่อนขึ้นบนสุด
   // เปลี่ยนหน้า: ล็อกความกว้างคอลัมน์ตามหน้าปัจจุบัน ตารางไม่ขยับ (เหมือนหน้า Orders) / กรองใหม่ปลดล็อก
   const [pageWidths, setPageWidths] = useState(null);
@@ -339,7 +356,12 @@ export default function PackingPage({ currentUser, onNavigate }) {
     setPageWidths(keepWidthsRef.current);
     keepWidthsRef.current = null;
     if (tableScrollRef.current) tableScrollRef.current.scrollTop = 0;
-  }, [filteredGroups]);
+    // ดูเฉพาะตัวกรอง/เรียง: ข้อมูลโหลดใหม่ (เช่น กลับจากหน้าแพ็ค) ไม่เด้งไปหน้าแรก
+  }, [searchText, selectedWeek, statusFilter, urgentOnly, sort]);
+  // ข้อมูลใหม่มีน้อยลงจนหน้าที่เปิดอยู่ว่าง = ถอยไปหน้าสุดท้าย
+  if (pageStart > 0 && filteredGroups.length > 0 && pageStart >= filteredGroups.length) {
+    setPageStart(Math.floor((filteredGroups.length - 1) / PAGE) * PAGE);
+  }
   const goPage = (start) => {
     if (!pageWidths) {
       const ths = tableScrollRef.current?.querySelectorAll("thead th") || [];
@@ -362,7 +384,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
       th.style.boxSizing = w ? "border-box" : "";
       th.style.width = w ? `${w}px` : "";
     });
-  }, [pageWidths]);
+  }, [pageWidths, inDetail]);
 
   // กรอบ Q'TY กว้างเท่ากันทุกแถว พอดีกับตัวเลขที่ยาวสุดที่แสดงอยู่: วัดความกว้างจริงของเลข แล้วตั้ง --qty-w ให้ทั้งตาราง
   useLayoutEffect(() => {
@@ -374,7 +396,18 @@ export default function PackingPage({ currentUser, onNavigate }) {
     box.querySelectorAll(`.${P.qtyProgress} .${P.qtySlash}`).forEach((el) => { slash = Math.max(slash, el.offsetWidth); });
     // เลขซ้าย/ขวาช่องเท่ากัน (/ อยู่กลาง) + ช่องไฟ 3px×2 + padding กรอบหลาย SO 8px×2 + เผื่อ 2px
     if (side) box.style.setProperty("--qty-w", `${side * 2 + slash + 6 + 16 + 2}px`);
-  }, [shownGroups, expanded]);
+  }, [shownGroups, expanded, inDetail]);
+
+  // กลับมาที่ตาราง: เลื่อนไปตำแหน่งเดิม (รอจนมีแถวแล้ว)
+  useLayoutEffect(() => {
+    const saved = savedScrollRef.current;
+    const box = tableScrollRef.current;
+    if (!saved || inDetail || loading || !box || !shownGroups.length) return;
+    box.scrollTop = saved.top;
+    box.scrollLeft = saved.left;
+    window.scrollTo(0, saved.page);
+    savedScrollRef.current = null;
+  }, [inDetail, loading, shownGroups]);
 
   const filtersDirty = !!searchText || selectedWeek !== defaultWeek || statusFilter !== "all" || urgentOnly || !!sort.key;
   const resetFilters = () => {
@@ -560,7 +593,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                   {/* ปุ่มหลัก = งานของ role: ฝ่ายแพ็ค → Pack/View, ฝ่ายขาย → Price */}
                                   {canPack && child && isPicked(group) && picked.keys.length >= 2 ? (
                                     /* ติ๊กไว้แพ็ครวมแล้ว: แพ็คเดี่ยวไม่ได้ (เอาติ๊กออกก่อน) */
-                                    <button type="button" className={`${packingPageStyles.actionMain} ${packingPageStyles.actionMainPicked}`} disabled title="Selected to pack together. Untick it to pack this SO alone">
+                                    <button type="button" className={`${packingPageStyles.actionMain} ${packingPageStyles.actionMainPicked}`} disabled title="Untick to pack this SO alone">
                                       <Layers className={packingPageStyles.iconSm} />
                                       <span>Selected</span>
                                     </button>
@@ -579,7 +612,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                     <button
                                       type="button"
                                       className={`${packingPageStyles.actionMain} ${confirmed ? packingPageStyles.actionMainView : ""}`}
-                                      onClick={() => setSelectedGroup(packTarget(group))}
+                                      onClick={() => openStation(packTarget(group))}
                                     >
                                       <PackageCheck className={packingPageStyles.iconSm} />
                                       <span>{confirmed ? "View" : "Pack"}</span>
@@ -600,7 +633,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                   <PackingRowMenu
                                     items={[
                                       isAdmin
-                                        ? canPack && !(child && isPicked(group) && picked.keys.length >= 2) && { label: confirmed ? "View packing" : "Pack", icon: PackageCheck, onClick: () => setSelectedGroup(packTarget(group)) }
+                                        ? canPack && !(child && isPicked(group) && picked.keys.length >= 2) && { label: confirmed ? "View packing" : "Pack", icon: PackageCheck, onClick: () => openStation(packTarget(group)) }
                                         : hasSaved && { label: "Packing list", icon: FileText, onClick: () => openPackingList(packTarget(group).key) },
                                       canPack && showPrice && { label: priced ? "View price" : "Price", icon: CircleDollarSign, onClick: () => handleOpenPrice(group) },
                                     ].filter(Boolean)}
@@ -995,7 +1028,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                   </li>
                 ))}
               </ul>
-              <p className={packingPageStyles.confirmNote}>These SOs will share one packing list. You can split them again while it is still a draft.</p>
+              <p className={packingPageStyles.confirmNote}>They share one packing list. You can split it while it's a draft.</p>
               <div className={packingPageStyles.confirmActions}>
                 <button type="button" className={packingPageStyles.confirmCancel} onClick={() => setConfirmCombo(null)}>Cancel</button>
                 <button type="button" className={packingPageStyles.comboBtn} onClick={startCombo} autoFocus>

@@ -23,6 +23,9 @@ import { loadAllOrders } from "./services/orders";
 import styles from "./styles/App.module.css";
 const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "scroll", "wheel", "touchstart"];
 
+// depth = เปิดมากี่หน้าในแอป (ปุ่มย้อนกลับจะได้ไม่พาออกจากเว็บ)
+const pushPage = (url) => window.history.pushState({ depth: (window.history.state?.depth ?? 0) + 1 }, "", url);
+
 function App() {
   // หน้าตั้งรหัสผ่านจากลิงก์ เปิดได้โดยไม่ต้อง login
   const [isSetPassword, setIsSetPassword] = useState(() => window.location.pathname === "/set-password");
@@ -57,9 +60,9 @@ function App() {
     const url = MENU_PATHS[next] + search;
     // เข้าตาราง Orders / Packing จากหน้าอื่น: แทรกหน้าเลือกประเภทไว้ในประวัติก่อน กด Back จะได้กลับมาเลือกใหม่
     if (search.startsWith("?type=") && window.location.pathname !== MENU_PATHS[next]) {
-      window.history.pushState(null, "", MENU_PATHS[next]);
+      pushPage(MENU_PATHS[next]);
     }
-    if (url !== window.location.pathname + window.location.search) window.history.pushState(null, "", url);
+    if (url !== window.location.pathname + window.location.search) pushPage(url);
     setCurrentMenu(next);
     // เปิดหน้าใหม่ให้อ่านแท็บย่อยจาก URL แม้อยู่หน้าเดิม
     if (search) setNavKey((k) => k + 1);
@@ -71,7 +74,7 @@ function App() {
   // URL ที่ไม่รู้จักหรือไม่มีสิทธิ์ แก้ให้ตรงกับหน้าที่แสดงจริง
   useEffect(() => {
     if (currentUser && window.location.pathname !== MENU_PATHS[menu]) {
-      window.history.replaceState(null, "", MENU_PATHS[menu]);
+      window.history.replaceState(window.history.state, "", MENU_PATHS[menu]);
     }
   }, [currentUser, menu]);
 
@@ -178,6 +181,12 @@ function App() {
     setCurrentUser(user);
   };
 
+  // ปุ่มย้อนกลับบนแถบหัว: ไม่มีหน้าก่อนหน้าในแอป (เปิดจากลิงก์ / F5 หน้าแรก) ไป Overview
+  const goBack = () => {
+    if (window.history.state?.depth > 0) window.history.back();
+    else navigate("overview");
+  };
+
   const handleLogout = () => {
     setNotice("");
     setCurrentUser(null);
@@ -249,6 +258,7 @@ function App() {
       <Navbar
         currentMenu={menu}
         onSelectMenu={navigate}
+        onBack={goBack}
         currentUser={currentUser}
         onLogout={handleLogout}
       />
