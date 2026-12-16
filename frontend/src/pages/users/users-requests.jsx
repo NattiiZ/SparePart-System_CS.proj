@@ -4,6 +4,7 @@ import { runAction } from "../../utils/action-status";
 import { Check, CheckCircle2, ChevronDown, KeyRound, Link2, X, XCircle } from "lucide-react";
 import EmptyState from "../../components/empty-state";
 import ConfirmDialog from "../../components/confirm-dialog";
+import TabIndicator from "../../components/tab-indicator";
 import {
   approvePasswordResetRequest,
   getErrorMessage,
@@ -36,12 +37,15 @@ const FIELDS = [
 const formatDate = (value) =>
   value ? new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-";
 
+// initialPending = รายการรออนุมัติที่หน้าแม่โหลดไว้แล้ว (ตอนนับจำนวนบนแท็บ) เปิดแล้วขึ้นทันที
 // แสดงลิงก์ที่ได้หลังอนุมัติ ใช้ตัวเดียวกับหน้าAccount requests
-export default function UsersResetRequestsPanel({ onLink }) {
+export default function UsersResetRequestsPanel({ onLink, initialPending = null }) {
   // แท็บอ่าน/เก็บใน URL (?tab=approved)
   const [tab, setTab] = useState(() => getParam("tab", TABS, "pending"));
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [switched, setSwitched] = useState(false); // สลับแท็บย่อยแล้ว (เปิดหน้าครั้งแรกทั้งแผงเด้งอยู่แล้ว ไม่เด้งซ้อน)
+  // โหลดทั้งสองแท็บไว้ล่วงหน้า สลับแท็บแล้วขึ้นทันที (null = ยังโหลดไม่เสร็จ)
+  const [lists, setLists] = useState({ pending: initialPending, approved: null });
+  const rows = lists[tab];
   const [reloadKey, setReloadKey] = useState(0);
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
@@ -57,26 +61,30 @@ export default function UsersResetRequestsPanel({ onLink }) {
   useEffect(() => {
     let cancelled = false;
 
-    getPasswordResetRequests(tab)
-      .then((data) => !cancelled && setRows(data))
-      .catch((err) => !cancelled && setError(getErrorMessage(err, "Couldn't load list")))
-      .finally(() => !cancelled && setLoading(false));
+    for (const { id } of TABS) {
+      getPasswordResetRequests(id)
+        .then((data) => !cancelled && setLists((prev) => ({ ...prev, [id]: data })))
+        .catch((err) => {
+          if (cancelled) return;
+          setError(getErrorMessage(err, "Couldn't load list"));
+          setLists((prev) => ({ ...prev, [id]: prev[id] ?? [] }));
+        });
+    }
 
     return () => {
       cancelled = true;
     };
-  }, [tab, reloadKey]);
+  }, [reloadKey]);
 
   const load = () => {
-    setLoading(true);
     setError("");
     setReloadKey((k) => k + 1);
   };
 
   const changeTab = (id) => {
     if (id === tab) return;
-    setRows([]);
     setTab(id);
+    setSwitched(true);
     setParams({ tab: id === "pending" ? null : id });
     load();
   };
@@ -118,6 +126,9 @@ export default function UsersResetRequestsPanel({ onLink }) {
     setConfirmDel(null);
   };
 
+  // เปิดหน้า: รอข้อมูลชุดแรกก่อน แท็บย่อยกับเนื้อหาจะได้ค่อยๆ เข้าพร้อมกันทั้งแผง
+  if (!rows && !switched) return null;
+
   return (
     <div className={`${styles.panel} fit-grow`}>
       <div className={styles.tabs}>
@@ -125,6 +136,7 @@ export default function UsersResetRequestsPanel({ onLink }) {
           <button
             key={t.id}
             type="button"
+            data-tab-on={tab === t.id || undefined}
             onClick={() => changeTab(t.id)}
             className={`${styles.tab} ${
               tab === t.id ? styles.tabActive : styles.tabIdle
@@ -133,6 +145,7 @@ export default function UsersResetRequestsPanel({ onLink }) {
             {t.label}
           </button>
         ))}
+        <TabIndicator value={tab} variant="pill" />
       </div>
 
       {/* {tab === "approved" && (
@@ -141,7 +154,9 @@ export default function UsersResetRequestsPanel({ onLink }) {
 
       {error && <div className={styles.error}>{error}</div>}
 
-      {!loading && rows.length === 0 && (
+      {rows && (
+      <div key={tab} className={`${styles.panel} fit-grow ${switched ? "tab-rise" : ""}`}>
+      {rows.length === 0 && (
         <div className={styles.empty}>
           <EmptyState
             icon={KeyRound}
@@ -240,7 +255,9 @@ export default function UsersResetRequestsPanel({ onLink }) {
 
       </div>
 
-      {!loading && <div className="table-footer list-footer">Showing {rows.length} of {rows.length}</div>}
+      <div className="table-footer list-footer">Showing {rows.length} of {rows.length}</div>
+      </div>
+      )}
 
       {confirmDel && (
         <ConfirmDialog

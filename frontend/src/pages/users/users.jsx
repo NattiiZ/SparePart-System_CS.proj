@@ -5,6 +5,7 @@ import { Check, Copy, Link2, RefreshCw, Trash2, X } from "lucide-react";
 import Dropdown from "../../components/dropdown";
 import EmptyState from "../../components/empty-state";
 import ConfirmDialog from "../../components/confirm-dialog";
+import TabIndicator from "../../components/tab-indicator";
 import {
   approveRegisterRequest,
   deleteUser,
@@ -58,7 +59,9 @@ export default function UsersPage({ currentUser }) {
   const roleLabel = (code) => roles.find((r) => r.name === code)?.name_th || code;
   const [panelKey, setPanelKey] = useState(0);
   const [tab, setTab] = useState(() => (section === "register" ? getParam("tab", TABS, "pending") : "pending"));
-  const [rows, setRows] = useState([]);
+  // ชุดที่แสดงอยู่: แท็บกับแถวเปลี่ยนพร้อมกันตอนข้อมูลใหม่มาครบ (ระหว่างโหลดโชว์ชุดเดิม) เนื้อหาจึงค่อยๆ เข้าพร้อมข้อมูล ไม่โผล่ทีหลัง
+  const [shown, setShown] = useState({ tab: null, rows: [] }); // tab: null = ยังไม่เคยโหลดเสร็จ
+  const { tab: shownTab, rows } = shown;
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const [busyId, setBusyId] = useState(null);
@@ -84,8 +87,12 @@ export default function UsersPage({ currentUser }) {
         : getRegisterRequests(tab);
 
     fetchRows
-      .then((data) => !cancelled && setRows(data))
-      .catch((err) => !cancelled && setError(getErrorMessage(err, "Couldn't load list")))
+      .then((data) => !cancelled && setShown({ tab, rows: data }))
+      .catch((err) => {
+        if (cancelled) return;
+        setError(getErrorMessage(err, "Couldn't load list"));
+        setShown((prev) => (prev.tab === tab ? prev : { tab, rows: [] })); // ไม่ค้างแถวของแท็บอื่นไว้
+      })
       .finally(() => !cancelled && setLoading(false));
 
     return () => {
@@ -101,7 +108,6 @@ export default function UsersPage({ currentUser }) {
 
   const changeTab = (id) => {
     if (id === tab) return;
-    setRows([]);
     setTab(id);
     setParams({ tab: id === "pending" ? null : id });
     load();
@@ -109,11 +115,16 @@ export default function UsersPage({ currentUser }) {
 
   // จำนวนคำขอที่รออนุมัติ โชว์บนแท็บ (โหลดใหม่เมื่อสลับแท็บ / รายการเปลี่ยน)
   const [pendingCounts, setPendingCounts] = useState({});
+  const [resetPending, setResetPending] = useState(null); // ส่งให้แท็บ Password resets ใช้แสดงทันที
   const [countTick, setCountTick] = useState(0);
   useEffect(() => {
     let cancelled = false;
     Promise.all([getRegisterRequests("pending"), getPasswordResetRequests("pending")])
-      .then(([reg, reset]) => !cancelled && setPendingCounts({ register: reg.length, reset: reset.length }))
+      .then(([reg, reset]) => {
+        if (cancelled) return;
+        setPendingCounts({ register: reg.length, reset: reset.length });
+        setResetPending(reset);
+      })
       .catch(() => {});
     return () => {
       cancelled = true;
@@ -182,12 +193,13 @@ export default function UsersPage({ currentUser }) {
     setEdits((prev) => ({ ...prev, [id]: { ...prev[id], [key]: value } }));
 
   return (
-    <div className={`${styles.page} page-fit`}>
+    <div className={`${styles.page} page-fit quick-in`}>
       <div className={styles.menu}>
         {SECTIONS.map((s) => (
           <button
             key={s.id}
             type="button"
+            data-tab-on={section === s.id || undefined}
             onClick={() => changeSection(s.id)}
             className={`${styles.menuButton} ${
               section === s.id
@@ -199,6 +211,7 @@ export default function UsersPage({ currentUser }) {
             {pendingCounts[s.id] > 0 && <span className={styles.badge}>{pendingCounts[s.id]}</span>}
           </button>
         ))}
+        <TabIndicator value={section} />
         {/* ปุ่มRefreshอยู่แถวเดียวกับแท็บ ชิดขวา */}
         <button
           type="button"
@@ -220,6 +233,7 @@ export default function UsersPage({ currentUser }) {
           <button
             key={t.id}
             type="button"
+            data-tab-on={tab === t.id || undefined}
             onClick={() => changeTab(t.id)}
             className={`${styles.tab} ${
               tab === t.id ? styles.tabActive : styles.tabIdle
@@ -228,6 +242,7 @@ export default function UsersPage({ currentUser }) {
             {t.label}
           </button>
         ))}
+        <TabIndicator value={tab} variant="pill" />
       </div>
       )}
 
@@ -267,9 +282,9 @@ export default function UsersPage({ currentUser }) {
       {section === "users" ? (
         <UsersListPanel key={panelKey} roles={roles} currentUser={currentUser} onLink={showLink} onError={setErrorStable} />
       ) : section === "reset" ? (
-        <UsersResetRequestsPanel key={panelKey} onLink={showLink} />
+        <UsersResetRequestsPanel key={panelKey} onLink={showLink} initialPending={resetPending} />
       ) : (
-      <div className="table-card">
+      <div key={shownTab ?? tab} className="table-card">
       <div className="table-scroll">
         <table className={`${styles.table} ${styles.tableFixed}`}>
           <colgroup>
@@ -281,16 +296,16 @@ export default function UsersPage({ currentUser }) {
               <th className={styles.cell}>Employee ID</th>
               <th className={styles.cell}>Department</th>
               <th className={styles.cell}>Email</th>
-              <th className={styles.cellCenter}>{tab === "approved" ? "Account created" : "Requested on"}</th>
+              <th className={styles.cellCenter}>{shownTab === "approved" ? "Account created" : "Requested on"}</th>
               <th className={styles.cellCenter}>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {!loading && rows.length === 0 && (
+            {shownTab && rows.length === 0 && (
               <tr><td colSpan={8}>
                 <EmptyState
-                  title={tab === "pending" ? "No pending account requests" : "No approved requests yet"}
-                  desc={tab === "pending" ? "Incoming requests will appear here" : "Approved requests will appear here"}
+                  title={shownTab === "pending" ? "No pending account requests" : "No approved requests yet"}
+                  desc={shownTab === "pending" ? "Incoming requests will appear here" : "Approved requests will appear here"}
                 />
               </td></tr>
             )}
@@ -302,7 +317,7 @@ export default function UsersPage({ currentUser }) {
                   <td className={styles.cellName}>{row.first_name} {row.last_name}</td>
                   <td className={styles.cellMono}>{row.employee_id}</td>
                   <td className={styles.cell}>
-                    {tab === "pending" ? (
+                    {shownTab === "pending" ? (
                       <Dropdown
                         value={edit.role ?? row.role}
                         onChange={(role) => setEdit(row.id, "role", role)}
@@ -320,7 +335,7 @@ export default function UsersPage({ currentUser }) {
                   <td className={`${styles.cellMuted} ${styles.cellCenter}`}>{formatDate(row.created_at)}</td>
                   <td className={styles.cell}>
                     <div className={styles.actions}>
-                      {tab === "pending" && (
+                      {shownTab === "pending" && (
                         <>
                           <button type="button" disabled={busy} onClick={() => approve(row)}
                             className={styles.approveButton}>
@@ -332,13 +347,13 @@ export default function UsersPage({ currentUser }) {
                           </button>
                         </>
                       )}
-                      {tab === "approved" && (
+                      {shownTab === "approved" && (
                         <button type="button" disabled={busy} onClick={() => reissue(row)}
                           className={styles.detailButton}>
                           <Link2 className={styles.iconSm} /> New link
                         </button>
                       )}
-                      {tab === "approved" && (
+                      {shownTab === "approved" && (
                         <button type="button" disabled={busy} onClick={() => remove(row)}
                           className={styles.rejectButton}>
                           <Trash2 className={styles.iconSm} /> Cancel account
@@ -352,7 +367,7 @@ export default function UsersPage({ currentUser }) {
           </tbody>
         </table>
       </div>
-      <div className="table-footer">{loading ? "" : `Showing ${rows.length} of ${rows.length}`}</div>
+      <div className="table-footer">{!shownTab ? "" : `Showing ${rows.length} of ${rows.length}`}</div>
       </div>
       )}
 

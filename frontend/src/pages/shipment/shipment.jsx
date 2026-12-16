@@ -465,7 +465,7 @@ export default function ShipmentPage({ onNavigate }) {
             loading={loading}
           />
 
-          <div className={`table-card fit-fill ${orderPageStyles.tableCard}`}>
+          <div key={statusFilter} className={`table-card fit-fill tab-swap ${orderPageStyles.tableCard}`}>
             <div className={`table-scroll ${packingPageStyles.packingScroll}`}>
               <table className={`${packingPageStyles.packingTable} ${statusFilter === "sent" ? styles.shipSent : ""}`}>
                 <colgroup>
@@ -512,7 +512,7 @@ export default function ShipmentPage({ onNavigate }) {
                     <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin180}`}>Actions</th>
                   </tr>
                 </thead>
-                <tbody key={statusFilter} className="tab-swap">
+                <tbody>
                   {loading ? (
                     <tr className={orderPageStyles.emptyRow}>
                       <td colSpan={statusFilter === "sent" ? 9 : 8} className="empty-state">

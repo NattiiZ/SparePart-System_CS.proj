@@ -365,13 +365,15 @@ td {
 .app-enter .app-page > * > *:nth-child(4) { --app-delay: 0.26s; }
 .app-enter .app-page > * > *:nth-child(n + 5) { --app-delay: 0.33s; }
 
-/* สลับแท็บในตาราง (Not Shipped / Shipped, Not Packed / Packed): เนื้อตารางจางเข้าพร้อมเลื่อนขึ้นเล็กน้อย */
-@keyframes tab-swap-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: none; }
-}
-.tab-swap { animation: tab-swap-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
-@media (prefers-reduced-motion: reduce) { .tab-swap { animation: none; } }
+/* สลับแท็บในตาราง (Not Shipped / Shipped, Not Packed / Packed): เนื้อหาจางเข้าอยู่กับที่ ไม่เลื่อน
+   การ์ดตาราง: กรอบอยู่นิ่ง จางเฉพาะข้างใน (เขียน class ซ้ำให้ชนะแอนิเมชันเปิดหน้าของ .app-page ด้านบน) */
+.tab-swap.tab-swap.tab-swap { animation: app-fade-in 0.28s ease-out both; }
+.tab-swap.tab-swap.tab-swap.table-card { animation: none; }
+.tab-swap.table-card > * { animation: app-fade-in 0.28s ease-out both; }
+/* หน้า Users: สลับแท็บแล้วเลื่อนขึ้นแบบเดียวกับตอนเปิดหน้า แต่เร็วกว่าและไม่หน่วง */
+.app-page > .quick-in > *:nth-child(n) { animation-duration: 0.28s; animation-delay: 0s; }
+.tab-rise { animation: app-content-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .tab-rise { animation-name: app-fade-in; } }
 
 @media (prefers-reduced-motion: reduce) {
   .app-enter .sidebar-root,
