@@ -45,8 +45,8 @@ export const TOPBAR_DATE_ENABLED = false;
 // ---------- Polling / refresh ----------
 // เช็คการแจ้งเตือนใหม่ใน Navbar
 export const NOTIFY_POLL_MS = 60 * 1000;
-// จำนวนสัปดาห์ในกราฟ Dashboard
-export const DASHBOARD_CHART_WEEKS = 8;
+// จำนวน PO ในรายการ Overdue ของ Dashboard
+export const DASHBOARD_OVERDUE_ROWS = 20;
 
 // ---------- Tables ----------
 // แถวต่อหน้าในตาราง Orders / Packing
