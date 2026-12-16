@@ -1,13 +1,12 @@
-// หน้า Dashboard: ภาพรวมทั้งปีเป็นค่าเริ่มต้น เจาะดูเดือน / สัปดาห์ / ประเภทได้จากตัวกรองหรือกดที่กราฟ
+// หน้า Dashboard: ภาพรวมทั้งปีเป็นค่าเริ่มต้น เจาะดูสัปดาห์ / ประเภทได้จากตัวกรอง เจาะดูเดือนได้โดยกดที่กราฟ
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BarChart3, Calendar, CalendarDays, CalendarRange, CheckCircle2, ChevronRight, Layers, Table2 } from "lucide-react";
+import { BarChart3, Calendar, CalendarRange, CheckCircle2, Layers, Table2 } from "lucide-react";
 import { getErrorMessage, getLatestOrderSheet, getOrderSheets, getPackingSummaries, watchOrderVersion } from "../../services/api";
 import { CATEGORIES, MONTHS_TH as MONTHS, isOpen, loadAllOrders, monthOfWeek, orderState, weekText } from "../../services/orders";
 import { subKeyOf } from "../packing/packing-groups";
 import Dropdown from "../../components/dropdown";
 import LoadingCenter from "../../components/loading-center";
 import ResetFilterButton from "../../components/reset-filter";
-import { DASHBOARD_OVERDUE_ROWS } from "../../config";
 
 import styles from "../../styles/pages/dashboard.module.css";
 
@@ -18,9 +17,19 @@ const orderWord = (n) => (n === 1 ? "order" : "orders");
 // สถานะ 4 ขั้น เรียงตามลำดับงานจริง (แท่งกราฟซ้อนจากบนลงล่างตามลำดับนี้ Shipped อยู่ติดฐาน)
 const STAGES = [
   { key: "waitPack", label: "Pending", hint: "Not packed yet", tone: styles.tonePending },
-  { key: "waitPrice", label: "Packed", hint: "Waiting for price", tone: styles.tonePacked },
+  { key: "waitPrice", label: "Packed", hint: "Packed, waiting for price", tone: styles.tonePacked },
   { key: "waitShip", label: "Waiting Ship", hint: "Priced, ready to ship", tone: styles.toneWaitShip },
   { key: "shipped", label: "Shipped", hint: "Sent to customer", tone: styles.toneShipped },
+];
+
+// การ์ดสรุปด้านบน: เรียงจากส่งแล้วไปยังไม่แพ็ค
+const SUMMARY_STAGES = [...STAGES].reverse();
+
+// ช่วงความช้าของงานเลยกำหนดส่ง (วัน)
+const LATE_RANGES = [
+  { label: "1-7 days", from: 1, to: 7 },
+  { label: "8-30 days", from: 8, to: 30 },
+  { label: "Over 30 days", from: 31, to: Infinity },
 ];
 
 // นับจำนวนตามสถานะ (ไม่นับรายการยกเลิก)
@@ -42,14 +51,11 @@ function niceMax(max) {
   return (step || Math.ceil(rough)) * 4;
 }
 
-// แถบสัดส่วนสถานะ (ซ้าย = ส่งแล้ว ให้ความยาวเทียบกับเปอร์เซ็นต์ได้)
-function StageBar({ counts }) {
-  return (
-    <span className={styles.stageBar} aria-hidden="true">
-      {[...STAGES].reverse().map((s) => counts[s.key] > 0 && <span key={s.key} className={s.tone} style={{ flexGrow: counts[s.key] }} />)}
-    </span>
-  );
-}
+// ความคืบหน้าในการ์ดแยกประเภท: แพ็คแล้ว = ทุกรายการที่แพ็คเสร็จ รวมที่ส่งไปแล้ว
+const PROGRESS = [
+  { key: "packed", label: "Packed", tone: styles.toneProgress, of: (c) => c.total - c.waitPack },
+  { key: "shipped", label: "Shipped", tone: styles.toneShipped, of: (c) => c.shipped },
+];
 
 // กราฟแท่งซ้อนรายเดือน / รายสัปดาห์ กดแท่งเพื่อเจาะดูช่วงนั้น
 function StageChart({ items, selected, onSelect }) {
@@ -136,7 +142,7 @@ function StageTable({ items, selected, onSelect, firstColumn }) {
   );
 }
 
-export default function DashboardPage({ onNavigate }) {
+export default function DashboardPage() {
   const [orders, setOrders] = useState([]);
   const [packings, setPackings] = useState([]); // ใบ Packing List / ราคา ใช้แยกสถานะรอทำราคา รอส่ง
   const [loading, setLoading] = useState(true);
@@ -201,11 +207,9 @@ export default function DashboardPage({ onNavigate }) {
     [inPeriod]
   );
 
-  // สัปดาห์ที่มีข้อมูลในเดือนที่เลือก (ไม่เลือกเดือน = ทั้งปี)
-  const weeks = useMemo(
-    () => [...new Set(inYear.filter((o) => o.weekNo && (month === "all" || o.month === month)).map((o) => o.weekNo))].sort((a, b) => a - b),
-    [inYear, month]
-  );
+  // สัปดาห์ที่มีข้อมูลทั้งปี (ตัวกรอง) และเฉพาะเดือนที่กำลังดู (กราฟ)
+  const yearWeeks = useMemo(() => [...new Set(inYear.map((o) => o.weekNo).filter(Boolean))].sort((a, b) => a - b), [inYear]);
+  const weeks = useMemo(() => yearWeeks.filter((n) => month === "all" || monthOfWeek(selectedYear, n) === month), [yearWeeks, month, selectedYear]);
 
   // กราฟ: ทั้งปี = 12 เดือน, เลือกเดือน = ทุกสัปดาห์ของเดือนนั้น
   const chartItems = useMemo(() => {
@@ -221,37 +225,36 @@ export default function DashboardPage({ onNavigate }) {
   }, [inYear, category, month, weeks, selectedYear]);
   const noWeek = month === "all" ? inRange.filter((o) => o.stage && !o.weekNo).length : 0;
 
-  // งานเลยกำหนดส่งที่ยังไม่เสร็จ รวมตาม PO + SO เรียงจากช้าที่สุด
+  // งานเลยกำหนดส่งที่ยังไม่เสร็จ แยกตามช่วงความช้า
   const overdue = useMemo(() => {
-    const late = inRange.filter((o) => isOpen(o) && o.daysLeft !== null && o.daysLeft < 0);
-    const groups = new Map();
-    for (const o of late) {
-      const key = `${o.category}|${o.poNo}|${o.so}`;
-      const g = groups.get(key) || { key, category: o.category, poNo: String(o.poNo), so: String(o.so), count: 0, days: 0 };
-      g.count += 1;
-      g.days = Math.max(g.days, -o.daysLeft);
-      groups.set(key, g);
-    }
-    return { total: late.length, groups: [...groups.values()].sort((a, b) => b.days - a.days || b.count - a.count) };
+    const days = inRange.filter((o) => isOpen(o) && o.daysLeft !== null && o.daysLeft < 0).map((o) => -o.daysLeft);
+    return { total: days.length, ranges: LATE_RANGES.map((r) => ({ label: r.label, count: days.filter((d) => d >= r.from && d <= r.to).length })) };
   }, [inRange]);
 
+  // สัปดาห์ก่อนหน้า (ที่มีข้อมูล) ใช้เทียบอัตราส่งแล้ว
+  const prevWeek = useMemo(() => {
+    const before = yearWeeks.filter((n) => week !== "all" && n < week);
+    if (!before.length) return null;
+    const n = before[before.length - 1];
+    const counts = countStages(inYear.filter((o) => o.weekNo === n && (category === "all" || o.category === category)));
+    return counts.total ? { week: n, counts } : null;
+  }, [yearWeeks, inYear, week, category]);
+
   const pickMonth = (m) => { setMonth(m); setWeek("all"); };
+  // ตัวกรองสัปดาห์: กราฟแสดงสัปดาห์ในเดือนเดียวกันไว้เทียบ / All = กลับไปทั้งปี
   const pickWeek = (w) => {
     setWeek(w);
-    if (w !== "all") setMonth(monthOfWeek(selectedYear, w)); // กราฟแสดงสัปดาห์ในเดือนเดียวกันไว้เทียบ
+    setMonth(w === "all" ? "all" : monthOfWeek(selectedYear, w));
   };
   // กดแท่ง: เดือน = เจาะเข้าเดือน / สัปดาห์ = เลือก กดซ้ำ = ยกเลิก
   const pickItem = (value) => (month === "all" ? pickMonth(value) : setWeek(week === value ? "all" : value));
   const resetFilters = () => { setCategory("all"); setYear(0); pickMonth("all"); };
 
-  const openOverdue = (g) => {
-    const type = CATEGORIES.find((c) => c.id === g.category)?.type;
-    const search = g.so !== "-" ? g.so : g.poNo;
-    onNavigate?.("order", `?type=${type}${search !== "-" ? `&q=${encodeURIComponent(search)}` : ""}`);
-  };
-
   const periodLabel =
     week !== "all" ? `${weekText(week)}, ${selectedYear}` : month !== "all" ? `${MONTHS[month - 1]} ${selectedYear}` : `Full year ${selectedYear}`;
+  // หัวหน้า: บอกว่ากำลังดูช่วงไหน ประเภทไหน
+  const categoryLabel = CATEGORIES.find((c) => c.id === category)?.label || "All categories";
+  const viewingLabel = week !== "all" ? `Week ${week}, ${selectedYear}` : periodLabel;
   const show = (n) => (loading ? "-" : formatNumber(n));
   const showPercent = (n, total) => (loading || !total ? "-" : `${percent(n, total)}%`);
   const hasData = chartItems.some((i) => i.counts.total > 0);
@@ -260,8 +263,10 @@ export default function DashboardPage({ onNavigate }) {
     <div className={`app-container ${styles.fit}`}>
       <main className={`main-content ${styles.page}`}>
         <header className="topbar">
-          <div>
-            <h1>Dashboard</h1>
+          <div className={styles.heading}>
+            {/* ชื่อหน้ามีบนแถบบนแล้ว หัวข้อตรงนี้จึงบอกช่วงที่กำลังดูแทน */}
+            <h1 aria-live="polite">{viewingLabel}</h1>
+            <span className={`${styles.tag} ${category !== "all" ? styles.tagActive : ""}`}>{categoryLabel}</span>
           </div>
           <div className={`filter-bar filter-on-page ${styles.filters}`}>
             <Dropdown
@@ -271,16 +276,10 @@ export default function DashboardPage({ onNavigate }) {
               options={(years.length ? years : [selectedYear]).map((y) => ({ value: y, label: String(y) }))}
             />
             <Dropdown
-              filter prefix="Month:" icon={CalendarDays} title="Select month"
-              value={month}
-              onChange={pickMonth}
-              options={[{ value: "all", label: "All" }, ...MONTHS.map((label, i) => ({ value: i + 1, label }))]}
-            />
-            <Dropdown
               filter prefix="Week:" icon={CalendarRange} title="Select week"
               value={week}
               onChange={pickWeek}
-              options={[{ value: "all", label: "All" }, ...[...weeks].reverse().map((n) => ({ value: n, label: weekText(n) }))]}
+              options={[{ value: "all", label: "All" }, ...[...yearWeeks].reverse().map((n) => ({ value: n, label: weekText(n) }))]}
             />
             <Dropdown
               filter prefix={category === "all" ? "Category:" : undefined} icon={Layers} title="Select category"
@@ -299,53 +298,49 @@ export default function DashboardPage({ onNavigate }) {
         {error && <div className="error-message">{error}</div>}
         {loading && <LoadingCenter />}
 
-        {/* สรุปช่วงที่เลือก: ส่งแล้วกี่เปอร์เซ็นต์ + จำนวนแต่ละขั้น (จุดสีใช้เป็นคำอธิบายสีของกราฟด้วย) */}
-        <section className={`${styles.card} ${styles.summary}`} aria-label={`Summary, ${periodLabel}`}>
-          <div>
-            <p className={styles.label}>Shipped, {periodLabel}</p>
-            <p className={styles.heroValue}>{showPercent(counts.shipped, counts.total)}</p>
-            <p className={styles.sub}>
-              {show(counts.shipped)} of {show(counts.total)} orders
-              {cancelled > 0 && ` (${formatNumber(cancelled)} cancelled excluded)`}
-            </p>
-          </div>
-          <dl className={styles.stages}>
-            {STAGES.map((s) => (
-              <div key={s.key}>
-                <dt className={styles.label}><i className={`${styles.dot} ${s.tone}`} />{s.label}</dt>
-                <dd className={styles.stageValue}>{show(counts[s.key])}<span>{showPercent(counts[s.key], counts.total)}</span></dd>
-                <dd className={styles.sub}>{s.hint}</dd>
+        {/* สรุปช่วงที่เลือก: ส่งแล้วกี่เปอร์เซ็นต์ + จำนวนที่ค้างอยู่แต่ละขั้น (จุดสีใช้เป็นคำอธิบายสีของกราฟด้วย) */}
+        <section className={styles.summary} aria-label={`Summary, ${periodLabel}`}>
+          {SUMMARY_STAGES.map((s) => {
+            const shipped = s.key === "shipped";
+            const share = showPercent(counts[s.key], counts.total);
+            return (
+              <div key={s.key} className={`${styles.card} ${styles.stat}`} title={shipped && cancelled > 0 ? `${formatNumber(cancelled)} cancelled excluded` : s.hint}>
+                <p className={styles.label}><i className={`${styles.dot} ${s.tone}`} />{s.label}</p>
+                <p className={styles.statValue}>{shipped ? share : show(counts[s.key])}</p>
+                <p className={styles.sub}>{shipped ? `${show(counts.shipped)} of ${show(counts.total)} orders` : `${share} of orders`}</p>
               </div>
-            ))}
-          </dl>
+            );
+          })}
         </section>
 
         <div className={styles.body}>
           <section className={`${styles.card} ${styles.chartCard}`}>
             <div className={styles.cardHead}>
               <div>
-                <h2 className={styles.title}>{month === "all" ? `Orders by month, ${selectedYear}` : `Orders by week, ${MONTHS[month - 1]} ${selectedYear}`}</h2>
-                <p className={styles.sub}>
-                  {month === "all" ? "Select a month to see its weeks." : "Select a week to focus on it."}
-                  {noWeek > 0 && ` ${formatNumber(noWeek)} ${orderWord(noWeek)} without a week not shown.`}
-                </p>
+                <h2 className={styles.title}>{week !== "all" ? `Progress, ${weekText(week)}` : month === "all" ? "Orders by month" : "Orders by week"}</h2>
+                {week !== "all" && (
+                  <p className={styles.sub}>
+                    {prevWeek ? `Shipped ${showPercent(counts.shipped, counts.total)}, ${weekText(prevWeek.week)} was ${percent(prevWeek.counts.shipped, prevWeek.counts.total)}%` : `${formatNumber(counts.total)} ${orderWord(counts.total)}`}
+                  </p>
+                )}
+                {week === "all" && noWeek > 0 && <p className={styles.sub}>{formatNumber(noWeek)} without a week, not shown</p>}
               </div>
               <div className={styles.cardTools}>
-                {month !== "all" && <button type="button" className={styles.linkButton} onClick={() => pickMonth("all")}>Back to full year</button>}
-                <div className={styles.toggle} role="group" aria-label="View as">
+                {week === "all" && <div className={styles.toggle} role="group" aria-label="View as">
                   <button type="button" aria-pressed={view === "chart"} aria-label="Chart" title="Chart" onClick={() => setView("chart")}><BarChart3 /></button>
                   <button type="button" aria-pressed={view === "table"} aria-label="Table" title="Table" onClick={() => setView("table")}><Table2 /></button>
-                </div>
+                </div>}
               </div>
             </div>
-            {!loading && !hasData && <p className={styles.empty}>No orders match these filters</p>}
-            {hasData && view === "chart" && <StageChart key={month} items={chartItems} selected={week} onSelect={pickItem} />}
-            {hasData && view === "table" && <StageTable items={chartItems} selected={week} onSelect={pickItem} firstColumn={month === "all" ? "Month" : "Week"} />}
+            {!loading && !(week !== "all" ? counts.total > 0 : hasData) && <p className={styles.empty}>No orders match these filters</p>}
+            {/* สัปดาห์ที่เลือก: เว้นที่ไว้ใส่กราฟเวลาของแต่ละขั้น (แพ็ค / ราคา / ส่ง) เมื่อ API ส่งวันที่มา */}
+            {week === "all" && hasData && view === "chart" && <StageChart key={month} items={chartItems} selected={week} onSelect={pickItem} />}
+            {week === "all" && hasData && view === "table" && <StageTable items={chartItems} selected={week} onSelect={pickItem} firstColumn={month === "all" ? "Month" : "Week"} />}
           </section>
 
           <div className={styles.side}>
             <section className={`${styles.card} ${styles.categoryCard}`}>
-              <h2 className={styles.title}>Shipped by category</h2>
+              <h2 className={styles.title}>By category</h2>
               {categoryRows.map((c) => (
                 <button
                   key={c.id}
@@ -356,37 +351,38 @@ export default function DashboardPage({ onNavigate }) {
                   title={category === c.id ? "Show all categories" : `Show only ${c.label}`}
                 >
                   <span className={styles.categoryName}>{c.label}</span>
-                  <span className={styles.categoryValue}>{showPercent(c.counts.shipped, c.counts.total)}</span>
-                  <StageBar counts={c.counts} />
-                  <span className={styles.sub}>{show(c.counts.shipped)} of {show(c.counts.total)} orders</span>
+                  <span className={styles.sub}>{show(c.counts.total)} {orderWord(c.counts.total)}</span>
+                  {PROGRESS.map((p) => {
+                    const done = p.of(c.counts);
+                    return (
+                      <span key={p.key} className={styles.progress}>
+                        <span>{p.label}</span>
+                        <span className={styles.progressTrack} aria-hidden="true">
+                          <span className={p.tone} style={{ width: `${c.counts.total ? (done / c.counts.total) * 100 : 0}%` }} />
+                        </span>
+                        <strong>{showPercent(done, c.counts.total)}</strong>
+                      </span>
+                    );
+                  })}
+                  <span className={`${styles.sub} ${styles.categoryCounts}`}>
+                    {PROGRESS.map((p) => `${show(p.of(c.counts))} ${p.label.toLowerCase()}`).join(" · ")}
+                  </span>
                 </button>
               ))}
             </section>
 
             <section className={`${styles.card} ${styles.overdueCard}`}>
-              <div className={styles.cardHead}>
-                <h2 className={styles.title}>Overdue</h2>
-                {overdue.total > 0 && <span className={styles.overdueCount}>{formatNumber(overdue.total)} {orderWord(overdue.total)}</span>}
-              </div>
+              <h2 className={styles.title}>Overdue</h2>
               {!loading && !error && overdue.total === 0 && <p className={styles.empty}><CheckCircle2 />Nothing overdue</p>}
               {overdue.total > 0 && (
-                <ul className={styles.overdueList}>
-                  {overdue.groups.slice(0, DASHBOARD_OVERDUE_ROWS).map((g) => (
-                    <li key={g.key}>
-                      <button type="button" className={styles.overdueRow} onClick={() => openOverdue(g)} title="Open in Orders">
-                        <span className={styles.overdueName}>
-                          <strong>{g.poNo !== "-" ? g.poNo : `SO ${g.so}`}</strong>
-                          <span className={styles.sub}>SO {g.so}, {formatNumber(g.count)} {orderWord(g.count)}</span>
-                        </span>
-                        <span className={styles.overdueDays}>{formatNumber(g.days)}d late</span>
-                        <ChevronRight />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {overdue.groups.length > DASHBOARD_OVERDUE_ROWS && (
-                <p className={styles.sub}>Showing the {DASHBOARD_OVERDUE_ROWS} most overdue of {formatNumber(overdue.groups.length)} PO / SO</p>
+                <>
+                  <p className={styles.overdueCount}>{formatNumber(overdue.total)}<span>{orderWord(overdue.total)}</span></p>
+                  <dl className={styles.overdueRanges}>
+                    {overdue.ranges.map((r) => (
+                      <div key={r.label}><dt>{r.label}</dt><dd>{formatNumber(r.count)}</dd></div>
+                    ))}
+                  </dl>
+                </>
               )}
             </section>
           </div>

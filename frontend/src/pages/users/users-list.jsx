@@ -202,9 +202,6 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
           onClick={() => { setQuery(""); setStatusFilter("all"); setRoleFilter("all"); }}
           title="Reset filters"
         />
-        <span className={styles.toolbarCount} title="Active accounts">
-          <strong>{counts.active}</strong> <span className="filter-text">active accounts</span>
-        </span>
         <button type="button" onClick={toggleForm} title="New user"
           className={`filter-action ${styles.addButton}`}>
           <UserPlus className={styles.icon} /> <span className="filter-text">New user</span>
@@ -362,7 +359,12 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
         </table>
       </div>
       <div className="table-footer">
-        {loading ? "" : `Showing ${filtered.length} of ${counts.all} accounts`}
+        {!loading && (
+          <>
+            <span>Showing {filtered.length} of {counts.all} accounts</span>
+            <span className={styles.activeCount}>{counts.active} active</span>
+          </>
+        )}
       </div>
       </div>
 

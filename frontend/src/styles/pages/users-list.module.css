@@ -65,11 +65,19 @@
     }
   }
 
-  .toolbar-count {
+  /* จำนวนบัญชีที่ใช้งานอยู่ ท้ายตารางชิดขวา */
+  .active-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
     margin-left: auto;
-    font-size: 0.75rem;
-    line-height: 1.33333;
-    color: var(--color-slate-500);
+  }
+  .active-count::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background-color: var(--color-emerald-600);
   }
 
   .add-button {
@@ -569,24 +577,5 @@ button.role-new:hover {
   filter: brightness(1.08);
 }
 
-/* จำนวนบัญชีที่ใช้งานอยู่: ป้ายเขียวต่อจากตัวกรอง / ปุ่ม Create ชิดขวา ขนาดเท่าปุ่ม Refresh */
-.toolbar .toolbar-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  height: 2.25rem;
-  margin-left: 0.5rem;
-  padding-inline: 0.875rem;
-  border: 1px solid var(--badge-done-bd);
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  color: var(--badge-done-fg);
-  background-color: var(--badge-done-bg);
-}
-.toolbar .toolbar-count strong { font-size: 1.0625rem; }
+/* ปุ่ม Create ชิดขวา ขนาดเท่าปุ่ม Refresh */
 .toolbar .add-button { justify-content: center; width: 8rem; height: 2.5rem; margin-left: auto; }
-@media (max-width: 1023px) {
-  .toolbar .toolbar-count { height: 24px; margin-left: auto; padding-inline: 10px; }
-  .toolbar .toolbar-count strong { font-size: 12px; }
-  .toolbar .add-button { margin-left: 0; }
-}
