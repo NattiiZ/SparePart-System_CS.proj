@@ -273,7 +273,7 @@ export default function PackingPricePage({ group, onBack, onSaved }) {
             )}
           </div>
 
-          <div className={styles.searchWrap}>
+          <div className={`filter-search ${styles.searchWrap}`}>
             <Search className={styles.searchIcon} />
             <input
               type="text"

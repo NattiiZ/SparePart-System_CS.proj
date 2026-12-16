@@ -585,3 +585,8 @@ button.role-new:hover {
 }
 .toolbar .toolbar-count strong { font-size: 1.0625rem; }
 .toolbar .add-button { justify-content: center; width: 8rem; height: 2.5rem; margin-left: auto; }
+@media (max-width: 1023px) {
+  .toolbar .toolbar-count { height: 24px; margin-left: auto; padding-inline: 10px; }
+  .toolbar .toolbar-count strong { font-size: 12px; }
+  .toolbar .add-button { margin-left: 0; }
+}

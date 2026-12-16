@@ -208,8 +208,9 @@ export default function UsersPage({ currentUser }) {
             else setPanelKey((k) => k + 1);
           }}
           className={`${styles.pushRight} refresh-button`}
+          title="Refresh"
         >
-          <RefreshCw className={`${styles.icon} ${section === "register" && loading ? styles.spin : ""}`} /> Refresh
+          <RefreshCw className={`${styles.icon} ${section === "register" && loading ? styles.spin : ""}`} /> <span className={styles.refreshText}>Refresh</span>
         </button>
       </div>
 

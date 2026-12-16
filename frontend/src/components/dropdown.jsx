@@ -12,6 +12,7 @@ const FILTER_SIZE = { sm: "dropdownFilterSm", md: "dropdownFilterMd", lg: "dropd
 // และ render ไว้ที่ body (portal) เพราะแอนิเมชัน transform ของหน้าเพจทำให้ fixed เพี้ยนตำแหน่ง
 // options: [{ value, label, valueLabel? }] valueLabel = ข้อความบนปุ่มเมื่อเลือกแล้ว (ไม่ใส่ = ใช้ label)
 // prefix: ชื่อตัวกรองหน้าค่าที่เลือก เช่น "Packed:" (แสดงบนปุ่มเท่านั้น ไม่ซ้ำในรายการ)
+// icon: จอคอมแสดงเฉพาะตัวกรอง "sm" ที่ไม่มี prefix / จอเล็ก (ใน .filter-bar) แสดงแทน prefix และเหลือแต่ไอคอนเมื่อยังไม่ได้กรอง
 // filter: ช่องตัวกรองของหน้า เมนูกว้างเท่าปุ่ม / ความกว้าง: true = กลาง, "sm" = Orders Packing, "md" = Files, "lg" = Users
 export default function Dropdown({
   options,
@@ -31,6 +32,7 @@ export default function Dropdown({
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
   const selected = options.find((o) => o.value === value);
+  const unfiltered = filter && Icon && (value === "all" || value === ""); // ยังไม่ได้กรอง
 
   // วางเมนูใต้ปุ่ม (หรือเหนือปุ่มถ้าที่ด้านล่างไม่พอ)
   useLayoutEffect(() => {
@@ -39,7 +41,8 @@ export default function Dropdown({
       const r = triggerRef.current.getBoundingClientRect();
       const menuH = Math.min(options.length * 36 + 12, 240);
       const below = window.innerHeight - r.bottom > menuH + 8;
-      const width = filter ? r.width : Math.max(r.width, 160);
+      // จอเล็กปุ่มเหลือแต่ไอคอน เมนูจึงต้องกว้างกว่าปุ่ม
+      const width = filter && window.innerWidth >= 1024 ? r.width : Math.max(r.width, 160);
       setPos({
         // ไม่ให้เมนูล้นขอบขวาของหน้าจอ
         left: Math.max(8, Math.min(r.left, window.innerWidth - width - 12)),
@@ -85,7 +88,7 @@ export default function Dropdown({
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`${styles.dropdownTrigger} ${filter ? styles.dropdownFilter : ""} ${styles[FILTER_SIZE[filter]] ?? ""} ${open ? styles.dropdownTriggerOpen : ""} ${highlight ? styles.dropdownTriggerHighlight : ""} ${className}`}
+        className={`${styles.dropdownTrigger} ${filter ? styles.dropdownFilter : ""} ${styles[FILTER_SIZE[filter]] ?? ""} ${unfiltered ? styles.dropdownUnfiltered : ""} ${open ? styles.dropdownTriggerOpen : ""} ${highlight ? styles.dropdownTriggerHighlight : ""} ${className}`}
       >
         {Icon && <Icon className={styles.dropdownIcon} />}
         <span className={selected ? styles.dropdownValue : styles.dropdownPlaceholder}>

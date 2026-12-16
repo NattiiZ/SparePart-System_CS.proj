@@ -1104,7 +1104,7 @@ html[data-theme="dark"] .sidebar-logo-mark circle:nth-of-type(2) { fill: #0c5ca8
   position: fixed;
   top: 68px;
   left: 184px;
-  z-index: 50;
+  z-index: 60; /* อยู่เหนือวงหมุนโหลดของเนื้อหา (50) */
   display: flex;
   height: 1.5rem;
   width: 1.5rem;
@@ -1364,3 +1364,26 @@ html[data-theme="dark"] .lang-pill-active { color: #7db7ee; }
 }
 
 
+
+/* ===== มือถือ/แท็บเล็ต: ตัดของที่ไม่จำเป็นออกจากแถบบน ให้โล่งขึ้น ===== */
+@media (max-width: 1023px) {
+  /* ย้อนกลับ: มีปุ่ม Back ของเบราว์เซอร์ / เมนูซ้ายอยู่แล้ว เหลือเฉพาะหน้าแพ็ค-ราคาที่ต้องบันทึกก่อนออก */
+  .topbar-back { display: none; }
+  :global(body.page-back) .topbar-back { display: flex; }
+}
+@media (max-width: 767px) {
+  /* เส้นทางหน้า (Orders > Spare Part) ย่อเป็นชื่อหน้า + ป้ายประเภทเล็กๆ */
+  .topbar-title { gap: 8px; }
+  .topbar-title-main { font-size: 1rem; }
+  .topbar-title-sep { display: none; }
+  .topbar-title-sub {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--color-slate-100);
+    color: var(--color-slate-600);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  html[data-theme="dark"] .topbar-title-sub { background: rgba(148, 163, 184, .16); color: #cbd5e1; }
+}

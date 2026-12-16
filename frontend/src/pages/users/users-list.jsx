@@ -1,7 +1,7 @@
 // แท็บรายชื่อผู้ใช้: เพิ่ม แก้ไข ปิดบัญชี
 import { useEffect, useMemo, useState } from "react";
 import { runAction } from "../../utils/action-status";
-import { ArrowRight, Check, Crown, Search, ShieldAlert, UserPlus, X } from "lucide-react";
+import { ArrowRight, Building2, Check, CircleDot, Crown, Search, ShieldAlert, UserPlus, X } from "lucide-react";
 import Dropdown from "../../components/dropdown";
 import ConfirmDialog from "../../components/confirm-dialog";
 import ResetFilterButton from "../../components/reset-filter";
@@ -169,8 +169,8 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
 
   return (
     <div className={`${styles.panel} fit-grow`}>
-      <div className={styles.toolbar}>
-        <div className={styles.searchWrap}>
+      <div className={`filter-bar filter-on-page ${styles.toolbar}`}>
+        <div className={`filter-search ${styles.searchWrap}`}>
           <Search className={styles.searchIcon} />
           <input
             value={query}
@@ -182,6 +182,7 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
         <Dropdown
           filter="lg"
           prefix={statusFilter === "all" ? "Status:" : undefined}
+          icon={CircleDot}
           title="Filter by status"
           value={statusFilter}
           onChange={setStatusFilter}
@@ -190,6 +191,7 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
         <Dropdown
           filter="lg"
           prefix={roleFilter === "all" ? "Department:" : undefined}
+          icon={Building2}
           title="Filter by department"
           value={roleFilter}
           onChange={setRoleFilter}
@@ -200,12 +202,12 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
           onClick={() => { setQuery(""); setStatusFilter("all"); setRoleFilter("all"); }}
           title="Reset filters"
         />
-        <span className={styles.toolbarCount}>
-          <strong>{counts.active}</strong> active accounts
+        <span className={styles.toolbarCount} title="Active accounts">
+          <strong>{counts.active}</strong> <span className="filter-text">active accounts</span>
         </span>
-        <button type="button" onClick={toggleForm}
-          className={styles.addButton}>
-          <UserPlus className={styles.icon} /> New user
+        <button type="button" onClick={toggleForm} title="New user"
+          className={`filter-action ${styles.addButton}`}>
+          <UserPlus className={styles.icon} /> <span className="filter-text">New user</span>
         </button>
       </div>
 

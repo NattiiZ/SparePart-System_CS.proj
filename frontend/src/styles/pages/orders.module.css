@@ -444,12 +444,6 @@
     padding-left: 9px;
     padding-right: 9px;
   }
-  .order-flex-row {
-    flex: 1 1 100%;
-  }
-  .order-flex-row :global(.search-input) {
-    width: 100%;
-  }
 }
 
 /* ===== ธีมมืด (ใช้เมื่อ <html data-theme="dark">) ===== */
@@ -935,32 +929,8 @@ html[data-theme="dark"] .urgent-view :global(.order-table) tbody tr.order-row.ro
 .row-ban { width: 15px; height: 15px; color: var(--color-slate-400); cursor: not-allowed; flex: none; }
 .selecting .row-ban { display: inline-block; }
 
-/* มือถือ: ตัวกรองเป็นตาราง 3 ช่อง + ปุ่มรีเซ็ต อยู่บรรทัดเดียว ประหยัดความสูง */
+/* มือถือ: แถบตัวกรองแบบย่ออยู่ใน styles/filter-bar.css */
 @media (max-width: 767px) {
-  :global(.section-header):has(.title-actions) > div:last-child {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
-    gap: 6px !important;
-    align-items: end;
-    width: 100%;
-  }
-  :global(.section-header):has(.title-actions) > div:last-child > .field-col:first-child {
-    grid-column: 1 / -1;
-  }
-  /* มือถือ: ค้นหา / Week + Packed / Sent + Urgent + Reset */
-  :global(.section-header):has(.title-actions) > div:last-child > .field-col:nth-child(3) {
-    grid-column: 2 / -1;
-  }
-  :global(.section-header):has(.title-actions) > div:last-child > :global(.order-urgent-filter) {
-    width: 100%;
-  }
-  .field-col {
-    min-width: 0;
-  }
-  .filter-field {
-    width: 100% !important; /* เต็มช่องตารางแทนความกว้างกลางใน dropdown.module.css */
-    min-width: 0;
-  }
   .title-actions {
     padding-left: 0 !important;
   }

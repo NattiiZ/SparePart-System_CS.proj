@@ -636,5 +636,10 @@ html[data-theme="dark"] .toast-icon-error { color: #f0a4ad; }
   font-size: 0.75rem; font-weight: 700; white-space: nowrap;
 }
 .fm-badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.fm-badge :global(.filter-text) { margin-left: -3px; } /* ช่องไฟเท่าเว้นวรรคปกติ */
+@media (max-width: 1023px) {
+  .fm-toolbar { margin-bottom: 8px; }
+  .fm-badge { margin-left: auto; padding-right: 8px; } /* ดันสถานะ + ปุ่มไปชิดขวา */
+}
 .fm-badge-ok { color: var(--badge-done-fg); }
 .fm-badge-warn { color: var(--badge-pending-fg); }

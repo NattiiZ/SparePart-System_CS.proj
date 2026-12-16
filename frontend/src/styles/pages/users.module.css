@@ -511,3 +511,12 @@ html[data-theme="dark"] .menu .menu-button-active { color: #93bfe8; border-botto
   color: #fff;
   background-color: #d64545;
 }
+
+/* มือถือ: แท็บ + ปุ่ม Refresh (เหลือไอคอน) อยู่บรรทัดเดียว */
+@media (max-width: 767px) {
+  .page { padding: 8px; }
+  .page .menu { flex-wrap: nowrap; align-items: center; gap: 14px; }
+  .page .menu .menu-button { flex: 0 0 auto; padding: 8px 0; font-size: 12px; white-space: nowrap; }
+  .page .menu .push-right { flex: 0 0 auto; width: 32px; min-width: 0; height: 32px; min-height: 0; padding: 0; justify-content: center; border-radius: 999px; }
+  .refresh-text { display: none; }
+}
