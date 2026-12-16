@@ -1,5 +1,6 @@
 // แท็บคำขอสมัคร / คำขอรีเซ็ตรหัสผ่าน ในหน้าจัดการผู้ใช้
 import { useEffect, useState } from "react";
+import { runAction } from "../../utils/action-status";
 import { Check, CheckCircle2, ChevronDown, KeyRound, Link2, X, XCircle } from "lucide-react";
 import EmptyState from "../../components/empty-state";
 import ConfirmDialog from "../../components/confirm-dialog";
@@ -84,7 +85,7 @@ export default function UsersResetRequestsPanel({ onLink }) {
     setBusyId(id);
     setError("");
     try {
-      await action();
+      await runAction("Saving...", async () => { await action(); });
       load();
     } catch (err) {
       setError(getErrorMessage(err, "Something went wrong. Please try again."));

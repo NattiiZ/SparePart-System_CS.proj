@@ -1,5 +1,6 @@
 // หน้า Files: รายการไฟล์ อัปโหลด ตรวจก่อนนำเข้า และดูตัวอย่างชีต
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { runAction } from "../../utils/action-status";
 import { createPortal } from "react-dom";
 import { CheckCircle2, Download, Eye, FileSpreadsheet, FileUp, SearchX, Trash2 } from "lucide-react";
 import { getFiles, getFilePreview, deleteFile, downloadFile, downloadTemplate, getErrorMessage } from "../../services/api";
@@ -168,13 +169,15 @@ function FilesPage()
         try {
             setUploading(true);
             setReviewError("");
-            const result = await commitImport(review.id, body);
-            setReview(null);
-            const skipped = result.applied?.delete_skipped || [];
-            if (skipped.length)
-                setError(`Saved. ${skipped.length} packed item(s) were kept instead of deleted: ${skipped.slice(0, 10).join(", ")}`);
-            setUploading(false);
-            await fetchFiles(true);
+            await runAction("Saving import...", async () => {
+                const result = await commitImport(review.id, body);
+                setReview(null);
+                const skipped = result.applied?.delete_skipped || [];
+                if (skipped.length)
+                    setError(`Saved. ${skipped.length} packed item(s) were kept instead of deleted: ${skipped.slice(0, 10).join(", ")}`);
+                setUploading(false);
+                await fetchFiles(true);
+            });
         }
         catch (err) {
             setReviewError(importErrorText(err, "Couldn't save"));
@@ -261,15 +264,17 @@ function FilesPage()
         try {
             setDeleting(true);
             setError("");
-            await deleteFile(file.id);
-
-            if (selectedFile?.id === file.id) {
-                setSelectedFile(null);
-                setPreview(null);
-            }
-
             setPendingDelete(null);
-            await fetchFiles();
+            await runAction("Deleting file...", async () => {
+                await deleteFile(file.id);
+
+                if (selectedFile?.id === file.id) {
+                    setSelectedFile(null);
+                    setPreview(null);
+                }
+
+                await fetchFiles();
+            });
         }
         catch (err) {
             setPendingDelete(null);

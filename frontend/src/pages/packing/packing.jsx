@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import useAfterDelay from "../../hooks/use-after-delay";
 import useDelayedFlag from "../../hooks/use-delayed-flag";
 import { createPortal } from "react-dom";
-import { CheckCircle2, ChevronDown, Layers, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, PackageCheck, SearchX, TriangleAlert, X } from "lucide-react";
+import { ChevronDown, Layers, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, PackageCheck, SearchX, TriangleAlert } from "lucide-react";
 import Highlight from "../../components/highlight";
 import { getErrorMessage, getOrderSheet, getOrderSheets, getPackingSummaries, peekPackingSummaries, watchOrderVersion } from "../../services/api";
 import StatusTabs from "../../components/status-tabs";
@@ -26,12 +26,11 @@ import dropdownStyles from "../../styles/components/dropdown.module.css";
 import packingPageStyles from "../../styles/pages/packing.module.css";
 import orderPageStyles from "../../styles/pages/orders.module.css";
 import Pager from "../../components/pager";
-import wsStyles from "../../styles/pages/packing-station.module.css";
 import PackingInfo from "./packing-info";
 import PackingRowMenu from "./packing-menu";
 import { groupOrdersForPacking, poKeyOf, soLooksWrong, groupByPo, buildCombo, packedProgress } from "./packing-groups";
 import { AGING_CLASS } from "../orders/orders-display";
-import { canOpenMenu, MENU_ANIM_MS, TABLE_PAGE_SIZE as PAGE } from "../../config";
+import { canOpenMenu, packingTableTitle, MENU_ANIM_MS, TABLE_PAGE_SIZE as PAGE } from "../../config";
 
 // ---------- ค่าคงที่ของหน้า ----------
 // ใบย่อย (หน่วยที่แพ็ค) = 1 ลูกค้า / 1 SO / 1 PO ในสัปดาห์นั้น แล้วตารางรวมใบย่อยเป็น 1 แถวต่อ PO (กางดูได้)
@@ -61,7 +60,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
   const [selectedWeek, setSelectedWeek] = useState("all");
   const defaultWeek = "all"; // เริ่มต้น/รีเซ็ต = ทุกสัปดาห์
   // แท็บบน: todo = ยังไม่ทำ / done = ทำแล้ว (ฝ่ายแพ็ค = แพ็ค, ฝ่ายขาย = ทำราคา)
-  const [statusFilter, setStatusFilter] = useState(() => getParam("tab", [{ id: "todo" }, { id: "done" }], "todo"));
+  const [statusFilter, setStatusFilter] = useState(() => getParam("tab", [{ id: "todo" }, { id: "done" }, { id: "priced" }], "todo"));
   const [urgentOnly, setUrgentOnly] = useState(false);
   const [sort, setSort] = useState({ key: null, dir: "asc" });
   // กดหัวคอลัมน์: น้อย→มาก, มาก→น้อย, ยกเลิก (เหมือนหน้า Orders)
@@ -82,13 +81,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
   const [priceTarget, setPriceTarget] = useState(null); // { group }
   const [packingMap, setPackingMap] = useState(() => Object.fromEntries((peekPackingSummaries() ?? []).map((r) => [r.key, r]))); // key -> สรุปสถานะ (draft/confirmed) จากฐานข้อมูล
   const [packingError, setPackingError] = useState("");
-  const [toast, setToast] = useState(null); // { text, sub } แจ้งเตือนหลังออกใบ Packing List
-
-  useEffect(() => {
-    if (!toast) return undefined;
-    const t = setTimeout(() => setToast(null), 5000);
-    return () => clearTimeout(t);
-  }, [toast]);
   
 
   // สถานะการแพ็คมาแล้ว (จากที่จำไว้หรือโหลดเสร็จ) ค่อยแสดงรายการ คอลัมน์สถานะจะไม่ขยับทีหลัง
@@ -203,11 +195,31 @@ export default function PackingPage({ currentUser, onNavigate }) {
       if (group.statusTone !== "done") return null;
       return recFor(group)?.priceStatus === "confirmed" ? "done" : "todo";
     }
+    // แอดมิน: ดูทั้งสายงาน ยังไม่แพ็ค -> แพ็คแล้วรอทำราคา -> ทำราคาแล้ว
+    if (isAdmin) {
+      if (group.statusTone !== "done") return "todo";
+      return recFor(group)?.priceStatus === "confirmed" ? "priced" : "done";
+    }
     return group.statusTone === "done" ? "done" : "todo";
   };
   const TABS = priceView
     ? [{ id: "todo", label: "No Price" }, { id: "done", label: "Priced" }]
-    : [{ id: "todo", label: "Not Packed" }, { id: "done", label: "Packed" }];
+    : isAdmin
+      ? [{ id: "todo", label: "Not Packed" }, { id: "done", label: "Packed" }, { id: "priced", label: "Priced" }]
+      : [{ id: "todo", label: "Not Packed" }, { id: "done", label: "Packed" }];
+
+  // เปิดแก้ใหม่ (ย้อนสถานะ) ในหน้าแพ็ค/ราคา แล้วย้อนกลับมา: ตามไปแท็บที่แถวนั้นย้ายไปอยู่ (งานปกติอยู่แท็บเดิม)
+  const followRef = useRef(null);
+  const markFollow = (g) => { followRef.current = g ? [g.key, ...(g.members || [])] : null; };
+  useEffect(() => {
+    if (selectedGroup || priceTarget || !followRef.current) return;
+    const keys = followRef.current;
+    followRef.current = null;
+    const g = groupedOrders.find((x) => keys.includes(x.key));
+    const t = g && tabOf(g);
+    if (t && t !== statusFilter) setStatusFilter(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedGroup, priceTarget]);
 
   // รายการ Week ทั้งหมดที่มีในไฟล์ เรียงจากสัปดาห์ล่าสุด (มากไปน้อย)
   const availableWeeks = useMemo(() => {
@@ -241,7 +253,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
 
   // จำนวนในแต่ละแท็บ
   const tabCounts = useMemo(() => {
-    const c = { todo: 0, done: 0 };
+    const c = { todo: 0, done: 0, priced: 0 };
     groupedOrders.forEach((g) => { const t = tabOf(g); if (t) c[t] += 1; });
     return c;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -576,18 +588,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                       <Layers className={packingPageStyles.iconSm} />
                                       <span>Selected</span>
                                     </button>
-                                  ) : isAdmin ? (
-                                    <button
-                                      type="button"
-                                      className={`${packingPageStyles.actionMain} ${packingPageStyles.actionMainView}`}
-                                      disabled={!hasSaved}
-                                      title={hasSaved ? "View packing list" : "No packing list saved yet"}
-                                      onClick={() => openPackingList(packTarget(group).key)}
-                                    >
-                                      <FileText className={packingPageStyles.iconSm} />
-                                      <span>Packing List</span>
-                                    </button>
-                                  ) : canPack ? (
+                                  ) : canPack && !(isAdmin && group.statusTone === "done") ? (
                                     <button
                                       type="button"
                                       className={`${packingPageStyles.actionMain} ${confirmed ? packingPageStyles.actionMainView : ""}`}
@@ -611,10 +612,9 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                   {/* งานรอง (ดูใบ Packing List / ราคา) อยู่ในเมนู ⋯ ไม่มีก็เว้นช่องไว้ ปุ่มหลักตรงแนวทุกแถว */}
                                   <PackingRowMenu
                                     items={[
-                                      isAdmin
-                                        ? canPack && !(child && isPicked(group) && picked.keys.length >= 2) && { label: confirmed ? "View packing" : "Pack", icon: PackageCheck, onClick: () => openStation(packTarget(group)) }
-                                        : hasSaved && { label: "Packing list", icon: FileText, onClick: () => openPackingList(packTarget(group).key) },
-                                      canPack && showPrice && { label: priced ? "View price" : "Price", icon: CircleDollarSign, onClick: () => handleOpenPrice(group) },
+                                      hasSaved && { label: "Packing list", icon: FileText, onClick: () => openPackingList(packTarget(group).key) },
+                                      // แอดมิน แถวที่แพ็คเสร็จแล้ว: ปุ่มหลักเป็นราคา ดูโต๊ะแพ็คอยู่ในเมนู ⋯
+                                      isAdmin && group.statusTone === "done" && !(child && isPicked(group) && picked.keys.length >= 2) && { label: "View packing", icon: PackageCheck, onClick: () => openStation(packTarget(group)) },
                                     ].filter(Boolean)}
                                   />
                                   </span>
@@ -791,17 +791,10 @@ export default function PackingPage({ currentUser, onNavigate }) {
     return rows;
   };
 
-  const categoryBadge = (
-    <span
-      className={packingPageStyles.badge}
-    >
-      {orderCategory === "job_door" ? "Door Foam" : "Spare Part"}
-    </span>
-  );
-
   return (
     <div className="app-container page-fit">
-      <main className="main-content fit-grow">
+      {/* key ตามหน้าที่แสดง: เข้าโต๊ะแพ็ค / ราคา และย้อนกลับ เล่นแอนิเมชันเข้าเหมือนหน้าอื่น */}
+      <main key={selectedGroup ? "station" : priceTarget ? "price" : "list"} className="main-content fit-grow">
         {!selectedGroup && !priceTarget ? (
           /* ============================================================== */
           /* 1. หน้ารายการ Packing (รูปทรงเหมือนหน้า Order — รวมตามใบสั่งซื้อ) */
@@ -811,7 +804,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
               <div className="section-header">
                 <div>
                   <h1 className={orderPageStyles.pageTitle}>
-                    Packing Table
+                    {packingTableTitle(currentUser?.role)}
                     {selectedWeek && selectedWeek !== "all" && (
                       <span className={orderPageStyles.weekBadge}>
                         Week {selectedWeek}
@@ -886,7 +879,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
               />
 
               <div className={`table-card fit-fill ${urgentOnly ? `${orderPageStyles.urgentView} ${packingPageStyles.urgentRows}` : ""} ${orderPageStyles.tableCard}`}>
-              {showBusy && <LoadingCenter>Updating...</LoadingCenter>}
+              {showBusy && <LoadingCenter local>Updating...</LoadingCenter>}
               <div ref={tableScrollRef} className={`table-scroll ${packingPageStyles.packingScroll} ${showBusy ? orderPageStyles.noPointer : ""}`}>
                 {/* ความกว้างคอลัมน์ตายตัว (CSS) ไม่ขึ้นกับแถวที่แสดง ค้นหา/กรองแล้วตารางไม่ขยับ */}
                 <table className={packingPageStyles.packingTable}>
@@ -963,7 +956,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
           /* ============================================================== */
           <PackingPricePage
             group={priceTarget.group}
-            categoryBadge={categoryBadge}
+            onSaved={(reopened) => { if (reopened) markFollow(priceTarget.group); return refreshPacking(); }}
             onBack={() => {
               setPriceTarget(null);
               refreshPacking(); // สถานะราคาอาจเปลี่ยน ปุ่มในตารางต้องตาม
@@ -975,7 +968,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
           /* ============================================================== */
           <PackingWorkstation
             group={selectedGroup}
-            categoryBadge={categoryBadge}
             currentUser={currentUser}
             onBack={() => {
               setSelectedGroup(null);
@@ -983,14 +975,12 @@ export default function PackingPage({ currentUser, onNavigate }) {
               fetchRealOrders(orderCategory);
               refreshPacking();
             }}
-            onDone={(msg) => {
-              // ออกใบเสร็จแล้ว กลับหน้ารายการรอแพ็คพร้อมแจ้งเตือน
+            onDone={async () => {
+              // ออกใบเสร็จแล้ว: โหลดสถานะใหม่ให้เสร็จก่อนค่อยกลับหน้ารายการ แถวจะอยู่แท็บ Packed ทันที ไม่เด้งทีหลัง
+              await Promise.all([fetchRealOrders(orderCategory, true), refreshPacking()]);
               setSelectedGroup(null);
-              setToast(msg);
-              fetchRealOrders(orderCategory);
-              refreshPacking();
             }}
-            onSaved={refreshPacking}
+            onSaved={() => { markFollow(selectedGroup); return Promise.all([fetchRealOrders(orderCategory, true), refreshPacking()]); }}
           />
         )}
 
@@ -1018,21 +1008,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
                 </button>
               </div>
             </div>
-          </div>,
-          document.body
-        )}
-
-        {/* วาดที่ body: ไม่ถูกแอนิเมชันของหน้า (transform) ดึงไปอยู่กลางจอระหว่างโหลด */}
-        {toast && createPortal(
-          <div className={wsStyles.toast} role="status">
-            <CheckCircle2 className={wsStyles.toastIcon} />
-            <div className={wsStyles.toastBody}>
-              <strong>{toast.text}</strong>
-              {toast.sub && <span>{toast.sub}</span>}
-            </div>
-            <button type="button" className={wsStyles.alertClose} onClick={() => setToast(null)} title="Dismiss">
-              <X className={wsStyles.iconXs} />
-            </button>
           </div>,
           document.body
         )}

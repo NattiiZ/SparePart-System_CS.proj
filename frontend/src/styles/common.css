@@ -444,6 +444,9 @@ td {
   animation: spinner-rotate 0.8s linear infinite;
 }
 
+/* โหลดตารางครั้งแรก: ทับพื้นที่เนื้อหาหลักทั้งหมด (ตำแหน่งจริงมาจาก loading-center.jsx) */
+.loading-overlay-main { position: fixed; inset: 0; z-index: 50; border-radius: 0; pointer-events: auto; cursor: progress; backdrop-filter: none; background: rgba(248, 250, 252, 0.7); }
+
 @keyframes loading-fade { from { opacity: 0; } }
 @keyframes loading-pop { from { opacity: 0; transform: scale(0.92); } }
 
@@ -702,3 +705,37 @@ td {
   [data-anim] > * { animation-name: modal-fade-in; }
   [data-anim][data-closing] > * { animation-name: modal-fade-out; }
 }
+
+/* วงหมุน / Success กลางจอ ของงานที่ทำกับข้อมูล */
+.action-overlay {
+  position: fixed;
+  inset: 0; /* ชั้นโปร่งใสทั้งจอ: ระหว่างทำงานกดอะไรไม่ได้ */
+  z-index: 3000;
+  cursor: progress;
+}
+.action-area {
+  position: absolute; /* left/top/right/bottom มาจากขนาดพื้นที่เนื้อหาหลัก (action-overlay.jsx) */
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(248, 250, 252, 0.7); /* ไม่เบลอ ตารางราคา/ข้อมูลเยอะๆ จะได้ไม่ดูพร่า */
+  animation: loading-fade 0.2s ease-out;
+}
+.action-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 160px;
+  padding: 22px 32px;
+  border-radius: 8px;
+  background: var(--color-white);
+  color: var(--color-slate-700);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15);
+  animation: loading-pop 0.2s ease-out;
+}
+.action-check { width: 34px; height: 34px; color: #059669; }
+html[data-theme="dark"] .action-area { background: rgba(2, 6, 23, 0.6); }

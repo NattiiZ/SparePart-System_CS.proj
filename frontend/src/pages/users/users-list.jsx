@@ -1,5 +1,6 @@
 // แท็บรายชื่อผู้ใช้: เพิ่ม แก้ไข ปิดบัญชี
 import { useEffect, useMemo, useState } from "react";
+import { runAction } from "../../utils/action-status";
 import { ArrowRight, Check, Crown, Search, ShieldAlert, UserPlus, X } from "lucide-react";
 import Dropdown from "../../components/dropdown";
 import ConfirmDialog from "../../components/confirm-dialog";
@@ -73,7 +74,7 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
     setBusyId(id);
     onError("");
     try {
-      await action();
+      await runAction("Saving...", async () => { await action(); });
     } catch (err) {
       onError(getErrorMessage(err, "Something went wrong. Please try again."));
     } finally {
@@ -104,11 +105,13 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
     if (!role) return onError("Please select a department");
     setSaving(true);
     try {
-      const data = await createUser({ ...form, role });
-      onLink(data);
-      setForm(EMPTY_FORM);
-      setFormOpen(false);
-      setUsers(await getUsers());
+      await runAction("Creating account...", async () => {
+        const data = await createUser({ ...form, role });
+        onLink(data);
+        setForm(EMPTY_FORM);
+        setFormOpen(false);
+        setUsers(await getUsers());
+      });
     } catch (err) {
       onError(getErrorMessage(err, "Couldn't create account"));
     } finally {

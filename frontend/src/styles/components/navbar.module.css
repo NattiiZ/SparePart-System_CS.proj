@@ -1363,7 +1363,4 @@ html[data-theme="dark"] .lang-pill-active { color: #7db7ee; }
   background-color: var(--color-slate-100);
 }
 
-/* หน้าที่มีปุ่มย้อนกลับของตัวเอง (โต๊ะแพ็ค / ราคา) ไม่ต้องมีสองปุ่ม */
-:global(body):has([class*="__back-btn__"]) .topbar-back {
-  display: none;
-}
+

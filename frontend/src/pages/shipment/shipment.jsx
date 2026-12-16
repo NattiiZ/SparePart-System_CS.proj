@@ -1,5 +1,6 @@
 // หน้า Shipment (สำหรับ Sales / Admin): ติดตามรายการที่ทำราคาแล้ว รอส่ง / ส่งแล้ว และกรอกข้อมูลจัดส่ง
 import { useEffect, useMemo, useState } from "react";
+import { runAction } from "../../utils/action-status";
 import {
   ChevronDown,
   ChevronUp,
@@ -355,9 +356,11 @@ export default function ShipmentPage({ onNavigate }) {
     }
     try {
       setShipBusy(true);
-      await saveShipment({ key: shipTarget.key, invoiceNo, shipDate: shipForm.shipDate, shipMethod: shipForm.shipMethod });
-      setShipTarget(null);
-      await loadData(true);
+      await runAction("Saving shipment...", async () => {
+        await saveShipment({ key: shipTarget.key, invoiceNo, shipDate: shipForm.shipDate, shipMethod: shipForm.shipMethod });
+        setShipTarget(null);
+        await loadData(true);
+      });
     } catch (err) {
       setShipError(getErrorMessage(err, "Couldn't save the shipment details"));
     } finally {

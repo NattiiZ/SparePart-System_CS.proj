@@ -493,7 +493,7 @@ function OrdersPage({ currentUser, onNavigate }) {
 
           <OrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} />
           <div className={`table-card fit-fill ${orderPageStyles.tableCard} ${urgentOnly ? orderPageStyles.urgentView : ""}`}>
-          {showBusy && <LoadingCenter>Updating...</LoadingCenter>}
+          {showBusy && <LoadingCenter local>Updating...</LoadingCenter>}
           <div ref={tableContainerRef} className={`order-table-container ${selectMode ? `${orderPageStyles.selecting} ${orderPageStyles.noSelect}` : ""} ${showBusy ? orderPageStyles.noPointer : ""}`}>
             <table
               className="order-table"
