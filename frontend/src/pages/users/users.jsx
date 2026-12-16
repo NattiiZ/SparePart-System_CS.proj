@@ -1,5 +1,6 @@
 // หน้าจัดการผู้ใช้ (แท็บ ผู้ใช้ / คำขอ)
 import { useCallback, useEffect, useState } from "react";
+import { runAction } from "../../utils/action-status";
 import { Check, Copy, Link2, RefreshCw, Trash2, X } from "lucide-react";
 import Dropdown from "../../components/dropdown";
 import EmptyState from "../../components/empty-state";
@@ -135,7 +136,7 @@ export default function UsersPage({ currentUser }) {
     setBusyId(id);
     setError("");
     try {
-      await action();
+      await runAction("Saving...", async () => { await action(); });
       load();
     } catch (err) {
       setError(getErrorMessage(err, "Something went wrong. Please try again."));

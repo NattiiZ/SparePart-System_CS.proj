@@ -5,6 +5,8 @@ import {
   FileSpreadsheet,
   ShoppingBag,
   Boxes,
+  CircleDollarSign,
+  PackageCheck,
   BarChart3,
   ArrowLeft,
   ChevronDown,
@@ -34,7 +36,7 @@ import { ORDER_TYPES, getParam } from "../utils/route";
 import { getIsoWeek } from "../services/orders";
 
 import styles from "../styles/components/navbar.module.css";
-import { NOTIFY_POLL_MS, canOpenMenu } from "../config";
+import { NOTIFY_POLL_MS, canOpenMenu, packingMenuLabel } from "../config";
 // ต้องตรงกับเวลา animation ของ .sidebar-flyout ใน Navbar.css
 const FLYOUT_MS = 170;
 
@@ -45,6 +47,9 @@ const ROLE_ICONS = {
   sales: Store,
   packer: Package,
 };
+
+// ไอคอนเมนู Packing ตามฝ่าย: แพ็ค = กล่อง, ขาย = ราคา, แอดมิน = แพ็ค+ราคา
+const PACKING_ICONS = { packer: Boxes, sales: CircleDollarSign, admin: PackageCheck, superadmin: PackageCheck };
 
 export default function Navbar({ currentMenu = "overview", onSelectMenu: selectMenu, currentUser, onLogout, onBack }) {
   // จอเล็ก: เมนูซ้ายเป็นแผงเลื่อนออกมา เลือกหน้าแล้วปิดเอง
@@ -207,7 +212,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
   const menuList = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "order", label: "Orders", icon: ShoppingBag, children: ORDER_TYPES },
-    { id: "packing", label: "Packing", icon: Boxes, children: ORDER_TYPES },
+    { id: "packing", label: packingMenuLabel(currentUser?.role), icon: PACKING_ICONS[currentUser?.role] || Boxes, children: ORDER_TYPES },
     { id: "shipment", label: "Shipment", icon: Truck },
     { id: "file", label: "Files", icon: FileSpreadsheet },
     { id: "dashboard", label: "Dashboard", icon: BarChart3 },

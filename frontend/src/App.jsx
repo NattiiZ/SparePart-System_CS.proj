@@ -18,7 +18,9 @@ import ShipmentPage from "./pages/shipment/shipment";
 import {
   IDLE_MS, getConnectionProblem, getCurrentUser, getLastActivity, getLatestOrderSheet, getOrderSheets, getToken, logout, markActivity
 } from "./services/api";
-import { MENU_PATHS, ORDER_TYPES, getParam, menuFromPath } from "./utils/route";
+import { ORDER_TYPES, getParam, menuFromPath, menuPath } from "./utils/route";
+import { getPageBack } from "./utils/page-back";
+import ActionOverlay from "./components/action-overlay";
 import { loadAllOrders } from "./services/orders";
 import { canOpenMenu } from "./config";
 
@@ -59,10 +61,11 @@ function App() {
   // search เช่น "?section=reset" เปิดแท็บย่อยของหน้านั้น
   const [navKey, setNavKey] = useState(0);
   const navigate = (next, search = "") => {
-    const url = MENU_PATHS[next] + search;
+    const path = menuPath(next, currentUser?.role);
+    const url = path + search;
     // เข้าตาราง Orders / Packing จากหน้าอื่น: แทรกหน้าเลือกประเภทไว้ในประวัติก่อน กด Back จะได้กลับมาเลือกใหม่
-    if (search.startsWith("?type=") && window.location.pathname !== MENU_PATHS[next]) {
-      pushPage(MENU_PATHS[next]);
+    if (search.startsWith("?type=") && window.location.pathname !== path) {
+      pushPage(path);
     }
     if (url !== window.location.pathname + window.location.search) pushPage(url);
     setCurrentMenu(next);
@@ -75,8 +78,9 @@ function App() {
 
   // URL ที่ไม่รู้จักหรือไม่มีสิทธิ์ แก้ให้ตรงกับหน้าที่แสดงจริง
   useEffect(() => {
-    if (currentUser && window.location.pathname !== MENU_PATHS[menu]) {
-      window.history.replaceState(window.history.state, "", MENU_PATHS[menu]);
+    const path = menuPath(menu, currentUser?.role);
+    if (currentUser && window.location.pathname !== path) {
+      window.history.replaceState(window.history.state, "", path + window.location.search);
     }
   }, [currentUser, menu]);
 
@@ -185,6 +189,9 @@ function App() {
 
   // ปุ่มย้อนกลับบนแถบหัว: ไม่มีหน้าก่อนหน้าในแอป (เปิดจากลิงก์ / F5 หน้าแรก) ไป Overview
   const goBack = () => {
+    // หน้าแพ็ค/ราคามีตัวจัดการของตัวเอง (บันทึกก่อนออก)
+    const pageBack = getPageBack();
+    if (pageBack) return pageBack();
     if (window.history.state?.depth > 0) window.history.back();
     else navigate("overview");
   };
@@ -264,6 +271,7 @@ function App() {
         currentUser={currentUser}
         onLogout={handleLogout}
       />
+      <ActionOverlay />
 
       {/* เนื้อหาหน้าเว็บ ขยับหลบเมนูซ้าย ml-[200px] ตามขนาดเมนูใหม่ */}
       <main key={`${menu}-${navKey}`} className={`${styles.pageArea} app-page`}>

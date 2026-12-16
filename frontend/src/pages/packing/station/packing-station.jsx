@@ -1,8 +1,9 @@
 // โต๊ะแพ็ค: จัดของลงกล่อง บันทึกร่างอัตโนมัติ และยืนยันออกใบ
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { runAction } from "../../../utils/action-status";
+import { setPageBack } from "../../../utils/page-back";
 import {
   AlertCircle,
-  ArrowLeft,
   CheckCircle2,
   CloudCheck,
   CloudOff,
@@ -31,7 +32,7 @@ import { PACKING_AUTOSAVE_MS as AUTOSAVE_MS } from "../../../config";
 import { createBox, renumber, toInt, sumQty, cartonsOf, perCarton, formatDateTime } from "./packing-boxes";
 
 
-export default function PackingWorkstation({ group, categoryBadge, onBack, onDone, onSaved }) {
+export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
   // รายการพาร์ทที่ต้องแพ็ค (ไม่เอาแถวที่ Cancel)
   const packableItems = useMemo(() => {
     return (group.items || [])
@@ -89,7 +90,6 @@ export default function PackingWorkstation({ group, categoryBadge, onBack, onDon
   const [openingReview, setOpeningReview] = useState(false);
   const [reopening, setReopening] = useState(false);
   const [deleteBoxId, setDeleteBoxId] = useState(null);
-  const [leaving, setLeaving] = useState(false);
 
   const applyRecord = (rec) => {
     const loaded = rec.boxes?.length ? renumber(rec.boxes) : [createBox(1)];
@@ -517,17 +517,19 @@ export default function PackingWorkstation({ group, categoryBadge, onBack, onDon
   // ---------- ปุ่มหลัก ----------
   const handleBack = async () => {
     if (savedVersionRef.current < versionRef.current) {
-      setLeaving(true);
       try {
         await flush();
       } catch {
-        setLeaving(false);
         return; // บันทึกไม่ได้ อยู่หน้านี้ต่อ ข้อความแจ้งอยู่ด้านบน
       }
-      setLeaving(false);
     }
     onBack();
   };
+  // ปุ่มย้อนกลับอยู่บนแถบหัวของเว็บ (บันทึกก่อนออกเสมอ)
+  useEffect(() => {
+    setPageBack(handleBack);
+    return () => setPageBack(null);
+  });
 
   const handleOpenReview = async () => {
     if (!hasAnyItem || hasProblem) return;
@@ -546,10 +548,13 @@ export default function PackingWorkstation({ group, categoryBadge, onBack, onDon
     try {
       setConfirming(true);
       setErrorMsg("");
-      await flush();
-      await confirmPacking(buildBody(boxesRef.current, { forConfirm: true }));
       setReviewOpen(false);
-      onDone?.({ text: `Packing list issued for PO ${group.poNo}`, sub: `${summary.packedPieces.toLocaleString()} pcs in ${summary.cartons} carton${summary.cartons === 1 ? "" : "s"}` });
+      // วงหมุนกลางจอจนตารางโหลดสถานะใหม่เสร็จ (หน้ารายการจะขึ้นแท็บที่ถูกต้องทันที) แล้วขึ้น Success
+      await runAction("Issuing packing list...", async () => {
+        await flush();
+        await confirmPacking(buildBody(boxesRef.current, { forConfirm: true }));
+        await onDone?.();
+      });
     } catch (err) {
       setErrorMsg(getErrorMessage(err, "Couldn't confirm packing"));
       setReviewOpen(false);
@@ -562,11 +567,14 @@ export default function PackingWorkstation({ group, categoryBadge, onBack, onDon
     try {
       setReopening(true);
       setErrorMsg("");
-      applyRecord(await reopenPacking(group.key));
-      savedVersionRef.current = versionRef.current;
-      setSaveState("idle");
       setReopenOpen(false);
-      onSaved?.();
+      // รอตารางโหลดสถานะใหม่ให้เสร็จ ตอนกลับไปแถวจะอยู่แท็บที่ถูกต้องแล้ว
+      await runAction("Reopening...", async () => {
+        applyRecord(await reopenPacking(group.key));
+        savedVersionRef.current = versionRef.current;
+        setSaveState("idle");
+        await onSaved?.();
+      });
     } catch (err) {
       setErrorMsg(getErrorMessage(err, "Couldn't reopen packing list"));
       setReopenOpen(false);
@@ -597,14 +605,9 @@ export default function PackingWorkstation({ group, categoryBadge, onBack, onDon
     <div className={styles.ws}>
       {/* ---------- หัวหน้า ---------- */}
       <header className={styles.head}>
-        <button type="button" className={styles.backBtn} onClick={handleBack} disabled={leaving}>
-          {leaving ? <Loader2 className={`${styles.icon} ${styles.spin}`} /> : <ArrowLeft className={styles.icon} />}
-          <span>Back</span>
-        </button>
         <div className={styles.headMain}>
           <div className={styles.headTitle}>
             <h1>PO {group.poNo}</h1>
-            {categoryBadge}
           </div>
           <p className={styles.headCustomer} title={group.customer}>{group.customer}</p>
         </div>

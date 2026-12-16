@@ -58,3 +58,8 @@ export const IMPORT_FETCH_SIZE = 2000;
 export const MENU_ANIM_MS = 380;
 // หน่วงบันทึกร่าง Packing อัตโนมัติ
 export const PACKING_AUTOSAVE_MS = 800;
+
+// ชื่อเมนู / ชื่อตารางของหน้า Packing ตาม role (ฝ่ายแพ็ค = แพ็ค, ฝ่ายขาย = ราคา, แอดมิน = ดูทั้งสายงาน)
+export const packingMenuLabel = (role) =>
+  role === "sales" ? "Pricing" : role === "superadmin" || role === "admin" ? "Pack & Price" : "Packing";
+export const packingTableTitle = (role) => `${packingMenuLabel(role)} Table`;

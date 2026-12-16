@@ -1,9 +1,12 @@
 // หน้าใส่ราคา USD ของใบ Packing List ที่ยืนยันแล้ว: บันทึกร่างอัตโนมัติ ยืนยัน (ล็อก) เปิดแก้ใหม่ และ export
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, ArrowLeft, CheckCircle2, CloudCheck, CloudOff, FileSpreadsheet, Loader2, Lock, RefreshCw, RotateCcw, Search } from "lucide-react";
+import { runAction } from "../../../utils/action-status";
+import { setPageBack } from "../../../utils/page-back";
+import { AlertCircle, CheckCircle2, CloudCheck, CloudOff, FileSpreadsheet, Loader2, Lock, RefreshCw, RotateCcw, Search } from "lucide-react";
 import { confirmPrice, getErrorMessage, getPriceRecord, reopenPrice, savePrice } from "../../../services/api";
 import ConfirmSheetModal from "./confirm-sheet";
 import ConfirmDialog from "../../../components/confirm-dialog";
+import LoadingCenter from "../../../components/loading-center";
 import { PACKING_AUTOSAVE_MS as AUTOSAVE_MS } from "../../../config";
 import wsStyles from "../../../styles/pages/packing-station.module.css";
 import styles from "../../../styles/pages/packing-price.module.css";
@@ -46,7 +49,7 @@ function buildPriceRows(group, lines) {
     }));
 }
 
-export default function PackingPricePage({ group, categoryBadge, onBack }) {
+export default function PackingPricePage({ group, onBack, onSaved }) {
   const [lines, setLines] = useState([]);
   const [boxes, setBoxes] = useState([]); // ใช้ระบายสีแถวในชีตราคา
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -159,21 +162,26 @@ export default function PackingPricePage({ group, categoryBadge, onBack }) {
   };
 
   const runDialog = async () => {
+    const mode = dialog;
     try {
       setBusy(true);
       setErrorMsg("");
-      await chainRef.current.catch(() => {});
-      const data = dialog === "confirm"
-        ? await confirmPrice(group.key, cleanPrices(pricesRef.current))
-        : await reopenPrice(group.key);
+      setDialog(""); // ปิดกล่องยืนยันก่อน ไม่ให้ซ้อนกับวงหมุนกลางจอ
+      const data = await runAction(mode === "confirm" ? "Confirming price..." : "Reopening price...", async () => {
+        await chainRef.current.catch(() => {});
+        const res = mode === "confirm"
+          ? await confirmPrice(group.key, cleanPrices(pricesRef.current))
+          : await reopenPrice(group.key);
+        await onSaved?.(mode !== "confirm"); // ตารางรายการโหลดสถานะราคาใหม่ (true = เปิดแก้ใหม่)
+        return res;
+      });
       savedRef.current = versionRef.current;
       setRecord(data.price);
       setSaveState("idle");
     } catch (err) {
-      setErrorMsg(getErrorMessage(err, dialog === "confirm" ? "Couldn't confirm the price" : "Couldn't reopen the price"));
+      setErrorMsg(getErrorMessage(err, mode === "confirm" ? "Couldn't confirm the price" : "Couldn't reopen the price"));
     } finally {
       setBusy(false);
-      setDialog("");
     }
   };
 
@@ -185,6 +193,11 @@ export default function PackingPricePage({ group, categoryBadge, onBack }) {
     }
     onBack();
   };
+  // ปุ่มย้อนกลับอยู่บนแถบหัวของเว็บ (บันทึกก่อนออกเสมอ)
+  useEffect(() => {
+    setPageBack(handleBack);
+    return () => setPageBack(null);
+  });
 
   const savedBy = record?.savedBy?.name;
   const savedText = formatDateTime(record?.savedAt);
@@ -193,15 +206,9 @@ export default function PackingPricePage({ group, categoryBadge, onBack }) {
     <div className={wsStyles.ws}>
       {/* หัวหน้าแบบเดียวกับ PackingWorkstation พร้อมปุ่มย้อนกลับ */}
       <header className={wsStyles.head}>
-        <button type="button" className={wsStyles.backBtn} onClick={handleBack}>
-          <ArrowLeft className={wsStyles.icon} />
-          <span>Back</span>
-        </button>
-
         <div className={wsStyles.headMain}>
           <div className={wsStyles.headTitle}>
             <h1>PO {group.poNo}</h1>
-            {categoryBadge}
             <span className={wsStyles.activeTag}>Price (USD)</span>
           </div>
           <p className={wsStyles.headCustomer} title={group.customer}>{group.customer}</p>
@@ -279,7 +286,7 @@ export default function PackingPricePage({ group, categoryBadge, onBack }) {
         </div>
 
         {loading ? (
-          <p className={wsStyles.emptyNote}>Loading packing items...</p>
+          <LoadingCenter />
         ) : filteredRows.length === 0 ? (
           <p className={wsStyles.emptyNote}>No items found</p>
         ) : (
