@@ -7,7 +7,7 @@ import { ORDER_TYPES, getParam, getSearchParam, setParams } from "../../utils/ro
 import { longestTexts } from "../../utils/longest-texts";
 import ColumnSizer from "../../components/column-sizer";
 import Dropdown from "../../components/dropdown";
-import { CheckSquare, FileX, FolderUp, ChevronDown, ChevronUp, ChevronsUpDown, Package, SearchX, TriangleAlert, Truck } from "lucide-react";
+import { CalendarRange, CheckSquare, FileX, FolderUp, ChevronDown, ChevronUp, ChevronsUpDown, Package, SearchX, TriangleAlert, Truck } from "lucide-react";
 
 import { cachedOrdersFor, extractWeekNumber, findSheetForCategory, orderState, parseDate, parseOrdersFromPreview } from "../../services/orders";
 import LoadingCenter from "../../components/loading-center";
@@ -421,8 +421,8 @@ function OrdersPage({ currentUser, onNavigate }) {
               </div>
             </div>
 
-            <div className={orderPageStyles.filterRow}>
-              <div className={orderPageStyles.fieldCol}>
+            <div className={`filter-bar ${orderPageStyles.filterRow}`}>
+              <div className={`filter-search ${orderPageStyles.fieldCol}`}>
                 <div className={orderPageStyles.orderFlexRow}>
                   <input
                     className="search-input"
@@ -434,14 +434,14 @@ function OrdersPage({ currentUser, onNavigate }) {
                 </div>
               </div>
 
-              <div className={orderPageStyles.fieldCol}>
+              <div className={`filter-group ${orderPageStyles.fieldCol}`}>
                 <Dropdown
                   filter="sm"
                   prefix="Week:"
+                  icon={CalendarRange}
                   value={selectedWeek}
                   onChange={(v) => startTransition(() => setSelectedWeek(v))}
                   title="Select week"
-                  className={orderPageStyles.filterField}
                   options={[
                     { value: "all", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
                     // จุดสีเขียวหน้าสุด = สัปดาห์ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
@@ -455,16 +455,15 @@ function OrdersPage({ currentUser, onNavigate }) {
               </div>
 
               {[["Packed", packedFilter, setPackedFilter, Package], ["Sent", sentFilter, setSentFilter, Truck]].map(([name, value, setter, icon]) => (
-                <div key={name} className={orderPageStyles.fieldCol}>
+                <div key={name} className={`filter-group ${orderPageStyles.fieldCol}`}>
                   <Dropdown
                     filter="sm"
                     // เลือกค่าแล้วใช้ไอคอนแทนคำนำหน้า ช่องจึงแคบได้
                     prefix={value === "all" ? `${name}:` : undefined}
-                    icon={value === "all" ? undefined : icon}
+                    icon={icon}
                     value={value}
                     onChange={(v) => startTransition(() => setter(v))}
                     title={`Filter by Status ${name}`}
-                    className={orderPageStyles.filterField}
                     options={STATUS_FILTER_OPTIONS}
                   />
                 </div>
@@ -483,7 +482,7 @@ function OrdersPage({ currentUser, onNavigate }) {
                 }}
               >
                 <TriangleAlert className={orderPageStyles.orderUrgentIcon} />
-                Urgent
+                <span className="filter-text">Urgent</span>
                 <strong className={orderPageStyles.urgentCount}>{urgentOrders.length.toLocaleString()}</strong>
               </button>
 

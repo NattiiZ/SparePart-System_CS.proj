@@ -174,3 +174,30 @@ html[data-theme="dark"] .dropdown-option-active {
 
 /* ชื่อตัวกรองหน้าค่าที่เลือก */
 .dropdown-prefix { color: var(--color-slate-500); }
+
+/* จอคอม: ตัวกรองที่มีชื่อนำหน้าไม่ต้องมีไอคอน (ช่อง sm ที่เลือกค่าแล้วใช้ไอคอนแทนชื่อ) */
+@media (min-width: 1024px) {
+  .dropdown-filter:not(.dropdown-filter-sm) .dropdown-icon,
+  .dropdown-filter:has(.dropdown-prefix) .dropdown-icon { display: none; }
+}
+
+/* จอเล็ก: ไอคอน + ค่าที่เลือก / ยังไม่ได้กรอง = เหลือแต่ไอคอน */
+@media (max-width: 1023px) {
+  :global(.filter-bar.filter-bar) .dropdown-filter {
+    width: auto;
+    max-width: 150px;
+    gap: 5px;
+    padding: 0 8px 0 10px;
+    border-color: transparent;
+    background-color: var(--color-slate-100);
+  }
+  /* Dashboard / Users: แถบอยู่บนพื้นหน้า (ไม่มีการ์ด) ใช้พื้นขาวให้เห็นขอบปุ่ม */
+  :global(.filter-bar.filter-bar.filter-on-page) .dropdown-filter { border-color: var(--color-slate-200); background-color: var(--color-white); }
+  :global(.filter-bar) .dropdown-filter .dropdown-prefix { display: none; }
+  :global(.filter-bar) .dropdown-filter .dropdown-icon { color: var(--brand); }
+  :global(.filter-bar.filter-bar) .dropdown-filter.dropdown-unfiltered { width: 32px; padding: 0; justify-content: center; }
+  :global(.filter-bar) .dropdown-unfiltered .dropdown-icon { color: var(--color-slate-600); }
+  :global(.filter-bar) .dropdown-unfiltered :is(.dropdown-value, .dropdown-chevron) { display: none; }
+  :global(.filter-bar.filter-bar) .dropdown-filter.dropdown-trigger-open { border-color: var(--brand); }
+  html[data-theme="dark"] :global(.filter-bar) .dropdown-filter:not(.dropdown-unfiltered) .dropdown-icon { color: #93bfe8; }
+}

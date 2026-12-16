@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import useAfterDelay from "../../hooks/use-after-delay";
 import useDelayedFlag from "../../hooks/use-delayed-flag";
 import { createPortal } from "react-dom";
-import { ChevronDown, Layers, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, PackageCheck, SearchX, TriangleAlert } from "lucide-react";
+import { CalendarRange, ChevronDown, Layers, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, PackageCheck, SearchX, TriangleAlert } from "lucide-react";
 import Highlight from "../../components/highlight";
 import { getErrorMessage, getOrderSheet, getOrderSheets, getPackingSummaries, peekPackingSummaries, watchOrderVersion } from "../../services/api";
 import StatusTabs from "../../components/status-tabs";
@@ -813,9 +813,9 @@ export default function PackingPage({ currentUser, onNavigate }) {
                   </h1>
                 </div>
 
-                <div className={packingPageStyles.toolbar}>
+                <div className={`filter-bar ${packingPageStyles.toolbar}`}>
                   {/* ช่องค้นหา */}
-                  <div className={packingPageStyles.packingFileSearch}>
+                  <div className={`filter-search ${packingPageStyles.packingFileSearch}`}>
                     <input
                       className="search-input"
                       type="text"
@@ -826,14 +826,14 @@ export default function PackingPage({ currentUser, onNavigate }) {
                   </div>
 
                   {/* Dropdown ตัวกรองเลือก Week (เหมือนหน้า Orders) */}
-                  <div className={packingPageStyles.weekFilter}>
+                  <div className={`filter-group ${packingPageStyles.weekFilter}`}>
                     <Dropdown
                       filter="sm"
                       prefix="Week:"
+                      icon={CalendarRange}
                       value={selectedWeek}
                       onChange={setSelectedWeek}
                       title="Select week"
-                      className={orderPageStyles.filterField}
                       options={[
                         { value: "all", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
                         ...availableWeeks.map((week, idx) => ({
@@ -862,7 +862,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                     onClick={() => setUrgentOnly((v) => !v)}
                   >
                     <TriangleAlert className={orderPageStyles.orderUrgentIcon} />
-                    Urgent
+                    <span className="filter-text">Urgent</span>
                     <strong className={orderPageStyles.urgentCount}>{urgentCount.toLocaleString()}</strong>
                   </button>
 

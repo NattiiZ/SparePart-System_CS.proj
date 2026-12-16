@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { runAction } from "../../utils/action-status";
 import { createPortal } from "react-dom";
-import { CheckCircle2, Download, Eye, FileSpreadsheet, FileUp, SearchX, Trash2 } from "lucide-react";
+import { Calendar, CalendarRange, CheckCircle2, Download, Eye, FileSpreadsheet, FileUp, SearchX, Trash2 } from "lucide-react";
 import { getFiles, getFilePreview, deleteFile, downloadFile, downloadTemplate, getErrorMessage } from "../../services/api";
 import Dropdown from "../../components/dropdown";
 import ConfirmDialog from "../../components/confirm-dialog";
@@ -378,19 +378,22 @@ function FilesPage()
                     </div>
 
                     {/* เหมือนหน้า Users: ซ้าย = ค้นหา + ตัวกรอง ขวา = สถานะไฟล์สัปดาห์นี้ + ปุ่ม */}
-                    <div className={fileManagerPageStyles.fmToolbar}>
-                        <div className={fileManagerPageStyles.fmFilters}>
-                            <input
-                                className="search-input"
-                                type="text"
-                                placeholder="Search file name..."
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                            />
-                            <div className={fileManagerPageStyles.filemanagerWeek}>
+                    <div className={`filter-bar ${fileManagerPageStyles.fmToolbar}`}>
+                        <div className={`filter-group ${fileManagerPageStyles.fmFilters}`}>
+                            <div className="filter-search">
+                                <input
+                                    className="search-input"
+                                    type="text"
+                                    placeholder="Search file name..."
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                />
+                            </div>
+                            <div className={`filter-group ${fileManagerPageStyles.filemanagerWeek}`}>
                                 <Dropdown
                                     filter="md"
                                     prefix="Week:"
+                                    icon={CalendarRange}
                                     value={weekFilter}
                                     onChange={setWeekFilter}
                                     title="Select week"
@@ -399,6 +402,7 @@ function FilesPage()
                                 <Dropdown
                                     filter="md"
                                     prefix="Year:"
+                                    icon={Calendar}
                                     value={yearFilter}
                                     onChange={handleYearChange}
                                     title="Select year"
@@ -407,27 +411,27 @@ function FilesPage()
                             </div>
                             <ResetFilterButton active={!!hasFilter} onClick={clearFilters} title="Reset filters" />
                         </div>
-                        <div className={fileManagerPageStyles.fmHeadActions}>
+                        <div className={`filter-group ${fileManagerPageStyles.fmHeadActions}`}>
                             {activeFile ? (
                             !isWeekFileMissing(activeFile.week_no)
-                                ? <span className={`${fileManagerPageStyles.fmBadge} ${fileManagerPageStyles.fmBadgeOk}`}>W{getIsoWeek(new Date())} uploaded</span>
-                                : <span className={`${fileManagerPageStyles.fmBadge} ${fileManagerPageStyles.fmBadgeWarn}`}>W{getIsoWeek(new Date())} not uploaded yet</span>
+                                ? <span className={`${fileManagerPageStyles.fmBadge} ${fileManagerPageStyles.fmBadgeOk}`} title="This week's file is uploaded">W{getIsoWeek(new Date())} <span className="filter-text">uploaded</span></span>
+                                : <span className={`${fileManagerPageStyles.fmBadge} ${fileManagerPageStyles.fmBadgeWarn}`} title="This week's file is not uploaded yet">W{getIsoWeek(new Date())} <span className="filter-text">not uploaded yet</span></span>
                         ) : <span />}
                             <button
-                            className={`refresh-button ${fileManagerPageStyles.fileAction}`}
+                            className={`refresh-button filter-action ${fileManagerPageStyles.fileAction}`}
                             onClick={handleDownloadTemplate}
                             title="Download Excel template"
                         >
-                            <Download className={fileManagerPageStyles.fmBtnIcon} /> Template
+                            <Download className={fileManagerPageStyles.fmBtnIcon} /> <span className="filter-text">Template</span>
                         </button>
 
                         <button
-                            className={`upload-button ${fileManagerPageStyles.fileAction}`}
+                            className={`upload-button filter-action ${fileManagerPageStyles.fileAction}`}
                             title="Upload Excel file"
                             onClick={() => fileInputRef.current?.click()}
                             disabled={uploading || !!pendingUpload || !!review}
                         >
-                            <FileUp className={fileManagerPageStyles.fmBtnIcon} /> Upload
+                            <FileUp className={fileManagerPageStyles.fmBtnIcon} /> <span className="filter-text">Upload</span>
                         </button>
                     <input
                         ref={fileInputRef}

@@ -72,6 +72,12 @@
   .page-area {
     min-height: calc(100vh - 64px);
   }
+  @media (max-width: 1023px) {
+    /* แถบบนมือถือสูง 56px และใช้ dvh (แถบเบราว์เซอร์มือถือ) ไม่งั้นความสูงเกินจอแล้วทั้งหน้าเลื่อนได้ */
+    .page-area {
+      min-height: calc(100dvh - 56px);
+    }
+  }
   @media (min-width: 64rem) {
     .page-area {
       margin-left: 200px;

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { runAction } from "../../utils/action-status";
 import {
+  CalendarRange,
   ChevronDown,
   ChevronUp,
   ChevronsUpDown,
@@ -11,6 +12,7 @@ import {
   PackageCheck,
   SearchX,
   TriangleAlert,
+  Truck,
 } from "lucide-react";
 import {
   getErrorMessage,
@@ -379,8 +381,8 @@ export default function ShipmentPage({ onNavigate }) {
               </h1>
             </div>
 
-            <div className={packingPageStyles.toolbar}>
-              <div className={packingPageStyles.packingFileSearch}>
+            <div className={`filter-bar ${packingPageStyles.toolbar}`}>
+              <div className={`filter-search ${packingPageStyles.packingFileSearch}`}>
                 <input
                   className="search-input"
                   type="text"
@@ -390,14 +392,14 @@ export default function ShipmentPage({ onNavigate }) {
                 />
               </div>
 
-              <div className={packingPageStyles.weekFilter}>
+              <div className={`filter-group ${packingPageStyles.weekFilter}`}>
                 <Dropdown
                   filter="sm"
                   prefix="Week:"
+                  icon={CalendarRange}
                   value={selectedWeek}
                   onChange={(v) => { setSelectedWeek(v); setPage(1); }}
                   title="Select week"
-                  className={orderPageStyles.filterField}
                   options={[
                     { value: "all", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
                     ...availableWeeks.map((week, idx) => ({
@@ -415,14 +417,14 @@ export default function ShipmentPage({ onNavigate }) {
               </div>
 
               {statusFilter === "sent" && (
-                <div className={packingPageStyles.weekFilter}>
+                <div className={`filter-group ${packingPageStyles.weekFilter}`}>
                   <Dropdown
                     filter="sm"
                     prefix="Ship type:"
+                    icon={Truck}
                     value={shipType}
                     onChange={(v) => { setShipType(v); setPage(1); }}
                     title="Select ship type"
-                    className={orderPageStyles.filterField}
                     options={[
                       { value: "all", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
                       ...SHIP_METHODS.map((m) => ({
@@ -444,7 +446,7 @@ export default function ShipmentPage({ onNavigate }) {
                   onClick={() => { setUrgentOnly((v) => !v); setPage(1); }}
                 >
                   <TriangleAlert className={orderPageStyles.orderUrgentIcon} />
-                  Urgent
+                  <span className="filter-text">Urgent</span>
                   <strong className={orderPageStyles.urgentCount}>{stats.urgentCount.toLocaleString()}</strong>
                 </button>
               )}

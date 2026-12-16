@@ -36,7 +36,7 @@ import { ORDER_TYPES, getParam } from "../utils/route";
 import { getIsoWeek } from "../services/orders";
 
 import styles from "../styles/components/navbar.module.css";
-import { NOTIFY_POLL_MS, canOpenMenu, packingMenuLabel } from "../config";
+import { NOTIFY_POLL_MS, TOPBAR_DATE_ENABLED, canOpenMenu, packingMenuLabel } from "../config";
 // ต้องตรงกับเวลา animation ของ .sidebar-flyout ใน Navbar.css
 const FLYOUT_MS = 170;
 
@@ -444,6 +444,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
 
         {/* ฝั่งขวา: วันที่, แจ้งเตือน, Profile */}
         <div className={styles.topbarRight}>
+          {TOPBAR_DATE_ENABLED && (
           <div className={styles.topbarDate}>
             <Calendar className={styles.topbarDateIcon} />
             <span>
@@ -456,6 +457,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
               })}
             </span>
           </div>
+          )}
 
           {/* ปุ่มสลับธีมสว่าง / มืด */}
           <button

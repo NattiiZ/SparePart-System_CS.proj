@@ -1,6 +1,6 @@
 // หน้า Dashboard: สรุปงานรายสัปดาห์ + กราฟ
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Ban, CheckCircle2, Clock, Loader } from "lucide-react";
+import { AlertTriangle, Ban, Calendar, CalendarRange, CheckCircle2, Clock, Layers, Loader } from "lucide-react";
 import { getErrorMessage, getLatestOrderSheet, getOrderSheets } from "../../services/api";
 import { CATEGORIES, MONTHS_TH, loadAllOrders, monthOfWeek, summarize, weekKey, weekText } from "../../services/orders";
 import Dropdown from "../../components/dropdown";
@@ -184,12 +184,14 @@ export default function DashboardPage({ onNavigate }) {
               prefix={category === "all" ? "Category:" : undefined}
               value={category}
               onChange={setCategory}
+              icon={Layers}
               title="Select category"
               options={[{ value: "all", label: "All" }, ...CATEGORIES.map((c) => ({ value: c.id, label: c.label }))]}
             />
             <Dropdown
               filter
               prefix="Year:"
+              icon={Calendar}
               value={selectedYear}
               onChange={(y) => {
                 setYear(y);
@@ -201,6 +203,7 @@ export default function DashboardPage({ onNavigate }) {
             <Dropdown
               filter
               prefix="Week:"
+              icon={CalendarRange}
               value={selectedKey}
               onChange={setWeek}
               title="Select week or full year"
@@ -315,7 +318,7 @@ export default function DashboardPage({ onNavigate }) {
           <div>
             <h1>Performance Dashboard</h1>
           </div>
-          <div className={dashboardPageStyles.dbFilters}>
+          <div className={`filter-bar filter-on-page ${dashboardPageStyles.dbFilters}`}>
             {filters}
           </div>
         </header>

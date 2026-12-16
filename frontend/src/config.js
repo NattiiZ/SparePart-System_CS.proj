@@ -38,6 +38,10 @@ export const ORDER_EYE_ENABLED = false;
 // ช่องแรกของตารางใช้ร่วมกันทั้งปุ่มตาและช่องติ๊ก ปิดทั้งคู่ = ไม่มีช่องนี้ ตารางชิดซ้าย
 export const ORDER_FIRST_COL = ORDER_EYE_ENABLED || ORDER_SELECT_ENABLED;
 
+// ---------- Navbar ----------
+// สัปดาห์ + วันที่มุมขวาบน ปิดชั่วคราว เปลี่ยนเป็น true = กลับมาที่เดิม
+export const TOPBAR_DATE_ENABLED = false;
+
 // ---------- Polling / refresh ----------
 // เช็คการแจ้งเตือนใหม่ใน Navbar
 export const NOTIFY_POLL_MS = 60 * 1000;
