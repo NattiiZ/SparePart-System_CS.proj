@@ -3,25 +3,31 @@
 /* ---------- สีสถานะ 4 ขั้น (ตรวจแล้วว่าคนตาบอดสีแยกออก ทั้งธีมสว่างและมืด) ---------- */
 .page {
   --c-shipped: #059669;
-  --c-wait-ship: #3b82f6;
+  --c-wait-ship: #2563eb;
   --c-packed: #f59e0b;
-  --c-pending: #94a3b8;
+  --c-pending: #cbd5e1;
   --c-late: #b91c1c;
 }
 html[data-theme="dark"] .page {
   --c-shipped: #2f9e74;
-  --c-wait-ship: #4b8fdc;
+  --c-wait-ship: #5b9cf0;
   --c-packed: #c98a1b;
-  --c-pending: #7f90a6;
+  --c-pending: #64748b;
   --c-late: #f0a4ad;
 }
 .tone-shipped { background: var(--c-shipped); }
 .tone-wait-ship { background: var(--c-wait-ship); }
 .tone-packed { background: var(--c-packed); }
 .tone-pending { background: var(--c-pending); }
+.tone-progress { background: var(--t-brand, var(--brand)); }
 
 /* ---------- ชิ้นส่วนที่ใช้ซ้ำ ---------- */
 .filters { display: flex; flex-shrink: 0; align-items: center; gap: 0.5rem; }
+/* หัวหน้า: ช่วงที่กำลังดู + แท็กประเภท อยู่บรรทัดเดียวกัน (มือถือก็แสดง ไม่ซ่อนเหมือนหน้าอื่น) */
+.page .heading.heading.heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; }
+/* แท็กประเภทจากตัวกรอง: เทา = ทุกประเภท, น้ำเงิน = กรองอยู่ */
+.tag { display: inline-block; font-weight: 600; padding: 0.125rem 0.625rem; border-radius: 999px; background: var(--color-slate-200); font-size: 0.75rem; line-height: 1.5; white-space: nowrap; color: var(--color-slate-600); }
+.tag-active { background: color-mix(in oklab, var(--t-brand, var(--brand)) 14%, transparent); color: var(--t-brand, var(--brand)); }
 .card {
   min-width: 0;
   background: var(--color-white);
@@ -49,12 +55,12 @@ html[data-theme="dark"] .page {
 .page button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
 /* ---------- แถบสรุป ---------- */
-.summary { display: grid; gap: 1rem; margin-bottom: 0.75rem; padding: 1rem 1.25rem; }
-.hero-value { margin: 0.125rem 0; font-size: 3rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; color: var(--color-slate-900); }
-.stages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-content: center; margin: 0; }
-.stages dd { margin: 0; }
-.stage-value { display: flex; align-items: baseline; gap: 0.5rem; font-size: 1.625rem; font-weight: 700; line-height: 1.35; color: var(--color-slate-800); }
-.stage-value span { font-size: 0.8125rem; font-weight: 500; color: var(--color-slate-500); }
+.summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem; }
+.stat { padding: 0.875rem 1.25rem; }
+.stat-value { margin: 0.125rem 0; font-size: 2rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; color: var(--color-slate-900); }
+/* จอเล็ก: Shipped เต็มแถว ที่เหลือ 3 ช่องด้านล่าง */
+.stat:first-child { grid-column: 1 / -1; }
+.stat:first-child .stat-value { font-size: 2.5rem; }
 
 /* ---------- โครงล่าง ---------- */
 .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
@@ -79,7 +85,7 @@ html[data-theme="dark"] .page {
 .column:disabled { cursor: default; }
 .column:not(:disabled):hover, .column-selected { background: color-mix(in oklab, var(--color-slate-300) 28%, transparent); }
 .column-dim .stack { opacity: 0.4; }
-.stack { position: relative; display: flex; flex-direction: column; gap: 2px; width: min(24px, 60%); }
+.stack { position: relative; display: flex; flex-direction: column; gap: 1px; width: min(24px, 60%); }
 .segment { flex-basis: 0; min-height: 2px; }
 .stack-total + .segment { border-radius: 4px 4px 0 0; }
 .stack-total { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); font-size: 0.6875rem; font-weight: 600; line-height: 1; color: var(--color-slate-700); }
@@ -111,6 +117,10 @@ html[data-theme="dark"] .page {
 .tooltip-row b { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--color-slate-800); }
 .tooltip-total { margin-top: 0.125rem; padding-top: 0.375rem; border-top: 1px solid var(--color-slate-200); }
 
+/* ---------- ความคืบหน้ารายสัปดาห์: 2 ชั้นแชร์แกนวัน ---------- */
+.legend { display: flex; flex-wrap: wrap; gap: 0.125rem 0.875rem; margin: 0; padding: 0; list-style: none; font-size: 0.75rem; font-weight: 400; color: var(--color-slate-600); }
+.legend li { display: flex; align-items: center; gap: 0.375rem; }
+
 /* ---------- ตาราง ---------- */
 .table-wrap { flex: 1; min-height: 0; overflow: auto; }
 .table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; color: var(--color-slate-700); }
@@ -125,57 +135,68 @@ html[data-theme="dark"] .page {
 
 /* ---------- แยกตามประเภท ---------- */
 .category-card { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem 1.25rem; }
-.category { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.5rem; margin-inline: -0.5rem; padding: 0.375rem 0.5rem; border: 0; border-radius: 6px; background: none; text-align: left; cursor: pointer; }
+.category { display: grid; grid-template-columns: 1fr auto; align-content: center; align-items: baseline; gap: 0.5rem; margin-inline: -0.5rem; padding: 0.625rem 0.5rem; border: 0; border-radius: 6px; background: none; text-align: left; cursor: pointer; }
 .category:hover { background: var(--color-slate-50); }
 .category[aria-pressed="true"] { background: var(--color-slate-100); }
 .category-dim { opacity: 0.55; }
-.category-name { font-size: 0.8125rem; font-weight: 600; color: var(--color-slate-700); }
-.category-value { font-size: 0.875rem; font-weight: 700; color: var(--color-slate-800); }
-.category > .sub { grid-column: 1 / -1; }
-.stage-bar { display: flex; grid-column: 1 / -1; gap: 2px; height: 8px; overflow: hidden; border-radius: 4px; background: var(--color-slate-100); }
-.stage-bar > span { flex-basis: 0; min-width: 2px; }
+.category-name { font-size: 0.9375rem; font-weight: 700; color: var(--color-slate-800); }
+.progress { display: grid; grid-column: 1 / -1; grid-template-columns: 3.5rem minmax(0, 1fr) 3rem; align-items: center; gap: 0.5rem; font-size: 0.8125rem; line-height: 1.5; color: var(--color-slate-600); }
+.progress-track { height: 12px; overflow: hidden; border-radius: 6px; background: var(--color-slate-200); }
+.progress-track > span { display: block; height: 100%; border-radius: 6px; }
+.category-counts { grid-column: 1 / -1; }
+.progress strong { text-align: right; font-variant-numeric: tabular-nums; }
+.progress strong { font-size: 1rem; font-weight: 700; color: var(--color-slate-800); }
 
 /* ---------- งานเลยกำหนด ---------- */
 .overdue-card { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem 1.25rem; }
-.overdue-count { font-size: 0.8125rem; font-weight: 700; line-height: 1.6; color: var(--c-late); }
-.overdue-list { max-height: 20rem; margin: 0 -0.5rem; padding: 0; overflow-y: auto; list-style: none; }
-.overdue-row { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.4375rem 0.5rem; border: 0; border-radius: 6px; background: none; text-align: left; cursor: pointer; }
-.page .overdue-row:focus-visible { outline-offset: -2px; }
-.overdue-row:hover { background: var(--color-slate-50); }
-.overdue-row svg { flex-shrink: 0; width: 0.875rem; height: 0.875rem; color: var(--color-slate-400); }
-.overdue-name { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.overdue-name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.overdue-name strong { font-size: 0.8125rem; font-weight: 600; color: var(--color-slate-800); }
-.overdue-days { flex-shrink: 0; font-size: 0.75rem; font-weight: 600; color: var(--c-late); }
+.overdue-count { display: flex; align-items: baseline; gap: 0.5rem; margin: 0; font-size: 2rem; font-weight: 700; line-height: 1.2; color: var(--c-late); }
+.overdue-count span { font-size: 0.8125rem; font-weight: 500; color: var(--color-slate-500); }
+.overdue-ranges { margin: 0; font-size: 0.8125rem; color: var(--color-slate-600); }
+.overdue-ranges > div { display: flex; justify-content: space-between; padding-block: 0.375rem; }
+.overdue-ranges > div + div { border-top: 1px solid var(--color-slate-100); }
+.overdue-ranges dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-slate-800); }
 
 /* ---------- แท็บเล็ตขึ้นไป ---------- */
-@media (width >= 48rem) {
-  .stages { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
 @media (width >= 48rem) and (width < 64rem) {
   .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ---------- จอคอม: พอดีหน้าจอ ไม่เลื่อนทั้งหน้า ---------- */
 @media (width >= 64rem) {
-  .summary { grid-template-columns: 16.5rem minmax(0, 1fr); gap: 1.5rem; }
-  .stages { padding-left: 1.5rem; border-left: 1px solid var(--color-slate-200); }
-  .body { grid-template-columns: minmax(0, 1fr) 19rem; }
+  .summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .stat:first-child { grid-column: auto; }
+  .stat:first-child .stat-value { font-size: 2rem; }
+  .body { grid-template-columns: minmax(0, 1fr) clamp(19rem, 26vw, 24rem); }
 }
-@media (width >= 64rem) and (height >= 640px) {
+@media (width >= 64rem) and (height >= 690px) {
   .fit { height: calc(100vh - 64px); min-height: 0; }
   .page { display: flex; flex-direction: column; min-height: 0; padding: 1rem 1.25rem; }
   .page > * { flex-shrink: 0; }
   .page > .body { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   .chart-card, .side { min-height: 0; }
   .chart { height: auto; }
-  .overdue-card { flex: 1; min-height: 0; }
-  .overdue-list { flex: 1; min-height: 0; max-height: none; }
+  .category-card { flex: 1; min-height: 0; }
+  .category { flex: 1; }
+}
+
+/* จอเตี้ย: บีบระยะการ์ดขวา ให้สรุปงานเลยกำหนดแสดงครบ */
+@media (width >= 64rem) and (690px <= height < 880px) {
+  .stat { padding-block: 0.625rem; }
+  .category-card, .overdue-card { gap: 0.25rem; padding-block: 0.75rem; }
+  .category { gap: 0.25rem 0.5rem; padding-block: 0.25rem; }
+  .overdue-ranges > div { padding-block: 0.25rem; }
+  .overdue-card { display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+  .overdue-card > :not(.title, .overdue-count) { grid-column: 1 / -1; }
+  .overdue-count { font-size: 1.5rem; }
 }
 
 /* ---------- มือถือ ---------- */
 @media (max-width: 767px) {
-  .summary, .chart-card, .category-card, .overdue-card { padding: 0.875rem; }
+  .summary { gap: 0.5rem; }
+  .stat:not(:first-child) { padding: 0.75rem 0.625rem; }
+  .stat:not(:first-child) .label { gap: 0.375rem; font-size: 0.75rem; letter-spacing: -0.01em; white-space: nowrap; }
+  .stat:not(:first-child) .stat-value { font-size: 1.375rem; }
+  .stat, .chart-card, .category-card, .overdue-card { padding: 0.875rem; }
   .chart { gap: 0.375rem; height: 16rem; }
   .y-axis { min-width: 1.75rem; }
   .x-label, .stack-total { font-size: 0.625rem; }

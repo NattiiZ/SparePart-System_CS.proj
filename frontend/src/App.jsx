@@ -282,7 +282,7 @@ function App() {
         {needsType && <TypeChooser menu={menu} onNavigate={navigate} />}
         {menu === "order" && !needsType && <OrdersPage currentUser={currentUser} onNavigate={navigate} />}
         {menu === "packing" && !needsType && <PackingPage currentUser={currentUser} onNavigate={navigate} />}
-        {menu === "dashboard" && <DashboardPage onNavigate={navigate} />}
+        {menu === "dashboard" && <DashboardPage />}
         {menu === "shipment" && <ShipmentPage currentUser={currentUser} onNavigate={navigate} />}
         {menu === "accounts" && <UsersPage currentUser={currentUser} />}
       </main>

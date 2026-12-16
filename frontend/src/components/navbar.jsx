@@ -419,8 +419,11 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
       <header className="topbar-root">
         {/* ฝั่งซ้าย: ปุ่มเปิดเมนู */}
         <div className={styles.navbarFlexCol}>
-          <button type="button" onClick={toggleNav} className={styles.topbarMenuButton} title="Open menu" aria-label="Open menu">
-            <Menu className={styles.topbarIcon} />
+          <button type="button" onClick={toggleNav} className={`${styles.topbarMenuButton} ${isNavOpen ? styles.topbarMenuButtonOpen : ""}`} title={isNavOpen ? "Close menu" : "Open menu"} aria-label={isNavOpen ? "Close menu" : "Open menu"} aria-expanded={isNavOpen}>
+            <span className={styles.topbarMenuIconStack}>
+              <Menu className={`${styles.topbarIcon} ${styles.topbarMenuIconBars}`} />
+              <X className={`${styles.topbarIcon} ${styles.topbarMenuIconClose}`} />
+            </span>
           </button>
           {/* ย้อนกลับ (หน้าแพ็ค/ราคามีปุ่มของตัวเอง CSS จะซ่อนปุ่มนี้) */}
           {currentMenu !== "overview" && (
