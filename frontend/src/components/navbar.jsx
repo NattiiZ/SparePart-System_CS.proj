@@ -76,20 +76,19 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
       return;
     }
     // จางลงเบาๆ พร้อมเลื่อนไปทางที่เนื้อหากำลังจะไป แล้วโผล่จากอีกด้านเลื่อนเข้าที่ (ทิศเดียวกับการเคลื่อนของเมนู)
-    const dir = isCollapsed ? -1 : 1;
     // ตัดส่วนที่ล้นแนวนอนระหว่างเลื่อน ไม่ให้ scrollbar ของหน้าโผล่/หายแล้วทำให้ตารางขยับ
     const root = document.documentElement;
     root.style.overflowX = "clip";
     const out = page.animate(
-      [{ opacity: 1, transform: "none" }, { opacity: 0.3, transform: `translateX(${dir * 0}px)` }],
-      { duration: 200, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
+      [{ opacity: 1 }, { opacity: 0 }],
+      { duration: 240, easing: "ease-in", fill: "forwards" },
     );
     let back;
     out.onfinish = () => {
       apply();
       back = page.animate(
-        [{ opacity: 0.3, transform: `translateX(${-dir * 0}px)` }, { opacity: 1, transform: "none" }],
-        { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 600, easing: "ease-out" },
       );
       out.cancel();
       back.onfinish = back.oncancel = () => { root.style.overflowX = ""; };

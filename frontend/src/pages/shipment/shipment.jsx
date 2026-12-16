@@ -34,6 +34,7 @@ import Highlight from "../../components/highlight";
 import LoadingCenter from "../../components/loading-center";
 import Pager from "../../components/pager";
 import ResetFilterButton from "../../components/reset-filter";
+import Dropdown from "../../components/dropdown";
 import { TABLE_PAGE_SIZE as PAGE } from "../../config";
 import { SHIPMENT_TYPES, getParam, getSearchParam, setParams } from "../../utils/route";
 import { AGING_CLASS } from "../orders/orders-display";
@@ -41,6 +42,7 @@ import { AGING_CLASS } from "../orders/orders-display";
 import StatusTabs from "../../components/status-tabs";
 import packingPageStyles from "../../styles/pages/packing.module.css";
 import orderPageStyles from "../../styles/pages/orders.module.css";
+import dropdownStyles from "../../styles/components/dropdown.module.css";
 import styles from "../../styles/pages/shipment.module.css";
 
 // ลำดับมาตรฐานของคอลัมน์ Loading ตามไฟล์ Excel จริง
@@ -165,6 +167,8 @@ export default function ShipmentPage({ onNavigate }) {
   );
   const [sort, setSort] = useState({ key: null, dir: "asc" });
   const [urgentOnly, setUrgentOnly] = useState(false);
+  const [selectedWeek, setSelectedWeek] = useState("all");
+  const [shipType, setShipType] = useState("all");
   const [searchText, setSearchText] = useState(getSearchParam);
   const [page, setPage] = useState(1);
 
@@ -225,31 +229,44 @@ export default function ShipmentPage({ onNavigate }) {
   [orders, packingMap, memberOf]
 );
 
-  // สรุปการ์ดด้านบน
-    const stats = useMemo(() => {
-    const ready = groups.filter((g) => g.shipStatus === "ready");
-    const sent = groups.filter((g) => g.shipStatus === "sent");
-    const urgentOrOverdue = ready.filter((g) => g.urgent || (g.daysLeft !== null && g.daysLeft < 0));
+  const isUrgent = (g) => g.urgent;
 
-    return {
-      readyCount: ready.length,
-      readyQty: ready.reduce((s, g) => s + g.totalQty, 0),
-      sentCount: sent.length,
-      sentQty: sent.reduce((s, g) => s + g.totalQty, 0),
-      urgentCount: urgentOrOverdue.length,
-    };
+  // Week ที่มีในรายการ เรียงล่าสุดก่อน
+  const availableWeeks = useMemo(() => {
+    const weeks = new Set(groups.filter((g) => g.weekNum > 0).map((g) => g.week));
+    return [...weeks].sort((a, b) => extractWeekNumber(b) - extractWeekNumber(a));
   }, [groups]);
 
-  // กรอง + เรียงงานด่วน / เลยกำหนดส่งขึ้นก่อน
-  const filtered = useMemo(() => {
+  // กรองด้วย Week / Ship type / คำค้นหา (ยังไม่แยกแท็บ) ใช้นับจำนวนบนแท็บและปุ่ม Urgent
+  const matched = useMemo(() => {
     const q = searchText.trim().toLowerCase();
-    return groups
+    return groups.filter((g) => {
+      if (selectedWeek !== "all" && g.weekNum !== extractWeekNumber(selectedWeek)) return false;
+      if (shipType !== "all" && g.shipStatus === "sent" && recFor(g)?.shipMethod !== shipType) return false;
+      if (!q) return true;
+      const rec = recFor(g);
+      return [g.poNo, g.so, g.customer, g.week, g.categoryLabel, rec?.invoiceNo]
+        .some((v) => String(v || "").toLowerCase().includes(q));
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groups, selectedWeek, shipType, searchText, packingMap, memberOf]);
+
+  // จำนวนบนแท็บ (ตามตัวกรองปัจจุบัน) / ปุ่ม Urgent นับเฉพาะรายการในแท็บ Not Shipped
+  const stats = useMemo(() => {
+    const ready = matched.filter((g) => g.shipStatus === "ready");
+    return {
+      readyCount: ready.length,
+      sentCount: matched.length - ready.length,
+      urgentCount: ready.filter(isUrgent).length,
+    };
+  }, [matched]);
+
+  // เรียงงานด่วน / เลยกำหนดส่งขึ้นก่อน
+  const filtered = useMemo(() => {
+    return matched
       .filter((g) => {
         if (g.shipStatus !== statusFilter) return false;
-        if (urgentOnly && !(g.urgent || (g.daysLeft !== null && g.daysLeft < 0))) return false;
-        if (!q) return true;
-        return [g.poNo, g.so, g.customer, g.week, g.categoryLabel, g.invoiceNo]
-          .some((v) => String(v || "").toLowerCase().includes(q));
+        return !(urgentOnly && !isUrgent(g));
       })
       .sort((a, b) => {
         if (sort.key) {
@@ -266,7 +283,7 @@ export default function ShipmentPage({ onNavigate }) {
         return (b.weekNum || 0) - (a.weekNum || 0);
       });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groups, statusFilter, urgentOnly, searchText, sort, packingMap, memberOf]);
+  }, [matched, statusFilter, urgentOnly, sort, packingMap, memberOf]);
 
   // รีเซ็ตกลับหน้า 1 เมื่อเปลี่ยนตัวกรอง
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE));
@@ -276,12 +293,16 @@ export default function ShipmentPage({ onNavigate }) {
 
   const hasCustomFilter =
     urgentOnly ||
+    selectedWeek !== "all" ||
+    shipType !== "all" ||
     sort.key !== null ||
     searchText.trim() !== "";
 
   const resetFilters = () => {
     setSort({ key: null, dir: "asc" });
     setUrgentOnly(false);
+    setSelectedWeek("all");
+    setShipType("all");
     setSearchText("");
     setPage(1);
   };
@@ -293,11 +314,11 @@ export default function ShipmentPage({ onNavigate }) {
     setPage(1);
   };
   // หัวคอลัมน์ที่กดเรียงได้ (น้อย→มาก, มาก→น้อย, ยกเลิก) เหมือนหน้า Packing
-  const sortTh = (key, label) => {
+  const sortTh = (key, label, widthClass = "") => {
     const active = sort.key === key;
     const Icon = !active ? ChevronsUpDown : sort.dir === "asc" ? ChevronUp : ChevronDown;
     return (
-      <th className={styles.thC} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+      <th className={`${packingPageStyles.thSort} ${widthClass}`} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
         <button type="button" className={`${orderPageStyles.sortBtn} ${active ? orderPageStyles.sortBtnOn : ""}`} onClick={() => toggleSort(key)} title="Sort">
           {label}
           <Icon className={orderPageStyles.sortIcon} />
@@ -310,6 +331,7 @@ export default function ShipmentPage({ onNavigate }) {
     if (id === statusFilter) return;
     setStatusFilter(id);
     setUrgentOnly(false);
+    setShipType("all");
     setSort({ key: null, dir: "asc" });
     setPage(1);
     setParams({ type: id === "sent" ? "sent" : null });
@@ -328,7 +350,7 @@ export default function ShipmentPage({ onNavigate }) {
   const submitShipment = async () => {
     const invoiceNo = shipForm.invoiceNo.trim();
     if (!invoiceNo || !shipForm.shipDate || !shipForm.shipMethod) {
-      setShipError("Please fill in invoice, ship date and shipping method");
+      setShipError("Please fill in invoice, ship date and ship type");
       return;
     }
     try {
@@ -354,8 +376,8 @@ export default function ShipmentPage({ onNavigate }) {
               </h1>
             </div>
 
-            <div className={orderPageStyles.filterRow}>
-              <div className={orderPageStyles.fieldCol}>
+            <div className={packingPageStyles.toolbar}>
+              <div className={packingPageStyles.packingFileSearch}>
                 <input
                   className="search-input"
                   type="text"
@@ -365,12 +387,57 @@ export default function ShipmentPage({ onNavigate }) {
                 />
               </div>
 
+              <div className={packingPageStyles.weekFilter}>
+                <Dropdown
+                  filter="sm"
+                  prefix="Week:"
+                  value={selectedWeek}
+                  onChange={(v) => { setSelectedWeek(v); setPage(1); }}
+                  title="Select week"
+                  className={orderPageStyles.filterField}
+                  options={[
+                    { value: "all", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
+                    ...availableWeeks.map((week, idx) => ({
+                      value: week,
+                      valueLabel: week,
+                      label: (
+                        <>
+                          <span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? "Latest week" : undefined} />
+                          {week}
+                        </>
+                      ),
+                    })),
+                  ]}
+                />
+              </div>
+
+              {statusFilter === "sent" && (
+                <div className={packingPageStyles.weekFilter}>
+                  <Dropdown
+                    filter="sm"
+                    prefix="Ship type:"
+                    value={shipType}
+                    onChange={(v) => { setShipType(v); setPage(1); }}
+                    title="Select ship type"
+                    className={orderPageStyles.filterField}
+                    options={[
+                      { value: "all", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
+                      ...SHIP_METHODS.map((m) => ({
+                        value: m,
+                        valueLabel: m,
+                        label: <><span className={dropdownStyles.dropdownMark} />{m}</>,
+                      })),
+                    ]}
+                  />
+                </div>
+              )}
+
               {statusFilter === "ready" && (
                 <button
                   type="button"
                   className={`order-urgent-filter ${urgentOnly ? orderPageStyles.orderUrgentFilterOn : ""}`}
                   aria-pressed={urgentOnly}
-                  title={urgentOnly ? "Click to show all" : "Click to show urgent / overdue only"}
+                  title={urgentOnly ? "Show all" : "Show urgent only"}
                   onClick={() => { setUrgentOnly((v) => !v); setPage(1); }}
                 >
                   <TriangleAlert className={orderPageStyles.orderUrgentIcon} />
@@ -379,7 +446,7 @@ export default function ShipmentPage({ onNavigate }) {
                 </button>
               )}
 
-              <ResetFilterButton active={hasCustomFilter} onClick={resetFilters} />
+              <ResetFilterButton active={hasCustomFilter} onClick={resetFilters} title="Reset filters" />
             </div>
           </div>
 
@@ -394,14 +461,14 @@ export default function ShipmentPage({ onNavigate }) {
           />
 
           <div className={`table-card fit-fill ${orderPageStyles.tableCard}`}>
-            <div className={`table-scroll ${packingPageStyles.packingScroll} ${styles.scrollFill}`}>
-              <table className={`${styles.shipTable} ${statusFilter === "sent" ? styles.shipTableSent : styles.shipTableReady}`}>
+            <div className={`table-scroll ${packingPageStyles.packingScroll}`}>
+              <table className={`${packingPageStyles.packingTable} ${statusFilter === "sent" ? styles.shipSent : ""}`}>
                 <colgroup>
-                  <col />
-                  <col className={styles.cSo} />
-                  <col className={styles.cItems} />
-                  <col className={styles.cQty} />
-                  <col className={styles.cWeek} />
+                  <col className={packingPageStyles.colCustomer} />
+                  <col className={packingPageStyles.colSo} />
+                  <col className={packingPageStyles.colItems} />
+                  <col className={packingPageStyles.colQty} />
+                  <col className={packingPageStyles.colWeek} />
                   {statusFilter === "sent" ? (
                     <>
                       <col className={styles.cInvoice} />
@@ -410,35 +477,37 @@ export default function ShipmentPage({ onNavigate }) {
                     </>
                   ) : (
                     <>
-                      <col className={styles.cAging} />
-                      <col className={styles.cStatus} />
+                      <col className={packingPageStyles.colAging} />
+                      <col className={packingPageStyles.colStatus} />
                     </>
                   )}
-                  <col className={styles.cActions} />
+                  <col className={statusFilter === "sent" ? styles.cActions : packingPageStyles.colActions} />
                 </colgroup>
                 <thead>
                   <tr>
-                    <th className={styles.thCustomer}><span className={orderPageStyles.orderDotSlot} />Customer</th>
-                    <th className={styles.thC}>SO</th>
-                    <th className={styles.thC} title="Number of different parts in this order">Items</th>
-                    <th className={styles.thC}>Q'TY</th>
-                    {sortTh("week", "Week")}
+                    <th className={packingPageStyles.thCustomer}>
+                      <span className={orderPageStyles.orderDotSlot} />Customer
+                    </th>
+                    <th className={packingPageStyles.thSo}>SO</th>
+                    <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin90}`} title="Number of different parts in this order">Items</th>
+                    <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin90}`}>Q'TY</th>
+                    {sortTh("week", "Week", packingPageStyles.thMin90)}
                     {statusFilter === "sent" ? (
                       <>
-                        <th className={styles.thC}>Invoice No.</th>
-                        {sortTh("shipDate", "Ship Date")}
-                        <th className={styles.thC}>Method</th>
+                        <th className={packingPageStyles.thSort}>Invoice No.</th>
+                        {sortTh("shipDate", "Ship Date", packingPageStyles.thMin110)}
+                        <th className={packingPageStyles.thSort}>Ship type</th>
                       </>
                     ) : (
                       <>
-                        {sortTh("aging", "Aging (days)")}
-                        <th className={styles.thC}>Status Sent</th>
+                        {sortTh("aging", "Aging (days)", packingPageStyles.thMin110)}
+                        <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin140}`}>Status Sent</th>
                       </>
                     )}
-                    <th className={styles.thC}>Actions</th>
+                    <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin180}`}>Actions</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody key={statusFilter} className="tab-swap">
                   {loading ? (
                     <tr className={orderPageStyles.emptyRow}>
                       <td colSpan={statusFilter === "sent" ? 9 : 8} className="empty-state">
@@ -455,10 +524,10 @@ export default function ShipmentPage({ onNavigate }) {
                       const hasPl = Boolean(rec && rec.boxCount > 0);
                       return (
                         <tr key={g.key} className={packingPageStyles.packingRow}>
-                          <td className={styles.tdCustomer}>
+                          <td className={packingPageStyles.cellCustomer}>
                             <span className={`${orderPageStyles.orderPo} ${packingPageStyles.poNumber}`}>
                               <span className={orderPageStyles.orderDotSlot}>
-                                {g.urgent && <TriangleAlert className={orderPageStyles.orderUrgentMark} role="img" aria-label="Urgent" title="Urgent" />}
+                                {statusFilter !== "sent" && g.urgent && <TriangleAlert className={orderPageStyles.orderUrgentMark} role="img" aria-label="Urgent" title="Urgent" />}
                               </span>
                               <span className={packingPageStyles.poText} title={g.poNo}><Highlight text={g.poNo} q={searchQ} /></span>
                             </span>
@@ -466,45 +535,45 @@ export default function ShipmentPage({ onNavigate }) {
                               <span className={packingPageStyles.customerName}><Highlight text={g.customer} q={searchQ} /></span>
                             </div>
                           </td>
-                          <td className={styles.tdC}><Highlight text={g.so} q={searchQ} /></td>
-                          <td className={`${styles.tdC} ${styles.tdBold}`}>{g.itemCount.toLocaleString()}</td>
-                          <td className={`${styles.tdC} ${styles.tdBold}`} title={hasPl ? `${rec.boxCount} ${rec.boxCount === 1 ? "box" : "boxes"}` : undefined}>
+                          <td className={packingPageStyles.cellSo}><Highlight text={g.so} q={searchQ} /></td>
+                          <td className={packingPageStyles.cellItems}>{g.itemCount.toLocaleString()}</td>
+                          <td className={packingPageStyles.cellQty} title={hasPl ? `${rec.boxCount} ${rec.boxCount === 1 ? "box" : "boxes"}` : undefined}>
                             {g.totalQty.toLocaleString()}
                           </td>
-                          <td className={`${styles.tdC} ${styles.tdWeek}`}><Highlight text={g.week} q={searchQ} /></td>
+                          <td className={packingPageStyles.cellWeek}><Highlight text={g.week} q={searchQ} /></td>
                           {statusFilter === "sent" ? (
                             <>
-                              <td className={styles.tdC}><Highlight text={rec?.invoiceNo || "-"} q={searchQ} /></td>
-                              <td className={styles.tdC}>{formatDate(rec?.shipDate)}</td>
-                              <td className={styles.tdC}>
+                              <td className={packingPageStyles.cellCenter}><Highlight text={rec?.invoiceNo || "-"} q={searchQ} /></td>
+                              <td className={packingPageStyles.cellCenter}>{formatDate(rec?.shipDate)}</td>
+                              <td className={packingPageStyles.cellCenter}>
                                 {rec?.shipMethod ? <span className={`${packingPageStyles.statusTag} ${packingPageStyles.statusTagDone}`}>{rec.shipMethod}</span> : <span className={orderPageStyles.dash}>-</span>}
                               </td>
                             </>
                           ) : (
                             <>
-                              <td className={styles.tdC}>
+                              <td className={packingPageStyles.cellCenter}>
                                 {g.agingLevel === "muted" || g.daysLeft == null ? (
                                   <span className={orderPageStyles.dash}>-</span>
                                 ) : (
                                   <span className={`${orderPageStyles.agingValue} ${AGING_CLASS[g.agingLevel] || ""}`} title="Most overdue item (days from the delivery date)">{g.daysLeft}</span>
                                 )}
                               </td>
-                              <td className={styles.tdC}>
+                              <td className={packingPageStyles.cellCenter}>
                                 <div className={packingPageStyles.statusInline}>
                                   <span className={`${packingPageStyles.statusTag} ${packingPageStyles.statusTagPending}`}>Pending</span>
                                 </div>
                               </td>
                             </>
                           )}
-                          <td className={styles.tdC}>
-                            <div className={styles.actions}>
-                              <span className={styles.actionsInner}>
+                          <td className={packingPageStyles.cellActions}>
+                            <div className={packingPageStyles.actionGroup}>
+                              <span className={packingPageStyles.actionAnchor}>
                                 {rec && (
                                   <button
                                     type="button"
                                     className={`${packingPageStyles.actionMain} ${rec.invoiceNo ? packingPageStyles.actionMainView : ""}`}
                                     onClick={() => openShipForm(g, rec)}
-                                    title="Enter invoice, ship date and shipping method"
+                                    title="Enter invoice, ship date and ship type"
                                   >
                                     <PackageCheck className={packingPageStyles.iconSm} />
                                     <span>{rec.invoiceNo ? "Edit" : "Ship"}</span>
@@ -607,7 +676,7 @@ export default function ShipmentPage({ onNavigate }) {
             />
           </div>
           <div className={styles.field}>
-            <label>Shipping method</label>
+            <label>Ship type</label>
             <div className={styles.methodGroup}>
               {SHIP_METHODS.map((m) => (
                 <button

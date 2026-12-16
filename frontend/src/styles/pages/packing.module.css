@@ -1678,7 +1678,8 @@ button.pw-progress-open:hover {
   padding-left: max(0px, 15px + var(--name-rest) - (var(--detail-col) - 25px) / 2) !important;
   padding-right: 0 !important;
 }
-.packing-table th:nth-child(7) { overflow: visible !important; z-index: 21 !important; } /* หัว Status Packed กว้างกว่าป้ายเล็กน้อย */
+.packing-table th:nth-child(6), .packing-table th:nth-child(7) { overflow: visible !important; z-index: 21 !important; white-space: nowrap !important; }
+.packing-table th:nth-child(6) { z-index: 22 !important; } /* ไอคอนเรียง Aging ล้นเข้าช่อง Status ต้องอยู่เหนือหัวช่องถัดไป */ /* หัว Status Packed กว้างกว่าป้ายเล็กน้อย */
 .packing-table tr > :nth-child(8) { padding-left: calc(15px + var(--name-rest)) !important; padding-right: 50px !important; } /* 50px = ปุ่ม ⋯ 36px + ขอบขวา 14px */
 @media (min-width: 1600px) {
   .packing-table { --detail-col: 115px; --name-col: 326px; }

@@ -910,7 +910,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                     </tr>
                   </thead>
 
-                  <tbody>
+                  <tbody key={statusFilter} className="tab-swap">
                     {/* มีข้อมูลแล้วแต่รายการยังวาดไม่เสร็จ (ตอนเปิดหน้า) = โชว์โหลดหมุนแทนตารางว่าง */}
                     {loading || (filteredGroups.length > 0 && shownGroups.length === 0) ? (
                       <tr>
