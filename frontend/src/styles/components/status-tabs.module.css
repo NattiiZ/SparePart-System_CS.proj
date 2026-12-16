@@ -1,5 +1,6 @@
-/* แท็บสถานะเหนือตาราง: ติดขอบบนของกรอบตาราง เส้นใต้สีแบรนด์ที่แท็บที่เลือก */
+/* แท็บสถานะเหนือตาราง: ติดขอบบนของกรอบตาราง เส้นใต้ของแท็บที่เลือกอยู่ใน tab-indicator */
 .tabs {
+  position: relative;
   display: flex;
   gap: 4px;
   margin-top: 4px;
@@ -26,7 +27,6 @@
 
 .tab-active,
 .tab-active:hover {
-  border-bottom-color: var(--brand, #0c5ca8);
   color: var(--brand, #0c5ca8);
 }
 
@@ -47,7 +47,7 @@
 }
 
 html[data-theme="dark"] .tab-active,
-html[data-theme="dark"] .tab-active:hover { color: #93bfe8; border-bottom-color: #93bfe8; }
+html[data-theme="dark"] .tab-active:hover { color: #93bfe8; }
 html[data-theme="dark"] .tab-active .count { color: #93bfe8; }
 
 /* มือถือ: แท็บพอดีจอ ไม่ตัดขึ้นบรรทัดใหม่ */

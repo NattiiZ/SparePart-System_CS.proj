@@ -376,7 +376,12 @@ export default function PackingPage({ currentUser, onNavigate }) {
   // เปิดหน้า: รอเมนูย่อยหดเสร็จ + สถานะการแพ็คมาก่อน ค่อยวาดรายการ (เมนูลื่น ตารางไม่ขยับ) หลังจากนั้นวาดตามปกติ
   const afterMenuAnim = useAfterDelay(MENU_ANIM_MS);
   const packingKnown = packingReady || !!packingError;
-  const shownGroups = useDeferredValue(afterMenuAnim && packingKnown ? pageGroups : NO_GROUPS, NO_GROUPS);
+  // แท็บกับแถวไปด้วยกัน: การ์ดตารางสลับ (เล่น transition) ตอนแถวของแท็บใหม่พร้อมแล้ว ไม่ใช่ตอนยังเป็นแถวเดิม
+  const tableView = useMemo(
+    () => ({ tab: statusFilter, groups: afterMenuAnim && packingKnown ? pageGroups : NO_GROUPS }),
+    [statusFilter, afterMenuAnim, packingKnown, pageGroups]
+  );
+  const { tab: shownTab, groups: shownGroups } = useDeferredValue(tableView, { tab: statusFilter, groups: NO_GROUPS });
   // ยังวาดหน้าใหม่ไม่เสร็จ (ชุดเดิมยังโชว์) / เกิน 300ms ค่อยขึ้นโหลด เร็วกว่านั้นสลับเลย
   const showBusy = useDelayedFlag(afterMenuAnim && packingKnown && shownGroups !== pageGroups, 300);
   // กรอบ Q'TY กว้างเท่ากันทุกแถว พอดีกับตัวเลขที่ยาวสุดที่แสดงอยู่: วัดความกว้างจริงของเลข แล้วตั้ง --qty-w ให้ทั้งตาราง
@@ -878,7 +883,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                 loading={loading}
               />
 
-              <div className={`table-card fit-fill ${urgentOnly ? `${orderPageStyles.urgentView} ${packingPageStyles.urgentRows}` : ""} ${orderPageStyles.tableCard}`}>
+              <div key={shownTab} className={`table-card fit-fill tab-swap ${urgentOnly ? `${orderPageStyles.urgentView} ${packingPageStyles.urgentRows}` : ""} ${orderPageStyles.tableCard}`}>
               {showBusy && <LoadingCenter local>Updating...</LoadingCenter>}
               <div ref={tableScrollRef} className={`table-scroll ${packingPageStyles.packingScroll} ${showBusy ? orderPageStyles.noPointer : ""}`}>
                 {/* ความกว้างคอลัมน์ตายตัว (CSS) ไม่ขึ้นกับแถวที่แสดง ค้นหา/กรองแล้วตารางไม่ขยับ */}
@@ -903,7 +908,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                     </tr>
                   </thead>
 
-                  <tbody key={statusFilter} className="tab-swap">
+                  <tbody>
                     {/* มีข้อมูลแล้วแต่รายการยังวาดไม่เสร็จ (ตอนเปิดหน้า) = โชว์โหลดหมุนแทนตารางว่าง */}
                     {loading || (filteredGroups.length > 0 && shownGroups.length === 0) ? (
                       <tr>
