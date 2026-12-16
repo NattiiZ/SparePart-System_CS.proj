@@ -56,7 +56,7 @@ SparePart-System/
 │   │   ├── hooks/            React hook ที่ใช้ร่วมกัน
 │   │   ├── services/         เรียก backend (api.js) + แปลงข้อมูล order
 │   │   ├── utils/            route.js (หน้า/แท็บเก็บใน URL), theme.js
-│   │   └── styles/           CSS ทั้งหมด: ไฟล์กลาง (index, tokens, common, theme, dark, reset)
+│   │   └── styles/           CSS ทั้งหมด: ไฟล์กลาง (index, tokens, common, theme, dark, reset, filter-bar = แถบค้นหา/ตัวกรองแบบย่อบนจอเล็ก)
 │   │                         pages/ = CSS ของแต่ละหน้า, components/ = CSS ของส่วนที่ใช้ร่วม
 │   ├── vite.config.js        พอร์ต + proxy /api → backend
 │   └── dist/                 ผลจากการ build (สร้างเอง ห้ามแก้ ไม่อยู่ใน git)
