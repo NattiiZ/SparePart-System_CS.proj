@@ -15,6 +15,7 @@ import LoginPage from "./pages/login/login";
 import SetPasswordPage from "./pages/login/set-password";
 import UsersPage from "./pages/users/users";
 import ShipmentPage from "./pages/shipment/shipment";
+import HistoryPage from "./pages/history/history";
 import {
   IDLE_MS, getConnectionProblem, getCurrentUser, getLastActivity, getLatestOrderSheet, getOrderSheets, getToken, logout, markActivity
 } from "./services/api";
@@ -285,6 +286,7 @@ function App() {
         {menu === "dashboard" && <DashboardPage />}
         {menu === "shipment" && <ShipmentPage currentUser={currentUser} onNavigate={navigate} />}
         {menu === "accounts" && <UsersPage currentUser={currentUser} />}
+        {/* {menu === "history" && <HistoryPage />} */}
       </main>
 
       {/* popup ใบ Packing List เรียกได้จากทุกหน้า */}
