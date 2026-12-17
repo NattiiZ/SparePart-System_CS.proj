@@ -279,14 +279,14 @@ function App() {
         {menu === "overview" && (
           <OverviewPage onNavigate={navigate} currentUser={currentUser} />
         )}
-        {menu === "file" && <FilesPage />}
         {needsType && <TypeChooser menu={menu} onNavigate={navigate} />}
         {menu === "order" && !needsType && <OrdersPage currentUser={currentUser} onNavigate={navigate} />}
         {menu === "packing" && !needsType && <PackingPage currentUser={currentUser} onNavigate={navigate} />}
-        {menu === "dashboard" && <DashboardPage />}
+        {menu === "file" && <FilesPage />}
         {menu === "shipment" && <ShipmentPage currentUser={currentUser} onNavigate={navigate} />}
+        {menu === "dashboard" && <DashboardPage />}
+        {menu === "history" && <HistoryPage />}
         {menu === "accounts" && <UsersPage currentUser={currentUser} />}
-        {/* {menu === "history" && <HistoryPage />} */}
       </main>
 
       {/* popup ใบ Packing List เรียกได้จากทุกหน้า */}

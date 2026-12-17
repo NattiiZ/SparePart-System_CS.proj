@@ -1,0 +1,61 @@
+/* ===== ธีมมืด (ใช้เมื่อ <html data-theme="dark">) ===== */
+html[data-theme="dark"] .packing-pl-table {
+  --color-white: #ffffff;
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+}
+
+html[data-theme="dark"] .packing-open-button,
+html[data-theme="dark"] .packing-ws-select-all {
+  color: #93bfe8;
+}
+
+html[data-theme="dark"] .packing-list-view-button {
+  background-color: rgba(52, 211, 153, 0.2);
+  border-color: rgba(52, 211, 153, 0.65);
+  color: #7fd4a9;
+}
+
+html[data-theme="dark"] .packing-list-view-button:hover {
+  background-color: rgba(52, 211, 153, 0.32);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .packing-ws-delete-box-btn {
+  color: #f0a4ad;
+}
+
+html[data-theme="dark"] .packing-ws-add-box-btn {
+  color: #93bfe8;
+}
+
+html[data-theme="dark"] .packing-ws-step-on {
+  color: #93bfe8;
+  border-color: #5b9bd0;
+}
+
+html[data-theme="dark"] .packing-ws-step-on small {
+  color: #93bfe8;
+}
+
+html[data-theme="dark"] .packing-ws-step-on .packing-ws-step-no {
+  background: #1f5c96;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .packing-ws-step-done {
+  color: #7fd4a9;
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+html[data-theme="dark"] .packing-ws-step-done .packing-ws-step-no {
+  background: #0d9f6e;
+}

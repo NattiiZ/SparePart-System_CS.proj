@@ -1,0 +1,109 @@
+/* ไม่มีข้อมูล/ไม่มีไฟล์/ผิดพลาด: แสดงกลางพื้นที่ตารางที่มองเห็น (ตารางกว้างกว่าจอ ข้อความใน td จึงไปอยู่นอกจอ) */
+.orders-empty-overlay {
+  position: absolute;
+  top: 41px;
+  bottom: 44px;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.orders-empty-overlay-error p:first-of-type {
+  color: var(--t-ef4444, #ef4444);
+}
+
+.orders-empty-row td {
+  height: 320px;
+  padding: 0;
+  border: 0;
+}
+
+/* ไม่มีรายการ: ปุ่ม Select / Urgent กดไม่ได้ */
+.orders-order-select-button:disabled,
+.orders-order-select-button:disabled:hover,
+.order-urgent-filter:disabled,
+.order-urgent-filter:disabled:hover {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  background: transparent;
+}
+
+/* ขีด "-" ใน Aging / Submit Date: หนาและเห็นชัดทั้งธีมสว่างและมืด */
+.orders-dash {
+  color: var(--color-slate-500);
+  font-weight: 800;
+  -webkit-text-stroke: 0.6px currentColor;
+}
+
+/* แถวที่เลือก (โหมด Select): พื้นฟ้า + แถบซ้ายสีแบรนด์ แบบเดียวกับแถวที่ติ๊กในหน้า Packing */
+.orders-row-picked > td {
+  background-color: color-mix(in srgb, var(--brand, #0c5ca8) 17%, var(--color-white)) !important;
+  transition: background-color .2s;
+}
+
+.orders-row-picked > td:first-child {
+  box-shadow: inset 3px 0 0 var(--brand, #0c5ca8) !important;
+}
+
+html[data-theme="dark"] .orders-row-picked > td {
+  background-color: rgba(59, 130, 246, .2) !important;
+}
+
+html[data-theme="dark"] .orders-row-picked > td:first-child {
+  box-shadow: inset 3px 0 0 #60a5fa !important;
+}
+
+/* แถว Cancel ตอนชี้: ใช้สี hover เดียวกับแถวปกติ (ทั้งสองธีม) */
+.orders-order-row.orders-row-cancelled:hover,
+html[data-theme="dark"] .orders-order-row.orders-row-cancelled:hover {
+  background-color: color-mix(in oklab, var(--color-slate-50) 80%, transparent);
+}
+
+html[data-theme="dark"] .orders-row-cancelled > td:first-child {
+  box-shadow: inset 3px 0 0 #6f86a3;
+}
+
+/* แถว Cancel: ลายเฉียงบาง (1px) จางมาก ห่างกัน ไม่ลายตา บนพื้นเทาอุ่นเดิม ไม่มีกรอบ */
+.orders-order-row.orders-row-cancelled,
+.orders-urgent-view .order-table tbody tr.orders-order-row.orders-row-cancelled {
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-slate-400) 16%, transparent) 0 1px, transparent 1px 11px);
+}
+
+html[data-theme="dark"] .orders-order-row.orders-row-cancelled,
+html[data-theme="dark"] .orders-urgent-view .order-table tbody tr.orders-order-row.orders-row-cancelled {
+  background-image: repeating-linear-gradient(135deg, rgba(147, 191, 232, 0.12) 0 1px, transparent 1px 11px);
+}
+
+/* ไอคอนห้ามแทนช่องติ๊กของแถว Cancel (โชว์เฉพาะโหมดเลือก) */
+.orders-row-ban {
+  width: 15px;
+  height: 15px;
+  color: var(--color-slate-400);
+  cursor: not-allowed;
+  flex: none;
+}
+
+.orders-selecting .orders-row-ban {
+  display: inline-block;
+}
+
+/* มือถือ: แถบตัวกรองแบบย่ออยู่ใน styles/filter-bar.css */
+@media (max-width: 767px) {
+  .orders-title-actions {
+    padding-left: 0 !important;
+  }
+}
+
+/* SO ที่ไม่ใช่เลข 10 หลัก: ตัวแดง (แถว Cancel ยังเป็นสีหม่นตามแถว) */
+.orders-so-warn {
+  color: #dc2626;
+}
+
+html[data-theme="dark"] .orders-so-warn {
+  color: #f87171;
+}

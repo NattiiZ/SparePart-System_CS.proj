@@ -1,0 +1,176 @@
+/* ===== แพ็ค SO ที่เลือก: สีเขียวของระบบ (แยกจากปุ่ม Pack สีน้ำเงิน) + กล่องยืนยัน ===== */
+.packing-combo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: var(--action-btn, 100px);
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--color-emerald-700, #047857);
+  border-radius: 4px;
+  background: var(--color-emerald-600, #059669);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  animation: packing-combo-in .2s ease;
+  transition: filter .15s, box-shadow .15s;
+}
+
+.packing-combo-btn:hover {
+  filter: brightness(1.1);
+}
+
+@keyframes packing-combo-in {
+  from {
+    opacity: 0;
+    transform: scale(.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* SO ที่ติ๊กไว้แพ็ครวม: ปุ่ม Pack เดี่ยวเป็น "Selected" เส้นขอบฟ้า (โทนเดียวกับแถวที่เลือก) กดไม่ได้ */
+.packing-action-main-picked, .packing-action-main-picked:hover {
+  background: var(--color-white);
+  border-color: var(--color-blue-200, #bfdbfe);
+  color: var(--brand, #0c5ca8);
+  filter: none;
+  cursor: default;
+}
+
+html[data-theme="dark"] .packing-action-main-picked {
+  background: transparent;
+  border-color: rgba(96, 165, 250, .4);
+  color: #93bfe8;
+}
+
+.packing-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, .45);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.packing-confirm-box {
+  width: min(440px, calc(100vw - 32px));
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--color-white);
+  box-shadow: 0 20px 48px rgba(15, 23, 42, .25);
+}
+
+.packing-confirm-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--color-blue-50, #eff6ff);
+  color: var(--brand, #0c5ca8);
+}
+
+.packing-confirm-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.packing-confirm-box h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: var(--color-slate-900);
+}
+
+.packing-confirm-box p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-slate-600, #475569);
+}
+
+.packing-confirm-list {
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-slate-200, #e2e8f0);
+  border-radius: 8px;
+}
+
+.packing-confirm-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.packing-confirm-list li + li {
+  border-top: 1px solid var(--color-slate-100, #f1f5f9);
+}
+
+.packing-confirm-list li span:first-child {
+  font-weight: 700;
+  color: var(--color-slate-900);
+}
+
+.packing-confirm-list li span:last-child {
+  color: var(--color-slate-500, #64748b);
+}
+
+.packing-confirm-note {
+  font-size: 12px !important;
+  color: var(--color-slate-500, #64748b) !important;
+}
+
+.packing-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.packing-confirm-cancel {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--color-slate-300, #cbd5e1);
+  border-radius: 4px;
+  background: var(--color-white);
+  color: var(--color-slate-700, #334155);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ปุ่ม Pack together ในกล่องยืนยัน: กว้างตามข้อความ (ในตารางกว้างคงที่) */
+.packing-confirm-actions .packing-combo-btn {
+  width: auto;
+  padding: 0 14px;
+}
+
+.packing-confirm-cancel:hover {
+  background: var(--color-slate-100, #f1f5f9);
+}
+
+html[data-theme="dark"] .packing-confirm-box {
+  background: var(--color-slate-800, #1e293b);
+}
+
+html[data-theme="dark"] .packing-confirm-box h3, html[data-theme="dark"] .packing-confirm-list li span:first-child {
+  color: var(--color-slate-100, #f1f5f9);
+}
+
+html[data-theme="dark"] .packing-confirm-cancel {
+  background: transparent;
+  color: var(--color-slate-200, #e2e8f0);
+}

@@ -1,0 +1,52 @@
+/* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
+@layer utilities {
+  .packing-badge {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 700;
+    padding-inline: 0.625rem;
+    padding-block: 0.125rem;
+    border-radius: 3px;
+    border-style: solid;
+    border-width: 1px;
+    background-color: var(--color-blue-50);
+    color: #0C5CA8;
+    border-color: var(--color-blue-200);
+  }
+
+  .packing-stack {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .packing-inline-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .packing-icon-sm {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .packing-note {
+    font-size: 11px;
+    color: var(--color-slate-500);
+  }
+
+  .packing-note-strong {
+    color: var(--color-slate-700);
+  }
+}
+
+html[data-theme="dark"] .packing-badge {
+  color: #93bfe8;
+}
+
+html[data-theme="dark"] .packing-badge {
+  border-color: rgba(96, 165, 250, 0.45);
+}

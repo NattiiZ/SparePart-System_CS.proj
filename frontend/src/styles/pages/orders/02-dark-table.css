@@ -1,0 +1,30 @@
+/* ===== ธีมมืด (ใช้เมื่อ <html data-theme="dark">) ===== */
+html[data-theme="dark"] .order-table .orders-col-po,
+html[data-theme="dark"] .order-table .orders-col-qty {
+  color: #bcd9f3;
+}
+
+html[data-theme="dark"] .order-table .orders-col-target {
+  color: #e6c27f;
+}
+
+html[data-theme="dark"] .orders-order-category-arrow,
+html[data-theme="dark"] .orders-order-open-button {
+  color: #93bfe8;
+}
+
+html[data-theme="dark"] .orders-order-urgent-filter-on,
+html[data-theme="dark"] .orders-order-urgent-filter-on:hover {
+  background: #c4495a;
+  border-color: #e07585;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .orders-order-urgent-filter-on strong {
+  background: #ffffff;
+  color: #a1324a;
+}
+
+html[data-theme="dark"] .orders-order-urgent-mark {
+  color: #f0a4ad;
+}

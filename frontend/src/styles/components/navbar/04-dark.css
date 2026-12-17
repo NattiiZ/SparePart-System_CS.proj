@@ -1,0 +1,156 @@
+/* ===== ธีมมืด (ใช้เมื่อ <html data-theme="dark">) ===== */
+html[data-theme="dark"] .navbar-profile-card-role,
+html[data-theme="dark"] .navbar-profile-card-avatar {
+  color: #93bfe8;
+}
+
+html[data-theme="dark"] .navbar-profile-card-role,
+html[data-theme="dark"] .navbar-profile-card-avatar {
+  background: rgba(125, 183, 238, 0.14);
+}
+
+/* วงกลมผู้ใช้ในเมนูซ้าย: โทนเดียวกับรูปโปรไฟล์ขวาบนในธีมมืด (พื้นกรมท่า ไอคอนฟ้าอ่อน) */
+html[data-theme="dark"] .navbar-sidebar-user-avatar {
+  background: #172a42;
+  color: #93bfe8;
+}
+
+/* ===== เมนูซ้ายธีมมืด: พื้นกรมท่าเข้มเรียบ ตัวอักษรเทาอมฟ้า เมนูที่เลือกมีแถบฟ้าด้านซ้าย ===== */
+html[data-theme="dark"] .sidebar-root {
+  background-image: linear-gradient(to bottom in oklab, #0a3b6e 0%, #062646 100%);
+  background-color: #072d55;
+  border-right: 1px solid #164170;
+}
+
+html[data-theme="dark"] .navbar-sidebar-brand-subtitle,
+html[data-theme="dark"] .navbar-sidebar-section-label,
+html[data-theme="dark"] .navbar-sidebar-version {
+  color: #8fb3d9;
+}
+
+html[data-theme="dark"] .navbar-sidebar-nav-item,
+html[data-theme="dark"] .navbar-sidebar-subnav-item {
+  color: #d2e2f3;
+}
+
+html[data-theme="dark"] .navbar-sidebar-nav-icon-wrap {
+  color: #9cc2e8;
+}
+
+html[data-theme="dark"] .navbar-sidebar-nav-item:hover,
+html[data-theme="dark"] .navbar-sidebar-subnav-item:hover {
+  background-color: rgba(147, 191, 232, 0.08);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .navbar-sidebar-nav-item:hover .navbar-sidebar-nav-icon-wrap {
+  color: #cfe3f7;
+}
+
+html[data-theme="dark"] .navbar-sidebar-nav-item-active,
+html[data-theme="dark"] .navbar-sidebar-nav-item-active:hover,
+html[data-theme="dark"] .navbar-sidebar-subnav-item-active,
+html[data-theme="dark"] .navbar-sidebar-subnav-item-active:hover {
+  background: #04203d;
+  color: #ffffff;
+  /* กรอบบางจางรอบเมนูที่เลือก (ใช้ inset shadow ขนาดปุ่มจึงไม่ขยับ) */
+  box-shadow: inset 0 0 0 1px rgba(168, 208, 245, 0.5);
+}
+
+html[data-theme="dark"] .navbar-sidebar-nav-item-active *,
+html[data-theme="dark"] .navbar-sidebar-subnav-item-active * {
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .navbar-sidebar-nav-item-active .navbar-sidebar-nav-icon-wrap,
+html[data-theme="dark"] .navbar-sidebar-nav-icon-wrap-active {
+  color: #93bfe8;
+}
+
+html[data-theme="dark"] .navbar-sidebar-nav-parent-active,
+html[data-theme="dark"] .navbar-sidebar-nav-parent-active .navbar-sidebar-nav-icon-wrap {
+  color: #e1e8ef;
+}
+
+html[data-theme="dark"] .sidebar-nav::before,
+html[data-theme="dark"] .navbar-sidebar-bottom::before {
+  background: rgba(147, 191, 232, 0.16);
+}
+
+html[data-theme="dark"] .navbar-sidebar-user-role {
+  color: #a9c4e2;
+}
+
+html[data-theme="dark"] .navbar-sidebar-online-dot {
+  border-color: #072d55;
+}
+
+html[data-theme="dark"] .navbar-topbar-icon-button,
+html[data-theme="dark"] .navbar-profile-avatar {
+  color: #93bfe8;
+}
+
+html[data-theme="dark"] .navbar-topbar-icon-button {
+  background-color: #172a42;
+  border-color: #4a6a90;
+  color: #93bfe8;
+}
+
+/* วงกลมผู้ใช้ (ขวาบน + เมนูซ้ายล่าง): มีขอบแบบเดียวกับปุ่มกระดิ่ง */
+html[data-theme="dark"] .navbar-profile-avatar,
+html[data-theme="dark"] .navbar-sidebar-user-avatar {
+  background-color: #172a42;
+  box-shadow: inset 0 0 0 1px #4a6a90;
+  transition: background-color 150ms, box-shadow 150ms, color 150ms;
+}
+
+html[data-theme="dark"] .navbar-profile-button:hover .navbar-profile-avatar,
+html[data-theme="dark"] .navbar-sidebar-user-card:hover .navbar-sidebar-user-avatar {
+  background-color: #22395a;
+  box-shadow: inset 0 0 0 1px #6bb0ee;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .navbar-topbar-icon-button:hover {
+  background-color: #22395a;
+  border-color: #6bb0ee;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .navbar-sidebar-flyout-item-active,
+html[data-theme="dark"] .navbar-sidebar-flyout-item-active:hover {
+  background: #04203d;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(168, 208, 245, 0.5);
+}
+
+html[data-theme="dark"] .navbar-sidebar-flyout-item {
+  color: #e8f2fc;
+}
+
+html[data-theme="dark"] .navbar-sidebar-flyout-title {
+  color: rgba(214, 232, 250, 0.7);
+}
+
+html[data-theme="dark"] .nav-collapsed .navbar-sidebar-nav-parent-active {
+  background: #04203d;
+  box-shadow: inset 0 0 0 1px rgba(168, 208, 245, 0.5);
+}
+
+html[data-theme="dark"] .navbar-profile-logout-button,
+html[data-theme="dark"] .navbar-profile-logout-icon,
+html[data-theme="dark"] .navbar-notify-item-count {
+  color: #f0a4ad;
+}
+
+html[data-theme="dark"] .navbar-sidebar-edge-toggle {
+  background: #0f2f52;
+  color: #8cc6f7;
+  border-color: #5b9bd0;
+}
+
+html[data-theme="dark"] .navbar-sidebar-edge-toggle:hover {
+  background: #1f5c96;
+  color: #ffffff;
+}

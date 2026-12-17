@@ -1,0 +1,145 @@
+/* ===== แถว PO ที่รวมหลาย SO / หลายสัปดาห์ (กดกางดูใบย่อย) ===== */
+.packing-poRow {
+  cursor: pointer;
+}
+
+.packing-poCount {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--t-eff6ff, #eff6ff);
+  color: var(--t-0c5ca8, #0C5CA8);
+  font-size: 12px;
+}
+
+.packing-poToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 8px;
+  background: var(--color-white);
+  color: var(--color-slate-700);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.packing-poToggle:hover {
+  border-color: var(--t-0c5ca8, #0C5CA8);
+  color: var(--t-0c5ca8, #0C5CA8);
+}
+
+.packing-poToggle svg {
+  transition: transform 0.2s ease;
+}
+
+.packing-poChevronOpen {
+  transform: rotate(180deg);
+}
+
+.packing-subRow td {
+  background: var(--color-slate-50);
+}
+
+.packing-subRowHit td {
+  background: var(--color-amber-50);
+}
+
+.packing-subLabel {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-slate-600);
+  font-variant-numeric: tabular-nums;
+}
+
+.packing-subBranch {
+  width: 12px;
+  height: 10px;
+  margin: -6px 8px 0 4px;
+  border-left: 2px solid var(--color-slate-300);
+  border-bottom: 2px solid var(--color-slate-300);
+  border-bottom-left-radius: 4px;
+}
+
+.packing-subHidden {
+  padding: 8px 16px 8px 58px !important;
+  font-size: 12px;
+  color: var(--color-slate-500);
+  font-style: italic;
+}
+
+.packing-soWarn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--t-dc2626, #dc2626);
+}
+
+.packing-soWarnIcon {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+/* ===== SO ในแถว PO (ด่วน = สีส้ม) / แพ็ครวมหลาย SO ===== */
+.packing-soChips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.packing-soChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--color-slate-100);
+  color: var(--color-slate-700);
+  font-size: 12px;
+}
+
+.packing-soChipUrgent {
+  background: var(--color-amber-50);
+  color: var(--color-amber-700);
+  box-shadow: inset 0 0 0 1px var(--color-amber-200);
+}
+
+.packing-soChipIcon {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+.packing-soChipMore {
+  font-size: 12px;
+  color: var(--color-slate-500);
+}
+
+.packing-sub-pick {
+  margin: 0 8px 0 0;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  accent-color: var(--t-0c5ca8, #0C5CA8);
+}
+
+.packing-sub-pick:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.packing-comboTag {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--t-eff6ff, #eff6ff);
+  color: var(--t-0c5ca8, #0C5CA8);
+  font-size: 11px;
+  font-weight: 700;
+}
