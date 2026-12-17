@@ -75,7 +75,7 @@
   margin-top: 2px !important;
   margin-left: 22px !important;
   overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  text-overflow: ellipsis;
   white-space: nowrap !important;
 }
 

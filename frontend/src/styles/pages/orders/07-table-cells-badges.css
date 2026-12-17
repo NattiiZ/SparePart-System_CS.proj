@@ -61,7 +61,7 @@
 }
 
 .orders-no-pointer {
-  pointer-events: none !important;
+  pointer-events: none;
 }
 
 .orders-empty-cell {
@@ -128,7 +128,7 @@
 .orders-cell-desc {
   max-width: max(190px, var(--desc-fit, 190px)) !important;
   overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  text-overflow: ellipsis;
 }
 
 .orders-cell-qty {
@@ -164,7 +164,7 @@
   color: var(--color-slate-500) !important;
   max-width: 285px !important;
   overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  text-overflow: ellipsis;
 }
 
 /* ตัวจองความกว้างในหัวตาราง (ColumnSizer): แบบอักษรเดียวกับช่องข้อมูลของคอลัมน์นั้น */
