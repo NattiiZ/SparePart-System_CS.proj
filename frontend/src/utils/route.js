@@ -7,6 +7,7 @@ export const MENU_PATHS = {
   dashboard: "/dashboard",
   shipment: "/shipment",
   accounts: "/users",
+  history: "/history",
 };
 
 // เมนูย่อยของ Orders (/orders?type=...) และ Packing (/packing?type=...) — ตัวแรกคือค่าเริ่มต้น

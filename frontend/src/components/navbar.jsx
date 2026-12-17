@@ -29,6 +29,7 @@ import {
   Sun,
   Moon,
   Truck,
+  FileText,
 } from "lucide-react";
 import { getTheme, switchTheme } from "../utils/theme";
 import { getLoginAt, getPasswordResetRequests, getRegisterRequests, isAdminRole } from "../services/api";
@@ -217,6 +218,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
     { id: "file", label: "Files", icon: FileSpreadsheet },
     { id: "dashboard", label: "Dashboard", icon: BarChart3 },
     { id: "accounts", label: "Users", icon: Users },
+    { id: "history", label: "History", icon: FileText },
   ].filter((m) => canOpenMenu(currentUser?.role, m.id)); // เมนูของแต่ละฝ่ายตั้งที่ config.js
 
   // หัวข้อบน topbar: ชื่อเมนูหลัก และชื่อหน้าย่อย (ถ้ามี)
