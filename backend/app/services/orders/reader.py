@@ -48,7 +48,7 @@ ALIASES = {
     "status_sent": ("status sent",),
     "customer_po": ("customer purchase order",),
     "order_type": ("order type",),
-    "job": ("job",),
+    "job": ("job", "job no.", "job no"),
     "customer_part_no": ("customer part no.", "customer part no"),
     "description": ("material description", "material desc", "material desp", "part description"),
     "customer_name": ("name", "customer", "customer name"),

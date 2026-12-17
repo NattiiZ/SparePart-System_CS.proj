@@ -122,7 +122,7 @@ function OrdersPage({ currentUser, onNavigate }) {
   const selectModeRef = useRef(false);
   useLayoutEffect(() => { selectModeRef.current = selectMode; }, [selectMode]);
   const openDetail = useCallback((o) => { if (!selectModeRef.current) setDetailOrder(o); }, []);
-  const COLS = (orderCategory === "job_door" ? 19 : 18) + (ORDER_FIRST_COL ? 1 : 0);
+  const COLS = 19 + (ORDER_FIRST_COL ? 1 : 0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   // ยังไม่มีไฟล์ Excel ในระบบ
@@ -514,7 +514,7 @@ function OrdersPage({ currentUser, onNavigate }) {
                   <th className="col-key orders-th-right">Q'TY<ColumnSizer texts={columnTexts.qty} className="orders-sizer-bold" /></th>
                   <th className="orders-th-part">Haier Part No.</th>
                   <th className="orders-th-part">Customer Part No.</th>
-                  {orderCategory === "job_door" && <th className="orders-th-center">Job no.<ColumnSizer texts={columnTexts.job} className="orders-sizer-mono" /></th>}
+                  <th className="orders-th-center">Job no.<ColumnSizer texts={columnTexts.job} className="orders-sizer-mono" /></th>
                   {sortTh("week", "Week")}
                   {sortTh("submitDate", "Submit Date")}
                   {sortTh("startDate", "Start Date")}
@@ -553,7 +553,6 @@ function OrdersPage({ currentUser, onNavigate }) {
                       order={order}
                       idx={shownStart + i}
                       checked={selected.has(order)}
-                      isJobDoor={orderCategory === "job_door"}
                       onOpen={openDetail}
                       onStatusLink={handleStatusLink}
                       q={deferredSearch}
