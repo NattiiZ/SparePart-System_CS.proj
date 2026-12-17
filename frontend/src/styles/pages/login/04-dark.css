@@ -1,0 +1,116 @@
+/* ===== ธีมมืด (ใช้เมื่อ <html data-theme="dark">) ===== */
+html[data-theme="dark"] .login-card {
+  background-color: #0d2d50;
+  border-color: rgba(125, 190, 250, 0.45);
+  box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.6);
+}
+
+html[data-theme="dark"] .login-title {
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .login-brand-name {
+  color: #93bfe8;
+}
+
+html[data-theme="dark"] .login-subtitle {
+  color: #c4d8ec;
+}
+
+html[data-theme="dark"] .login-field-label,
+html[data-theme="dark"] .login-register-field-label {
+  color: #eaf3fc;
+}
+
+html[data-theme="dark"] .login-card input,
+html[data-theme="dark"] .login-card select,
+html[data-theme="dark"] .login-card textarea {
+  background-color: var(--login-field-bg);
+  border-color: var(--login-field-border);
+  color: #f4f9ff;
+}
+
+html[data-theme="dark"] .login-card input:focus,
+html[data-theme="dark"] .login-card select:focus {
+  border-color: #6bb7f5;
+  background-color: #0c2d52;
+}
+
+html[data-theme="dark"] .login-card ::placeholder {
+  color: #9fbbd8;
+}
+
+html[data-theme="dark"] .login-input-icon-wrap {
+  color: #a9c4e0;
+}
+
+html[data-theme="dark"] .login-tabs {
+  background-color: var(--login-field-bg);
+  border-color: var(--login-field-border);
+}
+
+html[data-theme="dark"] .login-card label,
+html[data-theme="dark"] .login-card dt,
+html[data-theme="dark"] .login-card dd {
+  color: #dbe8f6;
+}
+
+html[data-theme="dark"] .login-forgot-button,
+html[data-theme="dark"] .login-switch-button {
+  color: #93bfe8;
+}
+
+html[data-theme="dark"] .login-alert-success,
+html[data-theme="dark"] .login-alert-success-icon {
+  color: #9fd0f8;
+}
+
+html[data-theme="dark"] .login-alert-success {
+  background: rgba(96, 165, 250, 0.18);
+  border-color: rgba(96, 165, 250, 0.4);
+}
+
+html[data-theme="dark"] .login-alert-error {
+  background: rgba(248, 113, 113, 0.16);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #f7c9ce;
+}
+
+html[data-theme="dark"] .login-alert-icon {
+  color: #f7c9ce;
+}
+
+html[data-theme="dark"] .login-forgot-button,
+html[data-theme="dark"] .login-switch-button,
+html[data-theme="dark"] .login-footer-icon,
+html[data-theme="dark"] .login-role-select-option-active {
+  color: #93bfe8;
+}
+
+html[data-theme="dark"] .login-tabs button.bg-white {
+  background-color: #1f5c96;
+  color: #ffffff;
+  border-color: #4f8fc9;
+}
+
+html[data-theme="dark"] .login-submit-button {
+  background-image: linear-gradient(to bottom, #3d9cf0, #1b6fc9);
+  border: 1px solid #8ccaff;
+  color: #ffffff;
+  font-weight: 800;
+  box-shadow: 0 6px 22px -4px rgba(61, 156, 240, 0.65);
+}
+
+html[data-theme="dark"] .login-submit-button:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+html[data-theme="dark"] .login-modal-icon-warn {
+  background: rgba(251, 191, 36, 0.2);
+  color: #e6c27f;
+}
+
+html[data-theme="dark"] .login-modal-icon-success {
+  background: rgba(52, 211, 153, 0.22);
+  color: #7fd4a9;
+}

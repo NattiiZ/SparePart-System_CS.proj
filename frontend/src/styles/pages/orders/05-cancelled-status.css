@@ -1,0 +1,222 @@
+/* แถวที่ Cancel: พื้นเทาจาง ตัวอักษรหม่น เลือกไม่ได้ (ปุ่มดูเหตุผลยังกดได้) */
+.orders-row-cancelled,
+.orders-urgent-view .order-table tbody tr.orders-row-cancelled {
+  /* พื้นเทาอุ่น (ไม่อมฟ้า จึงไม่กลืนกับหัวตาราง) ไม่มีลายเส้น */
+  background-color: #f4f3f1;
+  background-image: none;
+}
+
+.orders-row-cancelled > td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-slate-400);
+}
+
+.orders-row-cancelled > td {
+  color: var(--color-slate-500) !important;
+}
+
+.orders-row-cancelled > td * {
+  color: inherit;
+}
+
+.orders-row-cancelled > td > span:not(.orders-detail-slot) {
+  filter: grayscale(1);
+  opacity: 0.8;
+}
+
+.orders-row-cancelled input[type="checkbox"] {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* โหมดมืด: ลายเส้นเฉียงโทนฟ้าอ่อนของธีมบนพื้นเดิม ตัวอักษรอ่านออก แท็กคงสีแค่จางลง */
+html[data-theme="dark"] .orders-row-cancelled,
+html[data-theme="dark"] .orders-urgent-view .order-table tbody tr.orders-row-cancelled {
+  background-color: #16283f;
+  /* น้ำเงินโทนธีม สว่างกว่าแถวปกตินิดเดียว + ลายเฉียง แยกจาก hover (เข้มลง) */
+  background-image: none;
+}
+
+html[data-theme="dark"] .orders-row-cancelled > td:first-child {
+  box-shadow: inset 3px 0 0 #7f9fc4;
+}
+
+html[data-theme="dark"] .orders-row-cancelled > td {
+  color: #9fb6cf !important;
+}
+
+html[data-theme="dark"] .orders-row-cancelled > td > span:not(.orders-detail-slot) {
+  filter: grayscale(1);
+  opacity: 0.85;
+}
+
+/* ปุ่มรูปตาในแถว Cancel: สีและความจางเริ่มต้นเหมือนแถวอื่น (ชี้แถวแล้วชัดขึ้น) แต่อยู่เหนือลาย ไม่ถูกสีเทาของแถวทับ */
+.orders-row-cancelled .orders-order-detail-btn {
+  color: #0C5CA8 !important;
+  position: relative;
+  z-index: 1;
+}
+
+.orders-row-cancelled:hover .orders-order-detail-btn {
+  opacity: 1;
+}
+
+html[data-theme="dark"] .orders-row-cancelled .orders-order-detail-btn {
+  color: #93bfe8 !important;
+}
+
+/* ไอคอนลอยอยู่ขวาแท็ก (absolute) ไม่ดันความกว้างคอลัมน์ แท็กอยู่กลางที่เดิมตลอด */
+.orders-status-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-inline: 16px;
+}
+
+.orders-status-action {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  width: 26px;
+  padding-left: 4px;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.orders-status-wrap:hover .orders-status-action, .orders-status-action:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.orders-status-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-slate-400);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.orders-status-action-btn:hover, .orders-status-action-btn:focus-visible {
+  background: color-mix(in oklab, var(--brand) 12%, transparent);
+  color: var(--brand);
+}
+
+.orders-status-action-icon {
+  width: 14px;
+  height: 14px;
+}
+
+@media (hover: none) {
+  .orders-status-action {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.orders-row-cancelled .orders-status-action-btn {
+  color: var(--color-slate-500);
+}
+
+.orders-row-cancelled .orders-status-wrap > span:first-child {
+  filter: grayscale(1);
+  opacity: 0.8;
+}
+
+html[data-theme="dark"] .orders-row-cancelled .orders-status-wrap > span:first-child {
+  filter: grayscale(1);
+  opacity: 0.85;
+}
+
+/* ดู Urgent: แถว Cancel ยังมีพื้นแดงอ่อนเหมือนแถวอื่น + ลายเส้นเฉียง */
+.orders-urgent-view .order-table tbody tr.orders-row-cancelled {
+  background-color: #f8eeef;
+}
+
+html[data-theme="dark"] .orders-urgent-view .order-table tbody tr.orders-row-cancelled {
+  background-color: rgba(205, 160, 165, 0.14);
+}
+
+/* โหมดมืด ดู Urgent: ขอบตารางไม่ใช้ชมพูสว่าง (ทำให้เกิดเส้นโผล่) ใช้แดงจางกลืนกับธีม */
+html[data-theme="dark"] .orders-urgent-view {
+  border-color: rgba(248, 113, 113, 0.28);
+  box-shadow: inset 0 3px 0 rgba(248, 113, 113, 0.75);
+}
+
+/* โหมดมืด: ปุ่มเลือก / Urgent ให้เห็นชัด (ขอบสว่าง พื้นเข้มขึ้น ตัวอักษรสว่าง) */
+html[data-theme="dark"] .orders-order-select-button {
+  border-color: #93bfe8;
+  background: rgba(90, 162, 230, 0.30);
+  color: #f1f8ff;
+}
+
+html[data-theme="dark"] .orders-order-select-button:hover {
+  background: rgba(90, 162, 230, 0.45);
+}
+
+html[data-theme="dark"] .orders-order-select-button-on,
+html[data-theme="dark"] .orders-order-select-button-on:hover {
+  background: #2f7fd1;
+  border-color: #93bfe8;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .order-urgent-filter {
+  border-color: #fca5a5;
+  background: rgba(248, 113, 113, 0.32);
+  color: #fff1f2;
+}
+
+html[data-theme="dark"] .order-urgent-filter strong {
+  background: rgba(248, 113, 113, 0.45);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .order-urgent-filter:hover {
+  background: rgba(248, 113, 113, 0.36);
+  border-color: #fca5a5;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .orders-order-urgent-filter-on,
+html[data-theme="dark"] .orders-order-urgent-filter-on:hover {
+  background: #dc2626;
+  border-color: #fecaca;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .orders-order-urgent-filter-on strong {
+  background: #ffffff !important;
+  color: #b91c1c !important;
+}
+
+/* โหมดมืด Urgent: ปกติเป็นปุ่มโครงเส้น (พื้นโปร่ง) กดแล้วแดงเต็ม + วงเรือง ต่างกันชัด ตารางทั้งก้อนเป็นพื้นอมแดงตอนดู Urgent */
+html[data-theme="dark"] .order-urgent-filter {
+  background: transparent;
+  border-color: rgba(248, 113, 113, 0.75);
+  color: #f0a4ad;
+}
+
+html[data-theme="dark"] .order-urgent-filter:hover {
+  background: rgba(248, 113, 113, 0.2);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .orders-order-urgent-filter-on,
+html[data-theme="dark"] .orders-order-urgent-filter-on:hover {
+  background: #dc2626 !important;
+  border-color: #fecaca !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.45) !important;
+}
+
+html[data-theme="dark"] .orders-urgent-view {
+  background: rgba(248, 113, 113, 0.08);
+}

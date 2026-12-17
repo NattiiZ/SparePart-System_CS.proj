@@ -1,0 +1,268 @@
+/* =====================================================================
+   สไตล์ที่ย้ายออกมาจาก JSX (เดิมเป็น style={{...}} ในหน้า)
+   ใส่ !important ไว้ให้มีผลเท่ากับ inline style เดิมทุกประการ
+   ===================================================================== */
+
+/* ---------- หัวหน้า / แถบกรอง ---------- */
+.orders-page-title {
+  display: flex !important;
+  align-items: center !important;
+}
+
+/* หน้า Orders จอกว้าง: ชื่อตารางสูงเท่าปุ่มตัวกรอง ตัวหนังสือจึงอยู่แนวกลางเดียวกัน */
+@media (min-width: 768px) {
+  .orders-page-title:has(+ .orders-title-actions) {
+    min-height: 34px;
+  }
+
+  .orders-page-title + .orders-title-actions {
+    margin-top: 3px;
+  }
+}
+
+.orders-week-badge {
+  margin-left: 8px !important;
+  display: inline-block !important;
+  padding: 2px 8px !important;
+  background-color: var(--t-eff6ff, #eff6ff) !important;
+  color: var(--t-0c5ca8, #0C5CA8) !important;
+  border-radius: 4px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+/* ปุ่ม Select ปิดอยู่ (ORDER_SELECT_ENABLED = false): ไม่เว้นที่ว่างใต้ชื่อตาราง */
+.orders-title-actions:has(> .orders-select-slot:empty) {
+  display: none;
+}
+
+.orders-select-slot {
+  display: inline-flex !important;
+  min-height: 34px;
+  flex-shrink: 0 !important;
+}
+
+.orders-filter-row {
+  display: flex !important;
+  align-self: flex-start;
+  align-items: center !important;
+  gap: 10px !important;
+  flex-wrap: wrap !important;
+}
+
+/* ---------- กรอบตาราง ---------- */
+.orders-table-card {
+  position: relative !important;
+}
+
+.orders-no-select {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
+.orders-no-pointer {
+  pointer-events: none !important;
+}
+
+.orders-empty-cell {
+  padding: 32px 12px !important;
+}
+
+/* ---------- หัวคอลัมน์ ---------- */
+.orders-th-center {
+  text-align: center !important;
+}
+
+.orders-th-right {
+  text-align: right !important;
+}
+
+.orders-th-status {
+  min-width: 92px !important;
+}
+
+/* แท็ก 68px + padding */
+.orders-th-po {
+  min-width: 272px !important;
+}
+
+/* เท่ากันทั้ง Spare Part / Door Foam */
+
+/* --desc-fit คำนวณใน orders.jsx ให้ Week จบพอดีขอบตาราง / 190px = กว้างขั้นต่ำ */
+.orders-th-desc {
+  width: max(190px, var(--desc-fit, 190px)) !important;
+  min-width: max(190px, var(--desc-fit, 190px)) !important;
+  max-width: max(190px, var(--desc-fit, 190px)) !important;
+}
+
+/* Haier Part / Customer Part กว้างเท่ากัน */
+.orders-th-part, .orders-cell-part-no {
+  min-width: 147px;
+  max-width: 147px;
+}
+
+/* ---------- ช่องข้อมูลในแถว ---------- */
+.orders-cell-center {
+  text-align: center !important;
+}
+
+.orders-cell-bold {
+  font-weight: 600 !important;
+}
+
+.orders-cell-bold-center {
+  text-align: center !important;
+  font-weight: 600 !important;
+}
+
+.orders-cell-item {
+  text-align: center !important;
+  color: var(--color-slate-400) !important;
+}
+
+.orders-cell-mono-center {
+  text-align: center !important;
+  font-family: monospace !important;
+}
+
+.orders-cell-desc {
+  max-width: max(190px, var(--desc-fit, 190px)) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.orders-cell-qty {
+  text-align: right !important;
+  font-weight: 600 !important;
+}
+
+.orders-cell-part-no {
+  font-family: monospace !important;
+  color: var(--color-slate-500) !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ระยะ SO ถึงป้ายสถานะ ให้เท่ากับระยะ PO ถึง SO */
+.order-table .orders-col-so {
+  min-width: 111px;
+  padding-right: 25px;
+}
+
+.orders-cell-week {
+  text-align: center !important;
+  color: var(--color-slate-500) !important;
+  font-weight: 600 !important;
+}
+
+.orders-cell-muted {
+  text-align: center !important;
+  color: var(--color-slate-500) !important;
+}
+
+.orders-cell-customer {
+  color: var(--color-slate-500) !important;
+  max-width: 285px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* ตัวจองความกว้างในหัวตาราง (ColumnSizer): แบบอักษรเดียวกับช่องข้อมูลของคอลัมน์นั้น */
+.orders-sizer-bold {
+  font-weight: 600 !important;
+}
+
+.orders-sizer-mono, .orders-sizer-mono > span {
+  font-family: monospace !important;
+}
+
+/* ข้อความที่ยาวผิดปกติ (PO / SO) ตัดด้วย ... คอลัมน์ถัดไปจึงไม่ถูกดันออกไปไกล */
+.orders-sizer-po {
+  max-width: 256px;
+}
+
+.orders-po-text {
+  max-width: 234px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orders-sizer-so, .orders-so-text {
+  max-width: 78px;
+}
+
+.orders-so-text {
+  display: inline-block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+.orders-sizer-customer {
+  max-width: 269px;
+}
+
+/* .cell-customer 285px - padding 16px */
+
+/* ---------- Aging (ใช้ร่วมกับหน้า Packing) ---------- */
+.orders-aging-value {
+  font-weight: 600 !important;
+  color: var(--color-slate-700) !important;
+}
+
+/* สีตามระดับ ต้องอยู่หลัง .aging-value เพื่อทับสีปกติ */
+.orders-aging-overdue {
+  color: var(--aging-overdue, #dc2626) !important;
+}
+
+.orders-aging-urgent {
+  color: var(--aging-urgent, #d97706) !important;
+}
+
+.orders-aging-ok {
+  color: var(--aging-ok, #059669) !important;
+}
+
+/* ---------- แท็กสถานะ (Status Packed / Sent) ---------- */
+.orders-status-empty {
+  color: var(--color-slate-300) !important;
+}
+
+/* ทุกแท็กกว้างเท่ากัน */
+.orders-status-badge {
+  padding: 3px 0 !important;
+  border-radius: 4px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  display: inline-block !important;
+  box-sizing: border-box !important;
+  width: 68px !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+}
+
+/* [พื้น, ตัวอักษร, ขอบ] ผ่านตัวแปรสี เพื่อให้ธีมมืดใช้โทนที่ไม่จ้า (ดู dark.css) */
+.orders-badge-done {
+  background: var(--badge-done-bg, #dcfce7) !important;
+  color: var(--badge-done-fg, #15803d) !important;
+  border: 1px dashed currentColor !important;
+}
+
+.orders-badge-cancel {
+  background: var(--badge-cancel-bg, #fee2e2) !important;
+  color: var(--badge-cancel-fg, #b91c1c) !important;
+  border: 1px dashed currentColor !important;
+}
+
+.orders-badge-progress {
+  background: var(--badge-progress-bg, #dbeafe) !important;
+  color: var(--badge-progress-fg, #1d4ed8) !important;
+  border: 1px solid var(--badge-progress-bd, #93c5fd) !important;
+}
+
+.orders-badge-pending {
+  background: var(--badge-pending-bg, #fefce8) !important;
+  color: var(--badge-pending-fg, #a16207) !important;
+  border: 1px solid var(--badge-pending-bd, #fde68a) !important;
+}

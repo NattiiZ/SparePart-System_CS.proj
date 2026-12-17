@@ -6,7 +6,7 @@
 
 - **ห้ามอ่าน `README.md` ทั้งไฟล์** (~25KB). ใช้ `grep -n '^#' README.md` แล้วอ่านเฉพาะหัวข้อที่ต้องใช้ด้วย offset/limit. แผนที่โครงสร้างอยู่ด้านล่างแล้ว.
 - **ห้ามสำรวจ/อ่าน/grep:** `frontend/node_modules`, `frontend/dist`, `backend/.venv`, `__pycache__`, `uploads/`, `server/`, `.claude/worktrees`, `package-lock.json`.
-- ค้นหาก่อนอ่าน: Grep/Glob หา symbol แล้วอ่านเฉพาะช่วงบรรทัด. ไฟล์ CSS ใน `frontend/src/styles/pages/` แยกตามหน้า อ่านเฉพาะไฟล์ของหน้านั้น.
+- ค้นหาก่อนอ่าน: Grep/Glob หา symbol แล้วอ่านเฉพาะช่วงบรรทัด. ไฟล์ CSS ใน `frontend/src/styles/pages/` แยกตามหน้า อ่านเฉพาะไฟล์ของหน้านั้น (หน้าใหญ่แยกเป็นโฟลเดอร์ เช่น `pages/orders/01-...css` อ่านเฉพาะส่วนที่ต้องใช้).
 - ไม่ต้องรัน build/lint เต็มถ้าแก้นิดเดียว. ไม่ต้องอ่านไฟล์ซ้ำหลัง Edit.
 - งานค้นหากว้าง (หา usage ทั้งโปรเจค) ใช้ subagent Explore แทนอ่านเอง.
 
@@ -42,7 +42,7 @@ sql/                 1_create_database_and_users, 2_create_tables, 3_migrate_v2
 - เปลี่ยนชื่อ role แก้ใน `user_roles.name` + `sql/2_create_tables.sql`; ห้ามเปลี่ยนรหัส role (superadmin/admin/sales/packer)
 - เปลี่ยนโครงสร้าง/พอร์ต/.env/สคริปต์ → อัปเดต README ด้วย
 - แก้หน้าเว็บที่ `frontend/src` เท่านั้น ห้ามแก้ `dist/`
-- CSS: ไฟล์ `.css` ธรรมดา (ไม่ใช้ CSS Modules) อยู่ใน `styles/pages/` หรือ `styles/components/` แยกจาก `pages/` ใน JSX เขียน `className="orders-row"` และ `import` ไฟล์ CSS นั้นตรงๆ. **ชื่อ class ขึ้นต้นด้วยชื่อไฟล์ CSS** (`orders.css` -> `orders-...`, `confirm-dialog.css` -> `confirm-dialog-...`) ค้นชื่อ class ด้วย grep ได้ทันที. class ที่ใช้ร่วมหลายหน้าอยู่ใน `styles/common.css` เท่านั้น. ห้ามตั้งชื่อ class ซ้ำกันข้ามไฟล์ (CSS เป็น global)
+- CSS: ไฟล์ `.css` ธรรมดา (ไม่ใช้ CSS Modules) อยู่ใน `styles/pages/` หรือ `styles/components/` แยกจาก `pages/` ใน JSX เขียน `className="orders-row"` และ `import` ไฟล์ CSS นั้นตรงๆ. **ชื่อ class ขึ้นต้นด้วยชื่อไฟล์ CSS** (`orders.css` -> `orders-...`, `confirm-dialog.css` -> `confirm-dialog-...`) ค้นชื่อ class ด้วย grep ได้ทันที. ไฟล์ที่ยาวเกิน ~1000 บรรทัดแยกเป็นโฟลเดอร์ชื่อเดียวกัน (`orders.css` มีแต่ `@import "./orders/NN-ชื่อส่วน.css"` ตามลำดับ) class ในทุกส่วนยังขึ้นต้นด้วยชื่อหน้า (`orders-`). **ลำดับ `@import` = ลำดับ cascade ห้ามสลับหรือย้าย rule ข้ามส่วนโดยไม่ตรวจหน้าตา**. class ที่ใช้ร่วมหลายหน้าอยู่ใน `styles/common.css` เท่านั้น. ห้ามตั้งชื่อ class ซ้ำกันข้ามไฟล์ (CSS เป็น global)
 
 ## รัน/ทดสอบ (Windows)
 

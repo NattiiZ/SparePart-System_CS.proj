@@ -1,0 +1,122 @@
+/* แถบเลื่อนตารางหน้า Packing: แบบมาตรฐาน มีลูกศรสามเหลี่ยมที่ปลาย (เหมือนหน้า Orders และธีมมืด) */
+.packing-scroll {
+  overflow-y: scroll;
+  /* แถบเลื่อนแนวตั้งแสดงตลอด: ไม่มีช่องว่างขวา ตารางไม่ขยับ */
+  scrollbar-gutter: auto;
+  scrollbar-color: var(--color-slate-400) var(--color-slate-100);
+}
+
+/* ความกว้างคอลัมน์ตายตัว (SO = ส่วนที่เหลือ) ข้อความสั้น/ยาวไม่ทำให้ตารางขยับ */
+.packing-table {
+  width: 100%;
+  min-width: 1040px;
+  table-layout: fixed;
+}
+
+/* เลข PO ยาวเกินช่อง = ตัดด้วย ... (ชี้ดูเต็มได้) */
+.packing-po-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 4 บล็อก: PO | SO | Items-Aging | Status + Actions
+   ช่องว่าง PO-SO, SO-Items, Aging-Status, Status-Actions เท่ากันทุกจอ:
+   SO กับ Status ไม่ตั้งความกว้าง = แบ่งพื้นที่ที่เหลือเท่ากัน ช่องอื่นเป็น px
+   ปรับได้ 3 ค่า: --action-btn (ความกว้างปุ่มหลัก) --detail-col (ระยะในบล็อกรายละเอียด ยิ่งแคบ ช่องว่างระหว่างบล็อกยิ่งกว้าง) และ --name-col (ช่องชื่อ)
+   274px = จุดจบของชื่อลูกค้าความยาวทั่วไป ใช้เป็นขอบขวาของบล็อก PO */
+.packing-table {
+  --detail-col: 92px;
+  --name-col: 322px;
+  --action-btn: 100px;
+  /* ปุ่มทุกแบบกว้างเท่ากัน กระชับพอดีคำว่า Packing List */
+  --name-rest: calc(var(--name-col) - 274px);
+}
+
+.packing-col-customer {
+  width: var(--name-col);
+}
+
+.packing-col-so, .packing-col-status {
+  width: auto;
+}
+
+.packing-col-items, .packing-col-qty, .packing-col-week, .packing-col-aging {
+  width: var(--detail-col);
+}
+
+.packing-col-actions {
+  width: calc(66px + var(--name-rest) + var(--action-btn));
+}
+
+.packing-table th, .packing-table td {
+  padding-left: 4px !important;
+  padding-right: 4px !important;
+}
+
+.packing-table tr > :first-child {
+  padding-left: 16px !important;
+  padding-right: 4px !important;
+}
+
+.packing-table tr > .packing-cell-sub {
+  padding-left: 22px !important;
+}
+
+.packing-table tr > :nth-child(2) {
+  padding-left: max(0px, (var(--detail-col) - 15px) / 2 - var(--name-rest)) !important;
+  padding-right: max(0px, var(--name-rest) - (var(--detail-col) - 15px) / 2) !important;
+}
+
+.packing-table tr > :nth-child(7) {
+  padding-left: max(0px, 15px + var(--name-rest) - (var(--detail-col) - 25px) / 2) !important;
+  padding-right: 0 !important;
+}
+
+.packing-table th:nth-child(6), .packing-table th:nth-child(7) {
+  overflow: visible !important;
+  z-index: 21 !important;
+  white-space: nowrap !important;
+}
+
+.packing-table th:nth-child(6) {
+  z-index: 22 !important;
+}
+
+/* ไอคอนเรียง Aging ล้นเข้าช่อง Status ต้องอยู่เหนือหัวช่องถัดไป */
+
+/* หัว Status Packed กว้างกว่าป้ายเล็กน้อย */
+.packing-table tr > :nth-child(8) {
+  padding-left: calc(15px + var(--name-rest)) !important;
+  padding-right: 50px !important;
+}
+
+/* 50px = ปุ่ม ⋯ 36px + ขอบขวา 14px */
+@media (min-width: 1600px) {
+  .packing-table {
+    --detail-col: 115px;
+    --name-col: 326px;
+  }
+}
+
+@media (min-width: 1800px) {
+  .packing-table {
+    --detail-col: 145px;
+    --name-col: 340px;
+  }
+}
+
+@media (max-width: 1399px) {
+  .packing-table {
+    --detail-col: 80px;
+    --name-col: 293px;
+    min-width: 965px;
+  }
+
+  .packing-table th {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    font-size: 11px !important;
+  }
+}

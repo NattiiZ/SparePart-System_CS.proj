@@ -1,0 +1,145 @@
+/* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
+@layer utilities {
+  .login-chevron-open {
+    rotate: 180deg;
+  }
+
+  .login-mode-tab {
+    padding-block: 0.5rem;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 6px;
+    transition-property: all;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms;
+    cursor: pointer;
+  }
+
+  .login-mode-tab-active {
+    background-color: var(--color-white);
+    color: #0C5CA8;
+    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    border-style: solid;
+    border-width: 1px;
+    border-color: color-mix(in oklab, var(--color-slate-200) 60%, transparent);
+  }
+
+  .login-mode-tab-idle {
+    color: var(--color-slate-500);
+  }
+
+  @media (hover: hover) {
+    .login-mode-tab-idle:hover {
+      color: var(--color-slate-800);
+    }
+  }
+
+  .login-icon-lg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .login-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  }
+
+  .login-center {
+    text-align: center;
+  }
+
+  .login-full {
+    width: 100%;
+  }
+}
+
+/* แท็บ Login / Request ธีมมืด: แท็บที่เลือกเป็นปุ่มน้ำเงินตัวขาว แท็บที่ไม่เลือกเป็นตัวฟ้าอ่อน */
+html[data-theme="dark"] .login-mode-tab-active {
+  background-color: #1f5c96;
+  border-color: #4f8fc9;
+  color: #ffffff;
+  box-shadow: 0 2px 6px -2px rgb(0 0 0 / 0.5);
+}
+
+html[data-theme="dark"] .login-mode-tab-idle {
+  color: #a9c4e0;
+}
+
+html[data-theme="dark"] .login-mode-tab-idle:hover {
+  color: #ffffff;
+  background-color: rgba(147, 191, 232, 0.08);
+}
+
+/* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
+@layer utilities {
+  .login-rules {
+    margin-top: 0.5rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.75rem;
+    row-gap: 0.25rem;
+    font-size: 0.75rem;
+    line-height: 1.33333;
+  }
+
+  .login-rule {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .login-rule-ok {
+    color: var(--tone-ok, var(--color-emerald-600));
+  }
+
+  .login-rule-idle {
+    color: var(--color-slate-400);
+  }
+
+  .login-rule-icon {
+    width: 0.75rem;
+    height: 0.75rem;
+    flex-shrink: 0;
+  }
+}
+
+html[data-theme="dark"] .login-rule-ok {
+  color: #7fd4a9;
+}
+
+/* สลับแท็บ Sign In / Request / Forgot: หัวข้อค่อยๆ จางเข้า ฟอร์มเลื่อนขึ้นเล็กน้อย */
+.login-mode-switch-fade {
+  animation: login-mode-switch-fade 0.25s ease-out both;
+}
+
+.login-mode-switch-in {
+  animation: login-mode-switch-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes login-mode-switch-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes login-mode-switch-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-mode-switch-fade,
+  .login-mode-switch-in {
+    animation: none;
+  }
+}

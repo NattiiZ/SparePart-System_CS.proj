@@ -1,0 +1,91 @@
+/* แท็บเล็ต/มือถือ (คอลัมน์เดียว): เลื่อนทั้งหน้า แต่ละรายการสูงได้ไม่เกินจอ แถบสรุปติดล่างจอ */
+@media (max-width: 1000px) {
+  .packing-station-ws {
+    flex: none;
+    gap: 10px;
+  }
+
+  .packing-station-grid {
+    flex: none;
+    gap: 10px;
+  }
+
+  .packing-station-item-list,
+  .packing-station-box-list {
+    max-height: 62dvh;
+  }
+
+  .packing-station-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    box-shadow: 0 -6px 16px -8px rgb(15 23 42 / .25);
+  }
+}
+
+/* มือถือ: หัวเพจกะทัดรัด ชื่อ PO ยาวตัดบรรทัดได้ ไม่ล้นจอ */
+@media (max-width: 767px) {
+  .packing-station-head {
+    gap: 8px 10px;
+  }
+
+  .packing-station-back-btn {
+    height: 32px;
+    padding: 0 10px;
+  }
+
+  .packing-station-head-main {
+    flex-basis: 100%;
+    order: 2;
+  }
+
+  .packing-station-head-side {
+    order: 1;
+    margin-left: auto;
+  }
+
+  .packing-station-head-title h1 {
+    font-size: 16px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .packing-station-meta-tag {
+    height: 28px;
+    padding: 0 8px;
+  }
+
+  .packing-station-panel-head {
+    padding: 10px 12px;
+  }
+
+  .packing-station-item {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .packing-station-box-list {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .packing-station-foot {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .packing-station-foot .packing-station-primary-btn {
+    flex-shrink: 0;
+  }
+}
+
+/* =====================================================================
+   ข้อความเตือนใต้ปุ่ม: เว้นที่ไว้ตลอด แค่ซ่อน/แสดง (ย้ายออกมาจาก JSX)
+   ===================================================================== */
+.packing-station-issue-shown {
+  visibility: visible !important;
+}
+
+.packing-station-issue-hidden {
+  visibility: hidden !important;
+}

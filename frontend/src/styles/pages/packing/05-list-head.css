@@ -1,0 +1,214 @@
+/* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
+@layer utilities {
+  .packing-pl-head-title {
+    font-size: 0.875rem;
+    line-height: 1.42857;
+    font-weight: 700;
+    color: var(--color-slate-800);
+  }
+
+  .packing-pl-head-sub {
+    font-size: 0.75rem;
+    line-height: 1.33333;
+    color: var(--color-slate-500);
+  }
+
+  .packing-pl-head-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+    line-height: 1.33333;
+    font-weight: 500;
+    color: #0C5CA8;
+  }
+
+  .packing-pl-icon-sm {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .packing-pl-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .packing-pl-export-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding-inline: 0.875rem;
+    padding-block: 0.5rem;
+    border-radius: 4px;
+    background-color: var(--color-emerald-600);
+    color: var(--color-white);
+    font-size: 0.75rem;
+    line-height: 1.33333;
+    font-weight: 700;
+    cursor: pointer;
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms;
+  }
+
+  .packing-pl-export-button:disabled {
+    background-color: var(--color-slate-300);
+    cursor: not-allowed;
+  }
+
+  @media (hover: hover) {
+    .packing-pl-export-button:hover {
+      background-color: var(--color-emerald-700);
+    }
+  }
+
+  .packing-pl-icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .packing-pl-close-button {
+    padding: 0.5rem;
+    border-radius: 4px;
+    color: var(--color-slate-500);
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .packing-pl-close-button:hover {
+      background-color: var(--color-slate-100);
+      color: var(--color-slate-800);
+    }
+  }
+
+  .packing-pl-error {
+    padding-inline: 1.25rem;
+    padding-block: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.33333;
+    font-weight: 600;
+    color: var(--tone-bad, var(--color-red-700));
+    background-color: var(--color-red-50);
+    border-bottom-style: solid;
+    border-bottom-width: 1px;
+    border-color: var(--color-red-200);
+  }
+
+  .packing-pl-col-14 {
+    width: 3.5rem;
+  }
+
+  .packing-pl-col-12 {
+    width: 3rem;
+  }
+
+  .packing-pl-col-16 {
+    width: 4rem;
+  }
+
+  .packing-pl-min-180 {
+    min-width: 180px;
+  }
+
+  .packing-pl-min-115 {
+    min-width: 115px;
+  }
+
+  .packing-pl-min-125 {
+    min-width: 125px;
+  }
+
+  .packing-pl-min-240 {
+    min-width: 240px;
+  }
+
+  .packing-pl-min-140 {
+    min-width: 140px;
+  }
+
+  .packing-pl-th-note {
+    font-weight: 400;
+    font-size: 9px;
+  }
+
+  .packing-pl-empty {
+    padding-block: 2.5rem;
+    text-align: center;
+    color: var(--color-slate-400);
+  }
+
+  .packing-pl-center-bold {
+    text-align: center;
+    font-weight: 700;
+  }
+
+  .packing-pl-center {
+    text-align: center;
+  }
+
+  .packing-pl-center-semibold {
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .packing-pl-mono-sm {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    font-size: 11px;
+  }
+
+  .packing-pl-mono-bold {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  .packing-pl-left-medium {
+    text-align: left;
+    font-weight: 500;
+  }
+
+  .packing-pl-center-lg {
+    text-align: center;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .packing-pl-right {
+    text-align: right;
+  }
+
+  .packing-pl-right-bold {
+    text-align: right;
+    font-weight: 700;
+  }
+
+  .packing-pl-footer {
+    padding-inline: 0.75rem;
+    padding-block: 0.5rem;
+    font-size: 11px;
+    color: var(--color-slate-600);
+    background-color: var(--color-slate-50);
+    border-top-style: solid;
+    border-top-width: 1px;
+    border-color: var(--color-slate-300);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .packing-pl-footer-strong {
+    color: var(--color-slate-800);
+  }
+}
+
+html[data-theme="dark"] .packing-pl-head-link {
+  color: #93bfe8;
+}
+
+html[data-theme="dark"] .packing-pl-error {
+  color: #f0a4ad;
+}

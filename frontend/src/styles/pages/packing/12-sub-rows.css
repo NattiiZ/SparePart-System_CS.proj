@@ -1,0 +1,268 @@
+/* ไอคอน ⓘ ในค่าสรุป Week / Aging = ชี้ดูรายละเอียด */
+.packing-hint-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.packing-hint-edge {
+  position: absolute;
+  left: calc(100% + 5px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  color: var(--color-slate-400, #94a3b8);
+  cursor: help;
+  transition: color .15s;
+}
+
+.packing-hint-edge svg {
+  width: 13px;
+  height: 13px;
+}
+
+.packing-hint-edge:hover {
+  color: var(--color-slate-600, #475569);
+}
+
+/* แถว SO ใต้ PO: [ติ๊ก] ↳ SO xxx ⚠ / of PO xxx */
+.packing-sub-pick-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 26px;
+  margin-right: 6px;
+  flex: none;
+}
+
+.packing-sub-pick-slot .packing-sub-pick {
+  margin: 0;
+}
+
+.packing-sub-arrow {
+  width: 14px;
+  height: 14px;
+  margin: 0 6px 0 2px;
+  flex: none;
+  color: var(--color-slate-400, #94a3b8);
+}
+
+.packing-sub-text {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.packing-sub-so {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-slate-700, #334155);
+  font-variant-numeric: tabular-nums;
+}
+
+.packing-sub-urgent {
+  width: 13px;
+  height: 13px;
+  color: #ef4444;
+  opacity: .6;
+  stroke-width: 2;
+  flex: none;
+}
+
+/* สีเดียวกับเครื่องหมายด่วนหน้า PO */
+.packing-sub-of {
+  font-size: 11px;
+  color: var(--color-slate-400, #94a3b8);
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.packing-subLabel {
+  cursor: pointer;
+}
+
+.packing-subLabel .packing-comboTag {
+  margin-left: 2px;
+}
+
+/* แท็กตัวเลขบอกชุดแพ็ครวม: เลขเดียวกัน = แพ็คด้วยกัน */
+.packing-combo-num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--combo) 14%, transparent);
+  color: var(--combo);
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+  cursor: help;
+}
+
+.packing-combo-num svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.packing-combo-num text {
+  fill: currentColor;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.packing-combo-c1 {
+  --combo: #2563eb;
+}
+
+.packing-combo-c2 {
+  --combo: #c2660a;
+}
+
+.packing-combo-c3 {
+  --combo: #7c3aed;
+}
+
+.packing-combo-c4 {
+  --combo: #0f857a;
+}
+
+html[data-theme="dark"] .packing-combo-num {
+  color: color-mix(in srgb, var(--combo) 45%, #fff);
+  background: color-mix(in srgb, var(--combo) 28%, transparent);
+}
+
+/* แถว SO ค่อยๆ โผล่ตอนกาง PO */
+.packing-subRow td {
+  animation: packing-sub-in .22s ease;
+}
+
+@keyframes packing-sub-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ปุ่ม Show/Hide: เปลี่ยนสีนุ่มๆ */
+.packing-po-expand {
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease;
+}
+
+.packing-po-expand:active {
+  transform: scale(.97);
+}
+
+.packing-po-expand[aria-expanded="true"] {
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, .08);
+}
+
+/* ดูเฉพาะ Urgent: พื้นแถวแดงจางแบบหน้า Orders */
+.packing-urgent-rows tbody tr > td {
+  background-color: #fffafa;
+}
+
+html[data-theme="dark"] .packing-urgent-rows tbody tr > td {
+  background-color: rgba(248, 113, 113, 0.13);
+}
+
+/* ป้าย Urgent เล็กในแถว SO */
+.packing-sub-tag-urgent {
+  padding: 0 6px;
+  border-radius: 999px;
+  line-height: 16px;
+  background: #fff7ed;
+  color: var(--aging-urgent, #c2410c);
+  box-shadow: inset 0 0 0 1px #fed7aa;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+html[data-theme="dark"] .packing-sub-tag-urgent {
+  background: rgba(251, 146, 60, .12);
+  box-shadow: inset 0 0 0 1px rgba(251, 146, 60, .35);
+}
+
+/* หุบ PO: แถว SO ค่อยๆ หายขึ้นไป */
+.packing-subRowOut td {
+  animation: packing-sub-out .2s ease forwards;
+}
+
+@keyframes packing-sub-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ปุ่มแพ็คที่เลือก: จำนวนเป็นป้ายขาว ตัวเขียวเข้ม */
+.packing-combo-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin: 0 -1px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-emerald-700, #047857);
+  font-size: 11.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* แถว SO ที่ติ๊กเลือก: พื้นฟ้าเข้มกว่าแถว SO ปกติ + แถบซ้ายสีแบรนด์เต็ม (โทนเดียวกับกลุ่ม PO) */
+.packing-subRowPicked td {
+  background: color-mix(in srgb, var(--brand, #0c5ca8) 17%, var(--color-white)) !important;
+  transition: background-color .2s;
+}
+
+.packing-subRowPicked td:first-child {
+  box-shadow: inset 3px 0 0 var(--brand, #0c5ca8) !important;
+}
+
+.packing-subRowPicked .packing-sub-so {
+  color: var(--brand, #0c5ca8);
+}
+
+html[data-theme="dark"] .packing-subRowPicked td {
+  background: rgba(59, 130, 246, .16) !important;
+}
+
+/* Items / Q'TY ของแถว PO หลาย SO: กรอบสรุปแบบเดียวกับ Week / Aging */
+.packing-multi-num {
+  text-decoration: none;
+  cursor: default;
+}
+
+/* แถว SO ใต้ PO: บรรทัดล่าง สัปดาห์ · PO (ตัวเล็ก) */
+.packing-sub-po {
+  color: var(--color-slate-400);
+  font-weight: 500;
+}
+
+.packing-subLabel {
+  user-select: none;
+}

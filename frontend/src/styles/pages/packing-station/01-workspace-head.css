@@ -1,0 +1,304 @@
+/* ===== โต๊ะแพ็คสินค้า: เรียบ โล่ง เน้นกล่องและจำนวน =====
+   ใช้ตัวแปร --color-* / --t-* เพื่อให้ธีมมืดเปลี่ยนตามเอง */
+.packing-station-ws {
+  --ws-brand: var(--t-brand, #0c5ca8);
+  --ws-line: var(--color-slate-200);
+  --ws-muted: var(--color-slate-500);
+  --ws-ink: var(--color-slate-900);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  flex: 1;
+}
+
+.packing-station-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.packing-station-icon-xs {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.packing-station-spin {
+  animation: packing-station-ws-spin 0.9s linear infinite;
+}
+
+@keyframes packing-station-ws-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- หัวหน้า ---------- */
+.packing-station-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.packing-station-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--ws-line);
+  border-radius: 4px;
+  background: var(--color-white);
+  color: var(--color-slate-700);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+
+.packing-station-back-btn:hover:not(:disabled) {
+  background: var(--color-slate-50);
+  border-color: var(--color-slate-300);
+}
+
+.packing-station-back-btn:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.packing-station-head-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.packing-station-head-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.packing-station-head-title h1 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ws-ink);
+  margin: 0;
+}
+
+.packing-station-head-customer {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--ws-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.packing-station-head-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* แท็ก SO / Week ฝั่งขวา: ขอบชัด ข้อความอยู่ในกรอบพอดี */
+.packing-station-meta-tag {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--ws-line);
+  border-radius: 4px;
+  background: var(--color-white);
+  color: var(--ws-ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 28px;
+  white-space: nowrap;
+}
+
+.packing-station-meta-tag small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ws-muted);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+
+.packing-station-save-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ws-muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.packing-station-save-chip-error {
+  background: var(--color-red-50);
+  border-color: var(--color-red-200);
+  color: var(--t-b91c1c, #b91c1c);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.packing-station-save-chip-locked {
+  background: var(--color-emerald-50);
+  border-color: var(--color-emerald-200);
+  color: var(--t-047857, #047857);
+  font-weight: 600;
+}
+
+/* ---------- แถบแจ้งเตือน ---------- */
+.packing-station-alert-error,
+.packing-station-alert-locked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 4px;
+  font-size: 13px;
+  border: 1px solid;
+}
+
+.packing-station-alert-error span,
+.packing-station-alert-locked span {
+  flex: 1;
+}
+
+.packing-station-alert-error {
+  background: var(--color-red-50);
+  border-color: var(--color-red-200);
+  color: var(--t-b91c1c, #b91c1c);
+}
+
+.packing-station-alert-locked {
+  background: var(--color-emerald-50);
+  border-color: var(--color-emerald-200);
+  color: var(--t-047857, #047857);
+}
+
+.packing-station-alert-close {
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.packing-station-alert-close:hover {
+  background: color-mix(in oklab, currentColor 12%, transparent);
+}
+
+.packing-station-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.packing-station-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 60px 0;
+  color: var(--ws-muted);
+  font-size: 13px;
+}
+
+/* ---------- พื้นที่ 2 ฝั่ง ---------- */
+.packing-station-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+}
+
+@media (max-width: 1000px) {
+  .packing-station-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.packing-station-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: calc(100vh - 250px);
+  border: 1px solid var(--ws-line);
+  border-radius: 6px;
+  background: var(--color-white);
+  overflow: hidden;
+}
+
+@media (max-width: 1000px) {
+  .packing-station-panel {
+    max-height: none;
+  }
+}
+
+.packing-station-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--ws-line);
+}
+
+.packing-station-panel-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ws-ink);
+}
+
+.packing-station-panel-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ws-muted);
+}
+
+.packing-station-ghost-btn {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ws-brand);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.packing-station-ghost-btn:hover {
+  background: var(--color-blue-50);
+}
+
+.packing-station-empty-note {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--ws-muted);
+  font-size: 13px;
+  list-style: none;
+}

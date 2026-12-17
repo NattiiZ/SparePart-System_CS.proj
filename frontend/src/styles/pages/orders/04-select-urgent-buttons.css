@@ -1,0 +1,151 @@
+/* กว้างตามคอลัมน์ Item จึงบีบเนื้อในให้กระชับ */
+.orders-order-select-button {
+  padding: 0 8px;
+  gap: 6px;
+}
+
+.orders-order-select-count {
+  width: 24px;
+}
+
+/* ปกติข้อความอยู่กลางปุ่ม พอเข้าโหมดเลือกช่องตัวเลขขยายออก ข้อความจึงค่อยๆ เลื่อนไปซ้าย */
+.orders-order-select-button {
+  justify-content: center;
+  gap: 6px;
+}
+
+.orders-order-select-button .orders-order-select-count {
+  width: 0;
+  margin-left: -6px;
+  overflow: hidden;
+  transition: width 0.25s ease, margin-left 0.25s ease, opacity 0.2s, transform 0.2s;
+}
+
+.orders-order-select-button .orders-order-select-count-on {
+  width: 24px;
+  margin-left: 0;
+}
+
+/* Urgent: ปุ่มขนาดคงที่ ช่องตัวเลขกว้างพอสำหรับหลักพัน (เช่น 1,234) ไม่ล้น ไม่ขยาย */
+.order-urgent-filter {
+  width: 132px;
+  padding: 0 8px 0 10px;
+  gap: 6px;
+}
+
+.orders-urgent-count {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* คลิกที่แถวเพื่อดูรายละเอียด */
+.orders-order-row {
+  cursor: pointer;
+}
+
+.orders-order-row:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.orders-row-select-hint {
+  margin-left: 12px;
+  color: var(--color-slate-500);
+}
+
+/* ปุ่มเริ่มแบบย่อ กดแล้วขยายด้วยแอนิเมชันครั้งเดียวไปขนาดที่รองรับตัวเลขเต็ม (ไม่ขยายเพิ่มตามเลข) */
+.order-urgent-filter {
+  width: auto;
+  padding: 0 8px 0 10px;
+  gap: 6px;
+  overflow: hidden;
+  transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.orders-urgent-count {
+  width: auto;
+  min-width: 0;
+  max-width: 0;
+  margin-left: auto;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-width 0.28s cubic-bezier(0.4, 0, 0.2, 1), padding 0.28s, opacity 0.2s;
+}
+
+.orders-urgent-count-on {
+  max-width: 60px;
+  padding: 0 7px;
+  opacity: 1;
+}
+
+.orders-order-select-button {
+  max-width: 100%;
+  overflow: hidden;
+  transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.orders-order-select-button .orders-order-select-count {
+  width: auto;
+  max-width: 0;
+  padding: 0;
+  margin-left: -6px;
+  transition: max-width 0.28s cubic-bezier(0.4, 0, 0.2, 1), margin-left 0.28s, padding 0.28s, opacity 0.2s, transform 0.2s;
+}
+
+.orders-order-select-button .orders-order-select-count-on {
+  max-width: 48px;
+  padding: 0 7px;
+  margin-left: 0;
+}
+
+.orders-order-select-count, .orders-urgent-count {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ปุ่มเลือก/Urgent: กว้างคงที่ ไม่มีช่องว่างแปลกตอนยังไม่กด ตัวเลขแสดงตลอดเป็นกรอบพอดีตัวเลข */
+.orders-order-select-button {
+  justify-content: center;
+}
+
+.order-urgent-filter {
+  width: 128px;
+  padding: 0 8px 0 10px;
+  overflow: visible;
+}
+
+.orders-urgent-count {
+  max-width: none;
+  opacity: 1;
+  margin-left: auto;
+  padding: 0 7px;
+  min-width: 22px;
+  width: auto;
+}
+
+/* สกรอลล์บาร์แนวตั้งเต็มความสูงกรอบ เหมือนธีมมืด */
+.order-table-container::-webkit-scrollbar-track {
+  margin-top: 0;
+}
+
+.orders-status-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.orders-status-filter-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-slate-500);
+  letter-spacing: 0.02em;
+}
+
+.orders-field-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}

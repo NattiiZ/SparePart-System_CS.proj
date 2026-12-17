@@ -1,0 +1,183 @@
+/* ===== คอลัมน์ Actions: ปุ่มหลัก + ปุ่ม ⋯ งานรอง อยู่กลางช่อง ตรงแนวทุกแถว ===== */
+.packing-action-group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.packing-action-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.packing-action-anchor > .packing-action-more {
+  position: absolute;
+  left: calc(100% + 6px);
+  top: 0;
+}
+
+.packing-action-slot {
+  display: inline-block;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.packing-action-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: 1px solid var(--color-slate-200, #e2e8f0);
+  border-radius: 4px;
+  background: var(--color-white);
+  color: var(--color-slate-500, #64748b);
+  cursor: pointer;
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+
+.packing-action-more:hover, .packing-action-more-on {
+  background: var(--color-slate-100, #f1f5f9);
+  color: var(--color-slate-700, #334155);
+  border-color: var(--color-slate-300, #cbd5e1);
+}
+
+.packing-row-menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 160px;
+  padding: 4px;
+  background: var(--color-white);
+  border: 1px solid var(--color-slate-200, #e2e8f0);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .12);
+}
+
+.packing-row-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--color-slate-700, #334155);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.packing-row-menu button:hover {
+  background: var(--color-slate-100, #f1f5f9);
+}
+
+html[data-theme="dark"] .packing-action-more {
+  background: transparent;
+}
+
+html[data-theme="dark"] .packing-row-menu {
+  background: var(--color-slate-800, #1e293b);
+  border-color: var(--color-slate-700, #334155);
+}
+
+html[data-theme="dark"] .packing-row-menu button {
+  color: var(--color-slate-200, #e2e8f0);
+}
+
+html[data-theme="dark"] .packing-row-menu button:hover {
+  background: var(--color-slate-700, #334155);
+}
+
+/* แถว PO: ปุ่มแพ็ครวมกว้างเท่าปุ่มหลัก + ปุ่ม ⋯ */
+.packing-po-wide {
+  width: 112px;
+}
+
+/* ปุ่มกาง/หุบ SO ของแถว PO (ช่อง Actions): ปุ่มเส้นขอบ ขนาดเท่าปุ่มหลัก */
+.packing-po-expand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: var(--action-btn, 100px);
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--color-slate-300, #cbd5e1);
+  border-radius: 4px;
+  background: var(--color-white);
+  color: var(--color-slate-700, #334155);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+
+.packing-po-expand:hover {
+  background: var(--color-slate-100, #f1f5f9);
+}
+
+.packing-po-expand[aria-expanded="true"] {
+  background: var(--color-slate-100, #f1f5f9);
+  border-color: var(--color-slate-400, #94a3b8);
+}
+
+.packing-po-expand-icon {
+  width: 14px;
+  height: 14px;
+  transition: transform .2s ease;
+}
+
+.packing-po-expand-open {
+  transform: rotate(180deg);
+}
+
+html[data-theme="dark"] .packing-po-expand {
+  background: transparent;
+  color: var(--color-slate-700);
+  border-color: var(--color-slate-300);
+}
+
+html[data-theme="dark"] .packing-po-expand:hover, html[data-theme="dark"] .packing-po-expand[aria-expanded="true"] {
+  background: var(--color-slate-100);
+  border-color: var(--color-slate-400);
+}
+
+/* ป้ายสถานะกว้างเท่ากันทุกแถว (รวม "2/3 Finish") */
+.packing-status-inline .packing-status-tag {
+  min-width: 84px;
+}
+
+/* ค่าที่สรุปจากหลาย SO ในแถว PO (SO / Week / Aging): พื้นจางสีเดียวกับตัวเลข + เส้นประใต้ = ค่ารวม ชี้ดูรายละเอียด */
+.packing-multi-val {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  cursor: help;
+  font-weight: 700;
+  text-decoration: underline dotted currentColor;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+/* แถว PO ที่มีหลาย SO: แถบสีแบรนด์บางๆ ด้านซ้าย + พื้นฟ้าจางมาก (กลมกลืนแต่รู้ว่ามีหลาย SO) */
+.packing-poRow td {
+  background: var(--color-white);
+}
+
+.packing-poRow td:first-child {
+  box-shadow: inset 3px 0 0 var(--brand, #0c5ca8);
+}
+
+.packing-poRowOpen td {
+  background: var(--color-white);
+  border-bottom-color: color-mix(in srgb, var(--brand, #0c5ca8) 25%, transparent);
+}
+
+.packing-subRow td:first-child {
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--brand, #0c5ca8) 35%, transparent);
+}
