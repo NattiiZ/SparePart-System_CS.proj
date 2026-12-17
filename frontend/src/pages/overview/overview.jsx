@@ -29,7 +29,7 @@ import { buildStages, isThisWeek, jobSearch, thisWeek } from "./work-jobs";
 import AdminOverview from "./overview-admin";
 import StatCard from "./stat-card";
 
-import styles from "../../styles/pages/overview.module.css";
+import "../../styles/pages/overview.css";
 import { canOpenMenu } from "../../config";
 
 const QUEUE_LIMIT = 6;
@@ -42,32 +42,32 @@ const INTRO = {
 };
 
 // รายการ SO ที่ค้างอยู่ในขั้นนั้น กดแล้วเปิด SO นั้นในตาราง / View all = เปิดทั้งตาราง
-const QUEUE_TONE = { blue: styles.ovToneBlue, green: styles.ovToneGreen, amber: styles.ovToneAmber, red: styles.ovToneRed };
+const QUEUE_TONE = { blue: "overview-ov-tone-blue", green: "overview-ov-tone-green", amber: "overview-ov-tone-amber", red: "overview-ov-tone-red" };
 
 function QueueCard({ id, title, rows, empty, loading, failed, detail, onOpen, onMore, icon: Icon, tone, alert }) {
   const ready = !loading && !failed;
   return (
-    <section className={`ov-card ${styles.ovSideCard} ${alert ? styles.queueAlert : ""}`} id={id}>
-      <div className={styles.queueHead}>
-        {Icon && <span className={`${styles.queueIcon} ${QUEUE_TONE[tone] || ""}`}><Icon className={styles.queueIconSvg} /></span>}
+    <section className={`ov-card overview-ov-side-card ${alert ? "overview-queue-alert" : ""}`} id={id}>
+      <div className="overview-queue-head">
+        {Icon && <span className={`overview-queue-icon ${QUEUE_TONE[tone] || ""}`}><Icon className="overview-queue-icon-svg" /></span>}
         <h2 className="ov-section-title">{title}</h2>
-        {ready && rows.length > 0 && <span className={styles.ovCountPill}>{formatNumber(rows.length)}</span>}
+        {ready && rows.length > 0 && <span className="overview-ov-count-pill">{formatNumber(rows.length)}</span>}
       </div>
       {!ready || rows.length === 0 ? (
-        <p className={styles.queueEmpty}>{loading ? "Loading data..." : failed ? "Couldn't load data" : empty}</p>
+        <p className="overview-queue-empty">{loading ? "Loading data..." : failed ? "Couldn't load data" : empty}</p>
       ) : (
         rows.slice(0, QUEUE_LIMIT).map((r) => (
-          <button key={r.key} type="button" className={`${styles.ovSideRow} group`} onClick={() => onOpen(r)}>
-            <span className={styles.queueText}>
-              <span className={styles.ovPartNo}>SO {r.so}</span>
-              <span className={styles.ovPartDesc}>{detail(r)}</span>
+          <button key={r.key} type="button" className="overview-ov-side-row group" onClick={() => onOpen(r)}>
+            <span className="overview-queue-text">
+              <span className="overview-ov-part-no">SO {r.so}</span>
+              <span className="overview-ov-part-desc">{detail(r)}</span>
             </span>
-            <ArrowRight className={styles.ovSideArrow} />
+            <ArrowRight className="overview-ov-side-arrow" />
           </button>
         ))
       )}
       {ready && rows.length > QUEUE_LIMIT && (
-        <button type="button" className={styles.ovLink} onClick={onMore}>View all {formatNumber(rows.length)}</button>
+        <button type="button" className="overview-ov-link" onClick={onMore}>View all {formatNumber(rows.length)}</button>
       )}
     </section>
   );
@@ -90,7 +90,7 @@ const dueText = (r) => {
 // ฝ่ายที่อัปโหลดได้ = กดไปหน้า Files / ฝ่ายแพ็ค = แค่บอกว่าข้อมูลยังไม่อัปเดต
 function WeekNotice({ week, latest, onUpload }) {
   const text = (
-    <span className={styles.ovAlertText}>
+    <span className="overview-ov-alert-text">
       <strong>{onUpload ? `${week} file not uploaded yet` : `No ${week} update yet`}</strong>
       <span>
         {latest ? `Latest data is ${latest}` : "No order data yet"}
@@ -99,14 +99,14 @@ function WeekNotice({ week, latest, onUpload }) {
     </span>
   );
   return onUpload ? (
-    <button type="button" className={styles.ovAlert} onClick={onUpload}>
-      <BellRing className={styles.ovAlertIcon} />
+    <button type="button" className="overview-ov-alert" onClick={onUpload}>
+      <BellRing className="overview-ov-alert-icon" />
       {text}
-      <ArrowRight className={styles.ovAlertArrow} />
+      <ArrowRight className="overview-ov-alert-arrow" />
     </button>
   ) : (
-    <div role="status" className={`${styles.ovAlert} ${styles.ovAlertStatic}`}>
-      <BellRing className={styles.ovAlertIcon} />
+    <div role="status" className="overview-ov-alert overview-ov-alert-static">
+      <BellRing className="overview-ov-alert-icon" />
       {text}
     </div>
   );
@@ -247,7 +247,7 @@ function WorkOverview({ onNavigate, currentUser }) {
 
   return (
     <div className="app-container">
-      <main className={`main-content ${styles.ovPage}`}>
+      <main className="main-content overview-ov-page">
         <header className="topbar">
           <div>
             <h1>Welcome{currentUser?.name ? `, ${currentUser.name}` : ""}</h1>
@@ -260,7 +260,7 @@ function WorkOverview({ onNavigate, currentUser }) {
 
         {error && <div className="error-message">{error}</div>}
 
-        <div className={styles.ovStatsGrid}>
+        <div className="overview-ov-stats-grid">
           {lists.map((c) => (
             <StatCard key={c.id} title={c.title} value={show(c.rows.length)} unit="SOs" sub={sub(c.sub)} icon={c.icon} tone={c.tone}
               alert={c.id === "overdue" && c.rows.length > 0}
@@ -268,7 +268,7 @@ function WorkOverview({ onNavigate, currentUser }) {
           ))}
         </div>
 
-        <div className={`${styles.ovMainGrid} ${styles.ovMainGrid4}`}>
+        <div className="overview-ov-main-grid overview-ov-main-grid-4">
           {lists.map((l) => (
             <QueueCard key={l.id} id={`overview-${l.id}`} title={l.title} rows={l.rows} loading={waiting} failed={failed} icon={l.icon} tone={l.tone} alert={l.id === "overdue" && l.rows.length > 0}
               empty={noFile ? "No order data yet" : l.empty} detail={l.detail} onOpen={l.onOpen} onMore={l.onMore} />

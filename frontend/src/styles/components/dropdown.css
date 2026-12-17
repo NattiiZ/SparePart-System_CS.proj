@@ -17,18 +17,22 @@
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
   outline-style: none;
+
   &:hover {
     @media (hover: hover) {
       border-color: var(--color-slate-300);
     }
   }
+
   &:focus-visible {
     border-color: var(--brand);
     box-shadow: 0 0 0 2px color-mix(in oklab, var(--brand) 20%, transparent);
   }
+
   &:disabled {
     cursor: not-allowed;
     opacity: 60%;
+
     &:hover {
       @media (hover: hover) {
         border-color: var(--color-slate-200);
@@ -45,10 +49,23 @@
   gap: 0.25rem;
   padding-inline: 0.5rem 0.375rem;
 }
-.dropdown-filter.dropdown-filter-sm { width: 128px; }
-.dropdown-filter.dropdown-filter-md { width: 7.5rem; }
-.dropdown-filter.dropdown-filter-lg { width: 9rem; }
-.dropdown-filter .dropdown-chevron { width: 0.75rem; height: 0.75rem; }
+
+.dropdown-filter.dropdown-filter-sm {
+  width: 128px;
+}
+
+.dropdown-filter.dropdown-filter-md {
+  width: 7.5rem;
+}
+
+.dropdown-filter.dropdown-filter-lg {
+  width: 9rem;
+}
+
+.dropdown-filter .dropdown-chevron {
+  width: 0.75rem;
+  height: 0.75rem;
+}
 
 .dropdown-trigger-open {
   border-color: var(--brand);
@@ -126,6 +143,7 @@
   transition-property: var(--transition-base);
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
+
   &:hover {
     @media (hover: hover) {
       background-color: var(--color-slate-50);
@@ -137,6 +155,7 @@
   background-color: color-mix(in oklab, var(--brand) 10%, transparent);
   font-weight: 600;
   color: var(--brand);
+
   &:hover {
     @media (hover: hover) {
       background-color: color-mix(in oklab, var(--brand) 10%, transparent);
@@ -173,17 +192,21 @@ html[data-theme="dark"] .dropdown-option-active {
 }
 
 /* ชื่อตัวกรองหน้าค่าที่เลือก */
-.dropdown-prefix { color: var(--color-slate-500); }
+.dropdown-prefix {
+  color: var(--color-slate-500);
+}
 
 /* จอคอม: ตัวกรองที่มีชื่อนำหน้าไม่ต้องมีไอคอน (ช่อง sm ที่เลือกค่าแล้วใช้ไอคอนแทนชื่อ) */
 @media (min-width: 1024px) {
   .dropdown-filter:not(.dropdown-filter-sm) .dropdown-icon,
-  .dropdown-filter:has(.dropdown-prefix) .dropdown-icon { display: none; }
+  .dropdown-filter:has(.dropdown-prefix) .dropdown-icon {
+    display: none;
+  }
 }
 
 /* จอเล็ก: ไอคอน + ค่าที่เลือก / ยังไม่ได้กรอง = เหลือแต่ไอคอน */
 @media (max-width: 1023px) {
-  :global(.filter-bar.filter-bar) .dropdown-filter {
+  .filter-bar.filter-bar .dropdown-filter {
     width: auto;
     max-width: 150px;
     gap: 5px;
@@ -191,13 +214,40 @@ html[data-theme="dark"] .dropdown-option-active {
     border-color: transparent;
     background-color: var(--color-slate-100);
   }
+
   /* Dashboard / Users: แถบอยู่บนพื้นหน้า (ไม่มีการ์ด) ใช้พื้นขาวให้เห็นขอบปุ่ม */
-  :global(.filter-bar.filter-bar.filter-on-page) .dropdown-filter { border-color: var(--color-slate-200); background-color: var(--color-white); }
-  :global(.filter-bar) .dropdown-filter .dropdown-prefix { display: none; }
-  :global(.filter-bar) .dropdown-filter .dropdown-icon { color: var(--brand); }
-  :global(.filter-bar.filter-bar) .dropdown-filter.dropdown-unfiltered { width: 32px; padding: 0; justify-content: center; }
-  :global(.filter-bar) .dropdown-unfiltered .dropdown-icon { color: var(--color-slate-600); }
-  :global(.filter-bar) .dropdown-unfiltered :is(.dropdown-value, .dropdown-chevron) { display: none; }
-  :global(.filter-bar.filter-bar) .dropdown-filter.dropdown-trigger-open { border-color: var(--brand); }
-  html[data-theme="dark"] :global(.filter-bar) .dropdown-filter:not(.dropdown-unfiltered) .dropdown-icon { color: #93bfe8; }
+  .filter-bar.filter-bar.filter-on-page .dropdown-filter {
+    border-color: var(--color-slate-200);
+    background-color: var(--color-white);
+  }
+
+  .filter-bar .dropdown-filter .dropdown-prefix {
+    display: none;
+  }
+
+  .filter-bar .dropdown-filter .dropdown-icon {
+    color: var(--brand);
+  }
+
+  .filter-bar.filter-bar .dropdown-filter.dropdown-unfiltered {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .filter-bar .dropdown-unfiltered .dropdown-icon {
+    color: var(--color-slate-600);
+  }
+
+  .filter-bar .dropdown-unfiltered :is(.dropdown-value, .dropdown-chevron) {
+    display: none;
+  }
+
+  .filter-bar.filter-bar .dropdown-filter.dropdown-trigger-open {
+    border-color: var(--brand);
+  }
+
+  html[data-theme="dark"] .filter-bar .dropdown-filter:not(.dropdown-unfiltered) .dropdown-icon {
+    color: #93bfe8;
+  }
 }

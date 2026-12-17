@@ -14,8 +14,8 @@ import LoadingCenter from "../../components/loading-center";
 import EmptyState from "../../components/empty-state";
 import ResetFilterButton from "../../components/reset-filter";
 
-import dropdownStyles from "../../styles/components/dropdown.module.css";
-import orderPageStyles from "../../styles/pages/orders.module.css";
+import "../../styles/components/dropdown.css";
+import "../../styles/pages/orders.css";
 import Pager from "../../components/pager";
 import OrderDetailModal from "./orders-detail";
 import OrderRow from "./orders-row";
@@ -56,7 +56,7 @@ const SIZED_COLUMNS = {
 };
 
 // ตัวหนังสือหนาในแถว ตัวจองความกว้างก็ต้องหนาเท่ากัน
-const SORT_SIZER = { aging: orderPageStyles.sizerBold, week: orderPageStyles.sizerBold, submitDate: orderPageStyles.sizerBold, targetDelivery: orderPageStyles.sizerBold };
+const SORT_SIZER = { aging: "orders-sizer-bold", week: "orders-sizer-bold", submitDate: "orders-sizer-bold", targetDelivery: "orders-sizer-bold" };
 
 // ตัวเลือกของ Dropdown กรองสถานะ เช่น "Packed: ทั้งหมด", "Packed: เสร็จแล้ว"
 const STATUS_FILTER_OPTIONS = [
@@ -312,12 +312,12 @@ function OrdersPage({ currentUser, onNavigate }) {
     return (
       <th
         data-col={key}
-        className={`${orderPageStyles.thCenter} ${extra.className || ""}`}
+        className={`orders-th-center ${extra.className || ""}`}
         aria-sort={active ? (sortUi.dir === "asc" ? "ascending" : "descending") : "none"}
       >
-        <button type="button" className={`${orderPageStyles.sortBtn} ${active ? orderPageStyles.sortBtnOn : ""}`} onClick={() => toggleSort(key)} title="Sort">
+        <button type="button" className={`orders-sort-btn ${active ? "orders-sort-btn-on" : ""}`} onClick={() => toggleSort(key)} title="Sort">
           {label}
-          <Icon className={orderPageStyles.sortIcon} />
+          <Icon className="orders-sort-icon" />
         </button>
         <ColumnSizer texts={columnTexts[key]} className={SORT_SIZER[key]} />
       </th>
@@ -391,39 +391,39 @@ function OrdersPage({ currentUser, onNavigate }) {
         <section className="file-section fit-grow fit-fill">
           <div className="section-header">
             <div>
-              <h1 className={orderPageStyles.pageTitle}>
+              <h1 className="orders-page-title">
                 Order Table
                 {selectedWeek && selectedWeek !== "all" && (
-                  <span className={orderPageStyles.weekBadge}>
+                  <span className="orders-week-badge">
                     Week {selectedWeek}
                   </span>
                 )}
               </h1>
-              <div ref={actionsRef} className={orderPageStyles.titleActions} style={{ paddingLeft: align.pad, gap: align.gap }}>
+              <div ref={actionsRef} className="orders-title-actions" style={{ paddingLeft: align.pad, gap: align.gap }}>
               {/* ช่องของปุ่ม Select: ตำแหน่งเดิมคือใต้ชื่อตาราง ปิดปุ่มอยู่ = ช่องหุบ (CSS) เปิดกลับมาแล้วปุ่มอยู่ที่เดิม */}
-              <span className={orderPageStyles.selectSlot} style={{ width: align.selectW }}>
+              <span className="orders-select-slot" style={{ width: align.selectW }}>
               {ORDER_SELECT_ENABLED && (
               <button
                 type="button"
-                className={`${orderPageStyles.orderSelectButton} ${selectUi ? orderPageStyles.orderSelectButtonOn : ""}`}
+                className={`orders-order-select-button ${selectUi ? "orders-order-select-button-on" : ""}`}
                 aria-pressed={selectUi}
                 disabled={selectOff}
                 title={selectOff ? "No orders to select" : undefined}
                 style={{ width: align.selectW }}
                 onClick={() => { const on = !selectUi; setSelectUi(on); setSelected(new Set()); lastPicked.current = null; setSelectMode(on); }}
               >
-                <CheckSquare className={orderPageStyles.orderSelectIcon} />
+                <CheckSquare className="orders-order-select-icon" />
                 Select
-                <span className={`${orderPageStyles.orderSelectCount} ${selectUi ? orderPageStyles.orderSelectCountOn : ""}`}>{selected.size.toLocaleString()}</span>
+                <span className={`orders-order-select-count ${selectUi ? "orders-order-select-count-on" : ""}`}>{selected.size.toLocaleString()}</span>
               </button>
               )}
               </span>
               </div>
             </div>
 
-            <div className={`filter-bar ${orderPageStyles.filterRow}`}>
-              <div className={`filter-search ${orderPageStyles.fieldCol}`}>
-                <div className={orderPageStyles.orderFlexRow}>
+            <div className="filter-bar orders-filter-row">
+              <div className="filter-search orders-field-col">
+                <div className="orders-order-flex-row">
                   <input
                     className="search-input"
                     type="text"
@@ -434,7 +434,7 @@ function OrdersPage({ currentUser, onNavigate }) {
                 </div>
               </div>
 
-              <div className={`filter-group ${orderPageStyles.fieldCol}`}>
+              <div className="filter-group orders-field-col">
                 <Dropdown
                   filter="sm"
                   prefix="Week:"
@@ -443,19 +443,19 @@ function OrdersPage({ currentUser, onNavigate }) {
                   onChange={(v) => startTransition(() => setSelectedWeek(v))}
                   title="Select week"
                   options={[
-                    { value: "all", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
+                    { value: "all", valueLabel: "All", label: <><span className="dropdown-mark" />All</> },
                     // จุดสีเขียวหน้าสุด = สัปดาห์ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
                     ...availableWeeks.map((week, idx) => ({
                       value: week,
                       valueLabel: week,
-                      label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? "Latest week" : undefined} />{week}</>,
+                      label: <><span className={`dropdown-mark ${idx === 0 ? "dropdown-mark-on" : ""}`} title={idx === 0 ? "Latest week" : undefined} />{week}</>,
                     })),
                   ]}
                 />
               </div>
 
               {[["Packed", packedFilter, setPackedFilter, Package], ["Sent", sentFilter, setSentFilter, Truck]].map(([name, value, setter, icon]) => (
-                <div key={name} className={`filter-group ${orderPageStyles.fieldCol}`}>
+                <div key={name} className="filter-group orders-field-col">
                   <Dropdown
                     filter="sm"
                     // เลือกค่าแล้วใช้ไอคอนแทนคำนำหน้า ช่องจึงแคบได้
@@ -471,7 +471,7 @@ function OrdersPage({ currentUser, onNavigate }) {
 
               <button
                 type="button"
-                className={`order-urgent-filter ${urgentUi ? orderPageStyles.orderUrgentFilterOn : ""}`}
+                className={`order-urgent-filter ${urgentUi ? "orders-order-urgent-filter-on" : ""}`}
                 aria-pressed={urgentUi}
                 disabled={urgentOff}
                 title={urgentOff ? "No urgent orders" : urgentUi ? "Click to show all" : "Click to show urgent only"}
@@ -481,9 +481,9 @@ function OrdersPage({ currentUser, onNavigate }) {
                   startTransition(() => setUrgentOnly(on));
                 }}
               >
-                <TriangleAlert className={orderPageStyles.orderUrgentIcon} />
+                <TriangleAlert className="orders-order-urgent-icon" />
                 <span className="filter-text">Urgent</span>
-                <strong className={orderPageStyles.urgentCount}>{urgentOrders.length.toLocaleString()}</strong>
+                <strong className="orders-urgent-count">{urgentOrders.length.toLocaleString()}</strong>
               </button>
 
               <ResetFilterButton onClick={resetFilters} active={filtersDirty} />
@@ -491,37 +491,37 @@ function OrdersPage({ currentUser, onNavigate }) {
           </div>
 
           <OrderDetailModal order={detailOrder} onClose={() => setDetailOrder(null)} />
-          <div className={`table-card fit-fill ${orderPageStyles.tableCard} ${urgentOnly ? orderPageStyles.urgentView : ""}`}>
+          <div className={`table-card fit-fill orders-table-card ${urgentOnly ? "orders-urgent-view" : ""}`}>
           {showBusy && <LoadingCenter local>Updating...</LoadingCenter>}
-          <div ref={tableContainerRef} className={`order-table-container ${selectMode ? `${orderPageStyles.selecting} ${orderPageStyles.noSelect}` : ""} ${showBusy ? orderPageStyles.noPointer : ""}`}>
+          <div ref={tableContainerRef} className={`order-table-container ${selectMode ? `orders-selecting orders-no-select` : ""} ${showBusy ? "orders-no-pointer" : ""}`}>
             <table
               className="order-table"
               style={{ width: "max-content", minWidth: "100%", borderCollapse: "collapse" }}
             >
               <thead>
                 <tr>
-                  {ORDER_FIRST_COL && <th className={orderPageStyles.orderDetailCol} aria-label="Details" />}
+                  {ORDER_FIRST_COL && <th className="orders-order-detail-col" aria-label="Details" />}
                   {sortTh("item", "Item")}
-                  <th className={`col-key ${orderPageStyles.thPo}`}>
-                    <span className={orderPageStyles.orderDotSlot} />PO. NO
-                    <ColumnSizer texts={columnTexts.po} className={`${orderPageStyles.sizerBold} ${orderPageStyles.sizerPo}`} lead={<span className={orderPageStyles.orderDotSlot} />} />
+                  <th className="col-key orders-th-po">
+                    <span className="orders-order-dot-slot" />PO. NO
+                    <ColumnSizer texts={columnTexts.po} className="orders-sizer-bold orders-sizer-po" lead={<span className="orders-order-dot-slot" />} />
                   </th>
-                  <th className={`col-key ${orderPageStyles.thCenter} ${orderPageStyles.colSo}`}>SO<ColumnSizer texts={columnTexts.so} className={`${orderPageStyles.sizerMono} ${orderPageStyles.sizerSo}`} /></th>
-                  <th className={orderPageStyles.thCenter}>Status Packed</th>
-                  <th className={`${orderPageStyles.thCenter} ${orderPageStyles.thStatus}`}>Status Sent</th>
+                  <th className="col-key orders-th-center orders-col-so">SO<ColumnSizer texts={columnTexts.so} className="orders-sizer-mono orders-sizer-so" /></th>
+                  <th className="orders-th-center">Status Packed</th>
+                  <th className="orders-th-center orders-th-status">Status Sent</th>
                   {sortTh("aging", "Aging (days)")}
-                  <th data-col="desc" className={orderPageStyles.thDesc}>Part Description</th>
-                  <th className={`col-key ${orderPageStyles.thRight}`}>Q'TY<ColumnSizer texts={columnTexts.qty} className={orderPageStyles.sizerBold} /></th>
-                  <th className={orderPageStyles.thPart}>Haier Part No.</th>
-                  <th className={orderPageStyles.thPart}>Customer Part No.</th>
-                  {orderCategory === "job_door" && <th className={orderPageStyles.thCenter}>Job no.<ColumnSizer texts={columnTexts.job} className={orderPageStyles.sizerMono} /></th>}
+                  <th data-col="desc" className="orders-th-desc">Part Description</th>
+                  <th className="col-key orders-th-right">Q'TY<ColumnSizer texts={columnTexts.qty} className="orders-sizer-bold" /></th>
+                  <th className="orders-th-part">Haier Part No.</th>
+                  <th className="orders-th-part">Customer Part No.</th>
+                  {orderCategory === "job_door" && <th className="orders-th-center">Job no.<ColumnSizer texts={columnTexts.job} className="orders-sizer-mono" /></th>}
                   {sortTh("week", "Week")}
                   {sortTh("submitDate", "Submit Date")}
                   {sortTh("startDate", "Start Date")}
                   {sortTh("targetDelivery", "Target Delivery", { className: "col-key" })}
-                  <th>Customer<ColumnSizer texts={columnTexts.customer} className={orderPageStyles.sizerCustomer} /></th>
-                  <th className={orderPageStyles.thCenter}>Customer ID<ColumnSizer texts={columnTexts.customerId} /></th>
-                  <th className={orderPageStyles.thCenter}>Order Received / Type<ColumnSizer texts={columnTexts.received} /></th>
+                  <th>Customer<ColumnSizer texts={columnTexts.customer} className="orders-sizer-customer" /></th>
+                  <th className="orders-th-center">Customer ID<ColumnSizer texts={columnTexts.customerId} /></th>
+                  <th className="orders-th-center">Order Received / Type<ColumnSizer texts={columnTexts.received} /></th>
                 </tr>
               </thead>
 
@@ -537,13 +537,13 @@ function OrdersPage({ currentUser, onNavigate }) {
                 {/* มีข้อมูลแล้วแต่แถวยังวาดไม่เสร็จ (ตอนเปิดหน้า) = โชว์โหลดหมุนแทนตารางว่าง */}
                 {loading || (filteredOrders.length > 0 && shownRows.length === 0) ? (
                   <tr>
-                    <td colSpan={COLS} className={`empty-state ${orderPageStyles.emptyCell}`}>
+                    <td colSpan={COLS} className="empty-state orders-empty-cell">
                       <LoadingCenter>Loading orders...</LoadingCenter>
                     </td>
                   </tr>
                 ) : noFile || error || filteredOrders.length === 0 ? (
                   // ข้อความจริงอยู่ใน overlay ด้านล่าง (กลางพื้นที่ที่มองเห็น) แถวนี้แค่กันความสูง
-                  <tr className={orderPageStyles.emptyRow}>
+                  <tr className="orders-empty-row">
                     <td colSpan={COLS} />
                   </tr>
                 ) : (
@@ -564,7 +564,7 @@ function OrdersPage({ currentUser, onNavigate }) {
             </table>
           </div>
           {!loading && (noFile || error || filteredOrders.length === 0) && (
-            <div className={`${orderPageStyles.emptyOverlay} ${error ? orderPageStyles.emptyOverlayError : ""}`}>
+            <div className={`orders-empty-overlay ${error ? "orders-empty-overlay-error" : ""}`}>
               {noFile ? (
                 <EmptyState
                   icon={FileX}
@@ -581,7 +581,7 @@ function OrdersPage({ currentUser, onNavigate }) {
           )}
           <div className="table-footer">
             <span>{loading || error || noFile ? "" : `${urgentOnly ? "Urgent only • " : ""}Showing ${filteredOrders.length.toLocaleString()} of ${orders.length.toLocaleString()} orders`}</span>
-            {selectMode && <span className={orderPageStyles.rowSelectHint}>Tip: Shift+click to select a range</span>}
+            {selectMode && <span className="orders-row-select-hint">Tip: Shift+click to select a range</span>}
             {!loading && !error && !noFile && filteredOrders.length > PAGE && (
               <Pager from={pageStart + 1} to={Math.min(pageStart + PAGE, filteredOrders.length)} total={filteredOrders.length}
                 onPrev={() => goPage(Math.max(pageStart - PAGE, 0))} prevDisabled={busy || pageStart === 0}

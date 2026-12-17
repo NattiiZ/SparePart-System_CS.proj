@@ -12,21 +12,21 @@
 }
 
 /* ตัวเงาและข้อความจริงซ้อนช่องเดียวกัน */
-.label {
+.pager-label {
   display: inline-grid;
   justify-items: center;
   padding: 0 4px;
 }
 
-.label > span {
+.pager-label > span {
   grid-area: 1 / 1;
 }
 
-.ghost {
+.pager-ghost {
   visibility: hidden;
 }
 
-.btn {
+.pager-btn {
   display: inline-grid;
   place-items: center;
   width: 24px;
@@ -39,12 +39,12 @@
   cursor: pointer;
 }
 
-.btn:hover:not(:disabled) {
+.pager-btn:hover:not(:disabled) {
   background: color-mix(in srgb, var(--brand, #0c5ca8) 12%, transparent);
   color: var(--brand, #0c5ca8);
 }
 
-.btn:disabled {
+.pager-btn:disabled {
   opacity: 0.35;
   cursor: default;
 }

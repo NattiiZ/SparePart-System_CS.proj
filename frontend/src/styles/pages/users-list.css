@@ -1,42 +1,43 @@
 /* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
 @layer utilities {
-  .status-active {
+  .users-list-status-active {
     color: var(--tone-ok, var(--color-emerald-700));
     background-color: var(--color-emerald-50);
   }
 
-  .status-pending {
+  .users-list-status-pending {
     color: var(--color-amber-700);
     background-color: var(--color-amber-50);
   }
 
-  .status-suspended {
+  .users-list-status-suspended {
     color: var(--tone-bad, var(--color-red-700));
     background-color: var(--color-red-50);
   }
 
-  .panel > :not(:last-child) {
+  .users-list-panel > :not(:last-child) {
     margin-block-end: 0.75rem;
   }
 
-  .toolbar {
+  .users-list-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
   }
 
-  .search-wrap {
+  .users-list-search-wrap {
     position: relative;
     width: 100%;
   }
+
   @media (min-width: 40rem) {
-    .search-wrap {
+    .users-list-search-wrap {
       width: auto;
     }
   }
 
-  .search-icon {
+  .users-list-search-icon {
     position: absolute;
     width: 0.875rem;
     height: 0.875rem;
@@ -46,7 +47,7 @@
     translate: 0 -50%;
   }
 
-  .search-input {
+  .users-list-search-input {
     padding-block: 0.5rem;
     padding-right: 0.75rem;
     font-size: 0.75rem;
@@ -59,20 +60,22 @@
     padding-left: 2rem;
     width: 100%;
   }
+
   @media (min-width: 40rem) {
-    .search-input {
+    .users-list-search-input {
       width: 16rem;
     }
   }
 
   /* จำนวนบัญชีที่ใช้งานอยู่ ท้ายตารางชิดขวา */
-  .active-count {
+  .users-list-active-count {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
     margin-left: auto;
   }
-  .active-count::before {
+
+  .users-list-active-count::before {
     content: "";
     width: 0.5rem;
     height: 0.5rem;
@@ -80,7 +83,7 @@
     background-color: var(--color-emerald-600);
   }
 
-  .add-button {
+  .users-list-add-button {
     display: flex;
     align-items: center;
     gap: 0.375rem;
@@ -94,18 +97,19 @@
     border-radius: 6px;
     cursor: pointer;
   }
+
   @media (hover: hover) {
-    .add-button:hover {
+    .users-list-add-button:hover {
       background-color: #0a4d8c;
     }
   }
 
-  .icon {
+  .users-list-icon {
     width: 1rem;
     height: 1rem;
   }
 
-  .create-card {
+  .users-list-create-card {
     padding: 1rem;
     background-color: var(--color-white);
     border-style: solid;
@@ -113,45 +117,48 @@
     border-color: var(--color-slate-200);
     border-radius: 6px;
   }
-  .create-card > :not(:last-child) {
+
+  .users-list-create-card > :not(:last-child) {
     margin-block-end: 0.75rem;
   }
 
-  .between {
+  .users-list-between {
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
 
-  .create-title {
+  .users-list-create-title {
     font-size: 0.75rem;
     line-height: 1.33333;
     font-weight: 700;
     color: var(--color-slate-700);
   }
 
-  .close-button {
+  .users-list-close-button {
     color: var(--color-slate-400);
     cursor: pointer;
   }
+
   @media (hover: hover) {
-    .close-button:hover {
+    .users-list-close-button:hover {
       color: var(--color-slate-700);
     }
   }
 
-  .create-grid {
+  .users-list-create-grid {
     display: grid;
     grid-template-columns: repeat(1, minmax(0, 1fr));
     gap: 0.5rem;
   }
+
   @media (min-width: 40rem) {
-    .create-grid {
+    .users-list-create-grid {
       grid-template-columns: repeat(5, minmax(0, 1fr));
     }
   }
 
-  .field {
+  .users-list-field {
     padding-inline: 0.75rem;
     padding-block: 0.5rem;
     font-size: 0.75rem;
@@ -162,11 +169,11 @@
     border-radius: 4px;
   }
 
-  .full {
+  .users-list-full {
     width: 100%;
   }
 
-  .admin-notice {
+  .users-list-admin-notice {
     display: flex;
     align-items: center;
     gap: 0.375rem;
@@ -182,18 +189,18 @@
     background-color: var(--color-amber-50);
   }
 
-  .icon-fixed {
+  .users-list-icon-fixed {
     width: 1rem;
     height: 1rem;
     flex-shrink: 0;
   }
 
-  .end {
+  .users-list-end {
     display: flex;
     justify-content: flex-end;
   }
 
-  .submit-button {
+  .users-list-submit-button {
     padding-inline: 1rem;
     padding-block: 0.5rem;
     font-size: 0.75rem;
@@ -204,58 +211,63 @@
     border-radius: 4px;
     cursor: pointer;
   }
-  .submit-button:disabled {
+
+  .users-list-submit-button:disabled {
     opacity: 50%;
   }
+
   @media (hover: hover) {
-    .submit-button:hover {
+    .users-list-submit-button:hover {
       background-color: var(--color-emerald-700);
     }
   }
 
-  .table {
+  .users-list-table {
     width: 100%;
     font-size: 0.75rem;
     line-height: 1.33333;
   }
 
-  .table-fixed {
+  .users-list-table-fixed {
     min-width: 61rem;
     table-layout: fixed;
   }
-  .table-fixed th {
+
+  .users-list-table-fixed th {
     white-space: nowrap;
   }
-  .table-fixed td {
+
+  .users-list-table-fixed td {
     overflow-wrap: anywhere;
   }
 
-  .thead-row {
+  .users-list-thead-row {
     text-align: left;
     color: var(--color-slate-500);
     background-color: var(--color-slate-50);
   }
 
-  .cell {
+  .users-list-cell {
     padding-inline: 0.75rem;
     padding-block: 0.5rem;
   }
 
-  .cell-center {
+  .users-list-cell-center {
     padding-inline: 0.5rem;
     padding-block: 0.5rem;
     text-align: center;
   }
 
-  .cell-name {
+  .users-list-cell-name {
     padding-inline: 0.75rem;
     padding-block: 0.5rem;
     font-weight: 600;
-    white-space: normal !important; /* ชื่อยาวขึ้นบรรทัดใหม่ ไม่ทับคอลัมน์ถัดไป */
+    white-space: normal !important;
+    /* ชื่อยาวขึ้นบรรทัดใหม่ ไม่ทับคอลัมน์ถัดไป */
   }
 
   /* อีเมลยาวเกินช่อง = ตัดด้วย ... (ชี้ดูเต็มได้) */
-  .cell-email {
+  .users-list-cell-email {
     padding-inline: 0.75rem;
     padding-block: 0.5rem;
     overflow: hidden;
@@ -263,36 +275,36 @@
     white-space: nowrap;
   }
 
-  .access-wrap {
+  .users-list-access-wrap {
     display: flex;
     justify-content: center;
   }
 
-  .cell-empty {
+  .users-list-cell-empty {
     padding-inline: 0.75rem;
     padding-block: 1.5rem;
     text-align: center;
     color: var(--color-slate-400);
   }
 
-  .row {
+  .users-list-row {
     border-top-style: solid;
     border-top-width: 1px;
     border-color: var(--color-slate-100);
   }
 
-  .row-muted {
+  .users-list-row-muted {
     background-color: var(--color-slate-50);
     color: var(--color-slate-400);
   }
 
-  .cell-mono {
+  .users-list-cell-mono {
     padding-inline: 0.75rem;
     padding-block: 0.5rem;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
   }
 
-  .admin-badge {
+  .users-list-admin-badge {
     display: inline-flex;
     align-items: center;
     gap: 0.125rem;
@@ -306,41 +318,49 @@
     border-radius: 3px;
   }
 
-  .icon-xs {
+  .users-list-icon-xs {
     width: 0.75rem;
     height: 0.75rem;
   }
 
   /* หัวคอลัมน์เลื่อนเท่ากับช่องเลือก (.role-edit) ให้ตรงกลางเดียวกัน */
-  .role-head {
+  .users-list-role-head {
     position: relative;
     left: -1.75rem;
   }
 
-  .role-edit {
+  .users-list-role-edit {
     position: relative;
     width: 9rem;
     max-width: 100%;
     margin-inline: auto;
-    left: -1.75rem; /* ชดเชยให้ช่องว่างซ้าย (ถึงหัว Employee ID) เท่าขวา (ถึง Email) */
+    left: -1.75rem;
+    /* ชดเชยให้ช่องว่างซ้าย (ถึงหัว Employee ID) เท่าขวา (ถึง Email) */
   }
+
   /* ปุ่มยืนยัน/ยกเลิกลอยอยู่ข้างขวา ช่องเลือกจึงอยู่กลางคอลัมน์ตลอดและไม่ขยับ */
-  .role-edit .confirm-button,
-  .role-edit .cancel-button {
+  .users-list-role-edit .users-list-confirm-button,
+  .users-list-role-edit .users-list-cancel-button {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
   }
-  .role-edit .confirm-button { left: calc(100% + 0.375rem); }
-  .role-edit .cancel-button { left: calc(100% + 2.5rem); }
 
-  .role-select {
+  .users-list-role-edit .users-list-confirm-button {
+    left: calc(100% + 0.375rem);
+  }
+
+  .users-list-role-edit .users-list-cancel-button {
+    left: calc(100% + 2.5rem);
+  }
+
+  .users-list-role-select {
     width: 100%;
     min-width: 0;
     padding-block: 0.375rem;
   }
 
-  .confirm-button {
+  .users-list-confirm-button {
     display: flex;
     align-items: center;
     padding: 0.4375rem;
@@ -349,21 +369,23 @@
     border-radius: 4px;
     cursor: pointer;
   }
-  .confirm-button:disabled {
+
+  .users-list-confirm-button:disabled {
     opacity: 50%;
   }
+
   @media (hover: hover) {
-    .confirm-button:hover {
+    .users-list-confirm-button:hover {
       background-color: #0a4d8c;
     }
   }
 
-  .icon-sm {
+  .users-list-icon-sm {
     width: 0.875rem;
     height: 0.875rem;
   }
 
-  .cancel-button {
+  .users-list-cancel-button {
     padding: 0.375rem;
     color: var(--color-slate-500);
     border-style: solid;
@@ -372,40 +394,43 @@
     border-radius: 4px;
     cursor: pointer;
   }
-  .cancel-button:disabled {
+
+  .users-list-cancel-button:disabled {
     opacity: 50%;
   }
+
   @media (hover: hover) {
-    .cancel-button:hover {
+    .users-list-cancel-button:hover {
       background-color: var(--color-slate-50);
     }
   }
 
-  .status-badge {
+  .users-list-status-badge {
     padding-inline: 0.5rem;
     padding-block: 0.125rem;
     font-weight: 700;
     border-radius: 3px;
   }
 
-  .cell-muted {
+  .users-list-cell-muted {
     padding-inline: 0.75rem;
     padding-block: 0.5rem;
     color: var(--color-slate-500);
   }
 
-  .switch-button {
+  .users-list-switch-button {
     display: flex;
     align-items: center;
     gap: 0.5rem;
     cursor: pointer;
   }
-  .switch-button:disabled {
+
+  .users-list-switch-button:disabled {
     cursor: not-allowed;
     opacity: 50%;
   }
 
-  .switch-track {
+  .users-list-switch-track {
     position: relative;
     display: inline-flex;
     width: 2.5rem;
@@ -416,25 +441,27 @@
     transition-duration: 200ms;
   }
 
-  .switch-on {
+  .users-list-switch-on {
     background-color: var(--color-emerald-500);
   }
+
   @media (hover: hover) {
-    .switch-button:hover .switch-on {
+    .users-list-switch-button:hover .users-list-switch-on {
       background-color: var(--color-emerald-600);
     }
   }
 
-  .switch-off {
+  .users-list-switch-off {
     background-color: var(--color-red-500);
   }
+
   @media (hover: hover) {
-    .switch-button:hover .switch-off {
+    .users-list-switch-button:hover .users-list-switch-off {
       background-color: var(--color-red-600);
     }
   }
 
-  .switch-thumb {
+  .users-list-switch-thumb {
     position: absolute;
     top: 3px;
     left: 3px;
@@ -448,25 +475,25 @@
     transition-duration: 200ms;
   }
 
-  .switch-thumb-on {
+  .users-list-switch-thumb-on {
     translate: 18px 0;
   }
 
-  .switch-label {
+  .users-list-switch-label {
     width: 1.375rem;
     text-align: left;
     font-weight: 600;
   }
 
-  .switch-label-on {
+  .users-list-switch-label-on {
     color: var(--tone-ok, var(--color-emerald-700));
   }
 
-  .switch-label-off {
+  .users-list-switch-label-off {
     color: var(--tone-bad, var(--color-red-600));
   }
 
-  .dialog-user {
+  .users-list-dialog-user {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -481,19 +508,19 @@
     border-color: var(--color-slate-200);
   }
 
-  .dialog-name {
+  .users-list-dialog-name {
     font-weight: 600;
     color: var(--color-slate-800);
   }
 
-  .dialog-id {
+  .users-list-dialog-id {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
     font-size: 0.75rem;
     line-height: 1.33333;
     color: var(--color-slate-500);
   }
 
-  .dialog-card {
+  .users-list-dialog-card {
     padding: 1rem;
     font-size: 0.875rem;
     line-height: 1.42857;
@@ -503,18 +530,19 @@
     background-color: var(--color-slate-50);
     border-color: var(--color-slate-200);
   }
-  .dialog-card > :not(:last-child) {
+
+  .users-list-dialog-card > :not(:last-child) {
     margin-block-end: 0.75rem;
   }
 
-  .role-change {
+  .users-list-role-change {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0.75rem;
   }
 
-  .role-old {
+  .users-list-role-old {
     padding-inline: 0.75rem;
     padding-block: 0.375rem;
     font-size: 0.75rem;
@@ -529,13 +557,13 @@
     text-decoration-line: line-through;
   }
 
-  .role-arrow {
+  .users-list-role-arrow {
     width: 1rem;
     height: 1rem;
     color: var(--color-slate-400);
   }
 
-  .role-new {
+  .users-list-role-new {
     padding-inline: 0.75rem;
     padding-block: 0.375rem;
     font-size: 0.75rem;
@@ -545,37 +573,67 @@
     background-color: #0C5CA8;
     color: #ffffff;
   }
-
 }
 
-html[data-theme="dark"] .status-active { color: #7fd4a9; }
-html[data-theme="dark"] .status-pending { color: #e6c27f; }
-html[data-theme="dark"] .status-suspended { color: #f0a4ad; }
-button.add-button {
+html[data-theme="dark"] .users-list-status-active {
+  color: #7fd4a9;
+}
+
+html[data-theme="dark"] .users-list-status-pending {
+  color: #e6c27f;
+}
+
+html[data-theme="dark"] .users-list-status-suspended {
+  color: #f0a4ad;
+}
+
+button.users-list-add-button {
   background-image: linear-gradient(to bottom, var(--brand), var(--brand-dark));
   box-shadow: 0 1px 2px rgba(7, 63, 120, 0.25);
 }
-button.add-button:hover {
+
+button.users-list-add-button:hover {
   filter: brightness(1.08);
 }
-html[data-theme="dark"] .admin-notice { color: #e6c27f; }
-html[data-theme="dark"] .admin-badge { color: #e6c27f; }
-button.confirm-button {
+
+html[data-theme="dark"] .users-list-admin-notice {
+  color: #e6c27f;
+}
+
+html[data-theme="dark"] .users-list-admin-badge {
+  color: #e6c27f;
+}
+
+button.users-list-confirm-button {
   background-image: linear-gradient(to bottom, var(--brand), var(--brand-dark));
   box-shadow: 0 1px 2px rgba(7, 63, 120, 0.25);
 }
-button.confirm-button:hover {
+
+button.users-list-confirm-button:hover {
   filter: brightness(1.08);
 }
-html[data-theme="dark"] .switch-label-on { color: #7fd4a9; }
-html[data-theme="dark"] .switch-label-off { color: #f0a4ad; }
-button.role-new {
+
+html[data-theme="dark"] .users-list-switch-label-on {
+  color: #7fd4a9;
+}
+
+html[data-theme="dark"] .users-list-switch-label-off {
+  color: #f0a4ad;
+}
+
+button.users-list-role-new {
   background-image: linear-gradient(to bottom, var(--brand), var(--brand-dark));
   box-shadow: 0 1px 2px rgba(7, 63, 120, 0.25);
 }
-button.role-new:hover {
+
+button.users-list-role-new:hover {
   filter: brightness(1.08);
 }
 
 /* ปุ่ม Create ชิดขวา ขนาดเท่าปุ่ม Refresh */
-.toolbar .add-button { justify-content: center; width: 8rem; height: 2.5rem; margin-left: auto; }
+.users-list-toolbar .users-list-add-button {
+  justify-content: center;
+  width: 8rem;
+  height: 2.5rem;
+  margin-left: auto;
+}

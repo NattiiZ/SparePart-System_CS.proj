@@ -1,0 +1,309 @@
+.files-review-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: color-mix(in oklab, var(--color-slate-950) 50%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.files-review-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 64rem;
+  max-height: 92vh;
+  background: var(--color-white);
+  border-radius: 6px;
+  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+  overflow: hidden;
+}
+
+.files-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 1rem 1.25rem 0.75rem;
+  border-bottom: 1px solid var(--color-slate-200);
+}
+
+.files-review-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-slate-800);
+}
+
+.files-review-sub {
+  font-size: 0.8rem;
+  color: var(--color-slate-500);
+}
+
+.files-review-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--color-slate-600);
+}
+
+.files-review-stats span {
+  padding: 0.15rem 0.55rem;
+  border-radius: 3px;
+  background: var(--color-slate-100);
+}
+
+.files-review-stats .files-review-warn {
+  background: var(--color-amber-50);
+  color: var(--color-amber-800);
+}
+
+.files-review-notes {
+  flex-shrink: 0;
+  /* รายการด้านล่างยาวมากจะบีบแถบนี้จนข้อความขาด */
+  margin: 0;
+  padding: 0.6rem 1.25rem;
+  color: var(--color-amber-800);
+  background: var(--color-amber-50);
+  max-height: min(17rem, 35vh);
+  overflow: auto;
+}
+
+.files-review-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.6rem 1.25rem 0;
+  border-bottom: 1px solid var(--color-slate-200);
+}
+
+.files-review-tab {
+  padding: 0.45rem 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-slate-500);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+
+.files-review-tab-on {
+  color: #0C5CA8;
+  border-bottom-color: #0C5CA8;
+}
+
+.files-review-count {
+  margin-left: 0.3rem;
+  padding: 0 0.4rem;
+  border-radius: 3px;
+  font-size: 0.72rem;
+  background: var(--color-slate-100);
+}
+
+.files-review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem 1.25rem;
+  font-size: 0.8rem;
+}
+
+.files-review-hint {
+  color: var(--color-slate-500);
+}
+
+.files-review-bulk {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  color: var(--color-slate-600);
+  font-weight: 600;
+}
+
+.files-review-small, .files-review-choice {
+  padding: 0.25rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 4px;
+  color: var(--color-slate-600);
+  background: var(--color-white);
+  cursor: pointer;
+}
+
+.files-review-small:hover, .files-review-choice:hover {
+  background: var(--color-slate-50);
+}
+
+.files-review-choice-on {
+  background: #0C5CA8;
+  border-color: #0C5CA8;
+  color: #fff;
+}
+
+.files-review-choice-on:hover {
+  background: #0a4d8c;
+}
+
+.files-review-choice-danger {
+  background: var(--color-red-600);
+  border-color: var(--color-red-600);
+  color: #fff;
+}
+
+.files-review-body {
+  flex: 1;
+  overflow: auto;
+  padding: 0 1.25rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.files-review-card {
+  border: 1px solid var(--color-slate-200);
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+}
+
+.files-review-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.files-review-item {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--color-slate-800);
+}
+
+.files-review-meta {
+  font-size: 0.78rem;
+  color: var(--color-slate-500);
+}
+
+.files-review-choices {
+  margin-left: auto;
+  display: flex;
+  gap: 0.3rem;
+}
+
+.files-review-diff {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.files-review-diff th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--color-slate-500);
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--color-slate-200);
+}
+
+.files-review-diff td {
+  padding: 0.25rem 0.5rem;
+  color: var(--color-slate-700);
+  border-bottom: 1px solid var(--color-slate-100);
+  word-break: break-word;
+}
+
+.files-review-col {
+  font-weight: 600;
+  width: 22%;
+}
+
+.files-review-picked {
+  background: var(--color-emerald-50);
+  font-weight: 600;
+}
+
+.files-review-input {
+  width: 100%;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--color-slate-300);
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+
+.files-review-warn-line {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--color-amber-800);
+}
+
+.files-review-msg {
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--color-slate-500);
+}
+
+.files-review-error, .files-review-confirm-line {
+  margin: 0 1.25rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.82rem;
+}
+
+.files-review-error {
+  background: var(--color-red-50);
+  color: var(--tone-bad, var(--color-red-600));
+}
+
+.files-review-confirm-line {
+  background: var(--color-amber-50);
+  color: var(--color-amber-800);
+  font-weight: 600;
+}
+
+.files-review-foot {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--color-slate-200);
+}
+
+.files-review-foot-note {
+  margin-right: auto;
+  font-size: 0.75rem;
+  color: var(--color-slate-500);
+}
+
+.files-review-cancel, .files-review-save, .files-review-save-danger {
+  padding: 0.45rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.files-review-cancel {
+  border: 1px solid var(--color-slate-200);
+  color: var(--color-slate-600);
+}
+
+.files-review-save {
+  background: #0C5CA8;
+  color: #fff;
+}
+
+.files-review-save-danger {
+  background: var(--color-red-600);
+  color: #fff;
+}
+
+.files-review-cancel:disabled, .files-review-save:disabled, .files-review-save-danger:disabled {
+  opacity: 0.6;
+}

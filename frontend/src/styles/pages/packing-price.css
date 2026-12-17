@@ -1,10 +1,10 @@
 /* ตารางราคา: โครง/ปุ่ม/แถบล่างใช้สไตล์ร่วมกับหน้าแพ็คลงกล่อง (packing-station.module.css)
    ไฟล์นี้เก็บเฉพาะช่องค้นหาและตาราง */
-.panel-fill {
+.packing-price-panel-fill {
   flex: 1 1 auto;
 }
 
-.grand-total {
+.packing-price-grand-total {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -13,7 +13,7 @@
   font-weight: 600;
 }
 
-.grand-total strong {
+.packing-price-grand-total strong {
   color: var(--color-slate-900);
   font-size: 22px;
   line-height: 1.2;
@@ -21,30 +21,30 @@
 }
 
 /* แถบล่างมี 3 ส่วน: ปุ่มอยู่ขวาสุดเสมอ */
-.foot-wrap .grand-total {
+.packing-price-foot-wrap .packing-price-grand-total {
   margin-left: auto;
 }
 
 /* จอแคบ: ปุ่มตกไปบรรทัดใหม่ ไม่บีบข้อความสรุป */
-.foot-wrap {
+.packing-price-foot-wrap {
   flex-wrap: wrap;
 }
 
-.foot-wrap > div:first-child {
+.packing-price-foot-wrap > div:first-child {
   flex: 1 1 240px;
 }
 
-.foot-wrap > div:last-child {
+.packing-price-foot-wrap > div:last-child {
   margin-left: auto;
 }
 
-.search-wrap {
+.packing-price-search-wrap {
   position: relative;
   display: flex;
   align-items: center;
 }
 
-.search-icon {
+.packing-price-search-icon {
   position: absolute;
   left: 9px;
   width: 14px;
@@ -53,7 +53,7 @@
   pointer-events: none;
 }
 
-.search-input {
+.packing-price-search-input {
   height: 32px;
   width: 220px;
   padding: 0 10px 0 28px;
@@ -65,18 +65,18 @@
   outline: none;
 }
 
-.search-input:focus {
+.packing-price-search-input:focus {
   border-color: var(--t-brand, #0c5ca8);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--t-brand, #0c5ca8) 15%, transparent);
 }
 
 /* รายการ: แถวเดียวกับหน้าแพ็ค เพิ่มช่องราคาและยอดเงิน */
-.list {
+.packing-price-list {
   flex: 1 1 auto;
   min-height: 0;
 }
 
-.row {
+.packing-price-row {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.8fr) 70px 130px 140px;
   align-items: center;
@@ -85,7 +85,7 @@
   border-bottom: 1px solid var(--color-slate-100);
 }
 
-.head {
+.packing-price-head {
   position: sticky;
   top: -4px;
   z-index: 1;
@@ -96,17 +96,17 @@
   font-weight: 700;
 }
 
-.end {
+.packing-price-end {
   text-align: right;
 }
 
-.customer-part {
+.packing-price-customer-part {
   overflow-wrap: anywhere;
   font-size: 14px;
   color: var(--color-slate-700);
 }
 
-.so {
+.packing-price-so {
   align-self: flex-start;
   padding: 0 8px;
   border-radius: 999px;
@@ -117,27 +117,27 @@
   overflow-wrap: anywhere;
 }
 
-.center {
+.packing-price-center {
   text-align: center;
 }
 
-.qty {
+.packing-price-qty {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
-.qty strong {
+.packing-price-qty strong {
   font-size: 16px;
   color: var(--color-slate-900);
 }
 
-.qty small {
+.packing-price-qty small {
   display: block;
   font-size: 11px;
   color: var(--t-b45309, #b45309);
 }
 
-.price {
+.packing-price-price {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -148,16 +148,16 @@
   font-size: 13px;
 }
 
-.price:has(input:disabled) {
+.packing-price-price:has(input:disabled) {
   border-color: transparent;
 }
 
-.price:focus-within {
+.packing-price-price:focus-within {
   border-color: var(--t-brand, #0c5ca8);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--t-brand, #0c5ca8) 15%, transparent);
 }
 
-.price input {
+.packing-price-price input {
   width: 100%;
   min-width: 0;
   height: 34px;
@@ -171,13 +171,13 @@
   appearance: textfield;
 }
 
-.price input::-webkit-outer-spin-button,
-.price input::-webkit-inner-spin-button {
+.packing-price-price input::-webkit-outer-spin-button,
+.packing-price-price input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
 
-.amount {
+.packing-price-amount {
   min-width: 90px;
   text-align: right;
   font-size: 16px;
@@ -186,43 +186,43 @@
   overflow-wrap: anywhere;
 }
 
-.amount-muted {
+.packing-price-amount-muted {
   color: var(--color-slate-400);
   font-weight: 400;
 }
 
 /* จอแคบ: ซ่อนหัวคอลัมน์ รหัสอยู่บน จำนวน/ราคา/ยอดอยู่ล่าง */
 @media (max-width: 800px) {
-  .head {
+  .packing-price-head {
     display: none;
   }
 
-  .row {
+  .packing-price-row {
     grid-template-columns: 80px minmax(0, 1fr);
     gap: 8px 12px;
   }
 
-  .amount {
+  .packing-price-amount {
     grid-column: 1 / -1;
   }
 
-  .row > div,
-  .customer-part,
-  .row > .desc {
+  .packing-price-row > div,
+  .packing-price-customer-part,
+  .packing-price-row > .packing-price-desc {
     grid-column: 1 / -1;
   }
 
-  .customer-part::before {
+  .packing-price-customer-part::before {
     content: attr(data-label);
     color: var(--color-slate-500);
   }
 
-  .qty {
+  .packing-price-qty {
     text-align: left;
   }
 
   /* ไม่มีหัวคอลัมน์ จึงบอกหน่วยในแถว */
-  .qty strong::after {
+  .packing-price-qty strong::after {
     content: " pcs";
     font-size: 11px;
     font-weight: 400;
@@ -231,13 +231,15 @@
 }
 
 /* ชีต confirm บนจอ: กระดาษขาวเหมือนใน Excel ทั้งธีมสว่าง/มืด */
+
 /* พื้นที่เลื่อนไม่มี padding และเส้นตารางแบบ separate: หัวตารางติดบนสุด แถวไม่โผล่เหนือหัว */
-.sheet-scroll {
+.packing-price-sheet-scroll {
   flex: 1;
   min-height: 0;
   overflow: auto;
 }
-.sheet {
+
+.packing-price-sheet {
   min-width: 100%;
   border-collapse: separate;
   border-spacing: 0;
@@ -246,19 +248,24 @@
   font-size: 13px;
   white-space: nowrap;
 }
-.sheet th,
-.sheet td {
+
+.packing-price-sheet th,
+.packing-price-sheet td {
   border: 0;
   border-right: 1px solid #000;
   border-bottom: 1px solid #000;
   padding: 7px 10px;
   text-align: center;
 }
-.sheet th {
+
+.packing-price-sheet th {
   position: sticky;
   top: 0;
   z-index: 1;
   background: #fcd5b4;
   font-size: 11px;
 }
-.sheet-total td { font-weight: 700; }
+
+.packing-price-sheet-total td {
+  font-weight: 700;
+}

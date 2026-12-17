@@ -1,30 +1,32 @@
 /* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
 @layer utilities {
-  .page {
+  .users-page {
     padding: 0.875rem;
   }
-  .page > :not(:last-child) {
+
+  .users-page > :not(:last-child) {
     margin-block-end: 1rem;
   }
+
   @media (min-width: 48rem) {
-    .page {
+    .users-page {
       padding: 1.5rem;
     }
   }
 
-  .title {
+  .users-title {
     font-size: 21px;
     font-weight: 700;
     color: var(--color-slate-800);
   }
 
-  .menu {
+  .users-menu {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
   }
 
-  .menu-button {
+  .users-menu-button {
     padding-inline: 1rem;
     padding-block: 0.625rem;
     font-size: 0.875rem;
@@ -36,37 +38,44 @@
     cursor: pointer;
   }
 
-  .menu-button-active {
+  .users-menu-button-active {
     background-color: #0C5CA8;
     color: #ffffff;
     border-color: #0C5CA8;
   }
 
-  .menu-button-idle {
+  .users-menu-button-idle {
     background-color: var(--color-white);
     color: var(--color-slate-600);
     border-color: var(--color-slate-200);
   }
+
   @media (hover: hover) {
-    .menu-button-idle:hover {
+    .users-menu-button-idle:hover {
       background-color: var(--color-slate-50);
     }
   }
 
-  .push-right {
+  .users-push-right {
     margin-left: auto;
   }
 
-  .icon {
+  .users-icon {
     width: 1rem;
     height: 1rem;
   }
 
-  .spin {
-    animation: spin 1s linear infinite;
+  .users-spin {
+    animation: users-spin 1s linear infinite;
   }
 
-  .tabs {
+  @keyframes users-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .users-tabs {
     position: relative;
     display: flex;
     gap: 0.25rem;
@@ -76,7 +85,7 @@
     width: fit-content;
   }
 
-  .tab {
+  .users-tab {
     position: relative;
     z-index: 1;
     transition: color 140ms;
@@ -89,20 +98,21 @@
     cursor: pointer;
   }
 
-  .tab-active {
+  .users-tab-active {
     color: #0C5CA8;
   }
 
-  .tab-idle {
+  .users-tab-idle {
     color: var(--color-slate-500);
   }
+
   @media (hover: hover) {
-    .tab-idle:hover {
+    .users-tab-idle:hover {
       color: var(--color-slate-800);
     }
   }
 
-  .error {
+  .users-error {
     padding-inline: 1rem;
     padding-block: 0.75rem;
     font-size: 0.75rem;
@@ -115,10 +125,10 @@
     border-radius: 6px;
   }
 
-  .overlay {
+  .users-overlay {
     position: fixed;
     inset: 0px;
-    z-index: 50;
+    z-index: 100;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -128,7 +138,7 @@
     backdrop-filter: blur(8px);
   }
 
-  .dialog {
+  .users-dialog {
     width: 100%;
     max-width: 28rem;
     padding: 1.25rem;
@@ -137,7 +147,7 @@
     border-radius: 6px;
   }
 
-  .dialog-icon {
+  .users-dialog-icon {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -150,12 +160,12 @@
     color: var(--tone-ok, var(--color-emerald-600));
   }
 
-  .icon-lg {
+  .users-icon-lg {
     width: 1.25rem;
     height: 1.25rem;
   }
 
-  .dialog-title {
+  .users-dialog-title {
     font-size: 1rem;
     line-height: 1.5;
     font-weight: 700;
@@ -163,7 +173,7 @@
     color: var(--color-slate-800);
   }
 
-  .dialog-text {
+  .users-dialog-text {
     margin-top: 0.25rem;
     font-size: 0.875rem;
     line-height: 1.42857;
@@ -171,7 +181,7 @@
     color: var(--color-slate-500);
   }
 
-  .dialog-user {
+  .users-dialog-user {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -187,25 +197,25 @@
     border-color: var(--color-slate-200);
   }
 
-  .dialog-name {
+  .users-dialog-name {
     font-weight: 600;
     color: var(--color-slate-800);
   }
 
-  .dialog-id {
+  .users-dialog-id {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
     font-size: 0.75rem;
     line-height: 1.33333;
     color: var(--color-slate-500);
   }
 
-  .password-row {
+  .users-password-row {
     display: flex;
     gap: 0.5rem;
     margin-top: 0.5rem;
   }
 
-  .password-box {
+  .users-password-box {
     flex: 1;
     min-width: 0px;
     padding-inline: 0.75rem;
@@ -220,7 +230,7 @@
     border-color: var(--color-slate-200);
   }
 
-  .copy-button {
+  .users-copy-button {
     display: flex;
     align-items: center;
     gap: 0.25rem;
@@ -234,25 +244,26 @@
     cursor: pointer;
   }
 
-  .copy-done {
+  .users-copy-done {
     background-color: var(--color-emerald-600);
   }
 
-  .copy-idle {
+  .users-copy-idle {
     background-color: #0C5CA8;
   }
+
   @media (hover: hover) {
-    .copy-idle:hover {
+    .users-copy-idle:hover {
       background-color: #0a4d8c;
     }
   }
 
-  .icon-sm {
+  .users-icon-sm {
     width: 0.875rem;
     height: 0.875rem;
   }
 
-  .dialog-note {
+  .users-dialog-note {
     margin-top: 0.5rem;
     font-size: 0.75rem;
     line-height: 1.33333;
@@ -260,7 +271,7 @@
     color: var(--color-slate-400);
   }
 
-  .dialog-close {
+  .users-dialog-close {
     width: 100%;
     padding-block: 0.5rem;
     margin-top: 1rem;
@@ -274,56 +285,60 @@
     color: var(--color-slate-600);
     cursor: pointer;
   }
+
   @media (hover: hover) {
-    .dialog-close:hover {
+    .users-dialog-close:hover {
       background-color: var(--color-slate-50);
     }
   }
 
-  .table {
+  .users-table {
     width: 100%;
     font-size: 0.75rem;
     line-height: 1.33333;
   }
 
   /* ความกว้างคอลัมน์ตายตัว */
-  .table-fixed {
+  .users-table-fixed {
     min-width: 61rem;
     table-layout: fixed;
   }
-  .table-fixed td {
+
+  .users-table-fixed td {
     overflow-wrap: anywhere;
   }
-  .table-fixed th {
+
+  .users-table-fixed th {
     white-space: nowrap;
   }
 
-  .thead-row {
+  .users-thead-row {
     text-align: left;
     color: var(--color-slate-500);
     background-color: var(--color-slate-50);
   }
 
-  .cell {
+  .users-cell {
     padding-inline: 0.75rem;
     padding-block: 0.5rem;
   }
 
-  .cell-center {
+  .users-cell-center {
     padding-inline: 0.5rem;
     padding-block: 0.5rem;
     text-align: center;
   }
 
-  .cell-name {
+  .users-cell-name {
     padding-inline: 0.75rem;
     padding-block: 0.5rem;
     font-weight: 600;
-    white-space: normal !important; /* ชื่อยาวขึ้นบรรทัดใหม่ ไม่ทับคอลัมน์ถัดไป */
+    white-space: normal !important;
+    /* ชื่อยาวขึ้นบรรทัดใหม่ ไม่ทับคอลัมน์ถัดไป */
   }
 
   /* อีเมลยาวเกินช่อง = ตัดด้วย ... (ชี้ดูเต็มได้) */
-  .cell-email {
+  .users-cell-email {
     padding-inline: 0.75rem;
     padding-block: 0.5rem;
     overflow: hidden;
@@ -331,36 +346,36 @@
     white-space: nowrap;
   }
 
-  .row {
+  .users-row {
     border-top-style: solid;
     border-top-width: 1px;
     border-color: var(--color-slate-100);
   }
 
-  .cell-mono {
+  .users-cell-mono {
     padding-inline: 0.75rem;
     padding-block: 0.5rem;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
   }
 
-  .role-select {
+  .users-role-select {
     width: 9rem;
     padding-block: 0.375rem;
   }
 
-  .cell-muted {
+  .users-cell-muted {
     padding-inline: 0.75rem;
     padding-block: 0.5rem;
     color: var(--color-slate-500);
   }
 
-  .actions {
+  .users-actions {
     display: flex;
     justify-content: center;
     gap: 0.5rem;
   }
 
-  .approve-button {
+  .users-approve-button {
     display: flex;
     align-items: center;
     gap: 0.25rem;
@@ -372,16 +387,18 @@
     border-radius: 4px;
     cursor: pointer;
   }
-  .approve-button:disabled {
+
+  .users-approve-button:disabled {
     opacity: 50%;
   }
+
   @media (hover: hover) {
-    .approve-button:hover {
+    .users-approve-button:hover {
       background-color: var(--color-emerald-700);
     }
   }
 
-  .reject-button {
+  .users-reject-button {
     display: flex;
     align-items: center;
     gap: 0.25rem;
@@ -396,16 +413,18 @@
     border-radius: 4px;
     cursor: pointer;
   }
-  .reject-button:disabled {
+
+  .users-reject-button:disabled {
     opacity: 50%;
   }
+
   @media (hover: hover) {
-    .reject-button:hover {
+    .users-reject-button:hover {
       background-color: var(--color-red-100);
     }
   }
 
-  .detail-button {
+  .users-detail-button {
     display: flex;
     align-items: center;
     gap: 0.25rem;
@@ -420,16 +439,18 @@
     border-radius: 4px;
     cursor: pointer;
   }
-  .detail-button:disabled {
+
+  .users-detail-button:disabled {
     opacity: 50%;
   }
+
   @media (hover: hover) {
-    .detail-button:hover {
+    .users-detail-button:hover {
       background-color: var(--color-blue-100);
     }
   }
 
-  .confirm-user {
+  .users-confirm-user {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -444,7 +465,7 @@
     border-color: var(--color-slate-200);
   }
 
-  .confirm-row {
+  .users-confirm-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -460,35 +481,62 @@
     border-color: var(--color-slate-200);
   }
 
-  .muted {
+  .users-muted {
     color: var(--color-slate-500);
   }
 
-  .brand-strong {
+  .users-brand-strong {
     font-weight: 600;
     color: #0C5CA8;
   }
-
 }
 
-html[data-theme="dark"] .tab-active { color: #93bfe8; }
-html[data-theme="dark"] .error { color: #f0a4ad; }
-html[data-theme="dark"] .dialog-icon { color: #7fd4a9; }
-button.copy-idle {
+html[data-theme="dark"] .users-tab-active {
+  color: #93bfe8;
+}
+
+html[data-theme="dark"] .users-error {
+  color: #f0a4ad;
+}
+
+html[data-theme="dark"] .users-dialog-icon {
+  color: #7fd4a9;
+}
+
+button.users-copy-idle {
   background-image: linear-gradient(to bottom, var(--brand), var(--brand-dark));
   box-shadow: 0 1px 2px rgba(7, 63, 120, 0.25);
 }
-button.copy-idle:hover {
+
+button.users-copy-idle:hover {
   filter: brightness(1.08);
 }
-html[data-theme="dark"] .reject-button { color: #f0a4ad; }
-html[data-theme="dark"] .detail-button { color: #93bfe8; }
-html[data-theme="dark"] .detail-button { border-color: rgba(96, 165, 250, 0.45); }
-html[data-theme="dark"] .brand-strong { color: #93bfe8; }
+
+html[data-theme="dark"] .users-reject-button {
+  color: #f0a4ad;
+}
+
+html[data-theme="dark"] .users-detail-button {
+  color: #93bfe8;
+}
+
+html[data-theme="dark"] .users-detail-button {
+  border-color: rgba(96, 165, 250, 0.45);
+}
+
+html[data-theme="dark"] .users-brand-strong {
+  color: #93bfe8;
+}
 
 /* แท็บหลักแบบขีดเส้นใต้: เบากว่าปุ่มทึบ ปุ่ม Refresh อยู่ขวาสุดบนเส้นเดียวกัน */
-.menu { position: relative; align-items: center; gap: 1.5rem; border-bottom: 1px solid var(--color-slate-200); }
-.menu .menu-button {
+.users-menu {
+  position: relative;
+  align-items: center;
+  gap: 1.5rem;
+  border-bottom: 1px solid var(--color-slate-200);
+}
+
+.users-menu .users-menu-button {
   padding: 0.625rem 0.125rem;
   margin-bottom: -1px;
   background: none;
@@ -498,12 +546,26 @@ html[data-theme="dark"] .brand-strong { color: #93bfe8; }
   color: var(--color-slate-500);
   transition: color 140ms;
 }
-.menu .menu-button-active { color: var(--brand); }
-.menu .push-right { margin-bottom: 0.5rem; }
-html[data-theme="dark"] .menu .menu-button-active { color: #93bfe8; }
 
-.menu .push-right { justify-content: center; width: 8rem; height: 2.5rem; }
-.badge {
+.users-menu .users-menu-button-active {
+  color: var(--brand);
+}
+
+.users-menu .users-push-right {
+  margin-bottom: 0.5rem;
+}
+
+html[data-theme="dark"] .users-menu .users-menu-button-active {
+  color: #93bfe8;
+}
+
+.users-menu .users-push-right {
+  justify-content: center;
+  width: 8rem;
+  height: 2.5rem;
+}
+
+.users-badge {
   display: inline-block;
   min-width: 1.25rem;
   margin-left: 0.375rem;
@@ -517,9 +579,35 @@ html[data-theme="dark"] .menu .menu-button-active { color: #93bfe8; }
 
 /* มือถือ: แท็บ + ปุ่ม Refresh (เหลือไอคอน) อยู่บรรทัดเดียว */
 @media (max-width: 767px) {
-  .page { padding: 8px; }
-  .page .menu { flex-wrap: nowrap; align-items: center; gap: 14px; }
-  .page .menu .menu-button { flex: 0 0 auto; padding: 8px 0; font-size: 12px; white-space: nowrap; }
-  .page .menu .push-right { flex: 0 0 auto; width: 32px; min-width: 0; height: 32px; min-height: 0; padding: 0; justify-content: center; border-radius: 999px; }
-  .refresh-text { display: none; }
+  .users-page {
+    padding: 8px;
+  }
+
+  .users-page .users-menu {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .users-page .users-menu .users-menu-button {
+    flex: 0 0 auto;
+    padding: 8px 0;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .users-page .users-menu .users-push-right {
+    flex: 0 0 auto;
+    width: 32px;
+    min-width: 0;
+    height: 32px;
+    min-height: 0;
+    padding: 0;
+    justify-content: center;
+    border-radius: 999px;
+  }
+
+  .users-refresh-text {
+    display: none;
+  }
 }

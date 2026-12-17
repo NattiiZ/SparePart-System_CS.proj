@@ -27,7 +27,7 @@ import { formatEditorLabel } from "../packing-storage";
 import ConfirmDialog from "../../../components/confirm-dialog";
 import PackingListModal from "../packing-list";
 
-import styles from "../../../styles/pages/packing-station.module.css";
+import "../../../styles/pages/packing-station.css";
 import { PACKING_AUTOSAVE_MS as AUTOSAVE_MS } from "../../../config";
 import { createBox, renumber, toInt, sumQty, cartonsOf, perCarton, formatDateTime } from "./packing-boxes";
 
@@ -586,103 +586,103 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
   // ---------- ส่วนแสดงผล ----------
   // สถานะบันทึกอัตโนมัติ: กำลังบันทึก (ไอคอนหมุน) → บันทึกแล้ว (ซิงค์แล้ว) / ไม่สำเร็จ กดลองใหม่ได้
   const saveError = locked ? null : saveState === "error" ? (
-    <button type="button" className={`${styles.saveChip} ${styles.saveChipError}`} onClick={() => flush().catch(() => {})}>
-      <CloudOff className={styles.iconXs} /> Not saved · Retry
+    <button type="button" className="packing-station-save-chip packing-station-save-chip-error" onClick={() => flush().catch(() => {})}>
+      <CloudOff className="packing-station-icon-xs" /> Not saved · Retry
     </button>
   ) : saveState === "saving" ? (
-    <span className={`${styles.saveChip} ${styles.saveChipSaving}`} role="status">
-      <RefreshCw className={`${styles.iconXs} ${styles.spin}`} /> Saving…
+    <span className="packing-station-save-chip packing-station-save-chip-saving" role="status">
+      <RefreshCw className="packing-station-icon-xs packing-station-spin" /> Saving…
     </span>
   ) : saveState === "saved" ? (
-    <span className={`${styles.saveChip} ${styles.saveChipSaved}`} role="status" title={savedAt ? `Synced ${new Date(savedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : "Synced"}>
-      <CloudCheck className={styles.iconXs} /> Saved
+    <span className="packing-station-save-chip packing-station-save-chip-saved" role="status" title={savedAt ? `Synced ${new Date(savedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : "Synced"}>
+      <CloudCheck className="packing-station-icon-xs" /> Saved
     </span>
   ) : null;
 
   const deleteBox = boxes.find((b) => b.id === deleteBoxId);
 
   return (
-    <div className={styles.ws}>
+    <div className="packing-station-ws">
       {/* ---------- หัวหน้า ---------- */}
-      <header className={styles.head}>
-        <div className={styles.headMain}>
-          <div className={styles.headTitle}>
+      <header className="packing-station-head">
+        <div className="packing-station-head-main">
+          <div className="packing-station-head-title">
             <h1>PO {group.poNo}</h1>
           </div>
-          <p className={styles.headCustomer} title={group.customer}>{group.customer}</p>
+          <p className="packing-station-head-customer" title={group.customer}>{group.customer}</p>
         </div>
-        <div className={styles.headSide}>
+        <div className="packing-station-head-side">
           {saveError}
-          <span className={styles.metaTag} title={group.so}><small>{group.members ? `${group.members.length} SO` : "SO"}</small>{group.so}</span>
-          <span className={styles.metaTag}><small>Week</small>{group.week}</span>
+          <span className="packing-station-meta-tag" title={group.so}><small>{group.members ? `${group.members.length} SO` : "SO"}</small>{group.so}</span>
+          <span className="packing-station-meta-tag"><small>Week</small>{group.week}</span>
         </div>
       </header>
 
       {errorMsg && (
-        <div className={styles.alertError} role="alert">
-          <AlertCircle className={styles.icon} />
+        <div className="packing-station-alert-error" role="alert">
+          <AlertCircle className="packing-station-icon" />
           <span>{errorMsg}</span>
-          <button type="button" className={styles.alertClose} onClick={() => setErrorMsg("")} title="Dismiss">
-            <X className={styles.iconXs} />
+          <button type="button" className="packing-station-alert-close" onClick={() => setErrorMsg("")} title="Dismiss">
+            <X className="packing-station-icon-xs" />
           </button>
         </div>
       )}
 
       {locked && (
-        <div className={styles.alertLocked}>
-          <Lock className={styles.icon} />
+        <div className="packing-station-alert-locked">
+          <Lock className="packing-station-icon" />
           <span>
             Packing list issued
             {confirmedBy?.at ? ` on ${formatDateTime(confirmedBy.at)}` : ""}
             {formatEditorLabel(confirmedBy) ? ` by ${formatEditorLabel(confirmedBy)}` : ""}. Boxes are locked
           </span>
-          <button type="button" className={styles.linkBtn} onClick={() => setReopenOpen(true)}>
-            <RotateCcw className={styles.iconXs} /> Reopen
+          <button type="button" className="packing-station-link-btn" onClick={() => setReopenOpen(true)}>
+            <RotateCcw className="packing-station-icon-xs" /> Reopen
           </button>
         </div>
       )}
 
       {loadingRec ? (
-        <div className={styles.loading}>
-          <Loader2 className={`${styles.icon} ${styles.spin}`} /> Loading…
+        <div className="packing-station-loading">
+          <Loader2 className="packing-station-icon packing-station-spin" /> Loading…
         </div>
       ) : (
-        <div className={styles.grid}>
+        <div className="packing-station-grid">
           {/* ---------- ซ้าย: รายการที่ต้องแพ็ค ---------- */}
-          <section className={styles.panel}>
-            <div className={styles.panelHead}>
+          <section className="packing-station-panel">
+            <div className="packing-station-panel-head">
               <div>
-                <h2 className={styles.panelTitle}>Items</h2>
-                <p className={styles.panelSub}>
+                <h2 className="packing-station-panel-title">Items</h2>
+                <p className="packing-station-panel-sub">
                   {summary.doneItems - cancelledCount} of {summary.totalItems - cancelledCount} fully packed
                 </p>
               </div>
-              <div className={styles.headTools}>
+              <div className="packing-station-head-tools">
               {cancelledCount > 0 && (
                 <button
                   type="button"
-                  className={`${styles.cancelToggle} ${showCancelled ? styles.cancelToggleOn : ""}`}
+                  className={`packing-station-cancel-toggle ${showCancelled ? "packing-station-cancel-toggle-on" : ""}`}
                   onClick={() => setShowCancelled((v) => !v)}
                   aria-pressed={showCancelled}
                   title={showCancelled ? "Hide cancelled items" : "Show cancelled items"}
                 >
-                  {showCancelled ? <EyeOff className={styles.iconXs} /> : <Eye className={styles.iconXs} />}
+                  {showCancelled ? <EyeOff className="packing-station-icon-xs" /> : <Eye className="packing-station-icon-xs" />}
                   {cancelledCount} cancelled
                 </button>
               )}
               {!locked && summary.remainingItems > 0 && (
-                <div className={styles.addWrap}>
-                  <button type="button" className={styles.softBtn} onClick={addAllRemaining}>
+                <div className="packing-station-add-wrap">
+                  <button type="button" className="packing-station-soft-btn" onClick={addAllRemaining}>
                     Add all to Box {activeBox?.boxNo || 1}
                   </button>
-                  {hint?.key === "__all" && <span className={styles.hint}>{hint.text}</span>}
+                  {hint?.key === "__all" && <span className="packing-station-hint">{hint.text}</span>}
                 </div>
               )}
               </div>
             </div>
 
-            <ul className={styles.itemList}>
-              {itemRows.length === cancelledCount && <li className={styles.emptyNote}>No items to pack in this order</li>}
+            <ul className="packing-station-item-list">
+              {itemRows.length === cancelledCount && <li className="packing-station-empty-note">No items to pack in this order</li>}
               {listRows.map((row) => {
                 const pct = row.qty > 0 ? Math.min(100, (row.packed / row.qty) * 100) : 0;
                 const n = cartonsOf(activeBox);
@@ -691,36 +691,36 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                 return (
                   <li
                     key={row.itemKey}
-                    className={`${styles.item} ${row.qty <= 0 ? styles.itemCancelled : row.done ? styles.itemDone : ""} ${row.over ? styles.itemOver : ""}`}
+                    className={`packing-station-item ${row.qty <= 0 ? "packing-station-item-cancelled" : row.done ? "packing-station-item-done" : ""} ${row.over ? "packing-station-item-over" : ""}`}
                   >
-                    <div className={styles.itemInfo}>
-                      <span className={styles.itemCode}>
+                    <div className="packing-station-item-info">
+                      <span className="packing-station-item-code">
                         {row.haierPartNo !== "-" ? row.haierPartNo : row.partNo}
                         {/* ใบรวมหลาย SO: บอกว่าชิ้นนี้มาจาก SO ไหน */}
-                        {group.members && <small className={styles.itemSo}>SO {row.so}</small>}
+                        {group.members && <small className="packing-station-itemSo">SO {row.so}</small>}
                       </span>
-                      <span className={styles.itemDesc} title={row.description}>{row.description}</span>
-                      <div className={styles.itemProgress}>
-                        <div className={styles.bar}>
-                          <div className={styles.barFill} style={{ width: `${pct}%` }} />
+                      <span className="packing-station-item-desc" title={row.description}>{row.description}</span>
+                      <div className="packing-station-item-progress">
+                        <div className="packing-station-bar">
+                          <div className="packing-station-bar-fill" style={{ width: `${pct}%` }} />
                         </div>
-                        <span className={styles.itemCount}>
+                        <span className="packing-station-item-count">
                           <strong>{row.packed.toLocaleString()}</strong> / {row.qty.toLocaleString()}
                         </span>
                       </div>
                       {row.over > 0 && (
-                        <span className={styles.overText}>
+                        <span className="packing-station-over-text">
                           {row.over.toLocaleString()} pcs over the order — reduce it in the boxes
                         </span>
                       )}
                     </div>
 
                     {row.qty <= 0 ? (
-                      <span className={styles.cancelTag}>
+                      <span className="packing-station-cancel-tag">
                         Cancelled
                         <button
                           type="button"
-                          className={styles.reasonBtn}
+                          className="packing-station-reason-btn"
                           onClick={() => setReasonOpen((k) => (k === row.itemKey ? null : row.itemKey))}
                           aria-expanded={reasonOpen === row.itemKey}
                           title="Cancel reason"
@@ -728,19 +728,19 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                           <Info />
                         </button>
                         {reasonOpen === row.itemKey && (
-                          <span className={styles.reasonPop} role="note">
+                          <span className="packing-station-reason-pop" role="note">
                             <strong>Reason</strong>
                             {row.cancelReason || "No reason recorded yet"}
                           </span>
                         )}
                       </span>
                     ) : row.done ? (
-                      <span className={styles.doneTag}>
-                        <CheckCircle2 className={styles.iconXs} /> Packed
+                      <span className="packing-station-done-tag">
+                        <CheckCircle2 className="packing-station-icon-xs" /> Packed
                       </span>
                     ) : !locked ? (
-                      <div className={styles.addWrap}>
-                        <div className={styles.addRow}>
+                      <div className="packing-station-add-wrap">
+                        <div className="packing-station-add-row">
                           <input
                             type="number"
                             inputMode="numeric"
@@ -762,20 +762,20 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                               setAddQty((p) => ({ ...p, [row.itemKey]: raw }));
                             }}
                             onKeyDown={(e) => e.key === "Enter" && addToBox(row, value)}
-                            className={styles.qtyInput}
+                            className="packing-station-qty-input"
                             aria-label={`Quantity of ${row.partNo} to add`}
                           />
                           <button
                             type="button"
-                            className={styles.addBtn}
+                            className="packing-station-add-btn"
                             onClick={() => addToBox(row, value)}
                             title={n > 1 ? `Add per carton to Box ${activeBox?.boxNo || 1} (× ${n} cartons)` : `Add to Box ${activeBox?.boxNo || 1}`}
                           >
-                            <Plus className={styles.iconXs} />
+                            <Plus className="packing-station-icon-xs" />
                             <span>Box {activeBox?.boxNo || 1}</span>
                           </button>
                         </div>
-                        {hint?.key === row.itemKey && <span className={styles.hint}>{hint.text}</span>}
+                        {hint?.key === row.itemKey && <span className="packing-station-hint">{hint.text}</span>}
                       </div>
                     ) : null}
                   </li>
@@ -785,24 +785,24 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
           </section>
 
           {/* ---------- ขวา: กล่อง ---------- */}
-          <section className={styles.panel}>
-            <div className={styles.panelHead}>
+          <section className="packing-station-panel">
+            <div className="packing-station-panel-head">
               <div>
-                <h2 className={styles.panelTitle}>Boxes</h2>
-                <p className={styles.panelSub}>
+                <h2 className="packing-station-panel-title">Boxes</h2>
+                <p className="packing-station-panel-sub">
                   {locked ? `${boxes.length} box${boxes.length === 1 ? "" : "es"}` : "Click a box to pack into it"}
                 </p>
               </div>
               {!locked && (
-                <button type="button" className={styles.primarySmBtn} onClick={handleAddBox}>
-                  <Plus className={styles.iconXs} /> New box
+                <button type="button" className="packing-station-primary-sm-btn" onClick={handleAddBox}>
+                  <Plus className="packing-station-icon-xs" /> New box
                 </button>
               )}
             </div>
 
-            <div className={styles.boxList}>
+            <div className="packing-station-box-list">
               {boxes.length === 0 && (
-                <div className={styles.emptyNote}>No boxes yet — create one to start packing</div>
+                <div className="packing-station-empty-note">No boxes yet — create one to start packing</div>
               )}
               {boxes.map((box) => {
                 const active = !locked && activeBox?.id === box.id;
@@ -812,46 +812,46 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                 return (
                   <article
                     key={box.id}
-                    className={`${styles.box} ${active ? styles.boxActive : ""}`}
+                    className={`packing-station-box ${active ? "packing-station-box-active" : ""}`}
                     onClick={() => !locked && setActiveBoxId(box.id)}
                   >
-                    <div className={styles.boxHead}>
-                      <div className={styles.boxTitle}>
-                        <Package className={styles.icon} />
+                    <div className="packing-station-box-head">
+                      <div className="packing-station-box-title">
+                        <Package className="packing-station-icon" />
                         <strong>Box {box.boxNo}</strong>
-                        {n > 1 && <span className={styles.cartonTag}>× {n} cartons</span>}
-                        {active && <span className={styles.activeTag}>Packing here</span>}
+                        {n > 1 && <span className="packing-station-carton-tag">× {n} cartons</span>}
+                        {active && <span className="packing-station-active-tag">Packing here</span>}
                         {!locked && boxIssues.get(box.id) && (
-                          <span className={styles.issueTag} title={boxIssues.get(box.id).msg}>
-                            <AlertCircle className={styles.iconXs} />
+                          <span className="packing-station-issue-tag" title={boxIssues.get(box.id).msg}>
+                            <AlertCircle className="packing-station-icon-xs" />
                             {boxIssues.get(box.id).msg === "Gross must be ≥ Net" ? "Gross < Net" : "Size / weight"}
                           </span>
                         )}
                       </div>
-                      <span className={styles.boxMeta}>
+                      <span className="packing-station-box-meta">
                         {box.items.length} item{box.items.length === 1 ? "" : "s"} · {pcs.toLocaleString()} pcs{n > 1 ? " total" : ""}
                       </span>
                       {!locked && (
                         <button
                           type="button"
-                          className={styles.iconBtn}
+                          className="packing-station-icon-btn"
                           onClick={(e) => { e.stopPropagation(); requestDeleteBox(box); }}
                           title="Delete box"
                         >
-                          <Trash2 className={styles.iconXs} />
+                          <Trash2 className="packing-station-icon-xs" />
                         </button>
                       )}
                     </div>
 
                     {unevenBoxes.has(box.id) && (
-                      <p className={styles.boxWarn}>
+                      <p className="packing-station-box-warn">
                         Quantities don&apos;t split evenly into {n} cartons — adjust the quantities or the number of cartons
                       </p>
                     )}
                     {box.items.length === 0 ? (
-                      <p className={styles.boxEmpty}>Empty — use the + buttons on the left to add items</p>
+                      <p className="packing-station-box-empty">Empty — use the + buttons on the left to add items</p>
                     ) : (
-                      <ul className={styles.boxItems}>
+                      <ul className="packing-station-box-items">
                         {box.items.map((it) => {
                           const row = rowByKey.get(it.itemKey);
                           const total = Number(it.qty) || 0;
@@ -860,32 +860,32 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                           const bad = !row || row.over > 0 || !Number.isInteger(qty);
                           const hintKey = `${box.id}:${it.itemKey}`;
                           return (
-                            <li key={it.itemKey} className={`${styles.boxItem} ${bad ? styles.boxItemBad : ""}`}>
-                              <div className={styles.boxItemInfo}>
-                                <span className={styles.itemCode}>
+                            <li key={it.itemKey} className={`packing-station-box-item ${bad ? "packing-station-box-item-bad" : ""}`}>
+                              <div className="packing-station-box-item-info">
+                                <span className="packing-station-item-code">
                                   {it.haierPartNo && it.haierPartNo !== "-" ? it.haierPartNo : it.partNo}
-                                  {!row && <em className={styles.goneNote}> · no longer in this order</em>}
+                                  {!row && <em className="packing-station-gone-note"> · no longer in this order</em>}
                                 </span>
-                                <span className={styles.itemDesc} title={it.description}>{it.description}</span>
-                                {hint?.key === hintKey && <span className={styles.hint}>{hint.text}</span>}
+                                <span className="packing-station-item-desc" title={it.description}>{it.description}</span>
+                                {hint?.key === hintKey && <span className="packing-station-hint">{hint.text}</span>}
                               </div>
                               {n > 1 && (
-                                <span className={styles.perCartonNote}>
+                                <span className="packing-station-per-carton-note">
                                   per carton
                                   <br />= {total.toLocaleString()} pcs
                                 </span>
                               )}
                               {locked ? (
-                                <span className={styles.lockedQty}>× {qty.toLocaleString()}</span>
+                                <span className="packing-station-locked-qty">× {qty.toLocaleString()}</span>
                               ) : (
-                                <div className={styles.stepper} onClick={(e) => e.stopPropagation()}>
+                                <div className="packing-station-stepper" onClick={(e) => e.stopPropagation()}>
                                   <button
                                     type="button"
                                     onClick={() => setItemQty(box.id, it.itemKey, qty - 1)}
                                     disabled={qty <= 1}
                                     aria-label="Decrease"
                                   >
-                                    <Minus className={styles.iconXs} />
+                                    <Minus className="packing-station-icon-xs" />
                                   </button>
                                   <input
                                     type="number"
@@ -903,18 +903,18 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                                     title={row && qty >= max ? (n > 1 ? `Not enough left for another ${n} pcs` : "Order quantity reached") : undefined}
                                     aria-label="Increase"
                                   >
-                                    <Plus className={styles.iconXs} />
+                                    <Plus className="packing-station-icon-xs" />
                                   </button>
                                 </div>
                               )}
                               {!locked && (
                                 <button
                                   type="button"
-                                  className={styles.iconBtn}
+                                  className="packing-station-icon-btn"
                                   onClick={(e) => { e.stopPropagation(); removeItem(box.id, it.itemKey); }}
                                   title="Remove from box"
                                 >
-                                  <X className={styles.iconXs} />
+                                  <X className="packing-station-icon-xs" />
                                 </button>
                               )}
                             </li>
@@ -924,10 +924,10 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                     )}
 
                     {/* ขนาด / น้ำหนัก / จำนวนกล่องแบบเดียวกัน */}
-                    <div className={styles.boxFields} onClick={(e) => e.stopPropagation()}>
-                      <label className={styles.field}>
+                    <div className="packing-station-box-fields" onClick={(e) => e.stopPropagation()}>
+                      <label className="packing-station-field">
                         <span>Size W × L × H (cm)</span>
-                        <div className={styles.dims}>
+                        <div className="packing-station-dims">
                           {["width", "length", "height"].map((f, i) => (
                             <input
                               key={f}
@@ -943,7 +943,7 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                           ))}
                         </div>
                       </label>
-                      <label className={styles.field}>
+                      <label className="packing-station-field">
                         <span>Net (kg)</span>
                         <input
                           type="number" min="0" step="0.01" placeholder={locked ? "–" : "0.00"}
@@ -952,7 +952,7 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                           onChange={(e) => updateBoxField(box.id, "netWeight", e.target.value)}
                         />
                       </label>
-                      <label className={styles.field}>
+                      <label className="packing-station-field">
                         <span>Gross (kg)</span>
                         <input
                           type="number" min="0" step="0.01" placeholder={locked ? "–" : "0.00"}
@@ -961,14 +961,14 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                           onChange={(e) => updateBoxField(box.id, "grossWeight", e.target.value)}
                         />
                       </label>
-                      <div className={styles.field} title="Cartons packed exactly like this one. Limited by the items still left to pack">
+                      <div className="packing-station-field" title="Cartons packed exactly like this one. Limited by the items still left to pack">
                         <span>Identical cartons</span>
                         {locked ? (
                           <input type="number" value={n} disabled readOnly />
                         ) : (
-                          <div className={`${styles.stepper} ${styles.stepperFull}`}>
+                          <div className="packing-station-stepper packing-station-stepper-full">
                             <button type="button" onClick={() => setCartonCount(box.id, n - 1)} disabled={n <= 1} aria-label="Fewer cartons">
-                              <Minus className={styles.iconXs} />
+                              <Minus className="packing-station-icon-xs" />
                             </button>
                             <input
                               type="number"
@@ -985,11 +985,11 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                               title={n >= cartonLimit ? "Not enough items left for another carton" : undefined}
                               aria-label="More cartons"
                             >
-                              <Plus className={styles.iconXs} />
+                              <Plus className="packing-station-icon-xs" />
                             </button>
                           </div>
                         )}
-                        {hint?.key === `${box.id}:cartons` && <span className={styles.hint}>{hint.text}</span>}
+                        {hint?.key === `${box.id}:cartons` && <span className="packing-station-hint">{hint.text}</span>}
                       </div>
                     </div>
                   </article>
@@ -997,8 +997,8 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
               })}
 
               {!locked && (
-                <button type="button" className={styles.newBoxTile} onClick={handleAddBox}>
-                  <Plus className={styles.icon} />
+                <button type="button" className="packing-station-new-box-tile" onClick={handleAddBox}>
+                  <Plus className="packing-station-icon" />
                   <span>New box</span>
                 </button>
               )}
@@ -1009,53 +1009,53 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
 
       {/* ---------- แถบล่าง ---------- */}
       {!loadingRec && (
-        <footer className={styles.foot}>
-          <div className={styles.footStats}>
-            <div className={styles.footLine}>
+        <footer className="packing-station-foot">
+          <div className="packing-station-foot-stats">
+            <div className="packing-station-foot-line">
               <strong>{summary.packedPieces.toLocaleString()}</strong>
               <span> / {summary.totalPieces.toLocaleString()} pcs packed</span>
-              <span className={styles.dot}>·</span>
+              <span className="packing-station-dot">·</span>
               <span>{summary.cartons} carton{summary.cartons === 1 ? "" : "s"}</span>
 
             </div>
-            <div className={styles.footBar}>
+            <div className="packing-station-foot-bar">
               <div
-                className={`${styles.footBarFill} ${summary.percent === 100 ? styles.footBarDone : ""}`}
+                className={`packing-station-foot-bar-fill ${summary.percent === 100 ? "packing-station-foot-bar-done" : ""}`}
                 style={{ width: `${summary.percent}%` }}
               />
             </div>
           </div>
 
           {locked ? (
-            <button type="button" className={styles.primaryBtn} onClick={() => setViewOpen(true)}>
-              <FileText className={styles.icon} />
+            <button type="button" className="packing-station-primary-btn" onClick={() => setViewOpen(true)}>
+              <FileText className="packing-station-icon" />
               <span>View packing list</span>
             </button>
           ) : (
-            <div className={styles.footActions}>
+            <div className="packing-station-foot-actions">
               {/* ดูตัวอย่างได้ทุกเมื่อ (มีของในกล่อง) */}
               <button
                 type="button"
-                className={styles.secondaryBtn}
+                className="packing-station-secondary-btn"
                 onClick={() => setPreviewOpen(true)}
               >
-                <Eye className={styles.icon} />
+                <Eye className="packing-station-icon" />
                 <span>Preview</span>
               </button>
               {/* ยืนยันออกใบ: ต้องแพ็คครบ + ข้อมูลกล่องครบ */}
-              <div className={styles.issueWrap}>
+              <div className="packing-station-issue-wrap">
                 {/* เว้นที่ไว้ตลอด ข้อความขึ้น/หายแล้วปุ่มไม่เด้ง */}
-                <span className={`${hasProblem ? styles.errorText : styles.warnText} ${issueHint ? styles.issueShown : styles.issueHidden}`} aria-hidden={!issueHint}>
+                <span className={`${hasProblem ? "packing-station-error-text" : "packing-station-warn-text"} ${issueHint ? "packing-station-issue-shown" : "packing-station-issue-hidden"}`} aria-hidden={!issueHint}>
                   {issueHint || "Ready"}
                 </span>
                 <button
                   type="button"
-                  className={styles.primaryBtn}
+                  className="packing-station-primary-btn"
                   // ไม่ล็อกตอนบันทึกอัตโนมัติ (เดิมปุ่มกระพริบกดไม่ได้ระหว่างบันทึก) ตอนกดจะรอบันทึกให้เสร็จก่อนเอง
                   disabled={!!issueHint || openingReview}
                   onClick={handleOpenReview}
                 >
-                  {openingReview ? <Loader2 className={`${styles.icon} ${styles.spin}`} /> : <CheckCircle2 className={styles.icon} />}
+                  {openingReview ? <Loader2 className="packing-station-icon packing-station-spin" /> : <CheckCircle2 className="packing-station-icon" />}
                   <span>Confirm & issue</span>
                 </button>
               </div>

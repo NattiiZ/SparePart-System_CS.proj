@@ -8,7 +8,7 @@ import Dropdown from "../../components/dropdown";
 import LoadingCenter from "../../components/loading-center";
 import ResetFilterButton from "../../components/reset-filter";
 
-import styles from "../../styles/pages/dashboard.module.css";
+import "../../styles/pages/dashboard.css";
 
 const formatNumber = (n) => Number(n || 0).toLocaleString("en-US");
 const percent = (n, total) => (total ? Math.round((n / total) * 100) : 0);
@@ -16,10 +16,10 @@ const orderWord = (n) => (n === 1 ? "order" : "orders");
 
 // สถานะ 4 ขั้น เรียงตามลำดับงานจริง (แท่งกราฟซ้อนจากบนลงล่างตามลำดับนี้ Shipped อยู่ติดฐาน)
 const STAGES = [
-  { key: "waitPack", label: "Pending", hint: "Not packed yet", tone: styles.tonePending },
-  { key: "waitPrice", label: "Packed", hint: "Packed, waiting for price", tone: styles.tonePacked },
-  { key: "waitShip", label: "Waiting Ship", hint: "Priced, ready to ship", tone: styles.toneWaitShip },
-  { key: "shipped", label: "Shipped", hint: "Sent to customer", tone: styles.toneShipped },
+  { key: "waitPack", label: "Pending", hint: "Not packed yet", tone: "dashboard-tone-pending" },
+  { key: "waitPrice", label: "Packed", hint: "Packed, waiting for price", tone: "dashboard-tone-packed" },
+  { key: "waitShip", label: "Waiting Ship", hint: "Priced, ready to ship", tone: "dashboard-tone-wait-ship" },
+  { key: "shipped", label: "Shipped", hint: "Sent to customer", tone: "dashboard-tone-shipped" },
 ];
 
 // การ์ดสรุปด้านบน: เรียงจากส่งแล้วไปยังไม่แพ็ค
@@ -53,8 +53,8 @@ function niceMax(max) {
 
 // ความคืบหน้าในการ์ดแยกประเภท: แพ็คแล้ว = ทุกรายการที่แพ็คเสร็จ รวมที่ส่งไปแล้ว
 const PROGRESS = [
-  { key: "packed", label: "Packed", tone: styles.toneProgress, of: (c) => c.total - c.waitPack },
-  { key: "shipped", label: "Shipped", tone: styles.toneShipped, of: (c) => c.shipped },
+  { key: "packed", label: "Packed", tone: "dashboard-tone-progress", of: (c) => c.total - c.waitPack },
+  { key: "shipped", label: "Shipped", tone: "dashboard-tone-shipped", of: (c) => c.shipped },
 ];
 
 // กราฟแท่งซ้อนรายเดือน / รายสัปดาห์ กดแท่งเพื่อเจาะดูช่วงนั้น
@@ -63,23 +63,23 @@ function StageChart({ items, selected, onSelect }) {
   const top = niceMax(Math.max(0, ...items.map((i) => i.counts.total)));
 
   return (
-    <div className={styles.chart}>
-      <div className={styles.yAxis} aria-hidden="true">
+    <div className="dashboard-chart">
+      <div className="dashboard-y-axis" aria-hidden="true">
         {[4, 3, 2, 1, 0].map((i) => <span key={i} style={{ bottom: `${i * 25}%` }}>{formatNumber((top / 4) * i)}</span>)}
       </div>
-      <div className={styles.plot}>
-        {[4, 3, 2, 1, 0].map((i) => <span key={i} className={styles.gridLine} style={{ bottom: `${i * 25}%` }} />)}
+      <div className="dashboard-plot">
+        {[4, 3, 2, 1, 0].map((i) => <span key={i} className="dashboard-grid-line" style={{ bottom: `${i * 25}%` }} />)}
         {items.map((item, index) => {
           const { counts } = item;
           const isSelected = selected === item.value;
           // แท่งฝั่งขวาเปิดกล่องข้อมูลไปทางซ้าย ไม่ให้ล้นการ์ด
-          const side = index >= items.length / 2 ? styles.tooltipLeft : styles.tooltipRight;
+          const side = index >= items.length / 2 ? "dashboard-tooltip-left" : "dashboard-tooltip-right";
           return (
             <button
               key={item.value}
               type="button"
               disabled={counts.total === 0}
-              className={`${styles.column} ${isSelected ? styles.columnSelected : ""} ${selected !== "all" && !isSelected ? styles.columnDim : ""}`}
+              className={`dashboard-column ${isSelected ? "dashboard-column-selected" : ""} ${selected !== "all" && !isSelected ? "dashboard-column-dim" : ""}`}
               onClick={() => onSelect(item.value)}
               onMouseEnter={() => setHover(item.value)}
               onMouseLeave={() => setHover(null)}
@@ -88,20 +88,20 @@ function StageChart({ items, selected, onSelect }) {
               aria-pressed={isSelected}
               aria-label={`${item.title}: ${counts.total} ${orderWord(counts.total)}, ${STAGES.map((s) => `${s.label} ${counts[s.key]}`).join(", ")}`}
             >
-              <span className={styles.stack} style={{ height: `${(counts.total / top) * 100}%` }}>
-                {counts.total > 0 && <span className={styles.stackTotal}>{formatNumber(counts.total)}</span>}
-                {STAGES.map((s) => counts[s.key] > 0 && <span key={s.key} className={`${styles.segment} ${s.tone}`} style={{ flexGrow: counts[s.key] }} />)}
+              <span className="dashboard-stack" style={{ height: `${(counts.total / top) * 100}%` }}>
+                {counts.total > 0 && <span className="dashboard-stack-total">{formatNumber(counts.total)}</span>}
+                {STAGES.map((s) => counts[s.key] > 0 && <span key={s.key} className={`dashboard-segment ${s.tone}`} style={{ flexGrow: counts[s.key] }} />)}
               </span>
-              <span className={styles.xLabel}>{item.label}</span>
+              <span className="dashboard-x-label">{item.label}</span>
               {hover === item.value && counts.total > 0 && (
-                <span className={`${styles.tooltip} ${side}`} role="tooltip">
+                <span className={`dashboard-tooltip ${side}`} role="tooltip">
                   <strong>{item.title}</strong>
                   {STAGES.map((s) => (
-                    <span key={s.key} className={styles.tooltipRow}>
-                      <i className={`${styles.dot} ${s.tone}`} />{s.label}<b>{formatNumber(counts[s.key])}</b>
+                    <span key={s.key} className="dashboard-tooltip-row">
+                      <i className={`dashboard-dot ${s.tone}`} />{s.label}<b>{formatNumber(counts[s.key])}</b>
                     </span>
                   ))}
-                  <span className={`${styles.tooltipRow} ${styles.tooltipTotal}`}>Total<b>{formatNumber(counts.total)}</b></span>
+                  <span className="dashboard-tooltip-row dashboard-tooltip-total">Total<b>{formatNumber(counts.total)}</b></span>
                 </span>
               )}
             </button>
@@ -115,8 +115,8 @@ function StageChart({ items, selected, onSelect }) {
 // ข้อมูลชุดเดียวกับกราฟในรูปแบบตาราง
 function StageTable({ items, selected, onSelect, firstColumn }) {
   return (
-    <div className={styles.tableWrap}>
-      <table className={styles.table}>
+    <div className="dashboard-table-wrap">
+      <table className="dashboard-table">
         <thead>
           <tr>
             <th scope="col">{firstColumn}</th>
@@ -127,9 +127,9 @@ function StageTable({ items, selected, onSelect, firstColumn }) {
         </thead>
         <tbody>
           {items.map(({ value, title, counts }) => (
-            <tr key={value} className={selected === value ? styles.rowSelected : ""}>
+            <tr key={value} className={selected === value ? "dashboard-row-selected" : ""}>
               <th scope="row">
-                <button type="button" className={styles.rowButton} disabled={counts.total === 0} onClick={() => onSelect(value)}>{title}</button>
+                <button type="button" className="dashboard-row-button" disabled={counts.total === 0} onClick={() => onSelect(value)}>{title}</button>
               </th>
               {STAGES.map((s) => <td key={s.key}>{counts[s.key] ? formatNumber(counts[s.key]) : "-"}</td>)}
               <td><strong>{counts.total ? formatNumber(counts.total) : "-"}</strong></td>
@@ -260,15 +260,15 @@ export default function DashboardPage() {
   const hasData = chartItems.some((i) => i.counts.total > 0);
 
   return (
-    <div className={`app-container ${styles.fit}`}>
-      <main className={`main-content ${styles.page}`}>
+    <div className="app-container dashboard-fit">
+      <main className="main-content dashboard-page">
         <header className="topbar">
-          <div className={styles.heading}>
+          <div className="dashboard-heading">
             {/* ชื่อหน้ามีบนแถบบนแล้ว หัวข้อตรงนี้จึงบอกช่วงที่กำลังดูแทน */}
             <h1 aria-live="polite">{viewingLabel}</h1>
-            <span className={`${styles.tag} ${category !== "all" ? styles.tagActive : ""}`}>{categoryLabel}</span>
+            <span className={`dashboard-tag ${category !== "all" ? "dashboard-tag-active" : ""}`}>{categoryLabel}</span>
           </div>
-          <div className={`filter-bar filter-on-page ${styles.filters}`}>
+          <div className="filter-bar filter-on-page dashboard-filters">
             <Dropdown
               filter prefix="Year:" icon={Calendar} title="Select year"
               value={selectedYear}
@@ -299,85 +299,85 @@ export default function DashboardPage() {
         {loading && <LoadingCenter />}
 
         {/* สรุปช่วงที่เลือก: ส่งแล้วกี่เปอร์เซ็นต์ + จำนวนที่ค้างอยู่แต่ละขั้น (จุดสีใช้เป็นคำอธิบายสีของกราฟด้วย) */}
-        <section className={styles.summary} aria-label={`Summary, ${periodLabel}`}>
+        <section className="dashboard-summary" aria-label={`Summary, ${periodLabel}`}>
           {SUMMARY_STAGES.map((s) => {
             const shipped = s.key === "shipped";
             const share = showPercent(counts[s.key], counts.total);
             return (
-              <div key={s.key} className={`${styles.card} ${styles.stat}`} title={shipped && cancelled > 0 ? `${formatNumber(cancelled)} cancelled excluded` : s.hint}>
-                <p className={styles.label}><i className={`${styles.dot} ${s.tone}`} />{s.label}</p>
-                <p className={styles.statValue}>{shipped ? share : show(counts[s.key])}</p>
-                <p className={styles.sub}>{shipped ? `${show(counts.shipped)} of ${show(counts.total)} orders` : `${share} of orders`}</p>
+              <div key={s.key} className="dashboard-card dashboard-stat" title={shipped && cancelled > 0 ? `${formatNumber(cancelled)} cancelled excluded` : s.hint}>
+                <p className="dashboard-label"><i className={`dashboard-dot ${s.tone}`} />{s.label}</p>
+                <p className="dashboard-stat-value">{shipped ? share : show(counts[s.key])}</p>
+                <p className="dashboard-sub">{shipped ? `${show(counts.shipped)} of ${show(counts.total)} orders` : `${share} of orders`}</p>
               </div>
             );
           })}
         </section>
 
-        <div className={styles.body}>
-          <section className={`${styles.card} ${styles.chartCard}`}>
-            <div className={styles.cardHead}>
+        <div className="dashboard-body">
+          <section className="dashboard-card dashboard-chart-card">
+            <div className="dashboard-card-head">
               <div>
-                <h2 className={styles.title}>{week !== "all" ? `Progress, ${weekText(week)}` : month === "all" ? "Orders by month" : "Orders by week"}</h2>
+                <h2 className="dashboard-title">{week !== "all" ? `Progress, ${weekText(week)}` : month === "all" ? "Orders by month" : "Orders by week"}</h2>
                 {week !== "all" && (
-                  <p className={styles.sub}>
+                  <p className="dashboard-sub">
                     {prevWeek ? `Shipped ${showPercent(counts.shipped, counts.total)}, ${weekText(prevWeek.week)} was ${percent(prevWeek.counts.shipped, prevWeek.counts.total)}%` : `${formatNumber(counts.total)} ${orderWord(counts.total)}`}
                   </p>
                 )}
-                {week === "all" && noWeek > 0 && <p className={styles.sub}>{formatNumber(noWeek)} without a week, not shown</p>}
+                {week === "all" && noWeek > 0 && <p className="dashboard-sub">{formatNumber(noWeek)} without a week, not shown</p>}
               </div>
-              <div className={styles.cardTools}>
-                {week === "all" && <div className={styles.toggle} role="group" aria-label="View as">
+              <div className="dashboard-card-tools">
+                {week === "all" && <div className="dashboard-toggle" role="group" aria-label="View as">
                   <button type="button" aria-pressed={view === "chart"} aria-label="Chart" title="Chart" onClick={() => setView("chart")}><BarChart3 /></button>
                   <button type="button" aria-pressed={view === "table"} aria-label="Table" title="Table" onClick={() => setView("table")}><Table2 /></button>
                 </div>}
               </div>
             </div>
-            {!loading && !(week !== "all" ? counts.total > 0 : hasData) && <p className={styles.empty}>No orders match these filters</p>}
+            {!loading && !(week !== "all" ? counts.total > 0 : hasData) && <p className="dashboard-empty">No orders match these filters</p>}
             {/* สัปดาห์ที่เลือก: เว้นที่ไว้ใส่กราฟเวลาของแต่ละขั้น (แพ็ค / ราคา / ส่ง) เมื่อ API ส่งวันที่มา */}
             {week === "all" && hasData && view === "chart" && <StageChart key={month} items={chartItems} selected={week} onSelect={pickItem} />}
             {week === "all" && hasData && view === "table" && <StageTable items={chartItems} selected={week} onSelect={pickItem} firstColumn={month === "all" ? "Month" : "Week"} />}
           </section>
 
-          <div className={styles.side}>
-            <section className={`${styles.card} ${styles.categoryCard}`}>
-              <h2 className={styles.title}>By category</h2>
+          <div className="dashboard-side">
+            <section className="dashboard-card dashboard-category-card">
+              <h2 className="dashboard-title">By category</h2>
               {categoryRows.map((c) => (
                 <button
                   key={c.id}
                   type="button"
-                  className={`${styles.category} ${category !== "all" && category !== c.id ? styles.categoryDim : ""}`}
+                  className={`dashboard-category ${category !== "all" && category !== c.id ? "dashboard-category-dim" : ""}`}
                   aria-pressed={category === c.id}
                   onClick={() => setCategory(category === c.id ? "all" : c.id)}
                   title={category === c.id ? "Show all categories" : `Show only ${c.label}`}
                 >
-                  <span className={styles.categoryName}>{c.label}</span>
-                  <span className={styles.sub}>{show(c.counts.total)} {orderWord(c.counts.total)}</span>
+                  <span className="dashboard-category-name">{c.label}</span>
+                  <span className="dashboard-sub">{show(c.counts.total)} {orderWord(c.counts.total)}</span>
                   {PROGRESS.map((p) => {
                     const done = p.of(c.counts);
                     return (
-                      <span key={p.key} className={styles.progress}>
+                      <span key={p.key} className="dashboard-progress">
                         <span>{p.label}</span>
-                        <span className={styles.progressTrack} aria-hidden="true">
+                        <span className="dashboard-progress-track" aria-hidden="true">
                           <span className={p.tone} style={{ width: `${c.counts.total ? (done / c.counts.total) * 100 : 0}%` }} />
                         </span>
                         <strong>{showPercent(done, c.counts.total)}</strong>
                       </span>
                     );
                   })}
-                  <span className={`${styles.sub} ${styles.categoryCounts}`}>
+                  <span className="dashboard-sub dashboard-category-counts">
                     {PROGRESS.map((p) => `${show(p.of(c.counts))} ${p.label.toLowerCase()}`).join(" · ")}
                   </span>
                 </button>
               ))}
             </section>
 
-            <section className={`${styles.card} ${styles.overdueCard}`}>
-              <h2 className={styles.title}>Overdue</h2>
-              {!loading && !error && overdue.total === 0 && <p className={styles.empty}><CheckCircle2 />Nothing overdue</p>}
+            <section className="dashboard-card dashboard-overdue-card">
+              <h2 className="dashboard-title">Overdue</h2>
+              {!loading && !error && overdue.total === 0 && <p className="dashboard-empty"><CheckCircle2 />Nothing overdue</p>}
               {overdue.total > 0 && (
                 <>
-                  <p className={styles.overdueCount}>{formatNumber(overdue.total)}<span>{orderWord(overdue.total)}</span></p>
-                  <dl className={styles.overdueRanges}>
+                  <p className="dashboard-overdue-count">{formatNumber(overdue.total)}<span>{orderWord(overdue.total)}</span></p>
+                  <dl className="dashboard-overdue-ranges">
                     {overdue.ranges.map((r) => (
                       <div key={r.label}><dt>{r.label}</dt><dd>{formatNumber(r.count)}</dd></div>
                     ))}

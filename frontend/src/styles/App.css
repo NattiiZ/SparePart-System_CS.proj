@@ -1,6 +1,6 @@
 /* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
 @layer utilities {
-  .center-page {
+  .app-center-page {
     min-height: 100vh;
     background-color: var(--color-slate-50);
     display: flex;
@@ -12,7 +12,7 @@
     color: var(--color-slate-600);
   }
 
-  .notice-card {
+  .app-notice-card {
     width: 100%;
     max-width: 24rem;
     padding: 1.5rem;
@@ -25,7 +25,7 @@
     border-radius: 6px;
   }
 
-  .notice-icon {
+  .app-notice-icon {
     width: 2rem;
     height: 2rem;
     margin-inline: auto;
@@ -33,19 +33,19 @@
     color: var(--color-slate-400);
   }
 
-  .notice-title {
+  .app-notice-title {
     font-size: 1rem;
     line-height: 1.5;
     font-weight: 700;
     color: var(--color-slate-800);
   }
 
-  .notice-text {
+  .app-notice-text {
     margin-top: 0.25rem;
     color: var(--color-slate-500);
   }
 
-  .notice-button {
+  .app-notice-button {
     width: 100%;
     padding-inline: 1rem;
     padding-block: 0.5rem;
@@ -56,41 +56,47 @@
     border-radius: 4px;
     cursor: pointer;
   }
+
   @media (hover: hover) {
-    .notice-button:hover {
+    .app-notice-button:hover {
       background-color: #0a4d8c;
     }
   }
 
-  .shell {
+  .app-shell {
     min-height: 100vh;
     background-color: #f4f6fa;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     color: var(--color-slate-800);
   }
 
-  .page-area {
+  .app-page-area {
     min-height: calc(100vh - 64px);
   }
+
   @media (max-width: 1023px) {
     /* แถบบนมือถือสูง 56px และใช้ dvh (แถบเบราว์เซอร์มือถือ) ไม่งั้นความสูงเกินจอแล้วทั้งหน้าเลื่อนได้ */
-    .page-area {
+    .app-page-area {
       min-height: calc(100dvh - 56px);
     }
   }
+
   @media (min-width: 64rem) {
-    .page-area {
+    .app-page-area {
       margin-left: 200px;
     }
   }
-
 }
 
-button.notice-button {
+button.app-notice-button {
   background-image: linear-gradient(to bottom, var(--brand), var(--brand-dark));
   box-shadow: 0 1px 2px rgba(7, 63, 120, 0.25);
 }
-button.notice-button:hover {
+
+button.app-notice-button:hover {
   filter: brightness(1.08);
 }
-html[data-theme="dark"] .shell { background-color: #0d1a2b; }
+
+html[data-theme="dark"] .app-shell {
+  background-color: #0d1a2b;
+}

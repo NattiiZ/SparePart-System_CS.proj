@@ -7,8 +7,8 @@ import PackingListModal from "./packing-list";
 import { OPEN_EVENT } from "./open-packing-list";
 import useModalExit from "../../hooks/use-modal-exit";
 import useDelayedFlag from "../../hooks/use-delayed-flag";
-import dialogStyles from "../../styles/components/confirm-dialog.module.css";
-import wsStyles from "../../styles/pages/packing-station.module.css";
+import "../../styles/components/confirm-dialog.css";
+import "../../styles/pages/packing-station.css";
 
 // คีย์อยู่ในใบรวม = เปิดใบรวม (ใบย่อยนั้นไม่มีใบของตัวเอง)
 const comboKeyOf = (list, key) => list?.find((r) => r.members?.includes(key))?.key;
@@ -90,17 +90,17 @@ export default function PackingListViewer() {
   if (state.preview) return <PackingListModal open {...state.preview} swap={state.swap} onClose={close} />;
 
   return createPortal(
-    <div className={dialogStyles.overlay} data-anim="" data-closing={closing || undefined} onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
-      <div role="dialog" aria-modal="true" className={dialogStyles.dialog}>
-        <div className={`${dialogStyles.iconWrap} ${dialogStyles.iconPrimary}`}>
+    <div className="confirm-dialog-overlay" data-anim="" data-closing={closing || undefined} onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
+      <div role="dialog" aria-modal="true" className="confirm-dialog-dialog">
+        <div className="confirm-dialog-icon-wrap confirm-dialog-icon-primary">
           {state.loading
-            ? <Loader2 className={`${dialogStyles.icon} ${wsStyles.spin}`} />
-            : <Info className={dialogStyles.icon} />}
+            ? <Loader2 className="confirm-dialog-icon packing-station-spin" />
+            : <Info className="confirm-dialog-icon" />}
         </div>
-        <h2 className={dialogStyles.title}>Packing List</h2>
-        <p className={dialogStyles.message}>{state.loading ? "Loading…" : state.message}</p>
-        <div className={dialogStyles.actions}>
-          <button type="button" onClick={dismiss} className={dialogStyles.cancelButton}>Close</button>
+        <h2 className="confirm-dialog-title">Packing List</h2>
+        <p className="confirm-dialog-message">{state.loading ? "Loading…" : state.message}</p>
+        <div className="confirm-dialog-actions">
+          <button type="button" onClick={dismiss} className="confirm-dialog-cancel-button">Close</button>
         </div>
       </div>
     </div>,

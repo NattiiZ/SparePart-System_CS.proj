@@ -14,8 +14,8 @@ import FileNotes from "./files-notes";
 import { cancelImport, commitImport, getImportRows, importErrorText, previewUpload } from "../../services/order-import";
 
 
-import dropdownStyles from "../../styles/components/dropdown.module.css";
-import fileManagerPageStyles from "../../styles/pages/files.module.css";
+import "../../styles/components/dropdown.css";
+import "../../styles/pages/files.css";
 import Pager from "../../components/pager";
 import { getIsoWeek, isWeekFileMissing } from "../../services/orders";
 import useModalExit from "../../hooks/use-modal-exit";
@@ -27,7 +27,7 @@ const LONG_CELL = 28;
 function PreviewCell({ value }) {
     const text = value == null ? "" : String(value);
     if (text.length <= LONG_CELL) return <td>{text}</td>;
-    return <td className={fileManagerPageStyles.cellClip} title={text}>{text}</td>;
+    return <td className="files-cell-clip" title={text}>{text}</td>;
 }
 
 function FilesPage()
@@ -309,11 +309,11 @@ function FilesPage()
 
     // จุดสีเขียวหน้าสุด = ล่าสุด ทุกแถวมีช่องจุดกว้างเท่ากัน ข้อความจึงตรงแนว
     const filterOptions = (values, latestTitle) => [
-        { value: "", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
+        { value: "", valueLabel: "All", label: <><span className="dropdown-mark" />All</> },
         ...values.map((value, idx) => ({
             value,
             valueLabel: value,
-            label: <><span className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`} title={idx === 0 ? latestTitle : undefined} />W{value}</>,
+            label: <><span className={`dropdown-mark ${idx === 0 ? "dropdown-mark-on" : ""}`} title={idx === 0 ? latestTitle : undefined} />W{value}</>,
         })),
     ];
 
@@ -363,7 +363,7 @@ function FilesPage()
                 )}
 
                 {notices.length > 0 && (
-                    <div className={`error-message ${fileManagerPageStyles.notice}`}>
+                    <div className="error-message files-notice">
                         <div>
                             <b>File saved. Notes:</b>
                             <FileNotes notes={notices} />
@@ -378,8 +378,8 @@ function FilesPage()
                     </div>
 
                     {/* เหมือนหน้า Users: ซ้าย = ค้นหา + ตัวกรอง ขวา = สถานะไฟล์สัปดาห์นี้ + ปุ่ม */}
-                    <div className={`filter-bar ${fileManagerPageStyles.fmToolbar}`}>
-                        <div className={`filter-group ${fileManagerPageStyles.fmFilters}`}>
+                    <div className="filter-bar files-fm-toolbar">
+                        <div className="filter-group files-fm-filters">
                             <div className="filter-search">
                                 <input
                                     className="search-input"
@@ -389,7 +389,7 @@ function FilesPage()
                                     onChange={(e) => setSearch(e.target.value)}
                                 />
                             </div>
-                            <div className={`filter-group ${fileManagerPageStyles.filemanagerWeek}`}>
+                            <div className="filter-group files-filemanager-week">
                                 <Dropdown
                                     filter="md"
                                     prefix="Week:"
@@ -411,27 +411,27 @@ function FilesPage()
                             </div>
                             <ResetFilterButton active={!!hasFilter} onClick={clearFilters} title="Reset filters" />
                         </div>
-                        <div className={`filter-group ${fileManagerPageStyles.fmHeadActions}`}>
+                        <div className="filter-group files-fm-head-actions">
                             {activeFile ? (
                             !isWeekFileMissing(activeFile.week_no)
-                                ? <span className={`${fileManagerPageStyles.fmBadge} ${fileManagerPageStyles.fmBadgeOk}`} title="This week's file is uploaded">W{getIsoWeek(new Date())} <span className="filter-text">uploaded</span></span>
-                                : <span className={`${fileManagerPageStyles.fmBadge} ${fileManagerPageStyles.fmBadgeWarn}`} title="This week's file is not uploaded yet">W{getIsoWeek(new Date())} <span className="filter-text">not uploaded yet</span></span>
+                                ? <span className="files-fm-badge files-fm-badge-ok" title="This week's file is uploaded">W{getIsoWeek(new Date())} <span className="filter-text">uploaded</span></span>
+                                : <span className="files-fm-badge files-fm-badge-warn" title="This week's file is not uploaded yet">W{getIsoWeek(new Date())} <span className="filter-text">not uploaded yet</span></span>
                         ) : <span />}
                             <button
-                            className={`refresh-button filter-action ${fileManagerPageStyles.fileAction}`}
+                            className="refresh-button filter-action files-file-action"
                             onClick={handleDownloadTemplate}
                             title="Download Excel template"
                         >
-                            <Download className={fileManagerPageStyles.fmBtnIcon} /> <span className="filter-text">Template</span>
+                            <Download className="files-fm-btn-icon" /> <span className="filter-text">Template</span>
                         </button>
 
                         <button
-                            className={`upload-button filter-action ${fileManagerPageStyles.fileAction}`}
+                            className="upload-button filter-action files-file-action"
                             title="Upload Excel file"
                             onClick={() => fileInputRef.current?.click()}
                             disabled={uploading || !!pendingUpload || !!review}
                         >
-                            <FileUp className={fileManagerPageStyles.fmBtnIcon} /> <span className="filter-text">Upload</span>
+                            <FileUp className="files-fm-btn-icon" /> <span className="filter-text">Upload</span>
                         </button>
                     <input
                         ref={fileInputRef}
@@ -444,28 +444,28 @@ function FilesPage()
                     </div>
 
                     <div className="table-card">
-                    <div className={`table-wrapper table-scroll ${fileManagerPageStyles.fmScroll}`}>
-                        <table ref={tableRef} className={fileManagerPageStyles.fmTable}>
+                    <div className="table-wrapper table-scroll files-fm-scroll">
+                        <table ref={tableRef} className="files-fm-table">
                         <colgroup>
-                            <col className={fileManagerPageStyles.colName} />
-                            <col className={fileManagerPageStyles.colWeek} />
-                            <col className={fileManagerPageStyles.colYear} />
-                            <col className={fileManagerPageStyles.colDate} />
-                            <col className={fileManagerPageStyles.colTime} />
-                            <col className={fileManagerPageStyles.colSize} />
-                            <col className={fileManagerPageStyles.colBy} />
-                            <col className={fileManagerPageStyles.colActions} />
+                            <col className="files-col-name" />
+                            <col className="files-col-week" />
+                            <col className="files-col-year" />
+                            <col className="files-col-date" />
+                            <col className="files-col-time" />
+                            <col className="files-col-size" />
+                            <col className="files-col-by" />
+                            <col className="files-col-actions" />
                         </colgroup>
                         <thead>
                             <tr>
-                            <th className={fileManagerPageStyles.fmColName}><span className={fileManagerPageStyles.fmNameHead}>File Name</span></th>
-                            <th className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmGroupStart}`}>Week</th>
-                            <th className={fileManagerPageStyles.fmColData}>Year</th>
-                            <th className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmGroupStart}`}>Upload Date</th>
-                            <th className={fileManagerPageStyles.fmColData}>Time</th>
-                            <th className={fileManagerPageStyles.fmColData}>Size</th>
-                            <th className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmGroupStart}`}>Uploaded by</th>
-                            <th className={fileManagerPageStyles.filemanagerActionsCol}>Actions</th>
+                            <th className="files-fm-col-name"><span className="files-fm-name-head">File Name</span></th>
+                            <th className="files-fm-col-data files-fm-group-start">Week</th>
+                            <th className="files-fm-col-data">Year</th>
+                            <th className="files-fm-col-data files-fm-group-start">Upload Date</th>
+                            <th className="files-fm-col-data">Time</th>
+                            <th className="files-fm-col-data">Size</th>
+                            <th className="files-fm-col-data files-fm-group-start">Uploaded by</th>
+                            <th className="files-filemanager-actions-col">Actions</th>
                             </tr>
                         </thead>
 
@@ -478,7 +478,7 @@ function FilesPage()
                             </tr>
                             ) : filteredFiles.length === 0 ? (
                             <tr>
-                                <td colSpan="8" className={fileManagerPageStyles.fmEmptyCell}>
+                                <td colSpan="8" className="files-fm-empty-cell">
                                 {files.length === 0 ? (
                                     // ยังไม่มีไฟล์เลย: ชวนอัปโหลดก่อน (ทุกหน้าใช้ข้อมูลจากไฟล์นี้)
                                     <EmptyState
@@ -494,55 +494,55 @@ function FilesPage()
                             </tr>
                             ) : (
                             filteredFiles.map((file) => (
-                                <tr key={file.id} className={newFileIds.has(file.id) ? fileManagerPageStyles.fmRowNew : undefined}>
-                                <td className={fileManagerPageStyles.fmColName}>
+                                <tr key={file.id} className={newFileIds.has(file.id) ? "files-fm-row-new" : undefined}>
+                                <td className="files-fm-col-name">
                                     <div className="file-name">
                                     {/* ช่องติ๊ก: ไฟล์ที่ระบบใช้อยู่ (แถวอื่นเว้นช่องไว้ ชื่อจะตรงแนว) */}
-                                    <span className={fileManagerPageStyles.fmMark}>
+                                    <span className="files-fm-mark">
                                         {file.id === activeFile?.id && (
-                                            <CheckCircle2 className={fileManagerPageStyles.fmMarkIcon} role="img" aria-label="Active file"><title>Active file (used across the system)</title></CheckCircle2>
+                                            <CheckCircle2 className="files-fm-mark-icon" role="img" aria-label="Active file"><title>Active file (used across the system)</title></CheckCircle2>
                                         )}
                                     </span>
-                                    <div className={fileManagerPageStyles.fmNameWrap}>
-                                        <span className={fileManagerPageStyles.fmNameText} title={file.original_filename}>{file.original_filename}</span>
+                                    <div className="files-fm-name-wrap">
+                                        <span className="files-fm-name-text" title={file.original_filename}>{file.original_filename}</span>
                                     </div>
                                     </div>
                                 </td>
 
-                                <td className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmGroupStart} ${fileManagerPageStyles.fmKey}`}>{fileWeek(file).week}</td>
-                                <td className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmKey}`}>{fileWeek(file).year}</td>
-                                <td className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmGroupStart}`}>{formatDate(file.uploaded_at)}</td>
-                                <td className={fileManagerPageStyles.fmColData}>{formatTime(file.uploaded_at)}</td>
-                                <td className={fileManagerPageStyles.fmColData}>{formatFileSize(file.file_size)}</td>
-                                <td className={`${fileManagerPageStyles.fmColData} ${fileManagerPageStyles.fmGroupStart} ${fileManagerPageStyles.fmUploader}`}>{file.uploaded_by || "-"}</td>
+                                <td className="files-fm-col-data files-fm-group-start files-fm-key">{fileWeek(file).week}</td>
+                                <td className="files-fm-col-data files-fm-key">{fileWeek(file).year}</td>
+                                <td className="files-fm-col-data files-fm-group-start">{formatDate(file.uploaded_at)}</td>
+                                <td className="files-fm-col-data">{formatTime(file.uploaded_at)}</td>
+                                <td className="files-fm-col-data">{formatFileSize(file.file_size)}</td>
+                                <td className="files-fm-col-data files-fm-group-start files-fm-uploader">{file.uploaded_by || "-"}</td>
 
-                                <td className={fileManagerPageStyles.filemanagerActionsCol}>
-                                    <div className={`action-buttons ${fileManagerPageStyles.filemanagerActions}`}>
+                                <td className="files-filemanager-actions-col">
+                                    <div className="action-buttons files-filemanager-actions">
                                     <button
-                                        className={`${fileManagerPageStyles.filemanagerBtn} ${fileManagerPageStyles.filemanagerBtnView}`}
+                                        className="files-filemanager-btn files-filemanager-btn-view"
                                         onClick={() => handlePreview(file)}
                                         title="Preview Excel data"
                                     >
-                                        <Eye className={fileManagerPageStyles.iconSm} /> Preview
+                                        <Eye className="files-icon-sm" /> Preview
                                     </button>
 
                                     <button
-                                        className={`${fileManagerPageStyles.filemanagerBtn} ${fileManagerPageStyles.filemanagerBtnLatest}`}
+                                        className="files-filemanager-btn files-filemanager-btn-latest"
                                         onClick={() => handleDownload(file, "working")}
                                         title={file.id === activeFile?.id
                                             ? "Download this file with the latest system data"
                                             : "Download the original file as uploaded"}
                                     >
-                                        <Download className={fileManagerPageStyles.iconSm} /> Download
+                                        <Download className="files-icon-sm" /> Download
                                     </button>
 
                                     <button
-                                        className={`action-button delete ${fileManagerPageStyles.filemanagerIconButton}`}
+                                        className="action-button delete files-filemanager-icon-button"
                                         onClick={() => setPendingDelete(file)}
                                         title="Delete file"
                                         aria-label="Delete file"
                                     >
-                                        <Trash2 className={fileManagerPageStyles.icon} />
+                                        <Trash2 className="files-icon" />
                                     </button>
                                     </div>
                                 </td>
@@ -561,15 +561,15 @@ function FilesPage()
                 </section>
 
                 {selectedFile && createPortal(
-                    <div className={fileManagerPageStyles.modalOverlay} data-anim="" data-closing={previewClosing || undefined} onClick={closePreview}>
-                        <div className={fileManagerPageStyles.previewModal} onClick={(e) => e.stopPropagation()}>
-                        <div className={fileManagerPageStyles.modalHeader}>
+                    <div className="files-modal-overlay" data-anim="" data-closing={previewClosing || undefined} onClick={closePreview}>
+                        <div className="files-preview-modal" onClick={(e) => e.stopPropagation()}>
+                        <div className="files-modal-header">
                             <div>
                                 <h2>Excel Preview</h2>
                                 <p>{selectedFile.original_filename}</p>
                             </div>
 
-                            <button className={fileManagerPageStyles.closeButton} onClick={closePreview}>×</button>
+                            <button className="files-close-button" onClick={closePreview}>×</button>
                         </div>
 
                         {error && (
@@ -580,19 +580,19 @@ function FilesPage()
                         )}
 
                         {!preview ? (
-                            <div className={`empty-state ${fileManagerPageStyles.previewGridFrame} ${fileManagerPageStyles.previewGridLoading}`}><LoadingCenter>Loading preview...</LoadingCenter></div>
+                            <div className="empty-state files-preview-grid-frame files-preview-grid-loading"><LoadingCenter>Loading preview...</LoadingCenter></div>
                         ) : (
                             <>
-                            <div className={fileManagerPageStyles.previewGridFrame}>
+                            <div className="files-preview-grid-frame">
                             <div
                                 ref={previewGridRef}
-                                className={`preview-table-wrapper ${fileManagerPageStyles.sheetGrid}`}
+                                className="preview-table-wrapper files-sheet-grid"
                                 key={`${preview.active_sheet}-${preview.offset}`}
                             >
                                 <table style={pageWidths && pageWidths.length === (preview.column_count || 0) + 1 ? { tableLayout: "fixed", width: pageWidths.reduce((x, y) => x + y, 0) } : undefined}>
                                     <thead>
                                         <tr>
-                                        <th className={fileManagerPageStyles.rowNum} style={pageWidths ? { width: pageWidths[0], minWidth: pageWidths[0], boxSizing: "border-box" } : undefined}></th>
+                                        <th className="files-row-num" style={pageWidths ? { width: pageWidths[0], minWidth: pageWidths[0], boxSizing: "border-box" } : undefined}></th>
                                         {Array.from({ length: preview.column_count || 0 }, (_, index) => (
                                             <th key={index} style={pageWidths?.[index + 1] ? { width: pageWidths[index + 1], minWidth: pageWidths[index + 1], boxSizing: "border-box" } : undefined}>{columnLetter(index)}</th>
                                         ))}
@@ -602,7 +602,7 @@ function FilesPage()
                                     <tbody>
                                         {preview.rows?.map((row, rowIndex) => (
                                         <tr key={rowIndex}>
-                                            <td className={fileManagerPageStyles.rowNum}>{preview.offset + rowIndex + 1}</td>
+                                            <td className="files-row-num">{preview.offset + rowIndex + 1}</td>
                                             {/* แสดงไฟล์ต้นฉบับตามจริง อ่านอย่างเดียว (ข้อมูลที่ใช้งานอยู่ในระบบ) */}
                                             {row.map((cell, colIndex) => (
                                                 <PreviewCell key={colIndex} value={cell} />
@@ -615,11 +615,11 @@ function FilesPage()
                             {sheetLoading && <LoadingCenter>Loading sheet...</LoadingCenter>}
                             </div>
 
-                            <div className={fileManagerPageStyles.sheetTabs}>
+                            <div className="files-sheet-tabs">
                                 {preview.sheets?.map((name) => (
                                 <button
                                     key={name}
-                                    className={`${fileManagerPageStyles.sheetTab} ${name === preview.active_sheet ? "active" : ""}`}
+                                    className={`files-sheet-tab ${name === preview.active_sheet ? "active" : ""}`}
                                     onClick={() => handleSheetChange(name)}
                                     disabled={sheetLoading}
                                 >
@@ -627,7 +627,7 @@ function FilesPage()
                                 </button>
                                 ))}
 
-                                <span className={fileManagerPageStyles.sheetInfo}>
+                                <span className="files-sheet-info">
                                     <Pager from={preview.rows.length ? preview.offset + 1 : 0} to={preview.offset + preview.rows.length} total={preview.total_rows}
                                         onPrev={() => handlePageChange(Math.max(preview.offset - preview.limit, 0))} prevDisabled={sheetLoading || preview.offset === 0}
                                         onNext={() => handlePageChange(preview.offset + preview.limit)} nextDisabled={sheetLoading || preview.offset + preview.rows.length >= preview.total_rows} />
@@ -658,14 +658,14 @@ function FilesPage()
                     onCancel={() => setPendingUpload(null)}
                 >
                     {pendingUpload && (
-                        <div className={fileManagerPageStyles.filemanagerConfirmBox}>
-                            <div className={fileManagerPageStyles.filemanagerConfirmRow}>
-                                <FileSpreadsheet className={fileManagerPageStyles.toastIconOk} />
-                                <span className={fileManagerPageStyles.filemanagerConfirmName}>{pendingUpload.name}</span>
-                                <span className={fileManagerPageStyles.filemanagerConfirmMeta}>{formatFileSize(pendingUpload.size)}</span>
+                        <div className="files-filemanager-confirm-box">
+                            <div className="files-filemanager-confirm-row">
+                                <FileSpreadsheet className="files-toast-icon-ok" />
+                                <span className="files-filemanager-confirm-name">{pendingUpload.name}</span>
+                                <span className="files-filemanager-confirm-meta">{formatFileSize(pendingUpload.size)}</span>
                             </div>
                             {activeFile && (
-                                <p className={fileManagerPageStyles.filemanagerConfirmNote}>
+                                <p className="files-filemanager-confirm-note">
                                     Replaces active file: <b>{activeFile.original_filename}</b>
                                 </p>
                             )}
@@ -684,10 +684,10 @@ function FilesPage()
                     onCancel={() => setPendingDelete(null)}
                 >
                     {pendingDelete && (
-                        <div className={fileManagerPageStyles.filemanagerConfirmBox}>
-                            <div className={fileManagerPageStyles.filemanagerConfirmRow}>
-                                <FileSpreadsheet className={fileManagerPageStyles.toastIconError} />
-                                <span className={fileManagerPageStyles.filemanagerConfirmName}>{pendingDelete.original_filename}</span>
+                        <div className="files-filemanager-confirm-box">
+                            <div className="files-filemanager-confirm-row">
+                                <FileSpreadsheet className="files-toast-icon-error" />
+                                <span className="files-filemanager-confirm-name">{pendingDelete.original_filename}</span>
                             </div>
                         </div>
                     )}

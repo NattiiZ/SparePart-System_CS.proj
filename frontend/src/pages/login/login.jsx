@@ -1,7 +1,7 @@
 // หน้าเข้าสู่ระบบ / สมัคร / ขอรีเซ็ตรหัสผ่าน
 import ThemeToggle from "../../components/theme-toggle";
 import { useEffect, useRef, useState } from "react";
-import styles from "../../styles/pages/login.module.css";
+import "../../styles/pages/login.css";
 import {
   MAX_NAME,
   getErrorMessage,
@@ -49,24 +49,24 @@ function RoleSelect({ roles, value, onChange }) {
   }, [open]);
 
   return (
-    <div ref={ref} className={styles.roleSelect}>
+    <div ref={ref} className="login-role-select">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`${styles.roleSelectTrigger} ${open ? styles.roleSelectTriggerOpen : ""}`}
+        className={`login-role-select-trigger ${open ? "login-role-select-trigger-open" : ""}`}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <Briefcase className={styles.roleSelectIcon} />
-        <span className={selected ? styles.roleSelectValue : styles.roleSelectPlaceholder}>
+        <Briefcase className="login-role-select-icon" />
+        <span className={selected ? "login-role-select-value" : "login-role-select-placeholder"}>
           {selected ? roleLabel(selected) : "Select department"}
         </span>
-        <ChevronDown className={`${styles.roleSelectChevron} ${open ? styles.chevronOpen : ""}`} />
+        <ChevronDown className={`login-role-select-chevron ${open ? "login-chevron-open" : ""}`} />
       </button>
 
       {open && (
-        <ul role="listbox" className={styles.roleSelectMenu}>
-          {!roles.length && <li className={styles.roleSelectEmpty}>No departments available</li>}
+        <ul role="listbox" className="login-role-select-menu">
+          {!roles.length && <li className="login-role-select-empty">No departments available</li>}
           {roles.map((r) => {
             const active = r.name === value;
             return (
@@ -79,10 +79,10 @@ function RoleSelect({ roles, value, onChange }) {
                     onChange(r.name);
                     setOpen(false);
                   }}
-                  className={`${styles.roleSelectOption} ${active ? styles.roleSelectOptionActive : ""}`}
+                  className={`login-role-select-option ${active ? "login-role-select-option-active" : ""}`}
                 >
                   <span>{roleLabel(r)}</span>
-                  {active && <Check className={styles.roleSelectCheck} />}
+                  {active && <Check className="login-role-select-check" />}
                 </button>
               </li>
             );
@@ -253,20 +253,20 @@ export default function LoginPage({ onLogin, notice }) {
   const selectedRole = roles.find((r) => r.name === regRole);
 
   return (
-    <div className={styles.loginPage}>
+    <div className="login-page">
       {/* 1. วงแสงออร่าฟ้า Haier Brand Blue (#0C5CA8) เรืองแสงพื้นหลัง */}
-      <div className={styles.loginGlow1}></div>
-      <div className={styles.loginGlow2}></div>
-      <div className={styles.loginGlow3}></div>
-      <ThemeToggle className={styles.loginThemeToggle} />
+      <div className="login-glow-1"></div>
+      <div className="login-glow-2"></div>
+      <div className="login-glow-3"></div>
+      <ThemeToggle className="login-theme-toggle" />
 
       {/* 2. การ์ดหน้าต่างล็อกอิน */}
-      <div className={`${styles.loginCard} animate-in fade-in`}>
+      <div className="login-card animate-in fade-in">
         {/* โลโก้และชื่อระบบ Spare Part System */}
-        <div className={styles.loginHeader}>
+        <div className="login-header">
           {/* โลโก้ + ชื่อระบบในบรรทัดเดียว (โลโก้ชุดเดียวกับเมนูซ้าย ใช้สีน้ำเงินเพราะวางบนการ์ดสีขาว) */}
-          <div className={styles.loginBrand}>
-            <svg className={`brand-mark ${styles.loginLogoMark}`} viewBox="0 0 64 64" aria-hidden="true">
+          <div className="login-brand">
+            <svg className="brand-mark login-logo-mark" viewBox="0 0 64 64" aria-hidden="true">
               <path d="M32 5.5 L55 18.75 L32 32 L9 18.75 Z" fill="#93BFE8" />
               <path d="M9 18.75 L32 32 L32 58.5 L9 45.25 Z" fill="#0C5CA8" />
               <path d="M55 18.75 L55 45.25 L32 58.5 L32 32 Z" fill="#073F78" />
@@ -274,17 +274,17 @@ export default function LoginPage({ onLogin, notice }) {
               <circle cx="32" cy="32" r="8.5" fill="#FFFFFF" />
               <circle cx="32" cy="32" r="4.6" fill="#0C5CA8" />
             </svg>
-            <span className={styles.loginBrandName}>Spare Part System</span>
+            <span className="login-brand-name">Spare Part System</span>
           </div>
           <h1
             key={isRegister ? "register" : isForgot ? "forgot" : "login"}
-            className={`${styles.loginTitle} ${styles.modeSwitchFade}`}
+            className="login-title login-mode-switch-fade"
           >
             {isRegister ? "Request Access" : isForgot ? "Forgot Password" : "Sign In"}
           </h1>
           <p
             key={isRegister ? "register-sub" : isForgot ? "forgot-sub" : "login-sub"}
-            className={`${styles.loginSubtitle} ${styles.modeSwitchFade}`}
+            className="login-subtitle login-mode-switch-fade"
           >
             {isRegister
               ? "Fill in your details to request Admin approval"
@@ -295,7 +295,7 @@ export default function LoginPage({ onLogin, notice }) {
         </div>
 
         {/* แถบสลับแท็บ เข้าสู่ระบบ / สมัครบัญชี (ไม่มีอิโมจิ) */}
-        <div className={styles.loginTabs}>
+        <div className="login-tabs">
           <button
             type="button"
             onClick={() => {
@@ -304,10 +304,10 @@ export default function LoginPage({ onLogin, notice }) {
               setError("");
               setSuccess("");
             }}
-            className={`${styles.modeTab} ${
+            className={`login-mode-tab ${
               !isRegister
-                ? styles.modeTabActive
-                : styles.modeTabIdle
+                ? "login-mode-tab-active"
+                : "login-mode-tab-idle"
             }`}
           >
             Sign In
@@ -319,10 +319,10 @@ export default function LoginPage({ onLogin, notice }) {
               setError("");
               setSuccess("");
             }}
-            className={`${styles.modeTab} ${
+            className={`login-mode-tab ${
               isRegister
-                ? styles.modeTabActive
-                : styles.modeTabIdle
+                ? "login-mode-tab-active"
+                : "login-mode-tab-idle"
             }`}
           >
             Request Access
@@ -330,24 +330,24 @@ export default function LoginPage({ onLogin, notice }) {
         </div>
 
         {notice && !error && (
-          <div className={styles.loginAlertError}>
-            <AlertCircle className={styles.loginAlertIcon} />
+          <div className="login-alert-error">
+            <AlertCircle className="login-alert-icon" />
             <span>{notice}</span>
           </div>
         )}
 
         {/* กล่องข้อความแจ้งเตือนข้อผิดพลาด */}
         {error && (
-          <div className={styles.loginAlertError}>
-            <AlertCircle className={styles.loginAlertIcon} />
+          <div className="login-alert-error">
+            <AlertCircle className="login-alert-icon" />
             <span>{error}</span>
           </div>
         )}
 
         {/* กล่องแจ้งเตือนความสำเร็จ */}
         {success && (
-          <div className={styles.loginAlertSuccess}>
-            <CheckCircle2 className={styles.loginAlertSuccessIcon} />
+          <div className="login-alert-success">
+            <CheckCircle2 className="login-alert-success-icon" />
             <span>{success}</span>
           </div>
         )}
@@ -356,9 +356,9 @@ export default function LoginPage({ onLogin, notice }) {
           /* ============================================================== */
           /* ฟอร์มลืมรหัสผ่าน: กรอกข้อมูลเดิมให้แอดมินตรวจ                     */
           /* ============================================================== */
-          <form key="forgot" onSubmit={handleForgot} className={`${styles.registerForm} ${styles.modeSwitchIn}`}>
+          <form key="forgot" onSubmit={handleForgot} className="login-register-form login-mode-switch-in">
             <div>
-              <label className={styles.registerFieldLabel}>User ID</label>
+              <label className="login-register-field-label">User ID</label>
               <input
                 type="text"
                 inputMode="numeric"
@@ -366,109 +366,109 @@ export default function LoginPage({ onLogin, notice }) {
                 value={fgEmployeeId}
                 onChange={(e) => setFgEmployeeId(e.target.value.replace(/[^0-9]/g, ""))}
                 placeholder="8-digit number"
-                className={styles.registerInputUsername}
+                className="login-register-input-username"
               />
             </div>
 
-            <div className={styles.registerPasswordGrid}>
+            <div className="login-register-password-grid">
               <div>
-                <label className={styles.registerFieldLabel}>First Name</label>
+                <label className="login-register-field-label">First Name</label>
                 <input
                   type="text"
                   value={fgFirstName}
                   onChange={(e) => setFgFirstName(e.target.value)}
                   placeholder="First name"
                   maxLength={MAX_NAME}
-                  className={styles.registerInputFullname}
+                  className="login-register-input-fullname"
                 />
               </div>
               <div>
-                <label className={styles.registerFieldLabel}>Last Name</label>
+                <label className="login-register-field-label">Last Name</label>
                 <input
                   type="text"
                   value={fgLastName}
                   onChange={(e) => setFgLastName(e.target.value)}
                   placeholder="Last name"
                   maxLength={MAX_NAME}
-                  className={styles.registerInputFullname}
+                  className="login-register-input-fullname"
                 />
               </div>
             </div>
 
             <div>
-              <label className={styles.registerFieldLabel}>Email</label>
+              <label className="login-register-field-label">Email</label>
               <input
                 type="email"
                 value={fgEmail}
                 onChange={(e) => setFgEmail(e.target.value)}
                 placeholder="name@company.com"
-                className={styles.registerInputFullname}
+                className="login-register-input-fullname"
               />
             </div>
 
-            <button type="submit" disabled={loading} className={styles.loginSubmitButton}>
+            <button type="submit" disabled={loading} className="login-submit-button">
               <span>Submit Request</span>
-              <ArrowRight className={styles.loginIcon} />
+              <ArrowRight className="login-icon" />
             </button>
           </form>
         ) : !isRegister ? (
           /* ============================================================== */
           /* 1. ฟอร์มเข้าสู่ระบบ (ธีม Haier Blue)                            */
           /* ============================================================== */
-          <form key="login" onSubmit={handleSubmit} className={`${styles.loginForm} ${styles.modeSwitchIn}`}>
+          <form key="login" onSubmit={handleSubmit} className="login-form login-mode-switch-in">
             {/* ช่องกรอกรหัสผู้ใช้งาน */}
             <div>
-              <label className={styles.loginFieldLabel}>
+              <label className="login-field-label">
                 User ID
               </label>
-              <div className={styles.loginInputWrap}>
-                <div className={styles.loginInputIconWrap}>
-                  <User className={styles.loginIcon} />
+              <div className="login-input-wrap">
+                <div className="login-input-icon-wrap">
+                  <User className="login-icon" />
                 </div>
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="User ID"
-                  className={styles.loginInputUsername}
+                  className="login-input-username"
                 />
               </div>
             </div>
 
             {/* ช่องกรอกรหัสผ่าน */}
             <div>
-              <label className={styles.loginFieldLabel}>
+              <label className="login-field-label">
                 Password
               </label>
-              <div className={styles.loginInputWrap}>
-                <div className={styles.loginInputIconWrap}>
-                  <Lock className={styles.loginIcon} />
+              <div className="login-input-wrap">
+                <div className="login-input-icon-wrap">
+                  <Lock className="login-icon" />
                 </div>
                 <input
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className={styles.loginInputPassword}
+                  className="login-input-password"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className={styles.loginTogglePassword}
+                  className="login-toggle-password"
                 >
-                  {showPassword ? <EyeOff className={styles.loginIcon} /> : <Eye className={styles.loginIcon} />}
+                  {showPassword ? <EyeOff className="login-icon" /> : <Eye className="login-icon" />}
                 </button>
               </div>
             </div>
 
             {/* จดจำการเข้าสู่ระบบ & ลืมรหัสผ่าน */}
-            <div className={styles.loginOptionsRow}>
-              <label className={styles.loginRememberLabel}>
+            <div className="login-options-row">
+              <label className="login-remember-label">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className={styles.loginCheckbox}
+                  className="login-checkbox"
                 />
                 <span>Remember me</span>
               </label>
@@ -479,7 +479,7 @@ export default function LoginPage({ onLogin, notice }) {
                   setError("");
                   setSuccess("");
                 }}
-                className={styles.loginForgotButton}
+                className="login-forgot-button"
               >
                 Forgot password?
               </button>
@@ -489,20 +489,20 @@ export default function LoginPage({ onLogin, notice }) {
             <button
               type="submit"
               disabled={loading}
-              className={styles.loginSubmitButton}
+              className="login-submit-button"
             >
               {loading ? (
-                <span className={styles.loginSpinnerWrap}>
-                  <svg className={styles.loginSpinner} viewBox="0 0 24 24" fill="none">
-                    <circle className={styles.loginSpinnerTrack} cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className={styles.loginSpinnerHead} fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                <span className="login-spinner-wrap">
+                  <svg className="login-spinner" viewBox="0 0 24 24" fill="none">
+                    <circle className="login-spinner-track" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="login-spinner-head" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
                   Signing in...
                 </span>
               ) : (
                 <>
                   <span>Sign In</span>
-                  <ArrowRight className={styles.loginIcon} />
+                  <ArrowRight className="login-icon" />
                 </>
               )}
             </button>
@@ -511,9 +511,9 @@ export default function LoginPage({ onLogin, notice }) {
           /* ============================================================== */
           /* 2. ฟอร์มสมัครบัญชีใหม่                                          */
           /* ============================================================== */
-          <form key="register" onSubmit={handleRegister} className={`${styles.registerForm} ${styles.modeSwitchIn}`}>
+          <form key="register" onSubmit={handleRegister} className="login-register-form login-mode-switch-in">
             <div>
-              <label className={styles.registerFieldLabel}>User ID</label>
+              <label className="login-register-field-label">User ID</label>
               <input
                 type="text"
                 inputMode="numeric"
@@ -521,68 +521,68 @@ export default function LoginPage({ onLogin, notice }) {
                 value={regEmployeeId}
                 onChange={(e) => setRegEmployeeId(e.target.value.replace(/[^0-9]/g, ""))}
                 placeholder="8-digit number"
-                className={styles.registerInputUsername}
+                className="login-register-input-username"
               />
             </div>
 
-            <div className={styles.registerPasswordGrid}>
+            <div className="login-register-password-grid">
               <div>
-                <label className={styles.registerFieldLabel}>First Name</label>
+                <label className="login-register-field-label">First Name</label>
                 <input
                   type="text"
                   value={regFirstName}
                   onChange={(e) => setRegFirstName(e.target.value)}
                   placeholder="First name"
                   maxLength={MAX_NAME}
-                  className={styles.registerInputFullname}
+                  className="login-register-input-fullname"
                 />
               </div>
               <div>
-                <label className={styles.registerFieldLabel}>Last Name</label>
+                <label className="login-register-field-label">Last Name</label>
                 <input
                   type="text"
                   value={regLastName}
                   onChange={(e) => setRegLastName(e.target.value)}
                   placeholder="Last name"
                   maxLength={MAX_NAME}
-                  className={styles.registerInputFullname}
+                  className="login-register-input-fullname"
                 />
               </div>
             </div>
 
             <div>
-              <label className={styles.registerFieldLabel}>Email</label>
+              <label className="login-register-field-label">Email</label>
               <input
                 type="email"
                 value={regEmail}
                 onChange={(e) => setRegEmail(e.target.value)}
                 placeholder="name@company.com"
-                className={styles.registerInputFullname}
+                className="login-register-input-fullname"
               />
             </div>
 
             <div>
-              <label className={styles.registerFieldLabel}>Department</label>
+              <label className="login-register-field-label">Department</label>
               <RoleSelect roles={roles} value={regRole} onChange={setRegRole} />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className={styles.loginSubmitButton}
+              className="login-submit-button"
             >
               {loading ? (
-                <span className={styles.loginSpinnerWrap}>
-                  <svg className={styles.loginSpinner} viewBox="0 0 24 24" fill="none">
-                    <circle className={styles.loginSpinnerTrack} cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className={styles.loginSpinnerHead} fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                <span className="login-spinner-wrap">
+                  <svg className="login-spinner" viewBox="0 0 24 24" fill="none">
+                    <circle className="login-spinner-track" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="login-spinner-head" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
                   Submitting...
                 </span>
               ) : (
                 <>
                   <span>Submit Request</span>
-                  <ArrowRight className={styles.loginIcon} />
+                  <ArrowRight className="login-icon" />
                 </>
               )}
             </button>
@@ -590,9 +590,9 @@ export default function LoginPage({ onLogin, notice }) {
         )}
 
         {/* สลับไป-มาระหว่างเข้าสู่ระบบกับสมัครบัญชี */}
-        <div className={styles.loginSwitchMode}>
+        <div className="login-switch-mode">
           {isForgot && !isRegister ? (
-            <p className={styles.loginSwitchText}>
+            <p className="login-switch-text">
               <button
                 type="button"
                 onClick={() => {
@@ -600,13 +600,13 @@ export default function LoginPage({ onLogin, notice }) {
                   setError("");
                   setSuccess("");
                 }}
-                className={styles.loginSwitchButton}
+                className="login-switch-button"
               >
                 ← Back to Sign In
               </button>
             </p>
           ) : !isRegister ? (
-            <p className={styles.loginSwitchText}>
+            <p className="login-switch-text">
               Don&apos;t have an account?{" "}
               <button
                 type="button"
@@ -615,13 +615,13 @@ export default function LoginPage({ onLogin, notice }) {
                   setError("");
                   setSuccess("");
                 }}
-                className={styles.loginSwitchButton}
+                className="login-switch-button"
               >
                 Request Access
               </button>
             </p>
           ) : (
-            <p className={styles.loginSwitchText}>
+            <p className="login-switch-text">
               Already have an account?{" "}
               <button
                 type="button"
@@ -631,7 +631,7 @@ export default function LoginPage({ onLogin, notice }) {
                   setError("");
                   setSuccess("");
                 }}
-                className={styles.loginSwitchButton}
+                className="login-switch-button"
               >
                 Sign In
               </button>
@@ -642,30 +642,30 @@ export default function LoginPage({ onLogin, notice }) {
       </div>
 
       {confirmOpen && (
-        <div className={styles.loginModalBackdrop}>
-          <div className={styles.loginModal} role="dialog" aria-modal="true">
-            <div className={`${styles.loginModalIcon} ${styles.loginModalIconWarn}`}>
-              <AlertCircle className={styles.iconLg} />
+        <div className="login-modal-backdrop">
+          <div className="login-modal" role="dialog" aria-modal="true">
+            <div className="login-modal-icon login-modal-icon-warn">
+              <AlertCircle className="login-icon-lg" />
             </div>
-            <h2 className={styles.loginModalTitle}>Confirm Request</h2>
-            <p className={styles.loginModalText}>
+            <h2 className="login-modal-title">Confirm Request</h2>
+            <p className="login-modal-text">
               {confirmOpen === "forgot"
                 ? "Please verify your information before confirming."
                 : "Requests cannot be edited after submission. Please verify your details."}
             </p>
             {confirmOpen === "forgot" ? (
-              <dl className={styles.loginModalSummary}>
+              <dl className="login-modal-summary">
                 <dt>User ID</dt>
-                <dd className={styles.mono}>{fgEmployeeId}</dd>
+                <dd className="login-mono">{fgEmployeeId}</dd>
                 <dt>Full Name</dt>
                 <dd>{fgFirstName.trim()} {fgLastName.trim()}</dd>
                 <dt>Email</dt>
                 <dd>{fgEmail.trim()}</dd>
               </dl>
             ) : (
-              <dl className={styles.loginModalSummary}>
+              <dl className="login-modal-summary">
                 <dt>User ID</dt>
-                <dd className={styles.mono}>{regEmployeeId}</dd>
+                <dd className="login-mono">{regEmployeeId}</dd>
                 <dt>Full Name</dt>
                 <dd>{regFirstName.trim()} {regLastName.trim()}</dd>
                 <dt>Email</dt>
@@ -674,12 +674,12 @@ export default function LoginPage({ onLogin, notice }) {
                 <dd>{selectedRole ? roleLabel(selectedRole) : regRole}</dd>
               </dl>
             )}
-            <div className={styles.loginModalActions}>
+            <div className="login-modal-actions">
               <button
                 type="button"
                 onClick={() => setConfirmOpen(false)}
                 disabled={loading}
-                className={styles.loginModalCancel}
+                className="login-modal-cancel"
               >
                 Edit Details
               </button>
@@ -687,7 +687,7 @@ export default function LoginPage({ onLogin, notice }) {
                 type="button"
                 onClick={confirmOpen === "forgot" ? confirmForgot : confirmRegister}
                 disabled={loading}
-                className={styles.loginModalConfirm}
+                className="login-modal-confirm"
               >
                 {loading ? "Submitting..." : "Confirm Submit"}
               </button>
@@ -697,18 +697,18 @@ export default function LoginPage({ onLogin, notice }) {
       )}
 
       {doneOpen && (
-        <div className={styles.loginModalBackdrop}>
-          <div className={`${styles.loginModal} ${styles.center}`} role="dialog" aria-modal="true">
-            <div className={`${styles.loginModalIcon} ${styles.loginModalIconSuccess}`}>
-              <CheckCircle2 className={styles.iconLg} />
+        <div className="login-modal-backdrop">
+          <div className="login-modal login-center" role="dialog" aria-modal="true">
+            <div className="login-modal-icon login-modal-icon-success">
+              <CheckCircle2 className="login-icon-lg" />
             </div>
-            <h2 className={styles.loginModalTitle}>Request Submitted</h2>
-            <p className={styles.loginModalText}>
+            <h2 className="login-modal-title">Request Submitted</h2>
+            <p className="login-modal-text">
               {doneOpen === "forgot"
                 ? "Waiting for Admin approval to receive a password reset link."
                 : "Waiting for Admin approval to receive a password setup link."}
             </p>
-            <button type="button" onClick={backToLogin} className={`${styles.loginModalConfirm} ${styles.full}`}>
+            <button type="button" onClick={backToLogin} className="login-modal-confirm login-full">
               Back to Sign In
             </button>
           </div>

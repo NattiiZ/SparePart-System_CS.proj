@@ -22,9 +22,9 @@ import { openPackingList } from "./open-packing-list";
 import PackingWorkstation from "./station/packing-station";
 import PackingPricePage from "./price/packing-price";
 
-import dropdownStyles from "../../styles/components/dropdown.module.css";
-import packingPageStyles from "../../styles/pages/packing.module.css";
-import orderPageStyles from "../../styles/pages/orders.module.css";
+import "../../styles/components/dropdown.css";
+import "../../styles/pages/packing.css";
+import "../../styles/pages/orders.css";
 import Pager from "../../components/pager";
 import PackingInfo from "./packing-info";
 import PackingRowMenu from "./packing-menu";
@@ -388,10 +388,9 @@ export default function PackingPage({ currentUser, onNavigate }) {
   useLayoutEffect(() => {
     const box = tableScrollRef.current;
     if (!box) return;
-    const P = packingPageStyles;
     let side = 0, slash = 0;
-    box.querySelectorAll(`.${P.qtyProgress} .${P.qtyPacked}, .${P.qtyProgress} .${P.qtyTotal}`).forEach((el) => { side = Math.max(side, el.offsetWidth); });
-    box.querySelectorAll(`.${P.qtyProgress} .${P.qtySlash}`).forEach((el) => { slash = Math.max(slash, el.offsetWidth); });
+    box.querySelectorAll(`.packing-qty-progress .packing-qty-packed, .packing-qty-progress .packing-qty-total`).forEach((el) => { side = Math.max(side, el.offsetWidth); });
+    box.querySelectorAll(`.packing-qty-progress .packing-qty-slash`).forEach((el) => { slash = Math.max(slash, el.offsetWidth); });
     // เลขซ้าย/ขวาช่องเท่ากัน (/ อยู่กลาง) + ช่องไฟ 3px×2 + padding กรอบหลาย SO 8px×2 + เผื่อ 2px
     if (side) box.style.setProperty("--qty-w", `${side * 2 + slash + 6 + 16 + 2}px`);
   }, [shownGroups, expanded, inDetail]);
@@ -420,17 +419,17 @@ export default function PackingPage({ currentUser, onNavigate }) {
     const Icon = !active ? ChevronsUpDown : sort.dir === "asc" ? ChevronUp : ChevronDown;
     return (
       <th
-        className={`${packingPageStyles.thSort} ${widthClass}`}
+        className={`packing-th-sort ${widthClass}`}
         aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
       >
         <button
           type="button"
-          className={`${orderPageStyles.sortBtn} ${active ? orderPageStyles.sortBtnOn : ""}`}
+          className={`orders-sort-btn ${active ? "orders-sort-btn-on" : ""}`}
           onClick={() => toggleSort(key)}
           title="Sort"
         >
           {label}
-          <Icon className={orderPageStyles.sortIcon} />
+          <Icon className="orders-sort-icon" />
         </button>
       </th>
     );
@@ -438,19 +437,19 @@ export default function PackingPage({ currentUser, onNavigate }) {
 
   // แถวใบย่อย (1 SO + 1 Week) = หน่วยที่แพ็ค / child = แสดงใต้แถว PO ที่กางอยู่
   const renderSubRow = (group, child = false, leaving = false, last = false) => (
-                        <tr key={group.key} className={`${packingPageStyles.packingRow} ${child ? packingPageStyles.subRow : ""} ${child && last ? packingPageStyles.subRowLast : ""} ${leaving ? packingPageStyles.subRowOut : ""} ${child && soHit(group) ? packingPageStyles.subRowHit : ""} ${child && isPicked(group) ? packingPageStyles.subRowPicked : ""} ${group.statusTone === "cancel" ? packingPageStyles.rowCancel : ""}`}>
+                        <tr key={group.key} className={`packing-row ${child ? "packing-subRow" : ""} ${child && last ? "packing-subRowLast" : ""} ${leaving ? "packing-subRowOut" : ""} ${child && soHit(group) ? "packing-subRowHit" : ""} ${child && isPicked(group) ? "packing-subRowPicked" : ""} ${group.statusTone === "cancel" ? "packing-rowCancel" : ""}`}>
                           {child ? (
                             /* แถว SO ใต้ PO: ช่องติ๊ก + เลข SO + ป้าย (Urgent/Combined) + สัปดาห์/วันส่ง */
-                            <td className={packingPageStyles.cellSub}>
-                              <label className={packingPageStyles.subLabel}>
+                            <td className="packing-cell-sub">
+                              <label className="packing-subLabel">
                                 {/* ช่องติ๊กอยู่หน้าสุด (ตรงกับช่องไอคอนของแถว PO) */}
-                                <span className={packingPageStyles.subPickSlot}>
+                                <span className="packing-sub-pick-slot">
                                   {canPack && (() => {
                                     const blocked = !canPickSub(group);
                                     return (
                                       <input
                                         type="checkbox"
-                                        className={packingPageStyles.subPick}
+                                        className="packing-sub-pick"
                                         checked={!blocked && isPicked(group)}
                                         disabled={blocked}
                                         onChange={() => {}}
@@ -462,13 +461,13 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                   })()}
                                 </span>
                                 {/* บรรทัดบน = เลข SO (+ ⚠ ด่วน / Combined) / บรรทัดล่าง = เลข PO (ตัวเล็กสีเทา) */}
-                                <span className={packingPageStyles.subText}>
-                                  <span className={packingPageStyles.subSo}>
+                                <span className="packing-sub-text">
+                                  <span className="packing-sub-so">
                                     <Highlight text={group.so} q={searchQ} />
-                                    {group.urgent && <TriangleAlert className={packingPageStyles.subUrgent} role="img" aria-label="Urgent" title="Urgent" />}
+                                    {group.urgent && <TriangleAlert className="packing-sub-urgent" role="img" aria-label="Urgent" title="Urgent" />}
                                     {comboNo.has(group.key) && (
                                       <span
-                                        className={`${packingPageStyles.comboNum} ${[packingPageStyles.comboC1, packingPageStyles.comboC2, packingPageStyles.comboC3, packingPageStyles.comboC4][(comboNo.get(group.key) - 1) % 4]}`}
+                                        className={`packing-combo-num ${["packing-combo-c1", "packing-combo-c2", "packing-combo-c3", "packing-combo-c4"][(comboNo.get(group.key) - 1) % 4]}`}
                                         title={`Combined set ${comboNo.get(group.key)}: ${memberOf.get(group.key).members.map((k) => subByKey.get(k)?.so).filter(Boolean).join(", ")}`}
                                       >
                                         {/* วาดเลขใน SVG ให้อยู่กลางวงพอดี ไม่ขึ้นกับความสูงบรรทัดของฟอนต์ */}
@@ -478,48 +477,48 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                       </span>
                                     )}
                                   </span>
-                                  <span className={packingPageStyles.subOf} title={`PO ${group.poNo}`}>
-                                    <span className={packingPageStyles.subPo}><Highlight text={group.poNo} q={searchQ} /></span>
+                                  <span className="packing-sub-of" title={`PO ${group.poNo}`}>
+                                    <span className="packing-sub-po"><Highlight text={group.poNo} q={searchQ} /></span>
                                   </span>
                                 </span>
                               </label>
                             </td>
                           ) : (
                             /* ชื่อผู้สั่ง + รายละเอียดใบสั่งซื้อย่อย (SO + PO) */
-                            <td className={packingPageStyles.cellCustomer}>
+                            <td className="packing-cell-customer">
                               {/* ช่องหน้าเลข PO กว้างตายตัว (มี/ไม่มีไอคอนด่วน เลข PO ก็ตรงแนว) เหมือนหน้า Orders */}
-                              <span className={`${orderPageStyles.orderPo} ${packingPageStyles.poNumber}`}>
-                                <span className={orderPageStyles.orderDotSlot}>
+                              <span className="orders-order-po packing-po-number">
+                                <span className="orders-order-dot-slot">
                                   {group.urgent && (
-                                    <TriangleAlert className={orderPageStyles.orderUrgentMark} role="img" aria-label="Urgent" title="Urgent" />
+                                    <TriangleAlert className="orders-order-urgent-mark" role="img" aria-label="Urgent" title="Urgent" />
                                   )}
                                 </span>
-                                <span className={packingPageStyles.poText} title={group.poNo}><Highlight text={group.poNo} q={searchQ} /></span>
+                                <span className="packing-po-text" title={group.poNo}><Highlight text={group.poNo} q={searchQ} /></span>
                               </span>
                               <div
                                 title={group.customer}
-                                className={`${packingPageStyles.customerLine} ${packingPageStyles.customerLineMuted}`}
+                                className="packing-customer-line packing-customer-line-muted"
                               >
-                                <span className={packingPageStyles.customerName}>
+                                <span className="packing-customer-name">
                                  <Highlight text={group.customer} q={searchQ} />
                                 </span>
                               </div>
                             </td>
                           )}
 
-                          <td className={packingPageStyles.cellSo}>
+                          <td className="packing-cell-so">
                             {soLooksWrong(group.so) ? (
-                              <span className={packingPageStyles.soWarn} title="This SO doesn't look like a valid SO number. Check the Excel file.">
+                              <span className="packing-soWarn" title="This SO doesn't look like a valid SO number. Check the Excel file.">
                                 <Highlight text={group.so} q={searchQ} />
                               </span>
                             ) : <Highlight text={group.so} q={searchQ} />}
                           </td>
 
-                          <td className={packingPageStyles.cellItems}>
+                          <td className="packing-cell-items">
                             {group.itemCount.toLocaleString()}
                           </td>
                           {/* ระหว่างแพ็ค: แสดง ชิ้นที่ลงกล่องแล้ว/ทั้งหมด */}
-                          <td className={packingPageStyles.cellQty}>
+                          <td className="packing-cell-qty">
                             {(() => {
                               const rec = recFor(group);
                               const prog = packedProgress(rec, group);
@@ -529,13 +528,13 @@ export default function PackingPage({ currentUser, onNavigate }) {
                               }
                               const full = prog.total > 0 && prog.packed >= prog.total;
                               return (
-                                <span className={`${packingPageStyles.qtyProgress} ${full ? packingPageStyles.qtyFull : ""} ${String(prog.packed).length + String(prog.total).length > 6 ? packingPageStyles.qtyLong : ""}`} title={`${prog.packed} of ${prog.total} pcs packed`}>
-                                  <span className={packingPageStyles.qtyNums}>
-                                    <span className={packingPageStyles.qtyPacked}>{prog.packed.toLocaleString()}</span>
-                                    <span className={packingPageStyles.qtySlash}>/</span>
-                                    <span className={packingPageStyles.qtyTotal}>{prog.total.toLocaleString()}</span>
+                                <span className={`packing-qty-progress ${full ? "packing-qty-full" : ""} ${String(prog.packed).length + String(prog.total).length > 6 ? "packing-qty-long" : ""}`} title={`${prog.packed} of ${prog.total} pcs packed`}>
+                                  <span className="packing-qty-nums">
+                                    <span className="packing-qty-packed">{prog.packed.toLocaleString()}</span>
+                                    <span className="packing-qty-slash">/</span>
+                                    <span className="packing-qty-total">{prog.total.toLocaleString()}</span>
                                   </span>
-                                  <span className={packingPageStyles.qtyBar}>
+                                  <span className="packing-qty-bar">
                                     <span style={{ width: `${prog.total > 0 ? Math.round((prog.packed / prog.total) * 100) : 0}%` }} />
                                   </span>
                                 </span>
@@ -543,18 +542,18 @@ export default function PackingPage({ currentUser, onNavigate }) {
                             })()}
                           </td>
                           {/* Week */}
-                          <td className={packingPageStyles.cellWeek}>
+                          <td className="packing-cell-week">
                             <Highlight text={group.week} q={searchQ} />
                           </td>
 
                           {/* Aging */}
-                          <td className={packingPageStyles.cellCenter}>
+                          <td className="packing-cell-center">
                             {/* แสดงจำนวนวันแบบหน้า Orders (ติดลบ = เลยกำหนด) */}
                             {group.agingLevel === "muted" || group.agingDays == null ? (
-                              <span className={orderPageStyles.dash}>-</span>
+                              <span className="orders-dash">-</span>
                             ) : (
                               <span
-                                className={`${orderPageStyles.agingValue} ${AGING_CLASS[group.agingLevel] || ""}`}
+                                className={`orders-aging-value ${AGING_CLASS[group.agingLevel] || ""}`}
                                 title={group.agingDone ? "Packed. Most overdue item (days from the delivery date)" : "Most overdue item (days from the delivery date)"}
                               >
                                 {group.agingDays}
@@ -563,9 +562,9 @@ export default function PackingPage({ currentUser, onNavigate }) {
                           </td>
 
                           {/* สถานะ + ความคืบหน้าการแพ็ค */}
-                          <td className={packingPageStyles.cellCenter}>
-                            <div className={packingPageStyles.statusInline}>
-                              <span className={`${packingPageStyles.statusTag} ${{ pending: packingPageStyles.statusTagPending, done: packingPageStyles.statusTagDone, cancel: packingPageStyles.statusTagCancel }[group.statusTone] || ""} ${packedProgress(recFor(group)) && recFor(group).status !== "confirmed" && group.statusTone === "pending" ? packingPageStyles.statusTagWorking : ""}`}
+                          <td className="packing-cell-center">
+                            <div className="packing-status-inline">
+                              <span className={`packing-status-tag ${{ pending: "packing-status-tag-pending", done: "packing-status-tag-done", cancel: "packing-status-tag-cancel" }[group.statusTone] || ""} ${packedProgress(recFor(group)) && recFor(group).status !== "confirmed" && group.statusTone === "pending" ? "packing-status-tag-working" : ""}`}
                                 title={packedProgress(recFor(group)) && recFor(group).status !== "confirmed" && group.statusTone === "pending" ? "Packing in progress" : undefined}>
                                 {group.statusLabel}
                               </span>
@@ -574,7 +573,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                           </td>
 
                           {/* ปุ่มหลัก + เมนู ⋯ อยู่กลางช่องทุกแถว */}
-                          <td className={packingPageStyles.cellActions}>
+                          <td className="packing-cell-actions">
                             {(() => {
                               const savedRec = recFor(group);
                               const hasSaved = Boolean(savedRec && savedRec.boxCount > 0);
@@ -583,34 +582,34 @@ export default function PackingPage({ currentUser, onNavigate }) {
                               // ยืนยันราคาแล้ว = ปุ่ม Price เปลี่ยนเป็น View (แบบเดียวกับ Pack)
                               const priced = savedRec?.priceStatus === "confirmed";
                               return (
-                                <div className={packingPageStyles.actionGroup}>
+                                <div className="packing-action-group">
                                   {/* ปุ่มหลักอยู่กลางช่องเสมอ ปุ่ม ⋯ ลอยต่อทางขวา (มี/ไม่มี ปุ่มหลักก็ไม่ขยับ) */}
-                                  <span className={packingPageStyles.actionAnchor}>
+                                  <span className="packing-action-anchor">
                                   {/* ปุ่มหลัก = งานของ role: ฝ่ายแพ็ค → Pack/View, ฝ่ายขาย → Price */}
                                   {canPack && child && isPicked(group) && picked.keys.length >= 2 ? (
                                     /* ติ๊กไว้แพ็ครวมแล้ว: แพ็คเดี่ยวไม่ได้ (เอาติ๊กออกก่อน) */
-                                    <button type="button" className={`${packingPageStyles.actionMain} ${packingPageStyles.actionMainPicked}`} disabled title="Untick to pack this SO alone">
-                                      <Layers className={packingPageStyles.iconSm} />
+                                    <button type="button" className="packing-action-main packing-action-main-picked" disabled title="Untick to pack this SO alone">
+                                      <Layers className="packing-icon-sm" />
                                       <span>Selected</span>
                                     </button>
                                   ) : canPack && !(isAdmin && group.statusTone === "done") ? (
                                     <button
                                       type="button"
-                                      className={`${packingPageStyles.actionMain} ${confirmed ? packingPageStyles.actionMainView : ""}`}
+                                      className={`packing-action-main ${confirmed ? "packing-action-main-view" : ""}`}
                                       onClick={() => openStation(packTarget(group))}
                                     >
-                                      <PackageCheck className={packingPageStyles.iconSm} />
+                                      <PackageCheck className="packing-icon-sm" />
                                       <span>{confirmed ? "View" : "Pack"}</span>
                                     </button>
                                   ) : canPrice ? (
                                     <button
                                       type="button"
-                                      className={`${packingPageStyles.actionMain} ${priced ? packingPageStyles.actionMainView : packingPageStyles.actionMainPrice}`}
+                                      className={`packing-action-main ${priced ? "packing-action-main-view" : "packing-action-main-price"}`}
                                       disabled={!showPrice}
                                       title={!showPrice ? "Available once packing is finished" : priced ? "View price" : "Set price"}
                                       onClick={() => handleOpenPrice(group)}
                                     >
-                                      <CircleDollarSign className={packingPageStyles.iconSm} />
+                                      <CircleDollarSign className="packing-icon-sm" />
                                       <span>{priced ? "View" : "Price"}</span>
                                     </button>
                                   ) : null}
@@ -637,39 +636,39 @@ export default function PackingPage({ currentUser, onNavigate }) {
     const shown = expanded.has(po.key) || po.subs.some(soHit);
     // กำลังหุบ: ปุ่ม/สีแถวกลับเป็นปิดทันที แต่แถว SO ยังอยู่จนแอนิเมชันจบ
     const open = shown && !leaving;
-    const tone = { pending: packingPageStyles.statusTagPending, done: packingPageStyles.statusTagDone, cancel: packingPageStyles.statusTagCancel }[po.statusTone] || "";
+    const tone = { pending: "packing-status-tag-pending", done: "packing-status-tag-done", cancel: "packing-status-tag-cancel" }[po.statusTone] || "";
     const head = (
       <tr
         key={po.key}
-        className={`${packingPageStyles.packingRow} ${packingPageStyles.poRow} ${open ? packingPageStyles.poRowOpen : ""}`}
+        className={`packing-row packing-poRow ${open ? "packing-poRowOpen" : ""}`}
         onClick={() => toggleExpand(po.key)}
       >
-        <td className={packingPageStyles.cellCustomer}>
-          <span className={`${orderPageStyles.orderPo} ${packingPageStyles.poNumber}`}>
-            <span className={orderPageStyles.orderDotSlot}>
-              {po.urgent && <TriangleAlert className={orderPageStyles.orderUrgentMark} role="img" aria-label="Has urgent SO" title="Has urgent SO" />}
+        <td className="packing-cell-customer">
+          <span className="orders-order-po packing-po-number">
+            <span className="orders-order-dot-slot">
+              {po.urgent && <TriangleAlert className="orders-order-urgent-mark" role="img" aria-label="Has urgent SO" title="Has urgent SO" />}
             </span>
-            <span className={packingPageStyles.poText} title={po.poNo}><Highlight text={po.poNo} q={searchQ} /></span>
+            <span className="packing-po-text" title={po.poNo}><Highlight text={po.poNo} q={searchQ} /></span>
           </span>
           <div
             title={po.customer}
-            className={packingPageStyles.customerLine}
+            className="packing-customer-line"
           >
-            <span className={packingPageStyles.customerName}><Highlight text={po.customer} q={searchQ} /></span>
+            <span className="packing-customer-name"><Highlight text={po.customer} q={searchQ} /></span>
           </div>
         </td>
-        <td className={packingPageStyles.cellSo}>
+        <td className="packing-cell-so">
           {/* หลาย SO: บอกจำนวน (ชี้ดูเลข SO ทั้งหมด / กางดูราย SO) */}
           {po.sos.length === 1 ? po.sos[0] : (
-            <span className={packingPageStyles.multiVal} title={`${po.sos.length} SOs in this PO\n${po.subs.map((g) => `${g.urgent ? "⚠ " : ""}${g.so} · ${g.week}`).join("\n")}`}>
+            <span className="packing-multi-val" title={`${po.sos.length} SOs in this PO\n${po.subs.map((g) => `${g.urgent ? "⚠ " : ""}${g.so} · ${g.week}`).join("\n")}`}>
               {po.sos.length} SOs
             </span>
           )}
         </td>
-        <td className={packingPageStyles.cellItems}>
-          <span className={`${packingPageStyles.multiVal} ${packingPageStyles.multiNum}`} title={`Total of ${po.subs.length} SO/week`}>{po.itemCount.toLocaleString()}</span>
+        <td className="packing-cell-items">
+          <span className="packing-multi-val packing-multi-num" title={`Total of ${po.subs.length} SO/week`}>{po.itemCount.toLocaleString()}</span>
         </td>
-        <td className={packingPageStyles.cellQty}>
+        <td className="packing-cell-qty">
           {(() => {
             // ยอดแพ็ครวมทั้ง PO: ไม่นับ SO ที่ยกเลิก / ใบแพ็ครวม (Combined) นับครั้งเดียว
             const live = po.subs.filter((g) => g.statusTone !== "cancel");
@@ -677,64 +676,64 @@ export default function PackingPage({ currentUser, onNavigate }) {
             const recs = new Set();
             live.forEach((g) => { const r = recFor(g); if (packedProgress(r)) recs.add(r); });
             if (!recs.size) {
-              return <span className={`${packingPageStyles.multiVal} ${packingPageStyles.multiNum}`} title={`Total pcs of ${live.length} SO/week`}>{total.toLocaleString()}</span>;
+              return <span className="packing-multi-val packing-multi-num" title={`Total pcs of ${live.length} SO/week`}>{total.toLocaleString()}</span>;
             }
             const packed = Math.min([...recs].reduce((n, r) => n + packedProgress(r).packed, 0), total);
             const full = total > 0 && packed >= total;
             return (
-              <span className={`${packingPageStyles.qtyProgress} ${packingPageStyles.qtyRoll} ${full ? packingPageStyles.qtyFull : ""} ${String(packed).length + String(total).length > 6 ? packingPageStyles.qtyLong : ""}`} title={`Whole PO: ${packed.toLocaleString()} of ${total.toLocaleString()} pcs packed (${total > 0 ? Math.floor((packed / total) * 100) : 0}%, ${live.length} SO/week)`}>
-                <span className={packingPageStyles.qtyNums}>
-                  <span className={packingPageStyles.qtyPacked}>{packed.toLocaleString()}</span>
-                  <span className={packingPageStyles.qtySlash}>/</span>
-                  <span className={packingPageStyles.qtyTotal}>{total.toLocaleString()}</span>
+              <span className={`packing-qty-progress packing-qty-roll ${full ? "packing-qty-full" : ""} ${String(packed).length + String(total).length > 6 ? "packing-qty-long" : ""}`} title={`Whole PO: ${packed.toLocaleString()} of ${total.toLocaleString()} pcs packed (${total > 0 ? Math.floor((packed / total) * 100) : 0}%, ${live.length} SO/week)`}>
+                <span className="packing-qty-nums">
+                  <span className="packing-qty-packed">{packed.toLocaleString()}</span>
+                  <span className="packing-qty-slash">/</span>
+                  <span className="packing-qty-total">{total.toLocaleString()}</span>
                 </span>
-                <span className={packingPageStyles.qtyBar}>
+                <span className="packing-qty-bar">
                   <span style={{ width: `${total > 0 ? Math.round((packed / total) * 100) : 0}%` }} />
                 </span>
               </span>
             );
           })()}
         </td>
-        <td className={`${packingPageStyles.cellWeek} ${packingPageStyles.cellRelative}`}>
+        <td className="packing-cell-week packing-cell-relative">
           {/* หลายสัปดาห์: แสดงสัปดาห์ที่ค้างนานสุด (ใบที่ยังไม่เสร็จ) ชี้ดูทุกสัปดาห์ */}
           {po.weekNums.length > 1 ? (
             /* ค่าอยู่กลางช่อง ⓘ ลอยติดด้านขวาของค่า (ไม่ดันค่าออกจากกลาง) */
-            <span className={packingPageStyles.hintAnchor}>
-              <span className={packingPageStyles.multiVal} title={`Oldest pending week shown\nAll weeks: ${po.weekTitle}`}>
+            <span className="packing-hint-anchor">
+              <span className="packing-multi-val" title={`Oldest pending week shown\nAll weeks: ${po.weekTitle}`}>
                 {po.focusWeekLabel}
               </span>
-              <span className={packingPageStyles.hintEdge} title={`Oldest pending week shown\nAll weeks: ${po.weekTitle}`}>
+              <span className="packing-hint-edge" title={`Oldest pending week shown\nAll weeks: ${po.weekTitle}`}>
                 <Info />
               </span>
             </span>
           ) : po.weekLabel}
         </td>
-        <td className={`${packingPageStyles.cellCenter} ${packingPageStyles.cellRelative}`}>
+        <td className="packing-cell-center packing-cell-relative">
           {po.agingDays == null ? (
-            <span className={orderPageStyles.dash}>-</span>
+            <span className="orders-dash">-</span>
           ) : (
             /* แสดงค่าที่ด่วนที่สุด (แบบเดียวกับที่ใช้เรียง) ชี้ดูช่วงของทุก SO / ⓘ ลอยติดด้านขวา */
-            <span className={packingPageStyles.hintAnchor}>
+            <span className="packing-hint-anchor">
             <span
-              className={`${orderPageStyles.agingValue} ${AGING_CLASS[po.agingLevel] || ""} ${po.agingMin !== po.agingMaxAll ? packingPageStyles.multiVal : ""}`}
+              className={`orders-aging-value ${AGING_CLASS[po.agingLevel] || ""} ${po.agingMin !== po.agingMaxAll ? "packing-multi-val" : ""}`}
               title={po.agingMin !== po.agingMaxAll ? `Most overdue shown\nAll SOs: ${po.agingMin} to ${po.agingMaxAll} days` : undefined}
             >
               {po.agingDays}
             </span>
               {po.agingMin !== po.agingMaxAll && (
-                <span className={packingPageStyles.hintEdge} title={`Most overdue shown\nAll SOs: ${po.agingMin} to ${po.agingMaxAll} days`}>
+                <span className="packing-hint-edge" title={`Most overdue shown\nAll SOs: ${po.agingMin} to ${po.agingMaxAll} days`}>
                   <Info />
                 </span>
               )}
             </span>
           )}
         </td>
-        <td className={packingPageStyles.cellCenter}>
-          <div className={packingPageStyles.statusInline}>
+        <td className="packing-cell-center">
+          <div className="packing-status-inline">
             {/* แพ็คเสร็จแค่บาง SO = บอกจำนวนที่เสร็จแทนคำว่า Pending */}
             {po.statusTone === "pending" && po.doneSubs > 0 ? (
-              <span className={`${packingPageStyles.statusTag} ${packingPageStyles.statusTagPending} ${packingPageStyles.statusTagWorking}`} title={`${po.doneSubs} of ${po.activeSubs} SO/week finished`}>
-                <span className={packingPageStyles.statusCount}>{po.doneSubs}/{po.activeSubs}</span>
+              <span className="packing-status-tag packing-status-tag-pending packing-status-tag-working" title={`${po.doneSubs} of ${po.activeSubs} SO/week finished`}>
+                <span className="packing-status-count">{po.doneSubs}/{po.activeSubs}</span>
                 <span>Finish</span>
               </span>
             ) : (
@@ -742,37 +741,37 @@ export default function PackingPage({ currentUser, onNavigate }) {
               (() => {
                 const working = po.statusTone === "pending" && po.subs.some((g) => g.statusTone === "pending" && packedProgress(recFor(g)) && recFor(g).status !== "confirmed");
                 return (
-                  <span className={`${packingPageStyles.statusTag} ${tone} ${working ? packingPageStyles.statusTagWorking : ""}`} title={working ? "Packing in progress" : undefined}>{po.statusLabel}</span>
+                  <span className={`packing-status-tag ${tone} ${working ? "packing-status-tag-working" : ""}`} title={working ? "Packing in progress" : undefined}>{po.statusLabel}</span>
                 );
               })()
             )}
-            <span className={packingPageStyles.infoSlot} aria-hidden="true" />
+            <span className="packing-info-slot" aria-hidden="true" />
           </div>
         </td>
-        <td className={packingPageStyles.cellActions}>
-          <div className={packingPageStyles.actionGroup}>
+        <td className="packing-cell-actions">
+          <div className="packing-action-group">
             {/* ติ๊ก SO แล้ว = ปุ่มแพ็คที่เลือก (1 ใบ = แพ็คเดี่ยว / 2 ใบขึ้นไป = แพ็ครวม) / ปกติ = ปุ่มกางดู SO */}
             {canPack && picked.po === po.poKey && picked.keys.length >= 1 ? (
               <button
                 type="button"
-                className={packingPageStyles.comboBtn}
+                className="packing-combo-btn"
                 onClick={(e) => { e.stopPropagation(); packPicked(po); }}
                 title={picked.keys.length === 1 ? "Pack the selected SO" : "Pack the selected SOs together in one packing list"}
               >
                 {/* "Pack" + จำนวนที่เลือกเป็นป้ายขาว (ขนาดเท่าปุ่ม Pack ปกติ) */}
                 <span>Pack</span>
-                <span className={packingPageStyles.comboCount}>{picked.keys.length}</span>
+                <span className="packing-combo-count">{picked.keys.length}</span>
               </button>
             ) : (
               <button
                 type="button"
-                className={packingPageStyles.poExpand}
+                className="packing-po-expand"
                 title={open ? "Hide SOs of this PO" : "Show SOs of this PO"}
                 aria-expanded={open}
                 onClick={(e) => { e.stopPropagation(); toggleExpand(po.key); }}
               >
                 <span>{open ? "Hide" : "Show"}</span>
-                <ChevronDown className={`${packingPageStyles.poExpandIcon} ${open ? packingPageStyles.poExpandOpen : ""}`} />
+                <ChevronDown className={`packing-po-expand-icon ${open ? "packing-po-expand-open" : ""}`} />
               </button>
             )}
           </div>
@@ -786,8 +785,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
     // ใบที่ถูกกรองออก (สัปดาห์/สถานะอื่น): ไม่แสดงแถว บอกแค่จำนวน
     if (po.hiddenSubs > 0) {
       rows.push(
-        <tr key={`${po.key}__hidden`} className={`${packingPageStyles.subRow} ${packingPageStyles.subHiddenRow} ${leaving ? packingPageStyles.subRowOut : ""}`}>
-          <td colSpan={8} className={packingPageStyles.subHidden}>
+        <tr key={`${po.key}__hidden`} className={`packing-subRow packing-subHiddenRow ${leaving ? "packing-subRowOut" : ""}`}>
+          <td colSpan={8} className="packing-subHidden">
             +{po.hiddenSubs} more SO/week not in this filter
           </td>
         </tr>
@@ -808,19 +807,19 @@ export default function PackingPage({ currentUser, onNavigate }) {
             <section className="file-section fit-grow fit-fill">
               <div className="section-header">
                 <div>
-                  <h1 className={orderPageStyles.pageTitle}>
+                  <h1 className="orders-page-title">
                     {packingTableTitle(currentUser?.role)}
                     {selectedWeek && selectedWeek !== "all" && (
-                      <span className={orderPageStyles.weekBadge}>
+                      <span className="orders-week-badge">
                         Week {selectedWeek}
                       </span>
                     )}
                   </h1>
                 </div>
 
-                <div className={`filter-bar ${packingPageStyles.toolbar}`}>
+                <div className="filter-bar packing-toolbar">
                   {/* ช่องค้นหา */}
-                  <div className={`filter-search ${packingPageStyles.packingFileSearch}`}>
+                  <div className="filter-search packing-file-search">
                     <input
                       className="search-input"
                       type="text"
@@ -831,7 +830,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                   </div>
 
                   {/* Dropdown ตัวกรองเลือก Week (เหมือนหน้า Orders) */}
-                  <div className={`filter-group ${packingPageStyles.weekFilter}`}>
+                  <div className="filter-group packing-week-filter">
                     <Dropdown
                       filter="sm"
                       prefix="Week:"
@@ -840,14 +839,14 @@ export default function PackingPage({ currentUser, onNavigate }) {
                       onChange={setSelectedWeek}
                       title="Select week"
                       options={[
-                        { value: "all", valueLabel: "All", label: <><span className={dropdownStyles.dropdownMark} />All</> },
+                        { value: "all", valueLabel: "All", label: <><span className="dropdown-mark" />All</> },
                         ...availableWeeks.map((week, idx) => ({
                           value: week,
                           valueLabel: week,
                           label: (
                             <>
                               <span
-                                className={`${dropdownStyles.dropdownMark} ${idx === 0 ? dropdownStyles.dropdownMarkOn : ""}`}
+                                className={`dropdown-mark ${idx === 0 ? "dropdown-mark-on" : ""}`}
                                 title={idx === 0 ? "Latest week" : undefined}
                               />
                               {week}
@@ -860,15 +859,15 @@ export default function PackingPage({ currentUser, onNavigate }) {
 
                   <button
                     type="button"
-                    className={`order-urgent-filter ${urgentOnly ? orderPageStyles.orderUrgentFilterOn : ""}`}
+                    className={`order-urgent-filter ${urgentOnly ? "orders-order-urgent-filter-on" : ""}`}
                     aria-pressed={urgentOnly}
                     disabled={loading || noFile || !!error || groupedOrders.length === 0}
                     title={urgentOnly ? "Show all" : "Show urgent only"}
                     onClick={() => setUrgentOnly((v) => !v)}
                   >
-                    <TriangleAlert className={orderPageStyles.orderUrgentIcon} />
+                    <TriangleAlert className="orders-order-urgent-icon" />
                     <span className="filter-text">Urgent</span>
-                    <strong className={orderPageStyles.urgentCount}>{urgentCount.toLocaleString()}</strong>
+                    <strong className="orders-urgent-count">{urgentCount.toLocaleString()}</strong>
                   </button>
 
                   <ResetFilterButton active={filtersDirty} onClick={resetFilters} title="Reset filters" />
@@ -883,28 +882,28 @@ export default function PackingPage({ currentUser, onNavigate }) {
                 loading={loading}
               />
 
-              <div key={shownTab} className={`table-card fit-fill tab-swap ${urgentOnly ? `${orderPageStyles.urgentView} ${packingPageStyles.urgentRows}` : ""} ${orderPageStyles.tableCard}`}>
+              <div key={shownTab} className={`table-card fit-fill tab-swap ${urgentOnly ? `orders-urgent-view packing-urgent-rows` : ""} orders-table-card`}>
               {showBusy && <LoadingCenter local>Updating...</LoadingCenter>}
-              <div ref={tableScrollRef} className={`table-scroll ${packingPageStyles.packingScroll} ${showBusy ? orderPageStyles.noPointer : ""}`}>
+              <div ref={tableScrollRef} className={`table-scroll packing-scroll ${showBusy ? "orders-no-pointer" : ""}`}>
                 {/* ความกว้างคอลัมน์ตายตัว (CSS) ไม่ขึ้นกับแถวที่แสดง ค้นหา/กรองแล้วตารางไม่ขยับ */}
-                <table className={packingPageStyles.packingTable}>
+                <table className="packing-table">
                   <colgroup>
-                    {["colCustomer", "colSo", "colItems", "colQty", "colWeek", "colAging", "colStatus", "colActions"].map((c) => (
-                      <col key={c} className={packingPageStyles[c]} />
+                    {["packing-col-customer", "packing-col-so", "packing-col-items", "packing-col-qty", "packing-col-week", "packing-col-aging", "packing-col-status", "packing-col-actions"].map((c) => (
+                      <col key={c} className={c} />
                     ))}
                   </colgroup>
                   <thead>
                     <tr>
-                      <th className={packingPageStyles.thCustomer}>
-                        <span className={orderPageStyles.orderDotSlot} />Customer
+                      <th className="packing-th-customer">
+                        <span className="orders-order-dot-slot" />Customer
                       </th>
-                      <th className={packingPageStyles.thSo}>SO</th>
-                      <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin90}`} title="Number of different parts in this order">Items</th>
-                      <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin90}`}>Q'TY</th>
-                      {sortTh("week", "Week", packingPageStyles.thMin90)}
-                      {sortTh("aging", "Aging (days)", packingPageStyles.thMin110)}
-                      <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin140}`}>Status Packed</th>
-                      <th className={`${packingPageStyles.thSort} ${packingPageStyles.thMin180}`}>Actions</th>
+                      <th className="packing-th-so">SO</th>
+                      <th className="packing-th-sort packing-th-min-90" title="Number of different parts in this order">Items</th>
+                      <th className="packing-th-sort packing-th-min-90">Q'TY</th>
+                      {sortTh("week", "Week", "packing-th-min-90")}
+                      {sortTh("aging", "Aging (days)", "packing-th-min-110")}
+                      <th className="packing-th-sort packing-th-min-140">Status Packed</th>
+                      <th className="packing-th-sort packing-th-min-180">Actions</th>
                     </tr>
                   </thead>
 
@@ -912,13 +911,13 @@ export default function PackingPage({ currentUser, onNavigate }) {
                     {/* มีข้อมูลแล้วแต่รายการยังวาดไม่เสร็จ (ตอนเปิดหน้า) = โชว์โหลดหมุนแทนตารางว่าง */}
                     {loading || (filteredGroups.length > 0 && shownGroups.length === 0) ? (
                       <tr>
-                        <td colSpan={8} className={`empty-state ${orderPageStyles.emptyCell}`}>
+                        <td colSpan={8} className="empty-state orders-empty-cell">
                           <LoadingCenter>Loading orders...</LoadingCenter>
                         </td>
                       </tr>
                     ) : noFile || error || filteredGroups.length === 0 ? (
                       // ข้อความจริงอยู่ใน overlay ด้านล่าง (เหมือนหน้า Orders) แถวนี้แค่กันความสูง
-                      <tr className={orderPageStyles.emptyRow}>
+                      <tr className="orders-empty-row">
                         <td colSpan={8} />
                       </tr>
                     ) : (
@@ -928,7 +927,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                 </table>
               </div>
               {!loading && (noFile || error || filteredGroups.length === 0) && (
-                <div className={`${orderPageStyles.emptyOverlay} ${error ? orderPageStyles.emptyOverlayError : ""}`}>
+                <div className={`orders-empty-overlay ${error ? "orders-empty-overlay-error" : ""}`}>
                   {noFile ? (
                     <EmptyState
                       icon={FileX}
@@ -944,7 +943,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                 </div>
               )}
               <div className="table-footer">
-                {packingError && <span className={packingPageStyles.footerError}>{packingError}</span>}
+                {packingError && <span className="packing-footer-error">{packingError}</span>}
                 <span>{loading || error || noFile ? "" : `Showing ${filteredGroups.length.toLocaleString()} of ${totalPos.toLocaleString()} POs`}</span>
                 {!loading && !error && !noFile && filteredGroups.length > PAGE && (
                   <Pager from={pageStart + 1} to={Math.min(pageStart + PAGE, filteredGroups.length)} total={filteredGroups.length}
@@ -991,12 +990,12 @@ export default function PackingPage({ currentUser, onNavigate }) {
 
         {/* ยืนยันก่อนแพ็ครวมหลาย SO */}
         {confirmCombo && createPortal(
-          <div className={packingPageStyles.confirmBackdrop} onMouseDown={(e) => e.target === e.currentTarget && setConfirmCombo(null)}>
-            <div className={packingPageStyles.confirmBox} role="dialog" aria-modal="true" aria-labelledby="combo-confirm-title">
-              <div className={packingPageStyles.confirmIcon}><Layers /></div>
+          <div className="packing-confirm-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setConfirmCombo(null)}>
+            <div className="packing-confirm-box" role="dialog" aria-modal="true" aria-labelledby="combo-confirm-title">
+              <div className="packing-confirm-icon"><Layers /></div>
               <h3 id="combo-confirm-title">Pack {confirmCombo.subs.length} SOs together?</h3>
               <p>PO <strong>{confirmCombo.po.poNo}</strong> · {confirmCombo.po.customer}</p>
-              <ul className={packingPageStyles.confirmList}>
+              <ul className="packing-confirm-list">
                 {confirmCombo.subs.map((g) => (
                   <li key={g.key}>
                     <span>SO {g.so}</span>
@@ -1004,11 +1003,11 @@ export default function PackingPage({ currentUser, onNavigate }) {
                   </li>
                 ))}
               </ul>
-              <p className={packingPageStyles.confirmNote}>They share one packing list. You can split it while it's a draft.</p>
-              <div className={packingPageStyles.confirmActions}>
-                <button type="button" className={packingPageStyles.confirmCancel} onClick={() => setConfirmCombo(null)}>Cancel</button>
-                <button type="button" className={packingPageStyles.comboBtn} onClick={startCombo} autoFocus>
-                  <Layers className={packingPageStyles.iconSm} />
+              <p className="packing-confirm-note">They share one packing list. You can split it while it's a draft.</p>
+              <div className="packing-confirm-actions">
+                <button type="button" className="packing-confirm-cancel" onClick={() => setConfirmCombo(null)}>Cancel</button>
+                <button type="button" className="packing-combo-btn" onClick={startCombo} autoFocus>
+                  <Layers className="packing-icon-sm" />
                   Pack together
                 </button>
               </div>

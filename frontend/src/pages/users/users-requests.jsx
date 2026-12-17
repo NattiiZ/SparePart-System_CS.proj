@@ -14,7 +14,7 @@ import {
 } from "../../services/api";
 import { getParam, setParams } from "../../utils/route";
 
-import styles from "../../styles/pages/users-requests.module.css";
+import "../../styles/pages/users-requests.css";
 // ข้อความในป็อปอัพยืนยันแต่ละแบบ
 const CONFIRM_TEXT = {
   approve: { tone: "primary", title: "Approve password reset request", message: "A new password link will be generated", confirmLabel: "Approve" },
@@ -130,16 +130,16 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null 
   if (!rows && !switched) return null;
 
   return (
-    <div className={`${styles.panel} fit-grow`}>
-      <div className={styles.tabs}>
+    <div className="users-requests-panel fit-grow">
+      <div className="users-requests-tabs">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             data-tab-on={tab === t.id || undefined}
             onClick={() => changeTab(t.id)}
-            className={`${styles.tab} ${
-              tab === t.id ? styles.tabActive : styles.tabIdle
+            className={`users-requests-tab ${
+              tab === t.id ? "users-requests-tab-active" : "users-requests-tab-idle"
             }`}
           >
             {t.label}
@@ -152,12 +152,12 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null 
         <p className="px-3 py-2 text-xs text-[#0C5CA8] bg-blue-50 border-l-4 border-[#0C5CA8] rounded-r-lg">Approved. Waiting for the user to set a new password</p>
       )} */}
 
-      {error && <div className={styles.error}>{error}</div>}
+      {error && <div className="users-requests-error">{error}</div>}
 
       {rows && (
-      <div key={tab} className={`${styles.panel} fit-grow ${switched ? "tab-rise" : ""}`}>
+      <div key={tab} className={`users-requests-panel fit-grow ${switched ? "tab-rise" : ""}`}>
       {rows.length === 0 && (
-        <div className={styles.empty}>
+        <div className="users-requests-empty">
           <EmptyState
             icon={KeyRound}
             title={tab === "pending" ? "No pending password reset requests" : "No approved requests yet"}
@@ -166,7 +166,7 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null 
         </div>
       )}
 
-      <div className={`${styles.list} fit-list`}>
+      <div className="users-requests-list fit-list">
       {rows.map((row) => {
         const busy = busyId === row.id;
         const allMatch = row.matches && FIELDS.every((f) => row.matches[f.key]);
@@ -176,71 +176,71 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null 
         const badge = !expandable
           ? null
           : !row.account
-          ? { label: "Account not found", cls: styles.badgeMissing }
+          ? { label: "Account not found", cls: "users-requests-badge-missing" }
           : allMatch
-            ? { label: "All data matches", cls: styles.badgeMatch }
-            : { label: "Some fields do not match", cls: styles.badgeMismatch };
+            ? { label: "All data matches", cls: "users-requests-badge-match" }
+            : { label: "Some fields do not match", cls: "users-requests-badge-mismatch" };
 
         return (
-          <div key={row.id} className={styles.card}>
-            <div className={styles.cardHead}>
+          <div key={row.id} className="users-requests-card">
+            <div className="users-requests-card-head">
               <button type="button" onClick={() => expandable && toggle(row.id)} aria-expanded={expandable ? open : undefined}
-                className={`${styles.cardToggle} ${expandable ? styles.clickable : styles.static}`}>
-                {expandable && <ChevronDown className={`${styles.chevron} ${open ? styles.chevronOpen : ""}`} />}
-                <div className={styles.shrinkBox}>
-                  <p className={styles.cardTitle}>
-                    <span className={styles.monoBold}>{row.submitted.employee_id}</span>
-                    <span className={styles.gapLeft}>{row.submitted.first_name} {row.submitted.last_name}</span>
+                className={`users-requests-card-toggle ${expandable ? "users-requests-clickable" : "users-requests-static"}`}>
+                {expandable && <ChevronDown className={`users-requests-chevron ${open ? "users-requests-chevron-open" : ""}`} />}
+                <div className="users-requests-shrink-box">
+                  <p className="users-requests-card-title">
+                    <span className="users-requests-mono-bold">{row.submitted.employee_id}</span>
+                    <span className="users-requests-gap-left">{row.submitted.first_name} {row.submitted.last_name}</span>
                   </p>
-                  <p className={styles.cardMeta}>Requested {formatDate(row.created_at)}</p>
+                  <p className="users-requests-card-meta">Requested {formatDate(row.created_at)}</p>
                 </div>
-                {badge && <span className={`${styles.badge} ${badge.cls}`}>{badge.label}</span>}
+                {badge && <span className={`users-requests-badge ${badge.cls}`}>{badge.label}</span>}
               </button>
 
-              <div className={styles.cardActions}>
+              <div className="users-requests-card-actions">
                 {tab === "pending" && (
                   <>
                     <button type="button" disabled={busy || !row.account} onClick={() => approve(row)}
-                      className={styles.approveButton}>
-                      <Check className={styles.iconSm} /> Approve
+                      className="users-requests-approve-button">
+                      <Check className="users-requests-icon-sm" /> Approve
                     </button>
                     <button type="button" disabled={busy} onClick={() => reject(row)}
-                      className={styles.rejectButton}>
-                      <X className={styles.iconSm} /> Reject
+                      className="users-requests-reject-button">
+                      <X className="users-requests-icon-sm" /> Reject
                     </button>
                   </>
                 )}
                 {tab === "approved" && (
                   <button type="button" disabled={busy} onClick={() => reissue(row)}
-                    className={styles.detailButton}>
-                    <Link2 className={styles.iconSm} /> New link
+                    className="users-requests-detail-button">
+                    <Link2 className="users-requests-icon-sm" /> New link
                   </button>
                 )}
               </div>
             </div>
 
             {open && (
-              <div className={styles.cardBody}>
-                <table className={styles.compareTable}>
-                  <thead className={styles.compareHead}>
+              <div className="users-requests-card-body">
+                <table className="users-requests-compare-table">
+                  <thead className="users-requests-compare-head">
                     <tr>
-                      <th className={styles.thField}>Field</th>
-                      <th className={styles.th}>Submitted</th>
-                      <th className={styles.th}>In account</th>
-                      <th className={styles.thStatus}></th>
+                      <th className="users-requests-th-field">Field</th>
+                      <th className="users-requests-th">Submitted</th>
+                      <th className="users-requests-th">In account</th>
+                      <th className="users-requests-th-status"></th>
                     </tr>
                   </thead>
                   <tbody>
                     {FIELDS.map((f) => {
                       const ok = row.matches?.[f.key];
                       return (
-                        <tr key={f.key} className={styles.compareRow}>
-                          <td className={styles.tdMuted}>{f.label}</td>
-                          <td className={styles.tdEllipsis}>{row.submitted[f.key]}</td>
-                          <td className={styles.tdEllipsis}>{row.account ? row.account[f.key] : "-"}</td>
-                          <td className={styles.td}>
+                        <tr key={f.key} className="users-requests-compare-row">
+                          <td className="users-requests-td-muted">{f.label}</td>
+                          <td className="users-requests-td-ellipsis">{row.submitted[f.key]}</td>
+                          <td className="users-requests-td-ellipsis">{row.account ? row.account[f.key] : "-"}</td>
+                          <td className="users-requests-td">
                             {row.account &&
-                              (ok ? <CheckCircle2 className={styles.matchIcon} /> : <XCircle className={styles.mismatchIcon} />)}
+                              (ok ? <CheckCircle2 className="users-requests-match-icon" /> : <XCircle className="users-requests-mismatch-icon" />)}
                           </td>
                         </tr>
                       );
@@ -270,9 +270,9 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null 
           onConfirm={submitDelete}
           onCancel={() => setConfirmDel(null)}
         >
-          <div className={styles.dialogUser}>
-            <span className={styles.dialogName}>{confirmDel.row.submitted.first_name} {confirmDel.row.submitted.last_name}</span>
-            <span className={styles.dialogId}>{confirmDel.row.submitted.employee_id}</span>
+          <div className="users-requests-dialog-user">
+            <span className="users-requests-dialog-name">{confirmDel.row.submitted.first_name} {confirmDel.row.submitted.last_name}</span>
+            <span className="users-requests-dialog-id">{confirmDel.row.submitted.employee_id}</span>
           </div>
         </ConfirmDialog>
       )}

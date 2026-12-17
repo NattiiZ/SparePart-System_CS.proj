@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { Info } from "lucide-react";
 import { formatEditorLabel } from "./packing-storage";
 import { formatWhen, packedProgress } from "./packing-groups";
-import packingPageStyles from "../../styles/pages/packing.module.css";
+import "../../styles/pages/packing.css";
 
 // ปุ่ม i เล็กข้างป้ายสถานะ กดดูว่าใครแพ็ค/ออกใบ เวลาไหน (กล่องวาดที่ body ไม่ถูกขอบตารางตัด)
 export default function PackingInfo({ rec, sub }) {
@@ -33,7 +33,7 @@ export default function PackingInfo({ rec, sub }) {
 
   const prog = packedProgress(rec, sub);
   // ไม่มีใบ: เว้นช่องไว้เท่าปุ่ม i ป้ายสถานะทุกแถวจะได้ตรงแนวกัน
-  if (!prog) return <span className={packingPageStyles.infoSlot} aria-hidden="true" />;
+  if (!prog) return <span className="packing-info-slot" aria-hidden="true" />;
   const issued = rec.status === "confirmed";
   const by = formatEditorLabel(issued ? rec.confirmedBy : rec.updatedBy);
   const at = formatWhen(issued ? rec.confirmedAt : rec.savedAt);
@@ -49,7 +49,7 @@ export default function PackingInfo({ rec, sub }) {
       <button
         ref={btnRef}
         type="button"
-        className={`${packingPageStyles.infoBtn} ${open ? packingPageStyles.infoBtnOn : ""}`}
+        className={`packing-info-btn ${open ? "packing-info-btn-on" : ""}`}
         onClick={toggle}
         aria-expanded={open}
         aria-label="Packing details"
@@ -58,7 +58,7 @@ export default function PackingInfo({ rec, sub }) {
         <Info />
       </button>
       {open && pos && createPortal(
-        <div ref={popRef} className={packingPageStyles.progressPop} style={{ top: pos.top, left: pos.left }} role="dialog">
+        <div ref={popRef} className="packing-progress-pop" style={{ top: pos.top, left: pos.left }} role="dialog">
           <strong>{issued ? "Issued" : "In progress"} · {prog.packed.toLocaleString()}/{prog.total.toLocaleString()} pcs</strong>
           <dl>
             <dt>By</dt>

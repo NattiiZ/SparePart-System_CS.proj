@@ -2,10 +2,10 @@
 // ตัวช่วยแสดงผลข้อมูล order (ใช้ร่วมกันหลายส่วนของหน้า Orders และหน้า Packing)
 // =====================================================================
 import { orderState } from "../../services/orders";
-import orderPageStyles from "../../styles/pages/orders.module.css";
+import "../../styles/pages/orders.css";
 
 // สีตัวเลข Aging ตามระดับ (ใช้ร่วมกับหน้า Packing)
-export const AGING_CLASS = { overdue: orderPageStyles.agingOverdue, urgent: orderPageStyles.agingUrgent, ok: orderPageStyles.agingOk };
+export const AGING_CLASS = { overdue: "orders-aging-overdue", urgent: "orders-aging-urgent", ok: "orders-aging-ok" };
 
 export const isUrgent = (order) => order.orderType.toLowerCase().includes("urgent");
 
