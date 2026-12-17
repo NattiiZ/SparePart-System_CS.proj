@@ -12,7 +12,7 @@ const LINK_TITLES = {
   sent: { done: "Go to the delivery confirmation page", cancel: "View cancellation reason" },
 };
 
-const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen, onStatusLink, q }) {
+const OrderRow = memo(function OrderRow({ order, idx, checked, onOpen, onStatusLink, q }) {
   // ส่วนที่ตรงกับคำค้น = ไฮไลต์เหลือง
   const H = (v) => <Highlight text={v} q={q} />;
   // คลิกที่แถว (หรือ Tab มาที่แถวแล้วกด Enter) = ดูรายละเอียด
@@ -83,9 +83,7 @@ const OrderRow = memo(function OrderRow({ order, idx, checked, isJobDoor, onOpen
                       <td className="col-key orders-col-qty orders-cell-qty">{order.qty?.toLocaleString()}</td>
                       <td className="orders-cell-part-no" title={order.haierPartNo}>{H(order.haierPartNo)}</td>
                       <td className="orders-cell-part-no" title={order.customerPartNo}>{H(order.customerPartNo)}</td>
-                      {isJobDoor && (
-                        <td className="orders-cell-mono-center">{order.jobNo ? H(order.jobNo) : "-"}</td>
-                      )}
+                      <td className="orders-cell-mono-center">{order.jobNo ? H(order.jobNo) : "-"}</td>
                       <td className="orders-cell-week">{H(order.week)}</td>
                       <td className="orders-cell-week">
                         {order.submitDate === "-" ? <span className="orders-dash">-</span> : order.submitDate}
