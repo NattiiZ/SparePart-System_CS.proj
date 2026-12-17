@@ -83,7 +83,7 @@ const OrderRow = memo(function OrderRow({ order, idx, checked, onOpen, onStatusL
                       <td className="col-key orders-col-qty orders-cell-qty">{order.qty?.toLocaleString()}</td>
                       <td className="orders-cell-part-no" title={order.haierPartNo}>{H(order.haierPartNo)}</td>
                       <td className="orders-cell-part-no" title={order.customerPartNo}>{H(order.customerPartNo)}</td>
-                      <td className="orders-cell-mono-center">{order.jobNo ? H(order.jobNo) : "-"}</td>
+                      <td className="orders-cell-mono-center orders-col-job">{order.jobNo ? H(order.jobNo) : "-"}</td>
                       <td className="orders-cell-week">{H(order.week)}</td>
                       <td className="orders-cell-week">
                         {order.submitDate === "-" ? <span className="orders-dash">-</span> : order.submitDate}

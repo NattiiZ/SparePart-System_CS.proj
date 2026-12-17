@@ -73,7 +73,14 @@
   text-align: center !important;
 }
 
-.orders-th-right {
+.order-table .orders-col-job {
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+.order-table .orders-th-right {
+  padding-left: 20px;
+  padding-right: 20px;
   text-align: right !important;
 }
 
@@ -97,8 +104,8 @@
 
 /* Haier Part / Customer Part กว้างเท่ากัน */
 .orders-th-part, .orders-cell-part-no {
-  min-width: 147px;
-  max-width: 147px;
+  min-width: 130px;
+  max-width: 130px;
 }
 
 /* ---------- ช่องข้อมูลในแถว ---------- */
@@ -131,7 +138,9 @@
   text-overflow: ellipsis;
 }
 
-.orders-cell-qty {
+.order-table .orders-cell-qty {
+  padding-left: 20px;
+  padding-right: 20px;
   text-align: right !important;
   font-weight: 600 !important;
 }
@@ -162,7 +171,6 @@
 
 .orders-cell-customer {
   color: var(--color-slate-500) !important;
-  max-width: 285px !important;
   overflow: hidden !important;
   text-overflow: ellipsis;
 }
@@ -199,11 +207,7 @@
   vertical-align: bottom;
 }
 
-.orders-sizer-customer {
-  max-width: 269px;
-}
-
-/* .cell-customer 285px - padding 16px */
+/* ช่อง Customer ไม่จำกัดความกว้าง: ColumnSizer วัดจากชื่อที่ยาวที่สุดแล้วตารางกว้างตามนั้น */
 
 /* ---------- Aging (ใช้ร่วมกับหน้า Packing) ---------- */
 .orders-aging-value {

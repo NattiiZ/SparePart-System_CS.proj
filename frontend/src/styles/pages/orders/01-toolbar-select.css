@@ -417,7 +417,24 @@
   cursor: pointer;
 }
 
+/* ไอคอนลอยอยู่ข้างข้อความ ไม่กินที่ ข้อความหัวคอลัมน์จึงอยู่กึ่งกลางตรงกับข้อมูลในแถว */
+.orders-sort-btn {
+  position: relative;
+}
+
+/* เว้นซ้ายขวาเท่ากัน ให้ไอคอนที่ลอยอยู่อยู่ในช่องตัวเอง ไม่โดนหัวคอลัมน์ถัดไปทับ */
+.order-table th[aria-sort],
+th.packing-th-sort[aria-sort] {
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
 .orders-sort-icon {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  margin-left: 4px;
+  transform: translateY(-50%);
   width: 12px;
   height: 12px;
   opacity: 0.4;

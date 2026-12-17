@@ -347,12 +347,12 @@ function OrdersPage({ currentUser, onNavigate }) {
     if (kind === "packed" && state === "done") openPackingList(subKeyOf(order));
   }, []);
 
-  // Part Description กว้างเท่าที่เหลือ ให้คอลัมน์ Week จบพอดีขอบขวาของตาราง (จอแคบ = กว้างขั้นต่ำตาม CSS)
+  // Part Description กว้างเท่าที่เหลือ ให้คอลัมน์ Haier Part No. จบพอดีขอบขวาของตาราง (จอแคบ = กว้างขั้นต่ำตาม CSS)
   useLayoutEffect(() => {
     const box = tableContainerRef.current;
     const table = box?.querySelector("table");
     const desc = table?.querySelector('th[data-col="desc"]');
-    const week = table?.querySelector('th[data-col="week"]');
+    const week = table?.querySelector('th[data-col="haier"]');
     if (!desc || !week) return;
     const fit = () => {
       const others = week.getBoundingClientRect().right - table.getBoundingClientRect().left - desc.getBoundingClientRect().width;
@@ -454,6 +454,19 @@ function OrdersPage({ currentUser, onNavigate }) {
                 />
               </div>
 
+              {/* MOCK: ช่อง Submit date ไว้ดูขนาดเท่านั้น ยังไม่ผูกกับตาราง */}
+              <div className="filter-group orders-field-col">
+                <Dropdown
+                  filter="sm"
+                  prefix="Submit:"
+                  icon={CalendarRange}
+                  value="all"
+                  onChange={() => {}}
+                  title="Submit date (mock)"
+                  options={[{ value: "all", valueLabel: "All", label: "All" }]}
+                />
+              </div>
+
               {[["Packed", packedFilter, setPackedFilter, Package], ["Sent", sentFilter, setSentFilter, Truck]].map(([name, value, setter, icon]) => (
                 <div key={name} className="filter-group orders-field-col">
                   <Dropdown
@@ -512,9 +525,9 @@ function OrdersPage({ currentUser, onNavigate }) {
                   {sortTh("aging", "Aging (days)")}
                   <th data-col="desc" className="orders-th-desc">Part Description</th>
                   <th className="col-key orders-th-right">Q'TY<ColumnSizer texts={columnTexts.qty} className="orders-sizer-bold" /></th>
-                  <th className="orders-th-part">Haier Part No.</th>
+                  <th data-col="haier" className="orders-th-part">Haier Part No.</th>
                   <th className="orders-th-part">Customer Part No.</th>
-                  <th className="orders-th-center">Job no.<ColumnSizer texts={columnTexts.job} className="orders-sizer-mono" /></th>
+                  <th className="orders-th-center orders-col-job">Job no.<ColumnSizer texts={columnTexts.job} className="orders-sizer-mono" /></th>
                   {sortTh("week", "Week")}
                   {sortTh("submitDate", "Submit Date")}
                   {sortTh("startDate", "Start Date")}
