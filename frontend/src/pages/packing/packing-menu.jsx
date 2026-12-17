@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Ellipsis } from "lucide-react";
-import packingPageStyles from "../../styles/pages/packing.module.css";
+import "../../styles/pages/packing.css";
 
 // ปุ่ม ⋯ งานรองของแถว (เมนูวาดที่ body ไม่ถูกขอบตารางตัด) / ไม่มีงานรอง = เว้นช่องไว้ ปุ่มหลักตรงแนว
 export default function PackingRowMenu({ items }) {
@@ -34,14 +34,14 @@ export default function PackingRowMenu({ items }) {
   };
   return (
     <>
-      <button ref={btnRef} type="button" className={`${packingPageStyles.actionMore} ${pos ? packingPageStyles.actionMoreOn : ""}`} onClick={toggle} aria-haspopup="menu" aria-expanded={!!pos} aria-label="More actions" title="More actions">
-        <Ellipsis className={packingPageStyles.iconSm} />
+      <button ref={btnRef} type="button" className={`packing-action-more ${pos ? "packing-action-more-on" : ""}`} onClick={toggle} aria-haspopup="menu" aria-expanded={!!pos} aria-label="More actions" title="More actions">
+        <Ellipsis className="packing-icon-sm" />
       </button>
       {pos && createPortal(
-        <div ref={menuRef} className={packingPageStyles.rowMenu} style={{ top: pos.top, right: pos.right }} role="menu">
+        <div ref={menuRef} className="packing-row-menu" style={{ top: pos.top, right: pos.right }} role="menu">
           {items.map(({ label, icon: Icon, onClick }) => (
             <button key={label} type="button" role="menuitem" onClick={() => { setPos(null); onClick(); }}>
-              <Icon className={packingPageStyles.iconSm} />
+              <Icon className="packing-icon-sm" />
               {label}
             </button>
           ))}

@@ -8,8 +8,8 @@ import ConfirmSheetModal from "./confirm-sheet";
 import ConfirmDialog from "../../../components/confirm-dialog";
 import LoadingCenter from "../../../components/loading-center";
 import { PACKING_AUTOSAVE_MS as AUTOSAVE_MS } from "../../../config";
-import wsStyles from "../../../styles/pages/packing-station.module.css";
-import styles from "../../../styles/pages/packing-price.module.css";
+import "../../../styles/pages/packing-station.css";
+import "../../../styles/pages/packing-price.css";
 
 function formatMoney(value) {
   return Number(value || 0).toLocaleString("en-US", {
@@ -203,38 +203,38 @@ export default function PackingPricePage({ group, onBack, onSaved }) {
   const savedText = formatDateTime(record?.savedAt);
 
   return (
-    <div className={wsStyles.ws}>
+    <div className="packing-station-ws">
       {/* หัวหน้าแบบเดียวกับ PackingWorkstation พร้อมปุ่มย้อนกลับ */}
-      <header className={wsStyles.head}>
-        <div className={wsStyles.headMain}>
-          <div className={wsStyles.headTitle}>
+      <header className="packing-station-head">
+        <div className="packing-station-head-main">
+          <div className="packing-station-head-title">
             <h1>PO {group.poNo}</h1>
-            <span className={wsStyles.activeTag}>Price (USD)</span>
+            <span className="packing-station-active-tag">Price (USD)</span>
           </div>
-          <p className={wsStyles.headCustomer} title={group.customer}>{group.customer}</p>
+          <p className="packing-station-head-customer" title={group.customer}>{group.customer}</p>
         </div>
 
-        <div className={wsStyles.headSide}>
+        <div className="packing-station-head-side">
           {!locked && saveState === "error" && (
-            <button type="button" className={`${wsStyles.saveChip} ${wsStyles.saveChipError}`} onClick={() => flush().catch(() => {})}>
-              <CloudOff className={wsStyles.iconXs} /> Not saved · Retry
+            <button type="button" className="packing-station-save-chip packing-station-save-chip-error" onClick={() => flush().catch(() => {})}>
+              <CloudOff className="packing-station-icon-xs" /> Not saved · Retry
             </button>
           )}
           {!locked && saveState === "saving" && (
-            <span className={`${wsStyles.saveChip} ${wsStyles.saveChipSaving}`} role="status">
-              <RefreshCw className={`${wsStyles.iconXs} ${wsStyles.spin}`} /> Saving…
+            <span className="packing-station-save-chip packing-station-save-chip-saving" role="status">
+              <RefreshCw className="packing-station-icon-xs packing-station-spin" /> Saving…
             </span>
           )}
           {!locked && saveState === "saved" && (
-            <span className={`${wsStyles.saveChip} ${wsStyles.saveChipSaved}`} role="status">
-              <CloudCheck className={wsStyles.iconXs} /> Saved
+            <span className="packing-station-save-chip packing-station-save-chip-saved" role="status">
+              <CloudCheck className="packing-station-icon-xs" /> Saved
             </span>
           )}
-          <span className={wsStyles.metaTag} title={group.so}>
+          <span className="packing-station-meta-tag" title={group.so}>
             <small>{group.members ? `${group.members.length} SO` : "SO"}</small>
             {group.so}
           </span>
-          <span className={wsStyles.metaTag}>
+          <span className="packing-station-meta-tag">
             <small>Week</small>
             {group.week}
           </span>
@@ -242,45 +242,45 @@ export default function PackingPricePage({ group, onBack, onSaved }) {
       </header>
 
       {(loadError || errorMsg) && (
-        <div className={wsStyles.alertError} role="alert">
-          <AlertCircle className={wsStyles.icon} />
+        <div className="packing-station-alert-error" role="alert">
+          <AlertCircle className="packing-station-icon" />
           <span>{loadError || errorMsg}</span>
         </div>
       )}
 
       {locked && (
-        <div className={wsStyles.alertLocked}>
-          <Lock className={wsStyles.icon} />
+        <div className="packing-station-alert-locked">
+          <Lock className="packing-station-icon" />
           <span>
             Price confirmed
             {record.confirmedAt ? ` on ${formatDateTime(record.confirmedAt)}` : ""}
             {record.confirmedBy?.name ? ` by ${record.confirmedBy.name}` : ""}. Prices are locked
           </span>
-          <button type="button" className={wsStyles.linkBtn} onClick={() => setDialog("reopen")}>
-            <RotateCcw className={wsStyles.iconXs} /> Reopen
+          <button type="button" className="packing-station-link-btn" onClick={() => setDialog("reopen")}>
+            <RotateCcw className="packing-station-icon-xs" /> Reopen
           </button>
         </div>
       )}
 
-      <section className={`${wsStyles.panel} ${styles.panelFill}`}>
-        <div className={wsStyles.panelHead}>
+      <section className="packing-station-panel packing-price-panel-fill">
+        <div className="packing-station-panel-head">
           <div>
-            <h2 className={wsStyles.panelTitle}>Items</h2>
+            <h2 className="packing-station-panel-title">Items</h2>
             {(savedBy || savedText) && (
-              <p className={wsStyles.panelSub}>
+              <p className="packing-station-panel-sub">
                 Last saved{savedBy ? ` by ${savedBy}` : ""}{savedText ? ` • ${savedText}` : ""}
               </p>
             )}
           </div>
 
-          <div className={`filter-search ${styles.searchWrap}`}>
-            <Search className={styles.searchIcon} />
+          <div className="filter-search packing-price-search-wrap">
+            <Search className="packing-price-search-icon" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter item, SO, part..."
-              className={styles.searchInput}
+              className="packing-price-search-input"
             />
           </div>
         </div>
@@ -288,16 +288,16 @@ export default function PackingPricePage({ group, onBack, onSaved }) {
         {loading ? (
           <LoadingCenter />
         ) : filteredRows.length === 0 ? (
-          <p className={wsStyles.emptyNote}>No items found</p>
+          <p className="packing-station-empty-note">No items found</p>
         ) : (
-          <ul className={`${wsStyles.itemList} ${styles.list}`}>
-            <li className={`${styles.row} ${styles.head}`} aria-hidden="true">
+          <ul className="packing-station-item-list packing-price-list">
+            <li className="packing-price-row packing-price-head" aria-hidden="true">
               <span>Haier Part No.</span>
               <span>Customer Part No.</span>
               <span>Description</span>
-              <span className={styles.center}>Qty (pcs)</span>
-              <span className={styles.end}>Unit price (USD)</span>
-              <span className={styles.end}>Amount</span>
+              <span className="packing-price-center">Qty (pcs)</span>
+              <span className="packing-price-end">Unit price (USD)</span>
+              <span className="packing-price-end">Amount</span>
             </li>
             {filteredRows.map((r) => {
               const raw = prices[r.itemKey] ?? "";
@@ -305,26 +305,26 @@ export default function PackingPricePage({ group, onBack, onSaved }) {
               const hasPrice = raw !== "" && Number.isFinite(unit) && unit >= 0;
 
               return (
-                <li key={r.itemKey} className={styles.row}>
-                  <div className={wsStyles.itemInfo}>
-                    <span className={wsStyles.itemCode}>
+                <li key={r.itemKey} className="packing-price-row">
+                  <div className="packing-station-item-info">
+                    <span className="packing-station-item-code">
                       {r.materialCode}
                     </span>
                     {/* ใบรวมหลาย SO: เลข SO อยู่บรรทัดของตัวเอง ไม่โดนตัด */}
-                    {group.members && <small className={styles.so}>SO {r.salesDoc}</small>}
+                    {group.members && <small className="packing-price-so">SO {r.salesDoc}</small>}
                   </div>
 
-                  <span className={styles.customerPart} data-label="Customer: ">{r.customerPartNo}</span>
+                  <span className="packing-price-customer-part" data-label="Customer: ">{r.customerPartNo}</span>
 
-                  <span className={`${wsStyles.itemDesc} ${styles.desc}`} title={r.materialDesc}>{r.materialDesc}</span>
+                  <span className="packing-station-item-desc packing-price-desc" title={r.materialDesc}>{r.materialDesc}</span>
 
                   {/* หน้าราคาเปิดได้เมื่อแพ็คเสร็จ จึงใช้จำนวนที่แพ็คแล้ว (Finished) ตัวเดียว */}
-                  <span className={styles.qty}>
+                  <span className="packing-price-qty">
                     <strong>{r.finished.toLocaleString()}</strong>
                     {r.finished !== r.pending && <small>of {r.pending.toLocaleString()} ordered</small>}
                   </span>
 
-                  <label className={styles.price}>
+                  <label className="packing-price-price">
                     <span>$</span>
                     <input
                       type="number"
@@ -338,7 +338,7 @@ export default function PackingPricePage({ group, onBack, onSaved }) {
                     />
                   </label>
 
-                  <strong className={`${styles.amount} ${!hasPrice ? styles.amountMuted : ""}`}>
+                  <strong className={`packing-price-amount ${!hasPrice ? "packing-price-amount-muted" : ""}`}>
                     {hasPrice ? `$${formatMoney(r.finished * unit)}` : "-"}
                   </strong>
                 </li>
@@ -348,40 +348,40 @@ export default function PackingPricePage({ group, onBack, onSaved }) {
         )}
       </section>
 
-      <footer className={`${wsStyles.foot} ${styles.footWrap}`}>
-        <div className={wsStyles.footStats}>
-          <div className={wsStyles.footLine}>
+      <footer className="packing-station-foot packing-price-foot-wrap">
+        <div className="packing-station-foot-stats">
+          <div className="packing-station-foot-line">
             <strong>{totals.pricedCount}</strong>
             <span> / {rows.length} items priced</span>
           </div>
-          <div className={wsStyles.footBar}>
+          <div className="packing-station-foot-bar">
             <div
-              className={`${wsStyles.footBarFill} ${pricedPercent === 100 ? wsStyles.footBarDone : ""}`}
+              className={`packing-station-foot-bar-fill ${pricedPercent === 100 ? "packing-station-foot-bar-done" : ""}`}
               style={{ width: `${pricedPercent}%` }}
             />
           </div>
         </div>
 
-        <div className={styles.grandTotal}>
+        <div className="packing-price-grand-total">
           <span>Total amount (USD)</span>
           <strong>${formatMoney(totals.amount)}</strong>
         </div>
 
-        <div className={wsStyles.footActions}>
+        <div className="packing-station-foot-actions">
           {/* ดูชีต confirm พร้อมราคา ได้ทุกสถานะ */}
-          <button type="button" disabled={loading || !!loadError} onClick={() => setSheetOpen(true)} className={locked ? wsStyles.primaryBtn : wsStyles.secondaryBtn}>
-            <FileSpreadsheet className={wsStyles.icon} />
+          <button type="button" disabled={loading || !!loadError} onClick={() => setSheetOpen(true)} className={locked ? "packing-station-primary-btn" : "packing-station-secondary-btn"}>
+            <FileSpreadsheet className="packing-station-icon" />
             <span>View prices</span>
           </button>
           {!locked && (
             <button
               type="button"
-              className={wsStyles.primaryBtn}
+              className="packing-station-primary-btn"
               disabled={loading || !!loadError || rows.length === 0 || remaining > 0}
               title={remaining > 0 ? `${remaining} item(s) have no price yet` : undefined}
               onClick={() => setDialog("confirm")}
             >
-              {busy ? <Loader2 className={`${wsStyles.icon} ${wsStyles.spin}`} /> : <CheckCircle2 className={wsStyles.icon} />}
+              {busy ? <Loader2 className="packing-station-icon packing-station-spin" /> : <CheckCircle2 className="packing-station-icon" />}
               <span>Confirm price</span>
             </button>
           )}

@@ -1,6 +1,6 @@
 # SP System (Spare Part System)
 
-เว็บจัดการงานอะไหล่จากไฟล์ Excel. Backend FastAPI + SQLAlchemy + openpyxl (Python 3.14), Frontend React 19 + Vite + Tailwind, DB PostgreSQL (`sp_system`).
+เว็บจัดการงานอะไหล่จากไฟล์ Excel. Backend FastAPI + SQLAlchemy + openpyxl (Python 3.14), Frontend React 19 + Vite + CSS ธรรมดา (ไม่ใช้ Tailwind), DB PostgreSQL (`sp_system`).
 
 ## ประหยัด token (สำคัญ)
 
@@ -42,6 +42,7 @@ sql/                 1_create_database_and_users, 2_create_tables, 3_migrate_v2
 - เปลี่ยนชื่อ role แก้ใน `user_roles.name` + `sql/2_create_tables.sql`; ห้ามเปลี่ยนรหัส role (superadmin/admin/sales/packer)
 - เปลี่ยนโครงสร้าง/พอร์ต/.env/สคริปต์ → อัปเดต README ด้วย
 - แก้หน้าเว็บที่ `frontend/src` เท่านั้น ห้ามแก้ `dist/`
+- CSS: ไฟล์ `.css` ธรรมดา (ไม่ใช้ CSS Modules) อยู่ใน `styles/pages/` หรือ `styles/components/` แยกจาก `pages/` ใน JSX เขียน `className="orders-row"` และ `import` ไฟล์ CSS นั้นตรงๆ. **ชื่อ class ขึ้นต้นด้วยชื่อไฟล์ CSS** (`orders.css` -> `orders-...`, `confirm-dialog.css` -> `confirm-dialog-...`) ค้นชื่อ class ด้วย grep ได้ทันที. class ที่ใช้ร่วมหลายหน้าอยู่ใน `styles/common.css` เท่านั้น. ห้ามตั้งชื่อ class ซ้ำกันข้ามไฟล์ (CSS เป็น global)
 
 ## รัน/ทดสอบ (Windows)
 

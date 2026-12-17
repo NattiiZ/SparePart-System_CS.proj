@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Info } from "lucide-react";
 
-import styles from "../styles/components/confirm-dialog.module.css";
+import "../styles/components/confirm-dialog.css";
 // ป็อปอัพยืนยันก่อนทำรายการสำคัญ
 // tone: "danger" (แดง) | "primary" (ฟ้า)
 export default function ConfirmDialog({
@@ -64,24 +64,24 @@ export default function ConfirmDialog({
   // วาดที่ body: ฉากเบลอคลุมทั้งจอ ไม่ถูกกรอบของหน้า (main) ตัดครึ่งล่าง
   return createPortal(
     <div
-      className={styles.overlay}
+      className="confirm-dialog-overlay"
       onMouseDown={(e) => e.target === e.currentTarget && !busy && onCancel()}
     >
-      <div ref={dialogRef} role="alertdialog" aria-modal="true" aria-label={title} tabIndex={-1} className={styles.dialog}>
-        <div className={`${styles.iconWrap} ${
-          danger ? styles.iconDanger : styles.iconPrimary
+      <div ref={dialogRef} role="alertdialog" aria-modal="true" aria-label={title} tabIndex={-1} className="confirm-dialog-dialog">
+        <div className={`confirm-dialog-icon-wrap ${
+          danger ? "confirm-dialog-icon-danger" : "confirm-dialog-icon-primary"
         }`}>
-          <Icon className={styles.icon} />
+          <Icon className="confirm-dialog-icon" />
         </div>
-        <h2 className={styles.title}>{title}</h2>
-        {message && <p className={styles.message}>{message}</p>}
-        {children && <div className={styles.body}>{children}</div>}
-        <div className={styles.actions}>
+        <h2 className="confirm-dialog-title">{title}</h2>
+        {message && <p className="confirm-dialog-message">{message}</p>}
+        {children && <div className="confirm-dialog-body">{children}</div>}
+        <div className="confirm-dialog-actions">
           <button
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className={styles.cancelButton}
+            className="confirm-dialog-cancel-button"
           >
             {cancelLabel}
           </button>
@@ -89,8 +89,8 @@ export default function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className={`${styles.confirmButton} ${
-              danger ? styles.confirmDanger : styles.confirmPrimary
+            className={`confirm-dialog-confirm-button ${
+              danger ? "confirm-dialog-confirm-danger" : "confirm-dialog-confirm-primary"
             }`}
           >
             {busy ? <><span className="spinner" />Processing...</> : confirmLabel}

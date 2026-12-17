@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { getTheme, switchTheme } from "../utils/theme";
 
-import styles from "../styles/pages/login.module.css";
+import "../styles/pages/login.css";
 // ปุ่มสลับธีมสว่าง / มืด สำหรับหน้าที่ไม่มีแถบเมนู (เช่น หน้าล็อกอิน)
 export default function ThemeToggle({ className = "" }) {
   const [theme, setTheme] = useState(getTheme);
@@ -18,7 +18,7 @@ export default function ThemeToggle({ className = "" }) {
       title={theme === "dark" ? "Light mode" : "Dark mode"}
       aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
     >
-      {theme === "dark" ? <Sun className={styles.loginIcon} /> : <Moon className={styles.loginIcon} />}
+      {theme === "dark" ? <Sun className="login-icon" /> : <Moon className="login-icon" />}
     </button>
   );
 }

@@ -25,7 +25,7 @@ import ActionOverlay from "./components/action-overlay";
 import { loadAllOrders } from "./services/orders";
 import { canOpenMenu } from "./config";
 
-import styles from "./styles/App.module.css";
+import "./styles/App.css";
 const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "scroll", "wheel", "touchstart"];
 
 // depth = เปิดมากี่หน้าในแอป (ปุ่มย้อนกลับจะได้ไม่พาออกจากเว็บ)
@@ -226,28 +226,28 @@ function App() {
 
   if (checking || connectionError) {
     return (
-      <div className={styles.centerPage}>
+      <div className="app-center-page">
         {checking ? (
           <p>Checking sign-in...</p>
         ) : (
-          <div role="alert" className={styles.noticeCard}>
+          <div role="alert" className="app-notice-card">
             {/* offline = เน็ตฝั่งผู้ใช้ / server = หน้าเว็บติดต่อได้แต่ backend ไม่พร้อม */}
             {connectionError === "offline" ? (
-              <WifiOff className={styles.noticeIcon} />
+              <WifiOff className="app-notice-icon" />
             ) : (
-              <ServerOff className={styles.noticeIcon} />
+              <ServerOff className="app-notice-icon" />
             )}
-            <h1 className={styles.noticeTitle}>
+            <h1 className="app-notice-title">
               {connectionError === "offline" ? "No Internet Connection" : "Can't Connect to Server"}
             </h1>
-            <p className={styles.noticeText}>
+            <p className="app-notice-text">
               {connectionError === "offline"
                 ? "Please check your network connection and try again."
                 : "Try again, or contact an admin."}
             </p>            <button
               type="button"
               onClick={handleRetry}
-              className={styles.noticeButton}
+              className="app-notice-button"
             >
               Retry
             </button>
@@ -263,7 +263,7 @@ function App() {
   }
 
   return (
-    <div className={`${styles.shell} ${entering ? "app-enter" : ""}`}>
+    <div className={`app-shell ${entering ? "app-enter" : ""}`}>
       {/* แถบเมนูด้านข้าง (5 เมนู) และ Top Bar */}
       <Navbar
         currentMenu={menu}
@@ -275,7 +275,7 @@ function App() {
       <ActionOverlay />
 
       {/* เนื้อหาหน้าเว็บ ขยับหลบเมนูซ้าย ml-[200px] ตามขนาดเมนูใหม่ */}
-      <main key={`${menu}-${navKey}`} className={`${styles.pageArea} app-page`}>
+      <main key={`${menu}-${navKey}`} className="app-page-area app-page">
         {menu === "overview" && (
           <OverviewPage onNavigate={navigate} currentUser={currentUser} />
         )}

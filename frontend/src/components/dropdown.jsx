@@ -3,9 +3,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 
-import styles from "../styles/components/dropdown.module.css";
+import "../styles/components/dropdown.css";
 
-const FILTER_SIZE = { sm: "dropdownFilterSm", md: "dropdownFilterMd", lg: "dropdownFilterLg" };
+const FILTER_SIZE = { sm: "dropdown-filter-sm", md: "dropdown-filter-md", lg: "dropdown-filter-lg" };
 
 // dropdown แทน <select> ที่ตกแต่งรายการไม่ได้
 // เมนูใช้ position: fixed จึงไม่ถูกตัดเมื่ออยู่ในตารางที่ overflow
@@ -88,21 +88,21 @@ export default function Dropdown({
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`${styles.dropdownTrigger} ${filter ? styles.dropdownFilter : ""} ${styles[FILTER_SIZE[filter]] ?? ""} ${unfiltered ? styles.dropdownUnfiltered : ""} ${open ? styles.dropdownTriggerOpen : ""} ${highlight ? styles.dropdownTriggerHighlight : ""} ${className}`}
+        className={`dropdown-trigger ${filter ? "dropdown-filter" : ""} ${FILTER_SIZE[filter] ?? ""} ${unfiltered ? "dropdown-unfiltered" : ""} ${open ? "dropdown-trigger-open" : ""} ${highlight ? "dropdown-trigger-highlight" : ""} ${className}`}
       >
-        {Icon && <Icon className={styles.dropdownIcon} />}
-        <span className={selected ? styles.dropdownValue : styles.dropdownPlaceholder}>
-          {prefix && <span className={styles.dropdownPrefix}>{prefix} </span>}
+        {Icon && <Icon className="dropdown-icon" />}
+        <span className={selected ? "dropdown-value" : "dropdown-placeholder"}>
+          {prefix && <span className="dropdown-prefix">{prefix} </span>}
           {selected ? selected.valueLabel ?? selected.label : placeholder}
         </span>
-        <ChevronDown className={`${styles.dropdownChevron} ${open ? styles.dropdownChevronOpen : ""}`} />
+        <ChevronDown className={`dropdown-chevron ${open ? "dropdown-chevron-open" : ""}`} />
       </button>
 
       {open && pos && createPortal(
         <ul
           ref={menuRef}
           role="listbox"
-          className={styles.dropdownMenu}
+          className="dropdown-menu"
           style={{ top: pos.top, left: pos.left, minWidth: pos.width }}
         >
           {options.map((o) => {
@@ -117,10 +117,10 @@ export default function Dropdown({
                     onChange(o.value);
                     setOpen(false);
                   }}
-                  className={`${styles.dropdownOption} ${active ? styles.dropdownOptionActive : ""}`}
+                  className={`dropdown-option ${active ? "dropdown-option-active" : ""}`}
                 >
                   <span>{o.label}</span>
-                  {active && <Check className={styles.dropdownCheck} />}
+                  {active && <Check className="dropdown-check" />}
                 </button>
               </li>
             );

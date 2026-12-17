@@ -713,6 +713,11 @@ td {
   [data-anim][data-closing] > * { animation-name: modal-fade-out; }
 }
 
+/* ปุ่มที่กดได้ทุกปุ่ม (เช่น ปุ่ม X ปิด popup) เป็นรูปมือชี้ ปุ่มที่ disabled คงเดิม */
+:where(button:not(:disabled), [role="button"]:not([aria-disabled="true"]), summary) {
+  cursor: pointer;
+}
+
 /* วงหมุน / Success กลางจอ ของงานที่ทำกับข้อมูล */
 .action-overlay {
   position: fixed;

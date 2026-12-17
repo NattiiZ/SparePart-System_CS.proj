@@ -5,8 +5,8 @@ import { AlertTriangle, CheckCircle2, FileSpreadsheet, Loader2, X } from "lucide
 import { downloadPackingList, getErrorMessage } from "../../services/api";
 
 import useModalExit from "../../hooks/use-modal-exit";
-import styles from "../../styles/pages/packing.module.css";
-import wsStyles from "../../styles/pages/packing-station.module.css";
+import "../../styles/pages/packing.css";
+import "../../styles/pages/packing-station.css";
 function formatDotDate(isoOrNow) {
   const d = isoOrNow ? new Date(isoOrNow) : new Date();
   if (Number.isNaN(d.getTime())) return "-";
@@ -190,186 +190,186 @@ export default function PackingListModal({
   };
 
   return createPortal(
-    <div className={styles.plModalOverlay} data-anim={swap ? "swap" : ""} data-closing={closing || undefined} onClick={() => !confirming && close()}>
-      <div className={styles.plModal} onClick={(e) => e.stopPropagation()}>
+    <div className="packing-pl-modal-overlay" data-anim={swap ? "swap" : ""} data-closing={closing || undefined} onClick={() => !confirming && close()}>
+      <div className="packing-pl-modal" onClick={(e) => e.stopPropagation()}>
         {/* แถบปุ่มจัดการด้านบน */}
-        <div className={`${styles.plToolbar} ${styles.noPrint}`}>
+        <div className="packing-pl-toolbar packing-no-print">
           <div>
-            <h3 className={styles.plHeadTitle}>{review ? (canConfirm ? "Review Packing List" : "Packing List Preview") : "Packing List"}</h3>
-            <p className={styles.plHeadSub}>
+            <h3 className="packing-pl-head-title">{review ? (canConfirm ? "Review Packing List" : "Packing List Preview") : "Packing List"}</h3>
+            <p className="packing-pl-head-sub">
               {group.customer} • {group.week} • PO: {group.poNo}
             </p>
           </div>
-          <div className={styles.plActions}>
+          <div className="packing-pl-actions">
             {!review && canExport && (
             <button
               type="button"
               disabled={exporting || rows.length === 0}
               onClick={handleExportExcel}
-              className={styles.plExportButton}
+              className="packing-pl-export-button"
             >
-              <FileSpreadsheet className={styles.plIcon} />
+              <FileSpreadsheet className="packing-pl-icon" />
               <span>{exporting ? "Exporting…" : "Export Excel"}</span>
             </button>
             )}
             <button
               type="button"
               onClick={close}
-              className={styles.plCloseButton}
+              className="packing-pl-close-button"
               title="Close"
             >
-              <X className={styles.plIcon} />
+              <X className="packing-pl-icon" />
             </button>
           </div>
         </div>
 
         {exportError && (
-          <div className={styles.plError}>
+          <div className="packing-pl-error">
             {exportError}
           </div>
         )}
 
         {/* ตัวเอกสาร PACKING LIST ตามแบบฟอร์ม */}
-        <div className={styles.plSheetScroll}>
-          <div className={styles.plSheet}>
-            <table className={styles.plTable} style={{ width: `calc((100cqw - 4px) * ${SUM_ALL / SUM_FIT})` }}>
+        <div className="packing-pl-sheet-scroll">
+          <div className="packing-pl-sheet">
+            <table className="packing-pl-table" style={{ width: `calc((100cqw - 4px) * ${SUM_ALL / SUM_FIT})` }}>
               <colgroup>
                 {SHEET_COL_WIDTHS.map((w, i) => <col key={i} style={{ width: `${(w / SUM_ALL) * 100}%` }} />)}
               </colgroup>
               <thead>
                 {/* ผังเดียวกับไฟล์จริง: คอลัมน์ A..T (20 ช่อง) / คอลัมน์ D (Customer PO) พื้นเหลืองทั้งแนว */}
-                <tr className={styles.plTitleRow}>
+                <tr className="packing-pl-title-row">
                   <th colSpan={17}>PACKING LIST</th>
-                  <th colSpan={3} className={styles.plBlank}></th>
+                  <th colSpan={3} className="packing-pl-blank"></th>
                 </tr>
 
                 {/* ATTN | ชื่อลูกค้า (E:G) | ORDER No. (H:Q) */}
                 <tr>
-                  <th colSpan={2} className={styles.plBannerAttn}>ATTN</th>
-                  <th className={styles.plBlank}></th>
-                  <th className={styles.plWhite}></th>
-                  <th colSpan={3} className={styles.plBannerCustomer}>
+                  <th colSpan={2} className="packing-pl-banner-attn">ATTN</th>
+                  <th className="packing-pl-blank"></th>
+                  <th className="packing-pl-white"></th>
+                  <th colSpan={3} className="packing-pl-banner-customer">
                     {String(group.customer || "-").toUpperCase()}
                   </th>
-                  <th colSpan={10} className={styles.plBannerOrder}>
+                  <th colSpan={10} className="packing-pl-banner-order">
                     ORDER No. PO.{group.poNo || "-"}
                   </th>
-                  <th colSpan={3} className={styles.plBlank}></th>
+                  <th colSpan={3} className="packing-pl-blank"></th>
                 </tr>
 
                 {/* Attn | K. | EXPORT (E:G) | HEAD OFFICE (H:N) | DATE | วันที่ (P:Q) */}
-                <tr className={styles.plMetaRow}>
+                <tr className="packing-pl-meta-row">
                   <th>Attn</th>
-                  <th className={styles.plMetaLeft}>K.</th>
+                  <th className="packing-pl-meta-left">K.</th>
                   <th></th>
                   <th></th>
-                  <th colSpan={3} className={styles.plMetaCenter}>EXPORT</th>
-                  <th colSpan={7} className={styles.plMetaCenter}>HEAD OFFICE</th>
-                  <th className={`${styles.plMetaCenter} ${styles.plRedText}`}>DATE</th>
-                  <th colSpan={2} className={styles.plMetaDate}>{dateText}</th>
-                  <th colSpan={3} className={styles.plBlank}></th>
+                  <th colSpan={3} className="packing-pl-meta-center">EXPORT</th>
+                  <th colSpan={7} className="packing-pl-meta-center">HEAD OFFICE</th>
+                  <th className="packing-pl-meta-center packing-pl-red-text">DATE</th>
+                  <th colSpan={2} className="packing-pl-meta-date">{dateText}</th>
+                  <th colSpan={3} className="packing-pl-blank"></th>
                 </tr>
 
-                <tr className={styles.plColHeader}>
-                  <th className={styles.plCol14}>C / NO.</th>
-                  <th className={styles.plCol12}>ITEM NO.</th>
-                  <th className={styles.plCol16}>ITEM PLAN</th>
-                  <th className={`${styles.plPoCol} ${styles.plMin180}`}>Customer PO</th>
-                  <th className={styles.plMin115}>PART P/O</th>
-                  <th className={styles.plMin125}>PART HTC</th>
-                  <th className={styles.plMin240}>PART NAME</th>
-                  <th className={styles.plCol12}>Q'ty<br />/Box</th>
-                  <th className={styles.plCol14}>Q'ty</th>
-                  <th colSpan={5} className={styles.plMin140}>
+                <tr className="packing-pl-col-header">
+                  <th className="packing-pl-col-14">C / NO.</th>
+                  <th className="packing-pl-col-12">ITEM NO.</th>
+                  <th className="packing-pl-col-16">ITEM PLAN</th>
+                  <th className="packing-pl-po-col packing-pl-min-180">Customer PO</th>
+                  <th className="packing-pl-min-115">PART P/O</th>
+                  <th className="packing-pl-min-125">PART HTC</th>
+                  <th className="packing-pl-min-240">PART NAME</th>
+                  <th className="packing-pl-col-12">Q'ty<br />/Box</th>
+                  <th className="packing-pl-col-14">Q'ty</th>
+                  <th colSpan={5} className="packing-pl-min-140">
                     Size W x L x H (CM)<br />
-                    <span className={styles.plThNote}>กล่องกระดาษ</span>
+                    <span className="packing-pl-th-note">กล่องกระดาษ</span>
                   </th>
-                  <th className={styles.plCol16}>Net Weight<br />(Kg)</th>
-                  <th className={styles.plCol16}>Gross Weight<br />(Kg)</th>
-                  <th className={styles.plCol12}>Q'ty<br />box</th>
-                  <th className={styles.plCol16}>TOTAL Net<br />Weight (Kg)</th>
-                  <th className={styles.plCol16}>TOTAL Gross<br />Weight (Kg)</th>
-                  <th className={styles.plCol14}>VOLUME</th>
+                  <th className="packing-pl-col-16">Net Weight<br />(Kg)</th>
+                  <th className="packing-pl-col-16">Gross Weight<br />(Kg)</th>
+                  <th className="packing-pl-col-12">Q'ty<br />box</th>
+                  <th className="packing-pl-col-16">TOTAL Net<br />Weight (Kg)</th>
+                  <th className="packing-pl-col-16">TOTAL Gross<br />Weight (Kg)</th>
+                  <th className="packing-pl-col-14">VOLUME</th>
                 </tr>
               </thead>
 
               <tbody>
                 {rows.length === 0 ? (
                   <tr>
-                    <td colSpan={20} className={styles.plEmpty}>
+                    <td colSpan={20} className="packing-pl-empty">
                       No items have been packed into cartons yet
                     </td>
                   </tr>
                 ) : (
                   <>
                     {rows.map((r) => (
-                      <tr key={r.key} className={styles.plDataRow}>
-                        <td className={styles.plCenterBold}>{r.cNo}</td>
-                        <td className={styles.plCenter}>{r.itemNo}</td>
-                        <td className={styles.plCenterSemibold}>{r.itemPlan}</td>
-                        <td className={`${openKeys.has(r.itemKey) ? "" : styles.plPoCol} ${styles.plCenter}`}>{r.customerPo}</td>
-                        <td className={styles.plMonoSm}>{r.partPO}</td>
-                        <td className={styles.plMonoBold}>{r.partHTC}</td>
-                        <td className={styles.plLeftMedium}>{r.partName}</td>
-                        <td className={styles.plCenterSemibold}>{r.qtyPerBox}</td>
-                        <td className={styles.plCenterLg}>{r.qty?.toLocaleString()}</td>
-                        <td className={`${styles.plCenter} ${styles.plDimCell}`}>{r.w}</td>
-                        <td className={`${styles.plCenter} ${styles.plDimX}`}>{r.hasDims ? "X" : ""}</td>
-                        <td className={`${styles.plCenter} ${styles.plDimCell}`}>{r.l}</td>
-                        <td className={`${styles.plCenter} ${styles.plDimX}`}>{r.hasDims ? "X" : ""}</td>
-                        <td className={`${styles.plCenter} ${styles.plDimCell}`}>{r.h}</td>
-                        <td className={styles.plRight}>{r.net}</td>
-                        <td className={styles.plRight}>{r.gross}</td>
-                        <td className={styles.plCenterBold}>{r.qtyBox}</td>
-                        <td className={styles.plRight}>{r.totalNet}</td>
-                        <td className={styles.plRight}>{r.totalGross}</td>
-                        <td className={styles.plRight}>{r.volume}</td>
+                      <tr key={r.key} className="packing-pl-data-row">
+                        <td className="packing-pl-center-bold">{r.cNo}</td>
+                        <td className="packing-pl-center">{r.itemNo}</td>
+                        <td className="packing-pl-center-semibold">{r.itemPlan}</td>
+                        <td className={`${openKeys.has(r.itemKey) ? "" : "packing-pl-po-col"} packing-pl-center`}>{r.customerPo}</td>
+                        <td className="packing-pl-mono-sm">{r.partPO}</td>
+                        <td className="packing-pl-mono-bold">{r.partHTC}</td>
+                        <td className="packing-pl-left-medium">{r.partName}</td>
+                        <td className="packing-pl-center-semibold">{r.qtyPerBox}</td>
+                        <td className="packing-pl-center-lg">{r.qty?.toLocaleString()}</td>
+                        <td className="packing-pl-center packing-pl-dim-cell">{r.w}</td>
+                        <td className="packing-pl-center packing-pl-dim-x">{r.hasDims ? "X" : ""}</td>
+                        <td className="packing-pl-center packing-pl-dim-cell">{r.l}</td>
+                        <td className="packing-pl-center packing-pl-dim-x">{r.hasDims ? "X" : ""}</td>
+                        <td className="packing-pl-center packing-pl-dim-cell">{r.h}</td>
+                        <td className="packing-pl-right">{r.net}</td>
+                        <td className="packing-pl-right">{r.gross}</td>
+                        <td className="packing-pl-center-bold">{r.qtyBox}</td>
+                        <td className="packing-pl-right">{r.totalNet}</td>
+                        <td className="packing-pl-right">{r.totalGross}</td>
+                        <td className="packing-pl-right">{r.volume}</td>
                       </tr>
                     ))}
 
                     {/* แถวว่างให้เต็มแบบฟอร์ม */}
                     {Array.from({ length: Math.max(MIN_DATA_ROWS - rows.length, 0) }, (_, i) => (
-                      <tr key={`pad-${i}`} className={styles.plDataRow}>
+                      <tr key={`pad-${i}`} className="packing-pl-data-row">
                         {Array.from({ length: 20 }, (_, c) => (
-                          <td key={c} className={c === 3 ? styles.plPoCol : undefined}>&nbsp;</td>
+                          <td key={c} className={c === 3 ? "packing-pl-po-col" : undefined}>&nbsp;</td>
                         ))}
                       </tr>
                     ))}
 
                     {/* ID- / SO # (พื้นเหลือง) */}
-                    <tr className={styles.plFootRow}>
+                    <tr className="packing-pl-foot-row">
                       <td colSpan={3}></td>
-                      <td className={styles.plPoCol}></td>
+                      <td className="packing-pl-po-col"></td>
                       <td></td>
-                      <td className={styles.plIdCell}>ID-</td>
-                      <td className={styles.plIdCell}>SO # {group.so && group.so !== "-" ? group.so : ""}</td>
+                      <td className="packing-pl-id-cell">ID-</td>
+                      <td className="packing-pl-id-cell">SO # {group.so && group.so !== "-" ? group.so : ""}</td>
                       <td colSpan={13}></td>
                     </tr>
 
                     {/* แถวรวม: Total ใต้ PART NAME / Q'ty กับ Q'ty box สีฟ้า ตัวแดง / น้ำหนัก ปริมาตร สีม่วง */}
-                    <tr className={styles.plTotalRow}>
+                    <tr className="packing-pl-total-row">
                       <td colSpan={3}></td>
-                      <td className={styles.plPoCol}></td>
+                      <td className="packing-pl-po-col"></td>
                       <td colSpan={2}></td>
-                      <td className={styles.plCenterBold}>Total</td>
+                      <td className="packing-pl-center-bold">Total</td>
                       <td></td>
-                      <td className={styles.plTotalQty}>{totals.qty.toLocaleString()}</td>
+                      <td className="packing-pl-total-qty">{totals.qty.toLocaleString()}</td>
                       <td colSpan={5}></td>
-                      <td className={styles.plTotalWt}>{fmt2(totals.net)}</td>
-                      <td className={styles.plTotalWt}>{fmt2(totals.gross)}</td>
-                      <td className={styles.plTotalQty}>{totals.boxes.toLocaleString()}</td>
-                      <td className={styles.plTotalWt}>{fmt2(totals.totalNet)}</td>
-                      <td className={styles.plTotalWt}>{fmt2(totals.totalGross)}</td>
-                      <td className={styles.plTotalWt}>{fmt2(totals.volume)}</td>
+                      <td className="packing-pl-total-wt">{fmt2(totals.net)}</td>
+                      <td className="packing-pl-total-wt">{fmt2(totals.gross)}</td>
+                      <td className="packing-pl-total-qty">{totals.boxes.toLocaleString()}</td>
+                      <td className="packing-pl-total-wt">{fmt2(totals.totalNet)}</td>
+                      <td className="packing-pl-total-wt">{fmt2(totals.totalGross)}</td>
+                      <td className="packing-pl-total-wt">{fmt2(totals.volume)}</td>
                     </tr>
 
                     {/* ลายเซ็น */}
-                    <tr className={styles.plSignRow}>
-                      <td colSpan={7}>CHECKED BY :<span className={styles.plSignName}>{(typeof updatedBy === "string" ? updatedBy : updatedBy?.name) || "\u00a0"}</span></td>
+                    <tr className="packing-pl-sign-row">
+                      <td colSpan={7}>CHECKED BY :<span className="packing-pl-sign-name">{(typeof updatedBy === "string" ? updatedBy : updatedBy?.name) || "\u00a0"}</span></td>
                       <td colSpan={13}>PACKED BY : ………………………………..</td>
                     </tr>
-                    <tr className={styles.plSignRow}>
-                      <td colSpan={20} className={styles.plReceiver}>ผู้รับของ : …………………………………………..</td>
+                    <tr className="packing-pl-sign-row">
+                      <td colSpan={20} className="packing-pl-receiver">ผู้รับของ : …………………………………………..</td>
                     </tr>
                   </>
                 )}
@@ -380,18 +380,18 @@ export default function PackingListModal({
         </div>
 
         {review && (
-          <div className={`${wsStyles.reviewFoot} ${styles.noPrint}`}>
-            <span className={`${wsStyles.reviewNote} ${reviewNoteTone === "warn" ? wsStyles.reviewNoteWarn : ""}`}>
-              {reviewNoteTone === "warn" ? <AlertTriangle className={wsStyles.icon} /> : <CheckCircle2 className={wsStyles.icon} />}
+          <div className="packing-station-review-foot packing-no-print">
+            <span className={`packing-station-review-note ${reviewNoteTone === "warn" ? "packing-station-review-note-warn" : ""}`}>
+              {reviewNoteTone === "warn" ? <AlertTriangle className="packing-station-icon" /> : <CheckCircle2 className="packing-station-icon" />}
               {reviewNote}
             </span>
-            <div className={wsStyles.reviewActions}>
-              <button type="button" className={wsStyles.secondaryBtn} onClick={close} disabled={confirming}>
+            <div className="packing-station-review-actions">
+              <button type="button" className="packing-station-secondary-btn" onClick={close} disabled={confirming}>
                 Back
               </button>
               {canConfirm && (
-              <button type="button" className={wsStyles.primaryBtn} onClick={onConfirm} disabled={confirming || rows.length === 0}>
-                {confirming ? <Loader2 className={`${wsStyles.icon} ${wsStyles.spin}`} /> : <CheckCircle2 className={wsStyles.icon} />}
+              <button type="button" className="packing-station-primary-btn" onClick={onConfirm} disabled={confirming || rows.length === 0}>
+                {confirming ? <Loader2 className="packing-station-icon packing-station-spin" /> : <CheckCircle2 className="packing-station-icon" />}
                 <span>{confirming ? "Issuing…" : "Confirm & issue"}</span>
               </button>
               )}

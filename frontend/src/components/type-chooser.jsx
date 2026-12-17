@@ -4,7 +4,7 @@ import { ArrowRight, DoorOpen, Wrench } from "lucide-react";
 import { getErrorMessage, getLatestOrderSheet, getOrderSheets } from "../services/api";
 import { CATEGORIES, isOpen, loadAllOrders } from "../services/orders";
 import { ORDER_TYPES } from "../utils/route";
-import styles from "../styles/components/type-chooser.module.css";
+import "../styles/components/type-chooser.css";
 
 // สรุปงานค้าง (ยังไม่เสร็จ ไม่รวมยกเลิก) ของหมวดเดียว
 function summarizeOpen(orders, type) {
@@ -47,39 +47,39 @@ export default function TypeChooser({ menu, onNavigate }) {
   const show = (n) => (empty ? "-" : orders ? format(n) : "…");
 
   return (
-    <div className={styles.wrap}>
-      <header className={styles.header}>
-        <h2 className={styles.title}>Select a category</h2>
-        <p className={styles.subtitle}>Summary of open orders</p>
+    <div className="type-chooser-wrap">
+      <header className="type-chooser-header">
+        <h2 className="type-chooser-title">Select a category</h2>
+        <p className="type-chooser-subtitle">Summary of open orders</p>
       </header>
-      {error && <p className={styles.error} role="alert">{error}</p>}
-      <div className={styles.grid}>
+      {error && <p className="type-chooser-error" role="alert">{error}</p>}
+      <div className="type-chooser-grid">
         {ORDER_TYPES.map(({ id, label }) => {
           const Icon = ICONS[id];
           const { qty, stats, overdue, dueSoon } = summarizeOpen(orders ?? [], id);
           return (
-            <button key={id} type="button" className={styles.card} onClick={() => onNavigate(menu, `?type=${id}`)}>
-              <span className={styles.cardHead}>
-                <span className={styles.iconBox}>
-                  <Icon className={styles.icon} />
+            <button key={id} type="button" className="type-chooser-card" onClick={() => onNavigate(menu, `?type=${id}`)}>
+              <span className="type-chooser-cardHead">
+                <span className="type-chooser-iconBox">
+                  <Icon className="type-chooser-icon" />
                 </span>
-                <span className={styles.name}>{label}</span>
-                <ArrowRight className={styles.arrow} />
+                <span className="type-chooser-name">{label}</span>
+                <ArrowRight className="type-chooser-arrow" />
               </span>
-              <span className={styles.total}>
+              <span className="type-chooser-total">
                 <strong>{show(qty)}</strong> pcs
               </span>
-              <span className={styles.stats}>
+              <span className="type-chooser-stats">
                 {stats.map(([name, value]) => (
-                  <span key={name} className={styles.stat}>
+                  <span key={name} className="type-chooser-stat">
                     <strong>{show(value)}</strong>
                     <span>{name}</span>
                   </span>
                 ))}
               </span>
-              <span className={styles.due}>
-                <span className={`${styles.chip} ${overdue > 0 ? styles.late : ""}`}>Overdue <strong>{show(overdue)}</strong></span>
-                <span className={`${styles.chip} ${dueSoon > 0 ? styles.soon : ""}`}>Due within 3 days <strong>{show(dueSoon)}</strong></span>
+              <span className="type-chooser-due">
+                <span className={`type-chooser-chip ${overdue > 0 ? "type-chooser-late" : ""}`}>Overdue <strong>{show(overdue)}</strong></span>
+                <span className={`type-chooser-chip ${dueSoon > 0 ? "type-chooser-soon" : ""}`}>Due within 3 days <strong>{show(dueSoon)}</strong></span>
               </span>
             </button>
           );

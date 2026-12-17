@@ -1,4 +1,4 @@
-:global(.upload-button) {
+.upload-button {
   border: none;
   border-radius: 6px;
   background: var(--brand);
@@ -9,52 +9,54 @@
   cursor: pointer;
 }
 
-:global(.upload-button):hover {
+.upload-button:hover {
   background: #0a4d8c;
 }
 
-.stats-grid {
+.files-stats-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(180px, 230px));
   gap: 18px;
   margin-bottom: 30px;
 }
 
-.stat-card {
+.files-stat-card {
   background: var(--color-white);
   border: 1px solid var(--color-slate-200);
   border-radius: 6px;
   padding: 22px;
 }
 
-.stat-label, .stat-description {
+.files-stat-label, .files-stat-description {
   display: block;
   color: var(--color-slate-500);
   font-size: 13px;
 }
 
-.stat-card strong {
+.files-stat-card strong {
   display: block;
   font-size: 30px;
   margin: 10px 0;
 }
 
-.stat-description {
+.files-stat-description {
   font-size: 12px;
 }
 
-.modal-overlay {
+.files-modal-overlay {
   position: fixed;
   inset: 0;
   background: rgb(15 23 42 / 55%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 2vh 2vw;
-  z-index: 50;
+  z-index: 100;
 }
 
-.preview-modal {
+.files-preview-modal {
   position: relative;
   background: var(--color-white);
   border-radius: 6px;
@@ -66,59 +68,59 @@
   flex-direction: column;
 }
 
-.modal-header {
+.files-modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
 }
 
-.modal-header h2 {
+.files-modal-header h2 {
   font-size: 20px;
 }
 
-.modal-header p {
+.files-modal-header p {
   color: var(--color-slate-500);
   font-size: 13px;
   margin-top: 5px;
 }
 
-.close-button {
+.files-close-button {
   border: none;
   background: transparent;
   font-size: 28px;
   color: var(--color-slate-500);
 }
 
-.preview-info {
+.files-preview-info {
   font-size: 12px;
   color: var(--color-slate-500);
   margin-bottom: 12px;
 }
 
-:global(.preview-table-wrapper) {
+.preview-table-wrapper {
   overflow: auto;
 }
 
-:global(.preview-table-wrapper) th {
+.preview-table-wrapper th {
   position: sticky;
   top: 0;
 }
 
-.sheet-grid {
+.files-sheet-grid {
   max-height: none;
   flex: 1 1 auto;
   min-height: 0;
   border: 1px solid #d1d5db;
 }
 
-.sheet-grid table {
+.files-sheet-grid table {
   width: max-content;
   min-width: 100%;
   border-collapse: collapse;
 }
 
-.sheet-grid th, .sheet-grid td {
+.files-sheet-grid th, .files-sheet-grid td {
   border: 1px solid var(--color-slate-200);
   padding: 4px 10px;
   font-size: 13px;
@@ -128,12 +130,12 @@
 }
 
 /* ตัดเฉพาะช่องข้อความยาว (fileManager.jsx PreviewCell) ไม่ตัดทุกช่อง เลื่อนตารางลื่นกว่ามาก */
-.sheet-grid .cell-clip {
+.files-sheet-grid .files-cell-clip {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.sheet-grid th {
+.files-sheet-grid th {
   background: var(--color-slate-100);
   color: var(--color-slate-600);
   text-align: center;
@@ -141,7 +143,7 @@
   z-index: 1;
 }
 
-.sheet-grid .row-num {
+.files-sheet-grid .files-row-num {
   position: sticky;
   left: 0;
   min-width: 40px;
@@ -151,11 +153,11 @@
   font-weight: 600;
 }
 
-.sheet-grid th.row-num {
+.files-sheet-grid th.files-row-num {
   z-index: 2;
 }
 
-.sheet-tabs {
+.files-sheet-tabs {
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -166,7 +168,7 @@
   overflow-x: auto;
 }
 
-.sheet-tab {
+.files-sheet-tab {
   border: 1px solid #d1d5db;
   background: var(--color-slate-50);
   padding: 6px 14px;
@@ -176,13 +178,13 @@
   white-space: nowrap;
 }
 
-.sheet-tab:global(.active) {
+.files-sheet-tab.active {
   background: var(--brand);
   border-color: var(--brand);
   color: #fff;
 }
 
-.sheet-info {
+.files-sheet-info {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
@@ -193,18 +195,18 @@
   gap: 8px;
 }
 
-.sheet-tab:disabled {
+.files-sheet-tab:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
 @media (max-width: 550px) {
-  .stats-grid {
+  .files-stats-grid {
     grid-template-columns: 1fr 1fr;
   }
 }
 
-.filemanager-search-wrap {
+.files-filemanager-search-wrap {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -214,13 +216,18 @@
 
 /* จอโน้ตบุ๊ก: ย่อช่องค้นหาให้ตัวกรองกับปุ่มอยู่บรรทัดเดียว */
 @media (min-width: 1200px) and (max-width: 1399px) {
-  .filemanager-search-wrap :global(.search-input) { width: 10rem; min-width: 0; }
+  .files-filemanager-search-wrap .search-input {
+    width: 10rem;
+    min-width: 0;
+  }
 }
 
-.filemanager-search-wrap :global(.search-input) { height: 34px; }
+.files-filemanager-search-wrap .search-input {
+  height: 34px;
+}
 
 /* ปุ่ม Template / Upload ขนาดเท่ากัน และเท่าช่องตัวกรอง (.dropdown-filter-md) */
-.filemanager-search-wrap .file-action {
+.files-filemanager-search-wrap .files-file-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -229,18 +236,19 @@
   padding: 0;
 }
 
-.filemanager-week {
+.files-filemanager-week {
   display: flex;
   align-items: center;
   gap: 0.375rem;
 }
 
-.filemanager-clear {
+.files-filemanager-clear {
   cursor: pointer;
   font-size: 0.75rem;
   line-height: calc(1 / 0.75);
   font-weight: 600;
   color: var(--color-slate-500);
+
   &:hover {
     @media (hover: hover) {
       color: var(--brand);
@@ -248,25 +256,25 @@
   }
 }
 
-.filemanager-header-actions {
+.files-filemanager-header-actions {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
-.filemanager-actions-col {
+.files-filemanager-actions-col {
   width: 1%;
   white-space: nowrap;
   text-align: left;
 }
 
-.filemanager-actions {
+.files-filemanager-actions {
   align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
 }
 
-.filemanager-btn {
+.files-filemanager-btn {
   display: inline-flex;
   cursor: pointer;
   align-items: center;
@@ -284,10 +292,11 @@
   transition-duration: 150ms;
 }
 
-.filemanager-btn-view {
+.files-filemanager-btn-view {
   border-color: var(--brand);
   background-color: var(--brand);
   color: #ffffff;
+
   &:hover {
     @media (hover: hover) {
       background-color: #0a4d8c;
@@ -295,10 +304,11 @@
   }
 }
 
-.filemanager-btn-latest {
+.files-filemanager-btn-latest {
   border-color: var(--color-emerald-200);
   background-color: var(--color-emerald-50);
   color: var(--tone-ok, var(--color-emerald-700));
+
   &:hover {
     @media (hover: hover) {
       background-color: var(--color-emerald-100);
@@ -306,7 +316,7 @@
   }
 }
 
-.filemanager-icon-button {
+.files-filemanager-icon-button {
   margin-left: 0.25rem;
   display: inline-flex;
   align-items: center;
@@ -314,7 +324,7 @@
   padding: 0.25rem;
 }
 
-.filemanager-preview-button {
+.files-filemanager-preview-button {
   cursor: pointer;
   border-radius: var(--radius-lg);
   background-color: var(--brand);
@@ -324,6 +334,7 @@
   transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
+
   &:hover {
     @media (hover: hover) {
       background-color: #0a4d8c;
@@ -331,7 +342,7 @@
   }
 }
 
-.filemanager-active-badge {
+.files-filemanager-active-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -345,7 +356,7 @@
   white-space: nowrap;
 }
 
-.filemanager-confirm-box {
+.files-filemanager-confirm-box {
   padding: 10px 12px;
   border: 1px solid var(--color-slate-200);
   border-radius: 6px;
@@ -353,13 +364,13 @@
   font-size: 13px;
 }
 
-.filemanager-confirm-row {
+.files-filemanager-confirm-row {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.filemanager-confirm-name {
+.files-filemanager-confirm-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -369,12 +380,12 @@
   color: var(--color-slate-800);
 }
 
-.filemanager-confirm-meta {
+.files-filemanager-confirm-meta {
   color: var(--color-slate-500);
   white-space: nowrap;
 }
 
-.filemanager-confirm-note, .filemanager-confirm-warn {
+.files-filemanager-confirm-note, .files-filemanager-confirm-warn {
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px dashed var(--color-slate-200);
@@ -382,21 +393,25 @@
   word-break: break-word;
 }
 
-.filemanager-confirm-warn {
+.files-filemanager-confirm-warn {
   color: #b45309;
 }
 
 /* ความกว้างคอลัมน์คิดจากกรอบตาราง (cqw) */
-.fm-scroll { container-type: inline-size; }
+.files-fm-scroll {
+  container-type: inline-size;
+}
 
 /* ชื่อไฟล์ | Week Year | Upload Date Time Size | Uploaded by | ปุ่ม
    ที่เหลือจากชื่อไฟล์ ข้อความ และปุ่ม แบ่งเป็นช่องว่าง 8.8 ส่วน:
    สองข้างของรายละเอียด 1.6 x 2, ระหว่างหมวดย่อย 1.6 x 2, ในหมวดย่อย 0.8 x 3
    --name-text = ชื่อไฟล์ที่ยาวสุด (files.jsx) ถ้ายาวเกินจะตัดด้วย … เพื่อให้ช่องว่างไม่แคบกว่า 18px ต่อส่วน */
-.fm-table {
+.files-fm-table {
   --table-w: max(980px, 100cqw);
-  --text-w: 318px; /* ผลรวมความกว้างข้อความใน .col-week ถึง .col-by */
-  --actions-w: 242px; /* กลุ่มปุ่ม + ขอบขวา */
+  --text-w: 318px;
+  /* ผลรวมความกว้างข้อความใน .col-week ถึง .col-by */
+  --actions-w: 242px;
+  /* กลุ่มปุ่ม + ขอบขวา */
   --free-w: calc(var(--table-w) - var(--text-w) - var(--actions-w));
   --name-w: min(max(var(--name-text, 0px) + 44px, 200px), var(--free-w) - 8.8 * 18px);
   --gap: calc((var(--free-w) - var(--name-w)) / 8.8);
@@ -406,69 +421,85 @@
   width: var(--table-w);
 }
 
-.fm-col-name :global(.file-name) {
+.files-fm-col-name .file-name {
   min-width: 0;
 }
 
-.fm-col-name :global(.excel-icon), .fm-col-name .filemanager-active-badge {
+.files-fm-col-name .excel-icon, .files-fm-col-name .files-filemanager-active-badge {
   flex-shrink: 0;
 }
 
-.fm-name-text {
+.files-fm-name-text {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.fm-col-data {
+.files-fm-col-data {
   text-align: center !important;
   color: var(--color-slate-600);
   padding-left: var(--gap-in) !important;
   padding-right: 0 !important;
 }
 
-th.fm-col-data {
+th.files-fm-col-data {
   color: var(--color-slate-500);
 }
 
-.fm-table .fm-col-name { padding-right: 0 !important; }
+.files-fm-table .files-fm-col-name {
+  padding-right: 0 !important;
+}
 
 /* ข้อมูลหลักของแถว (Week, Year) เน้นเท่าชื่อไฟล์ */
-.fm-table .fm-key { font-weight: 600; color: var(--color-slate-800); }
+.files-fm-table .files-fm-key {
+  font-weight: 600;
+  color: var(--color-slate-800);
+}
+
 /* คนอัป: สีน้ำเงินของระบบ แยกจากข้อมูลอื่น */
-.fm-table .fm-uploader { font-weight: 600; color: var(--brand); }
-html[data-theme="dark"] .fm-table .fm-uploader { color: #93bfe8; }
+.files-fm-table .files-fm-uploader {
+  font-weight: 600;
+  color: var(--brand);
+}
+
+html[data-theme="dark"] .files-fm-table .files-fm-uploader {
+  color: #93bfe8;
+}
 
 /* ช่องแรกของหมวดย่อย: เว้นห่างจากหมวดก่อนหน้า */
-.fm-table .fm-group-start { padding-left: var(--gap-out) !important; }
+.files-fm-table .files-fm-group-start {
+  padding-left: var(--gap-out) !important;
+}
 
-.fm-table .filemanager-actions-col {
+.files-fm-table .files-filemanager-actions-col {
   width: auto;
   padding-left: 0 !important;
 }
+
 /* หัว Actions อยู่กลางกลุ่มปุ่ม (ปุ่มชิดขวา) */
-.fm-table th.filemanager-actions-col {
+.files-fm-table th.files-filemanager-actions-col {
   padding-right: 102px !important;
   text-align: right;
 }
 
-.fm-table .filemanager-actions {
-  justify-content: flex-end; /* ปุ่มชิดขวา ที่ว่างอยู่หน้าปุ่ม ห่างจาก Uploaded by */
+.files-fm-table .files-filemanager-actions {
+  justify-content: flex-end;
+  /* ปุ่มชิดขวา ที่ว่างอยู่หน้าปุ่ม ห่างจาก Uploaded by */
 }
 
-.fm-name-wrap {
+.files-fm-name-wrap {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
 
-.fm-name-wrap .fm-name-text {
+.files-fm-name-wrap .files-fm-name-text {
   max-width: 100%;
 }
 
-.fm-name-wrap .filemanager-active-badge {
+.files-fm-name-wrap .files-filemanager-active-badge {
   margin-left: 0;
   height: 18px;
   padding: 0 7px 0 5px;
@@ -481,165 +512,308 @@ html[data-theme="dark"] .fm-table .fm-uploader { color: #93bfe8; }
   line-height: 1;
 }
 
-.preview-grid-frame {
+.files-preview-grid-frame {
   position: relative;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
-.preview-grid-loading {
+.files-preview-grid-loading {
   min-height: 320px;
 }
 
 /* ===== ธีมมืด (ใช้เมื่อ <html data-theme="dark">) ===== */
-html[data-theme="dark"] .fm-name-wrap .filemanager-active-badge {
+html[data-theme="dark"] .files-fm-name-wrap .files-filemanager-active-badge {
   background: rgba(52, 211, 153, 0.2);
   border-color: rgba(52, 211, 153, 0.55);
   color: #7fd4a9;
 }
 
-html[data-theme="dark"] .filemanager-confirm-warn { color: #e6c27f; }
+html[data-theme="dark"] .files-filemanager-confirm-warn {
+  color: #e6c27f;
+}
 
-html[data-theme="dark"] .filemanager-clear,
-html[data-theme="dark"] .sheet-tab:global(.active) {
+html[data-theme="dark"] .files-filemanager-clear,
+html[data-theme="dark"] .files-sheet-tab.active {
   color: #93bfe8;
 }
 
-html[data-theme="dark"] .filemanager-btn-latest {
+html[data-theme="dark"] .files-filemanager-btn-latest {
   background-color: rgba(52, 211, 153, 0.2);
   border-color: rgba(52, 211, 153, 0.65);
   color: #7fd4a9;
 }
 
-html[data-theme="dark"] .filemanager-btn-latest:hover {
+html[data-theme="dark"] .files-filemanager-btn-latest:hover {
   background-color: rgba(52, 211, 153, 0.32);
   color: #ffffff;
 }
 
 /* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
 @layer utilities {
-  .icon-xs {
+  .files-icon-xs {
     width: 0.75rem;
     height: 0.75rem;
   }
 
-  .icon-sm {
+  .files-icon-sm {
     width: 0.875rem;
     height: 0.875rem;
   }
 
-  .icon {
+  .files-icon {
     width: 1rem;
     height: 1rem;
   }
 
-  .select-full {
+  .files-select-full {
     width: 100%;
     padding-block: 0.375rem;
   }
 
-  .toast-icon-ok {
+  .files-toast-icon-ok {
     width: 1rem;
     height: 1rem;
     color: var(--tone-ok, var(--color-emerald-600));
     flex-shrink: 0;
   }
 
-  .toast-icon-error {
+  .files-toast-icon-error {
     width: 1rem;
     height: 1rem;
     color: var(--color-red-500);
     flex-shrink: 0;
   }
-
 }
 
-html[data-theme="dark"] .toast-icon-ok { color: #7fd4a9; }
-html[data-theme="dark"] .toast-icon-error { color: #f0a4ad; }
+html[data-theme="dark"] .files-toast-icon-ok {
+  color: #7fd4a9;
+}
+
+html[data-theme="dark"] .files-toast-icon-error {
+  color: #f0a4ad;
+}
 
 /* คำเตือนหลังบันทึกไฟล์ (สีเหลือง ไม่ใช่ข้อผิดพลาด) */
-.notice {
+.files-notice {
   background: var(--color-amber-50);
   color: var(--color-amber-800);
   border-color: var(--color-amber-200);
 }
-.notice > div { flex: 1; min-width: 0; }
+
+.files-notice > div {
+  flex: 1;
+  min-width: 0;
+}
 
 /* ช่องข้อความตอนไม่มีไฟล์ / ค้นไม่เจอ */
-.fm-empty-cell {
+.files-fm-empty-cell {
   padding: 24px 12px;
   text-align: center;
 }
 
 /* แถวไฟล์ที่เพิ่งอัปโหลด: เลื่อนขึ้น + จางเข้า + ไฮไลต์ชั่วครู่ */
-.fm-row-new td {
-  animation: fm-row-in 0.5s ease-out both, fm-row-flash 1.6s ease-out 0.3s both;
-}
-@keyframes fm-row-in {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes fm-row-flash {
-  from { background-color: rgba(34, 197, 94, 0.16); }
-  to { background-color: transparent; }
+.files-fm-row-new td {
+  animation: files-fm-row-in 0.5s ease-out both, files-fm-row-flash 1.6s ease-out 0.3s both;
 }
 
+@keyframes files-fm-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes files-fm-row-flash {
+  from {
+    background-color: rgba(34, 197, 94, 0.16);
+  }
+
+  to {
+    background-color: transparent;
+  }
+}
 
 /* =====================================================================
    ความกว้างคอลัมน์ตารางรายการไฟล์ (ย้ายออกมาจาก JSX)
    ===================================================================== */
-.col-w114 { width: 114px !important; }
-.col-w110 { width: 110px !important; }
-.col-w70 { width: 70px !important; }
-.col-w90 { width: 90px !important; }
-.col-w350 { width: 350px !important; }
+.files-col-w114 {
+  width: 114px !important;
+}
 
-.fm-status { font-size: 0.75rem; color: var(--color-slate-500); }
-.fm-status-ok { font-weight: 700; color: var(--badge-done-fg); }
-.fm-status-warn { font-weight: 700; color: var(--badge-pending-fg); }
+.files-col-w110 {
+  width: 110px !important;
+}
+
+.files-col-w70 {
+  width: 70px !important;
+}
+
+.files-col-w90 {
+  width: 90px !important;
+}
+
+.files-col-w350 {
+  width: 350px !important;
+}
+
+.files-fm-status {
+  font-size: 0.75rem;
+  color: var(--color-slate-500);
+}
+
+.files-fm-status-ok {
+  font-weight: 700;
+  color: var(--badge-done-fg);
+}
+
+.files-fm-status-warn {
+  font-weight: 700;
+  color: var(--badge-pending-fg);
+}
 
 /* ความกว้างข้อความ + ช่องว่างด้านหน้า (ดู .fm-table) */
-.col-name { width: var(--name-w) !important; }
-.col-week { width: calc(35px + var(--gap-out)) !important; }
-.col-year { width: calc(32px + var(--gap-in)) !important; }
-.col-date { width: calc(79px + var(--gap-out)) !important; }
-.col-time { width: calc(34px + var(--gap-in)) !important; }
-.col-size { width: calc(58px + var(--gap-in)) !important; }
-.col-by { width: calc(80px + var(--gap-out)) !important; }
-.col-actions { width: auto !important; }
+.files-col-name {
+  width: var(--name-w) !important;
+}
+
+.files-col-week {
+  width: calc(35px + var(--gap-out)) !important;
+}
+
+.files-col-year {
+  width: calc(32px + var(--gap-in)) !important;
+}
+
+.files-col-date {
+  width: calc(79px + var(--gap-out)) !important;
+}
+
+.files-col-time {
+  width: calc(34px + var(--gap-in)) !important;
+}
+
+.files-col-size {
+  width: calc(58px + var(--gap-in)) !important;
+}
+
+.files-col-by {
+  width: calc(80px + var(--gap-out)) !important;
+}
+
+.files-col-actions {
+  width: auto !important;
+}
 
 /* ช่องติ๊กไฟล์ที่ใช้อยู่ กว้าง 20px + ช่องไฟ 10px / หัวคอลัมน์เยื้องเท่ากันให้ตรงชื่อไฟล์ */
-.fm-mark { display: inline-flex; flex: none; width: 20px; margin-right: 10px; }
-.fm-mark-icon { width: 20px; height: 20px; color: var(--badge-done-fg); }
-.fm-col-name :global(.file-name) { gap: 0; }
-.fm-name-head { padding-left: 30px; }
+.files-fm-mark {
+  display: inline-flex;
+  flex: none;
+  width: 20px;
+  margin-right: 10px;
+}
+
+.files-fm-mark-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--badge-done-fg);
+}
+
+.files-fm-col-name .file-name {
+  gap: 0;
+}
+
+.files-fm-name-head {
+  padding-left: 30px;
+}
 
 /* ---------- หัวหน้า File (แบบเดียวกับหน้า Users): ซ้าย = ค้นหา+ตัวกรอง ขวา = สถานะ + ปุ่ม ---------- */
-.fm-toolbar {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 0.75rem; margin-bottom: 16px;
+.files-fm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 16px;
 }
-.fm-filters, .fm-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; }
-.fm-filters :global(.search-input) { height: 34px; }
-.fm-head-actions .file-action {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  width: 7.5rem; height: 34px; padding: 0;
+
+.files-fm-filters, .files-fm-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
 }
-.fm-btn-icon { width: 15px; height: 15px; flex-shrink: 0; }
+
+.files-fm-filters .search-input {
+  height: 34px;
+}
+
+.files-fm-head-actions .files-file-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 7.5rem;
+  height: 34px;
+  padding: 0;
+}
+
+.files-fm-btn-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
 
 /* สถานะไฟล์สัปดาห์นี้: จุดสี + ข้อความสี (ไม่มีกรอบ ไม่ให้ดูเหมือนปุ่ม) คั่นจากปุ่มด้วยเส้นบาง */
-.fm-badge {
-  display: inline-flex; align-items: center; gap: 7px;
-  height: 22px; padding-right: 0.875rem; margin-right: 0.25rem;
+.files-fm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 22px;
+  padding-right: 0.875rem;
+  margin-right: 0.25rem;
   border-right: 1px solid var(--color-slate-200);
-  font-size: 0.75rem; font-weight: 700; white-space: nowrap;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
-.fm-badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.fm-badge :global(.filter-text) { margin-left: -3px; } /* ช่องไฟเท่าเว้นวรรคปกติ */
+
+.files-fm-badge::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.files-fm-badge .filter-text {
+  margin-left: -3px;
+}
+
+/* ช่องไฟเท่าเว้นวรรคปกติ */
 @media (max-width: 1023px) {
-  .fm-toolbar { margin-bottom: 8px; }
-  .fm-badge { margin-left: auto; padding-right: 8px; } /* ดันสถานะ + ปุ่มไปชิดขวา */
+  .files-fm-toolbar {
+    margin-bottom: 8px;
+  }
+
+  .files-fm-badge {
+    margin-left: auto;
+    padding-right: 8px;
+  }
+
+  /* ดันสถานะ + ปุ่มไปชิดขวา */
 }
-.fm-badge-ok { color: var(--badge-done-fg); }
-.fm-badge-warn { color: var(--badge-pending-fg); }
+
+.files-fm-badge-ok {
+  color: var(--badge-done-fg);
+}
+
+.files-fm-badge-warn {
+  color: var(--badge-pending-fg);
+}

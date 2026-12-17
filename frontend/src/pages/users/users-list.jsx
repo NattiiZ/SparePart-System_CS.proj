@@ -8,7 +8,7 @@ import ResetFilterButton from "../../components/reset-filter";
 import { MAX_NAME, createUser, getErrorMessage, getUsers, isAdminRole, isValidEmail, updateUser } from "../../services/api";
 import LoadingCenter from "../../components/loading-center";
 
-import styles from "../../styles/pages/users-list.module.css";
+import "../../styles/pages/users-list.css";
 import Highlight from "../../components/highlight";
 const formatDate = (value) =>
   value ? new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-";
@@ -17,9 +17,9 @@ const EMPTY_FORM = { employeeId: "", firstName: "", lastName: "", email: "", rol
 
 // Account status: Disabled > Unconfirmed (password not set yet) > Active
 const STATUS = {
-  active: { label: "Active", cls: styles.statusActive },
-  pending: { label: "Unconfirmed", cls: styles.statusPending },
-  suspended: { label: "Disabled", cls: styles.statusSuspended },
+  active: { label: "Active", cls: "users-list-status-active" },
+  pending: { label: "Unconfirmed", cls: "users-list-status-pending" },
+  suspended: { label: "Disabled", cls: "users-list-status-suspended" },
 };
 const statusOf = (u) => (!u.is_active ? "suspended" : u.has_password ? "active" : "pending");
 
@@ -168,15 +168,15 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
   const roleOptions = (list) => list.map((r) => ({ value: r.name, label: r.name_th || r.name }));
 
   return (
-    <div className={`${styles.panel} fit-grow`}>
-      <div className={`filter-bar filter-on-page ${styles.toolbar}`}>
-        <div className={`filter-search ${styles.searchWrap}`}>
-          <Search className={styles.searchIcon} />
+    <div className="users-list-panel fit-grow">
+      <div className="filter-bar filter-on-page users-list-toolbar">
+        <div className="filter-search users-list-search-wrap">
+          <Search className="users-list-search-icon" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search ID / name / email"
-            className={styles.searchInput}
+            className="users-list-search-input"
           />
         </div>
         <Dropdown
@@ -203,49 +203,49 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
           title="Reset filters"
         />
         <button type="button" onClick={toggleForm} title="New user"
-          className={`filter-action ${styles.addButton}`}>
-          <UserPlus className={styles.icon} /> <span className="filter-text">New user</span>
+          className="filter-action users-list-add-button">
+          <UserPlus className="users-list-icon" /> <span className="filter-text">New user</span>
         </button>
       </div>
 
       {formOpen && (
-        <form onSubmit={submitCreate} className={styles.createCard}>
-          <div className={styles.between}>
-            <p className={styles.createTitle}>
+        <form onSubmit={submitCreate} className="users-list-create-card">
+          <div className="users-list-between">
+            <p className="users-list-create-title">
               Create an account. You'll get a password link to send to the user
             </p>
-            <button type="button" onClick={() => setFormOpen(false)} className={styles.closeButton} aria-label="Close">
-              <X className={styles.icon} />
+            <button type="button" onClick={() => setFormOpen(false)} className="users-list-close-button" aria-label="Close">
+              <X className="users-list-icon" />
             </button>
           </div>
-          <div className={styles.createGrid}>
+          <div className="users-list-create-grid">
             <input value={form.employeeId} placeholder="Employee ID (8 digits)" inputMode="numeric" maxLength={8}
               onChange={(e) => setForm((f) => ({ ...f, employeeId: e.target.value.replace(/[^0-9]/g, "") }))}
-              className={styles.field} />
+              className="users-list-field" />
             <input value={form.firstName} onChange={setField("firstName")} placeholder="First name" maxLength={MAX_NAME}
-              className={styles.field} />
+              className="users-list-field" />
             <input value={form.lastName} onChange={setField("lastName")} placeholder="Last name" maxLength={MAX_NAME}
-              className={styles.field} />
+              className="users-list-field" />
             <input type="email" value={form.email} onChange={setField("email")} placeholder="Email"
-              className={styles.field} />
+              className="users-list-field" />
             <Dropdown
               value={form.role}
               onChange={(role) => setForm((f) => ({ ...f, role }))}
               options={roleOptions(creatableRoles)}
               placeholder="Select department"
               highlight={creatingAdmin}
-              className={styles.full}
+              className="users-list-full"
             />
           </div>
           {creatingAdmin && (
-            <p className={styles.adminNotice}>
-              <ShieldAlert className={styles.iconFixed} />
+            <p className="users-list-admin-notice">
+              <ShieldAlert className="users-list-icon-fixed" />
               Admin accounts can manage users and approve requests. Double-check before creating
             </p>
           )}
-          <div className={styles.end}>
+          <div className="users-list-end">
             <button type="submit" disabled={saving}
-              className={styles.submitButton}>
+              className="users-list-submit-button">
               {saving ? "Creating..." : creatingAdmin ? "Create admin" : "Create user"}
             </button>
           </div>
@@ -255,45 +255,45 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
       <div className="table-card">
       <div className="table-scroll">
         {/* ความกว้างคอลัมน์ตายตัว ค้นหา/กรองแล้วตารางไม่ขยับ */}
-        <table className={`${styles.table} ${styles.tableFixed}`}>
+        <table className="users-list-table users-list-table-fixed">
           <colgroup>
             {["15.5%", "10%", "20%", "20%", "11%", "12%", "11.5%"].map((width, i) => <col key={i} style={{ width }} />)}
           </colgroup>
-          <thead className={styles.theadRow}>
+          <thead className="users-list-thead-row">
             <tr>
-              <th className={styles.cell}>Full name</th>
-              <th className={styles.cell}>Employee ID</th>
-              <th className={styles.cellCenter}><span className={styles.roleHead}>Department</span></th>
-              <th className={styles.cell}>Email</th>
-              <th className={styles.cellCenter}>Status</th>
-              <th className={styles.cellCenter}>Created</th>
-              <th className={styles.cellCenter}>Access</th>
+              <th className="users-list-cell">Full name</th>
+              <th className="users-list-cell">Employee ID</th>
+              <th className="users-list-cell-center"><span className="users-list-role-head">Department</span></th>
+              <th className="users-list-cell">Email</th>
+              <th className="users-list-cell-center">Status</th>
+              <th className="users-list-cell-center">Created</th>
+              <th className="users-list-cell-center">Access</th>
             </tr>
           </thead>
           <tbody>
             {loading && (
-              <tr><td colSpan={8} className={styles.cellEmpty}><LoadingCenter>Loading...</LoadingCenter></td></tr>
+              <tr><td colSpan={8} className="users-list-cell-empty"><LoadingCenter>Loading...</LoadingCenter></td></tr>
             )}
             {!loading && filtered.length === 0 && (
-              <tr><td colSpan={8} className={styles.cellEmpty}>No users found</td></tr>
+              <tr><td colSpan={8} className="users-list-cell-empty">No users found</td></tr>
             )}
             {filtered.map((u) => {
               const busy = busyId === u.id;
               const locked = lockReason(u);
               const pending = pendingRoles[u.id];
               return (
-                <tr key={u.id} className={`${styles.row} ${u.is_active ? "" : styles.rowMuted}`}>
-                  <td className={styles.cellName}>
+                <tr key={u.id} className={`users-list-row ${u.is_active ? "" : "users-list-row-muted"}`}>
+                  <td className="users-list-cell-name">
                     <Highlight text={u.full_name} q={query} />
                     {u.is_superadmin && (
-                      <span className={styles.adminBadge}>
-                        <Crown className={styles.iconXs} />
+                      <span className="users-list-admin-badge">
+                        <Crown className="users-list-icon-xs" />
                       </span>
                     )}
                   </td>
-                  <td className={styles.cellMono}><Highlight text={u.id} q={query} /></td>
-                  <td className={styles.cell}>
-                    <div className={styles.roleEdit}>
+                  <td className="users-list-cell-mono"><Highlight text={u.id} q={query} /></td>
+                  <td className="users-list-cell">
+                    <div className="users-list-role-edit">
                       <Dropdown
                         value={pending ?? u.role}
                         onChange={(role) => pickRole(u, role)}
@@ -301,34 +301,34 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
                         disabled={busy || !!locked}
                         title={locked}
                         highlight={!!pending}
-                        className={styles.roleSelect}
+                        className="users-list-role-select"
                       />
                       {pending && (
                         <>
                           <button type="button" onClick={() => confirmRole(u)} disabled={busy}
                             title="Confirm department change" aria-label="Confirm department change"
-                            className={styles.confirmButton}>
-                            <Check className={styles.iconSm} />
+                            className="users-list-confirm-button">
+                            <Check className="users-list-icon-sm" />
                           </button>
                           <button type="button" onClick={() => cancelRole(u)} disabled={busy}
                             title="Cancel" aria-label="Cancel"
-                            className={styles.cancelButton}>
-                            <X className={styles.iconSm} />
+                            className="users-list-cancel-button">
+                            <X className="users-list-icon-sm" />
                           </button>
                         </>
                       )}
                     </div>
                   </td>
-                  <td className={styles.cellEmail} title={u.email}><Highlight text={u.email} q={query} /></td>
-                  <td className={styles.cellCenter}>
-                    <span className={`${styles.statusBadge} ${STATUS[statusOf(u)].cls}`}>
+                  <td className="users-list-cell-email" title={u.email}><Highlight text={u.email} q={query} /></td>
+                  <td className="users-list-cell-center">
+                    <span className={`users-list-status-badge ${STATUS[statusOf(u)].cls}`}>
                       {STATUS[statusOf(u)].label}
                     </span>
                   </td>
-                  <td className={`${styles.cellMuted} ${styles.cellCenter}`}>{formatDate(u.created_at)}</td>
+                  <td className="users-list-cell-muted users-list-cell-center">{formatDate(u.created_at)}</td>
                   {/* เปิด/ปิดสิทธิ์เข้าสู่ระบบ: สวิตช์ + คำบอกสถานะ */}
-                  <td className={styles.cell}>
-                    <div className={styles.accessWrap}>
+                  <td className="users-list-cell">
+                    <div className="users-list-access-wrap">
                       <button
                         type="button"
                         role="switch"
@@ -337,16 +337,16 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
                         disabled={busy || !!locked}
                         title={locked || (u.is_active ? "Click to turn this account off" : "Click to turn this account on")}
                         onClick={() => toggleActive(u)}
-                        className={styles.switchButton}
+                        className="users-list-switch-button"
                       >
-                        <span className={`${styles.switchTrack} ${
-                          u.is_active ? styles.switchOn : styles.switchOff
+                        <span className={`users-list-switch-track ${
+                          u.is_active ? "users-list-switch-on" : "users-list-switch-off"
                         }`}>
-                          <span className={`${styles.switchThumb} ${
-                            u.is_active ? styles.switchThumbOn : ""
+                          <span className={`users-list-switch-thumb ${
+                            u.is_active ? "users-list-switch-thumb-on" : ""
                           }`} />
                         </span>
-                        <span className={`${styles.switchLabel} ${u.is_active ? styles.switchLabelOn : styles.switchLabelOff}`}>
+                        <span className={`users-list-switch-label ${u.is_active ? "users-list-switch-label-on" : "users-list-switch-label-off"}`}>
                           {u.is_active ? "On" : "Off"}
                         </span>
                       </button>
@@ -362,7 +362,7 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
         {!loading && (
           <>
             <span>Showing {filtered.length} of {counts.all} accounts</span>
-            <span className={styles.activeCount}>{counts.active} active</span>
+            <span className="users-list-active-count">{counts.active} active</span>
           </>
         )}
       </div>
@@ -381,9 +381,9 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
           onConfirm={submitDialog}
           onCancel={() => setDialog(null)}
         >
-          <div className={styles.dialogUser}>
-            <span className={styles.dialogName}>{dialog.user.full_name}</span>
-            <span className={styles.dialogId}>{dialog.user.id}</span>
+          <div className="users-list-dialog-user">
+            <span className="users-list-dialog-name">{dialog.user.full_name}</span>
+            <span className="users-list-dialog-id">{dialog.user.id}</span>
           </div>
         </ConfirmDialog>
       )}
@@ -398,17 +398,17 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
           onConfirm={submitDialog}
           onCancel={() => setDialog(null)}
         >
-          <div className={styles.dialogCard}>
-            <div className={styles.between}>
-              <span className={styles.dialogName}>{dialog.user.full_name}</span>
-              <span className={styles.dialogId}>{dialog.user.id}</span>
+          <div className="users-list-dialog-card">
+            <div className="users-list-between">
+              <span className="users-list-dialog-name">{dialog.user.full_name}</span>
+              <span className="users-list-dialog-id">{dialog.user.id}</span>
             </div>
-            <div className={styles.roleChange}>
-              <span className={styles.roleOld}>
+            <div className="users-list-role-change">
+              <span className="users-list-role-old">
                 {roleLabel(dialog.user.role)}
               </span>
-              <ArrowRight className={styles.roleArrow} />
-              <span className={styles.roleNew}>
+              <ArrowRight className="users-list-role-arrow" />
+              <span className="users-list-role-new">
                 {roleLabel(pendingRoles[dialog.user.id])}
               </span>
             </div>

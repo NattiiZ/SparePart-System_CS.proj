@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { AlertCircle, ArrowRight, Check, CheckCircle2, X } from "lucide-react";
 import { checkSetupToken, getErrorMessage, setupPassword } from "../../services/api";
 
-import styles from "../../styles/pages/login.module.css";
+import "../../styles/pages/login.css";
 import { MAX_PASSWORD } from "../../config";
 // ต้องตรงกับ PASSWORD_RULES / MIN_PASSWORD / MAX_PASSWORD ใน backend (auth_service.py)
 const PASSWORD_RULES = [
@@ -63,15 +63,15 @@ export default function SetPasswordPage({ onDone }) {
   };
 
   return (
-    <div className={styles.loginPage}>
-      <div className={styles.loginGlow1}></div>
-      <div className={styles.loginGlow2}></div>
-      <div className={styles.loginGlow3}></div>
+    <div className="login-page">
+      <div className="login-glow-1"></div>
+      <div className="login-glow-2"></div>
+      <div className="login-glow-3"></div>
 
-      <div className={`${styles.loginCard} animate-in fade-in`}>
-        <div className={styles.loginHeader}>
-          <div className={styles.loginBrand}>
-            <svg className={`brand-mark ${styles.loginLogoMark}`} viewBox="0 0 64 64" aria-hidden="true">
+      <div className="login-card animate-in fade-in">
+        <div className="login-header">
+          <div className="login-brand">
+            <svg className="brand-mark login-logo-mark" viewBox="0 0 64 64" aria-hidden="true">
               <path d="M32 5.5 L55 18.75 L32 32 L9 18.75 Z" fill="#93BFE8" />
               <path d="M9 18.75 L32 32 L32 58.5 L9 45.25 Z" fill="#0C5CA8" />
               <path d="M55 18.75 L55 45.25 L32 58.5 L32 32 Z" fill="#073F78" />
@@ -79,55 +79,55 @@ export default function SetPasswordPage({ onDone }) {
               <circle cx="32" cy="32" r="8.5" fill="#FFFFFF" />
               <circle cx="32" cy="32" r="4.6" fill="#0C5CA8" />
             </svg>
-            <span className={styles.loginBrandName}>Spare Part System</span>
+            <span className="login-brand-name">Spare Part System</span>
           </div>
-          <h1 className={styles.loginTitle}>Set Password</h1>
+          <h1 className="login-title">Set Password</h1>
           {account && (
-            <p className={styles.loginSubtitle}>
+            <p className="login-subtitle">
               {account.full_name} · User ID <b>{account.user_id}</b>
             </p>
           )}
         </div>
 
         {error && (
-          <div className={styles.loginAlertError}>
-            <AlertCircle className={styles.loginAlertIcon} />
+          <div className="login-alert-error">
+            <AlertCircle className="login-alert-icon" />
             <span>{error}</span>
           </div>
         )}
 
-        {checking && <p className={styles.loginSubtitle}>Verifying link...</p>}
+        {checking && <p className="login-subtitle">Verifying link...</p>}
 
         {done ? (
           <>
-            <div className={styles.loginAlertSuccess}>
-              <CheckCircle2 className={styles.loginAlertSuccessIcon} />
+            <div className="login-alert-success">
+              <CheckCircle2 className="login-alert-success-icon" />
               <span>Password set successfully. Sign in with User ID {account?.user_id}</span>
             </div>
-            <button type="button" onClick={onDone} className={styles.loginSubmitButton}>
+            <button type="button" onClick={onDone} className="login-submit-button">
               <span>Go to Sign In</span>
-              <ArrowRight className={styles.loginIcon} />
+              <ArrowRight className="login-icon" />
             </button>
           </>
         ) : account ? (
-          <form onSubmit={handleSubmit} className={styles.registerForm}>
+          <form onSubmit={handleSubmit} className="login-register-form">
             <div>
-              <label className={styles.registerFieldLabel}>New Password</label>
+              <label className="login-register-field-label">New Password</label>
               <input
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 maxLength={MAX_PASSWORD}
                 autoComplete="new-password"
-                className={styles.registerInputPassword}
+                className="login-register-input-password"
               />
-              <ul className={styles.rules}>
+              <ul className="login-rules">
                 {PASSWORD_RULES.map((rule) => {
                   const ok = rule.test(password);
                   const Icon = ok ? Check : X;
                   return (
-                    <li key={rule.label} className={`${styles.rule} ${ok ? styles.ruleOk : styles.ruleIdle}`}>
-                      <Icon className={styles.ruleIcon} />
+                    <li key={rule.label} className={`login-rule ${ok ? "login-rule-ok" : "login-rule-idle"}`}>
+                      <Icon className="login-rule-icon" />
                       {rule.label}
                     </li>
                   );
@@ -135,7 +135,7 @@ export default function SetPasswordPage({ onDone }) {
               </ul>
             </div>
             <div>
-              <label className={styles.registerFieldLabel}>Confirm Password</label>
+              <label className="login-register-field-label">Confirm Password</label>
               <input
                 type={showPassword ? "text" : "password"}
                 value={confirm}
@@ -143,28 +143,28 @@ export default function SetPasswordPage({ onDone }) {
                 placeholder="••••••••"
                 maxLength={MAX_PASSWORD}
                 autoComplete="new-password"
-                className={styles.registerInputPassword}
+                className="login-register-input-password"
               />
             </div>
-            <div className={styles.registerOptionsRow}>
-              <label className={styles.registerShowPasswordLabel}>
+            <div className="login-register-options-row">
+              <label className="login-register-show-password-label">
                 <input
                   type="checkbox"
                   checked={showPassword}
                   onChange={(e) => setShowPassword(e.target.checked)}
-                  className={styles.loginCheckbox}
+                  className="login-checkbox"
                 />
                 <span>Show password</span>
               </label>
             </div>
-            <button type="submit" disabled={loading} className={styles.loginSubmitButton}>
+            <button type="submit" disabled={loading} className="login-submit-button">
               <span>{loading ? "Saving..." : "Set Password"}</span>
-              {!loading && <ArrowRight className={styles.loginIcon} />}
+              {!loading && <ArrowRight className="login-icon" />}
             </button>
           </form>
         ) : (
           !checking && (
-            <button type="button" onClick={onDone} className={styles.loginSubmitButton}>
+            <button type="button" onClick={onDone} className="login-submit-button">
               <span>Back to Sign In</span>
             </button>
           )

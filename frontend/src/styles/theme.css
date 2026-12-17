@@ -81,6 +81,13 @@ button.upload-button:hover {
 /* ===== transition ตอนสลับธีม (class theme-switching ใส่โดย utils/theme.js เฉพาะช่วงที่สลับ) ===== */
 html.theme-switching .brand-mark { view-transition-name: brand-logo; }
 
+/* ปิด transition ของแต่ละองค์ประกอบช่วงสลับธีม ไม่งั้นบางส่วน (เช่น แถว Cancel) เปลี่ยนสีช้ากว่าส่วนอื่น */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
 /* หน้าจอ: เฟดสั้น ๆ จากธีมเก่าเป็นธีมใหม่ */
 html.theme-switching::view-transition-old(root),
 html.theme-switching::view-transition-new(root) {

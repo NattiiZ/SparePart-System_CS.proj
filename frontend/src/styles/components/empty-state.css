@@ -1,6 +1,6 @@
 /* ===== แปลงจาก Tailwind เป็น CSS ปกติ ===== */
 @layer utilities {
-  .empty {
+  .empty-state-box {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -11,7 +11,7 @@
     text-align: center;
   }
 
-  .icon-wrap {
+  .empty-state-icon-wrap {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -23,26 +23,26 @@
     color: #0C5CA8;
   }
 
-  .icon {
+  .empty-state-icon {
     width: 1.75rem;
     height: 1.75rem;
   }
 
-  .title {
+  .empty-state-title {
     font-size: 0.875rem;
     line-height: 1.42857;
     font-weight: 700;
     color: var(--color-slate-700);
   }
 
-  .hint {
+  .empty-state-hint {
     font-size: 0.75rem;
     line-height: 1.33333;
     color: var(--color-slate-400);
   }
 
   /* อยู่ใน overlay ที่ปิด pointer-events ไว้ ต้องเปิดให้กดปุ่มได้ */
-  .action {
+  .empty-state-action {
     pointer-events: auto;
     display: inline-flex;
     align-items: center;
@@ -60,15 +60,16 @@
     transition: background 0.15s;
   }
 
-  .action:hover {
+  .empty-state-action:hover {
     background: #0a4d8c;
   }
 
-  .action-icon {
+  .empty-state-action-icon {
     width: 14px;
     height: 14px;
   }
-
 }
 
-html[data-theme="dark"] .icon-wrap { color: #93bfe8; }
+html[data-theme="dark"] .empty-state-icon-wrap {
+  color: #93bfe8;
+}

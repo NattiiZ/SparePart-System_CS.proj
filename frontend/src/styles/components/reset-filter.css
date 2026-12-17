@@ -1,4 +1,4 @@
-.reset-button {
+.reset-filter-reset-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -13,18 +13,18 @@
   transition: background-color 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
 }
 
-.reset-button:hover:not(:disabled) {
+.reset-filter-reset-button:hover:not(:disabled) {
   border-color: var(--brand);
   color: var(--brand);
   background: color-mix(in oklab, var(--brand) 8%, transparent);
 }
 
-.reset-button:disabled {
+.reset-filter-reset-button:disabled {
   cursor: default;
   opacity: 0.45;
 }
 
-.reset-icon {
+.reset-filter-reset-icon {
   width: 15px;
   height: 15px;
   stroke-width: 2.2;

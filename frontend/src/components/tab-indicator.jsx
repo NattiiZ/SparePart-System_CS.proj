@@ -3,7 +3,7 @@
 // variant: "line" = ขีดเส้นใต้, "pill" = พื้นหลังของแท็บ
 import { useLayoutEffect, useRef } from "react";
 
-import styles from "../styles/components/tab-indicator.module.css";
+import "../styles/components/tab-indicator.css";
 
 export default function TabIndicator({ value, variant = "line" }) {
   const ref = useRef(null);
@@ -32,5 +32,5 @@ export default function TabIndicator({ value, variant = "line" }) {
     };
   }, [value, variant]);
 
-  return <span ref={ref} aria-hidden="true" className={`${styles.indicator} ${styles[variant]}`} />;
+  return <span ref={ref} aria-hidden="true" className={`tab-indicator tab-indicator-${variant}`} />;
 }

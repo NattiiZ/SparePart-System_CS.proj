@@ -9,7 +9,7 @@
    filter-search กล่องช่องค้นหา
    filter-action ปุ่มคำสั่งที่เหลือแต่ไอคอน
    filter-text   ข้อความที่ซ่อนในแบบย่อ
-   ตัวกรอง Dropdown ย่อเองใน components/dropdown.module.css */
+   ตัวกรอง Dropdown ย่อเองใน components/dropdown.css */
 @media (max-width: 1023px) {
   .filter-bar.filter-bar {
     display: flex !important;

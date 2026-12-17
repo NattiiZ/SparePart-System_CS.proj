@@ -3,8 +3,8 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import useModalExit from "../../../hooks/use-modal-exit";
-import plStyles from "../../../styles/pages/packing.module.css";
-import styles from "../../../styles/pages/packing-price.module.css";
+import "../../../styles/pages/packing.css";
+import "../../../styles/pages/packing-price.css";
 
 // สีแถวตามกล่อง ชุดเดียวกับ BOX_COLORS ใน backend (list_export.py)
 const BOX_COLORS = ["#B7DEE8", "#CCC0DA", "#C4D79B", "#FCD5B4", "#FFFF99", "#DAEEF3", "#F2DCDB", "#D8E4BC", "#E4DFEC", "#FDE9D9"];
@@ -56,22 +56,22 @@ export default function ConfirmSheetModal({ group, lines, boxes, prices, onClose
   });
 
   return createPortal(
-    <div className={plStyles.plModalOverlay} data-anim="" data-closing={closing || undefined} onClick={close}>
-      <div className={plStyles.plModal} onClick={(e) => e.stopPropagation()}>
-        <div className={plStyles.plToolbar}>
+    <div className="packing-pl-modal-overlay" data-anim="" data-closing={closing || undefined} onClick={close}>
+      <div className="packing-pl-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="packing-pl-toolbar">
           <div>
-            <h3 className={plStyles.plHeadTitle}>Price Sheet</h3>
-            <p className={plStyles.plHeadSub}>{group.customer} • {group.week} • PO: {group.poNo}</p>
+            <h3 className="packing-pl-head-title">Price Sheet</h3>
+            <p className="packing-pl-head-sub">{group.customer} • {group.week} • PO: {group.poNo}</p>
           </div>
-          <div className={plStyles.plActions}>
-            <button type="button" onClick={close} className={plStyles.plCloseButton} title="Close">
-              <X className={plStyles.plIcon} />
+          <div className="packing-pl-actions">
+            <button type="button" onClick={close} className="packing-pl-close-button" title="Close">
+              <X className="packing-pl-icon" />
             </button>
           </div>
         </div>
 
-        <div className={styles.sheetScroll}>
-          <table className={styles.sheet}>
+        <div className="packing-price-sheet-scroll">
+          <table className="packing-price-sheet">
             <thead>
               <tr>{HEADERS.map((h) => <th key={h}>{h}</th>)}</tr>
             </thead>
@@ -81,7 +81,7 @@ export default function ConfirmSheetModal({ group, lines, boxes, prices, onClose
                   {r.cells.map((c, i) => <td key={i}>{c ?? ""}</td>)}
                 </tr>
               ))}
-              <tr className={styles.sheetTotal}>
+              <tr className="packing-price-sheet-total">
                 <td colSpan={10}></td>
                 <td>{totalQty.toLocaleString()}</td>
                 <td colSpan={3}></td>

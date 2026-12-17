@@ -21,7 +21,7 @@ import { getParam, setParams } from "../../utils/route";
 import UsersResetRequestsPanel from "./users-requests";
 import UsersListPanel from "./users-list";
 
-import styles from "../../styles/pages/users.module.css";
+import "../../styles/pages/users.css";
 const TABS = [
   { id: "pending", label: "Pending" },
   { id: "approved", label: "Approved" },
@@ -193,22 +193,22 @@ export default function UsersPage({ currentUser }) {
     setEdits((prev) => ({ ...prev, [id]: { ...prev[id], [key]: value } }));
 
   return (
-    <div className={`${styles.page} page-fit quick-in`}>
-      <div className={styles.menu}>
+    <div className="users-page page-fit quick-in">
+      <div className="users-menu">
         {SECTIONS.map((s) => (
           <button
             key={s.id}
             type="button"
             data-tab-on={section === s.id || undefined}
             onClick={() => changeSection(s.id)}
-            className={`${styles.menuButton} ${
+            className={`users-menu-button ${
               section === s.id
-                ? styles.menuButtonActive
-                : styles.menuButtonIdle
+                ? "users-menu-button-active"
+                : "users-menu-button-idle"
             }`}
           >
             {s.label}
-            {pendingCounts[s.id] > 0 && <span className={styles.badge}>{pendingCounts[s.id]}</span>}
+            {pendingCounts[s.id] > 0 && <span className="users-badge">{pendingCounts[s.id]}</span>}
           </button>
         ))}
         <TabIndicator value={section} />
@@ -220,23 +220,23 @@ export default function UsersPage({ currentUser }) {
             if (section === "register") load();
             else setPanelKey((k) => k + 1);
           }}
-          className={`${styles.pushRight} refresh-button`}
+          className="users-push-right refresh-button"
           title="Refresh"
         >
-          <RefreshCw className={`${styles.icon} ${section === "register" && loading ? styles.spin : ""}`} /> <span className={styles.refreshText}>Refresh</span>
+          <RefreshCw className={`users-icon ${section === "register" && loading ? "users-spin" : ""}`} /> <span className="users-refresh-text">Refresh</span>
         </button>
       </div>
 
       {section === "register" && (
-      <div className={styles.tabs}>
+      <div className="users-tabs">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             data-tab-on={tab === t.id || undefined}
             onClick={() => changeTab(t.id)}
-            className={`${styles.tab} ${
-              tab === t.id ? styles.tabActive : styles.tabIdle
+            className={`users-tab ${
+              tab === t.id ? "users-tab-active" : "users-tab-idle"
             }`}
           >
             {t.label}
@@ -250,31 +250,31 @@ export default function UsersPage({ currentUser }) {
         <p className="px-3 py-2 text-xs text-[#0C5CA8] bg-blue-50 border-l-4 border-[#0C5CA8] rounded-r-lg">Approved. The account activates once the user sets a password</p>
       )} */}
 
-      {error && <div className={styles.error}>{error}</div>}
+      {error && <div className="users-error">{error}</div>}
 
       {link && (
-        <div className={styles.overlay} onClick={() => setLink(null)}>
-        <div role="dialog" aria-modal="true" className={styles.dialog} onClick={(e) => e.stopPropagation()}>
-          <div className={styles.dialogIcon}>
-            <Link2 className={styles.iconLg} />
+        <div className="users-overlay" onClick={() => setLink(null)}>
+        <div role="dialog" aria-modal="true" className="users-dialog" onClick={(e) => e.stopPropagation()}>
+          <div className="users-dialog-icon">
+            <Link2 className="users-icon-lg" />
           </div>
-          <h2 className={styles.dialogTitle}>Password link generated</h2>
-          <p className={styles.dialogText}>Copy this link and send it to the user. It works only once</p>
-          <div className={styles.dialogUser}>
-            <span className={styles.dialogName}>{link.name}</span>
-            <span className={styles.dialogId}>{link.userId}</span>
+          <h2 className="users-dialog-title">Password link generated</h2>
+          <p className="users-dialog-text">Copy this link and send it to the user. It works only once</p>
+          <div className="users-dialog-user">
+            <span className="users-dialog-name">{link.name}</span>
+            <span className="users-dialog-id">{link.userId}</span>
           </div>
-          <div className={styles.passwordRow}>
+          <div className="users-password-row">
             <input readOnly value={link.url} onFocus={(e) => e.target.select()}
-              className={styles.passwordBox} />
+              className="users-password-box" />
             <button type="button" onClick={copyLink}
-              className={`${styles.copyButton} ${copied ? styles.copyDone : styles.copyIdle}`}>
-              {copied ? <Check className={styles.iconSm} /> : <Copy className={styles.iconSm} />} {copied ? "Copied" : "Copy"}
+              className={`users-copy-button ${copied ? "users-copy-done" : "users-copy-idle"}`}>
+              {copied ? <Check className="users-icon-sm" /> : <Copy className="users-icon-sm" />} {copied ? "Copied" : "Copy"}
             </button>
           </div>
-          <p className={styles.dialogNote}>This link is shown only once. If it's lost, generate a new one</p>
+          <p className="users-dialog-note">This link is shown only once. If it's lost, generate a new one</p>
           <button type="button" onClick={() => setLink(null)}
-            className={styles.dialogClose}>Close</button>
+            className="users-dialog-close">Close</button>
         </div>
         </div>
       )}
@@ -286,18 +286,18 @@ export default function UsersPage({ currentUser }) {
       ) : (
       <div key={shownTab ?? tab} className="table-card">
       <div className="table-scroll">
-        <table className={`${styles.table} ${styles.tableFixed}`}>
+        <table className="users-table users-table-fixed">
           <colgroup>
             {["13%", "9.5%", "16.5%", "23%", "12%", "26%"].map((width, i) => <col key={i} style={{ width }} />)}
           </colgroup>
-          <thead className={styles.theadRow}>
+          <thead className="users-thead-row">
             <tr>
-              <th className={styles.cell}>Full name</th>
-              <th className={styles.cell}>Employee ID</th>
-              <th className={styles.cell}>Department</th>
-              <th className={styles.cell}>Email</th>
-              <th className={styles.cellCenter}>{shownTab === "approved" ? "Account created" : "Requested on"}</th>
-              <th className={styles.cellCenter}>Actions</th>
+              <th className="users-cell">Full name</th>
+              <th className="users-cell">Employee ID</th>
+              <th className="users-cell">Department</th>
+              <th className="users-cell">Email</th>
+              <th className="users-cell-center">{shownTab === "approved" ? "Account created" : "Requested on"}</th>
+              <th className="users-cell-center">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -313,10 +313,10 @@ export default function UsersPage({ currentUser }) {
               const edit = edits[row.id] || {};
               const busy = busyId === row.id;
               return (
-                <tr key={row.id} className={styles.row}>
-                  <td className={styles.cellName}>{row.first_name} {row.last_name}</td>
-                  <td className={styles.cellMono}>{row.employee_id}</td>
-                  <td className={styles.cell}>
+                <tr key={row.id} className="users-row">
+                  <td className="users-cell-name">{row.first_name} {row.last_name}</td>
+                  <td className="users-cell-mono">{row.employee_id}</td>
+                  <td className="users-cell">
                     {shownTab === "pending" ? (
                       <Dropdown
                         value={edit.role ?? row.role}
@@ -325,38 +325,38 @@ export default function UsersPage({ currentUser }) {
                           .filter((r) => r.name !== "superadmin")
                           .filter((r) => isSuperadmin || r.name !== "admin" || r.name === row.role)
                           .map((r) => ({ value: r.name, label: r.name_th || r.name }))}
-                        className={styles.roleSelect}
+                        className="users-role-select"
                       />
                     ) : (
                       roleLabel(row.role)
                     )}
                   </td>
-                  <td className={styles.cellEmail} title={row.email}>{row.email}</td>
-                  <td className={`${styles.cellMuted} ${styles.cellCenter}`}>{formatDate(row.created_at)}</td>
-                  <td className={styles.cell}>
-                    <div className={styles.actions}>
+                  <td className="users-cell-email" title={row.email}>{row.email}</td>
+                  <td className="users-cell-muted users-cell-center">{formatDate(row.created_at)}</td>
+                  <td className="users-cell">
+                    <div className="users-actions">
                       {shownTab === "pending" && (
                         <>
                           <button type="button" disabled={busy} onClick={() => approve(row)}
-                            className={styles.approveButton}>
-                            <Check className={styles.iconSm} /> Approve
+                            className="users-approve-button">
+                            <Check className="users-icon-sm" /> Approve
                           </button>
                           <button type="button" disabled={busy} onClick={() => reject(row)}
-                            className={styles.rejectButton}>
-                            <X className={styles.iconSm} /> Reject
+                            className="users-reject-button">
+                            <X className="users-icon-sm" /> Reject
                           </button>
                         </>
                       )}
                       {shownTab === "approved" && (
                         <button type="button" disabled={busy} onClick={() => reissue(row)}
-                          className={styles.detailButton}>
-                          <Link2 className={styles.iconSm} /> New link
+                          className="users-detail-button">
+                          <Link2 className="users-icon-sm" /> New link
                         </button>
                       )}
                       {shownTab === "approved" && (
                         <button type="button" disabled={busy} onClick={() => remove(row)}
-                          className={styles.rejectButton}>
-                          <Trash2 className={styles.iconSm} /> Cancel account
+                          className="users-reject-button">
+                          <Trash2 className="users-icon-sm" /> Cancel account
                         </button>
                       )}
                     </div>
@@ -379,14 +379,14 @@ export default function UsersPage({ currentUser }) {
           onConfirm={submitDelete}
           onCancel={() => setConfirmDel(null)}
         >
-          <div className={styles.confirmUser}>
-            <span className={styles.dialogName}>{confirmDel.row.first_name} {confirmDel.row.last_name}</span>
-            <span className={styles.dialogId}>{confirmDel.row.employee_id}</span>
+          <div className="users-confirm-user">
+            <span className="users-dialog-name">{confirmDel.row.first_name} {confirmDel.row.last_name}</span>
+            <span className="users-dialog-id">{confirmDel.row.employee_id}</span>
           </div>
           {confirmDel.kind === "approve" && (
-            <div className={styles.confirmRow}>
-              <span className={styles.muted}>Department</span>
-              <span className={styles.brandStrong}>{roleLabel(edits[confirmDel.row.id]?.role ?? confirmDel.row.role)}</span>
+            <div className="users-confirm-row">
+              <span className="users-muted">Department</span>
+              <span className="users-brand-strong">{roleLabel(edits[confirmDel.row.id]?.role ?? confirmDel.row.role)}</span>
             </div>
           )}
         </ConfirmDialog>

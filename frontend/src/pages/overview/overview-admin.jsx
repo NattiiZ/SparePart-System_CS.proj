@@ -7,7 +7,7 @@ import { formatWhen } from "../packing/packing-groups";
 import { isToday } from "./work-jobs";
 import StatCard from "./stat-card";
 
-import styles from "../../styles/pages/overview.module.css";
+import "../../styles/pages/overview.css";
 
 const LIST_LIMIT = 6;
 const formatNumber = (n) => Number(n || 0).toLocaleString();
@@ -17,26 +17,26 @@ const fullName = (r) => r.full_name || [r.first_name, r.last_name].filter(Boolea
 // รายการคำขอที่รออนุมัติ กดแล้วไปที่แท็บนั้นในหน้า Users
 function RequestCard({ title, rows, message, detail, onOpen }) {
   return (
-    <section className={`ov-card ${styles.ovSideCard}`}>
-      <div className={styles.ovRowBetween}>
+    <section className="ov-card overview-ov-side-card">
+      <div className="overview-ov-row-between">
         <h2 className="ov-section-title">{title}</h2>
-        {rows?.length > 0 && <span className={styles.ovCountPill}>{formatNumber(rows.length)}</span>}
+        {rows?.length > 0 && <span className="overview-ov-count-pill">{formatNumber(rows.length)}</span>}
       </div>
       {message ? (
-        <p className={styles.queueEmpty}>{message}</p>
+        <p className="overview-queue-empty">{message}</p>
       ) : (
         rows.slice(0, LIST_LIMIT).map((r) => (
-          <button key={r.id} type="button" className={`${styles.ovSideRow} group`} onClick={onOpen}>
-            <span className={styles.queueText}>
-              <span className={styles.ovPartNo}>{fullName(r) || r.employee_id}</span>
-              <span className={styles.ovPartDesc}>{detail(r)}</span>
+          <button key={r.id} type="button" className="overview-ov-side-row group" onClick={onOpen}>
+            <span className="overview-queue-text">
+              <span className="overview-ov-part-no">{fullName(r) || r.employee_id}</span>
+              <span className="overview-ov-part-desc">{detail(r)}</span>
             </span>
-            <ArrowRight className={styles.ovSideArrow} />
+            <ArrowRight className="overview-ov-side-arrow" />
           </button>
         ))
       )}
       {!message && rows.length > LIST_LIMIT && (
-        <button type="button" className={styles.ovLink} onClick={onOpen}>View all {formatNumber(rows.length)}</button>
+        <button type="button" className="overview-ov-link" onClick={onOpen}>View all {formatNumber(rows.length)}</button>
       )}
     </section>
   );
@@ -99,7 +99,7 @@ export default function AdminOverview({ onNavigate, currentUser }) {
 
   return (
     <div className="app-container">
-      <main className={`main-content ${styles.ovPage}`}>
+      <main className="main-content overview-ov-page">
         <header className="topbar">
           <div>
             <h1>Welcome{currentUser?.name ? `, ${currentUser.name}` : ""}</h1>
@@ -109,11 +109,11 @@ export default function AdminOverview({ onNavigate, currentUser }) {
 
         {error && <div className="error-message">{error}</div>}
 
-        <div className={styles.ovStatsGrid}>
+        <div className="overview-ov-stats-grid">
           {cards.map(({ key, ...card }) => <StatCard key={key} {...card} />)}
         </div>
 
-        <div className={styles.ovMainGrid}>
+        <div className="overview-ov-main-grid">
           <RequestCard
             title="Account Requests"
             rows={data?.register}
@@ -128,13 +128,13 @@ export default function AdminOverview({ onNavigate, currentUser }) {
             detail={(r) => [r.employee_id, formatWhen(r.created_at)].filter(Boolean).join(" · ")}
             onOpen={open("?section=reset")}
           />
-          <section className={`ov-card ${styles.ovSideCard}`}>
+          <section className="ov-card overview-ov-side-card">
             <h2 className="ov-section-title">Users by Role</h2>
-            {status && <p className={styles.queueEmpty}>{status}</p>}
+            {status && <p className="overview-queue-empty">{status}</p>}
             {byRole.map(([label, count]) => (
-              <button key={label} type="button" className={styles.ovSideRow} onClick={open("?section=users")}>
-                <span className={styles.ovSideLabel}>{label}</span>
-                <span className={styles.ovSideValue}><strong>{formatNumber(count)}</strong> accounts</span>
+              <button key={label} type="button" className="overview-ov-side-row" onClick={open("?section=users")}>
+                <span className="overview-ov-side-label">{label}</span>
+                <span className="overview-ov-side-value"><strong>{formatNumber(count)}</strong> accounts</span>
               </button>
             ))}
           </section>

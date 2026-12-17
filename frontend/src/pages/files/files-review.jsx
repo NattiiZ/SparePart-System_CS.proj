@@ -6,7 +6,7 @@ import { getImportRows, importErrorText } from "../../services/order-import";
 import LoadingCenter from "../../components/loading-center";
 import FileNotes from "./files-notes";
 
-import styles from "../../styles/pages/files-review.module.css";
+import "../../styles/pages/files-review.css";
 
 // หน้าต่างตรวจผลก่อนบันทึก: เลือกต่อรายการว่า คงตามระบบ / ใช้ค่าจากไฟล์ / กรอกเอง (หรือลบ สำหรับรายการที่หาย)
 const TABS = [
@@ -105,68 +105,68 @@ export default function FilesImportReview({ batch, busy, error, onCommit, onCanc
 
   // แสดงที่ body ให้อยู่เหนือแถบด้านบนเสมอ
   return createPortal(
-    <div className={styles.overlay}>
-      <div role="dialog" aria-modal="true" className={styles.dialog}>
-        <header className={styles.head}>
+    <div className="files-review-overlay">
+      <div role="dialog" aria-modal="true" className="files-review-dialog">
+        <header className="files-review-head">
           <div>
-            <h2 className={styles.title}>Review upload</h2>
-            <p className={styles.sub}>{batch.filename}</p>
+            <h2 className="files-review-title">Review upload</h2>
+            <p className="files-review-sub">{batch.filename}</p>
           </div>
-          <div className={styles.stats}>
+          <div className="files-review-stats">
             <span>New <b>{total.new || 0}</b></span>
             <span>Unchanged <b>{total.same || 0}</b></span>
             <span>Changed <b>{total.changed || 0}</b></span>
             <span>Mismatch <b>{total.conflict || 0}</b></span>
             <span>Missing <b>{total.missing || 0}</b></span>
-            {total.warning > 0 && <span className={styles.warn}>Warnings <b>{total.warning}</b></span>}
+            {total.warning > 0 && <span className="files-review-warn">Warnings <b>{total.warning}</b></span>}
           </div>
         </header>
 
         {(batch.summary?.file_warnings || []).length > 0 && (
-          <div className={styles.notes}>
+          <div className="files-review-notes">
             <FileNotes notes={batch.summary.file_warnings} />
           </div>
         )}
 
-        <nav className={styles.tabs}>
+        <nav className="files-review-tabs">
           {tabs.map((t) => (
             <button key={t.id} type="button" onClick={() => setTab(t.id)}
-              className={`${styles.tab} ${tab === t.id ? styles.tabOn : ""}`}>
-              {t.label} <span className={styles.count}>{counts[t.id]}</span>
+              className={`files-review-tab ${tab === t.id ? "files-review-tab-on" : ""}`}>
+              {t.label} <span className="files-review-count">{counts[t.id]}</span>
             </button>
           ))}
         </nav>
 
         {current && (
-          <div className={styles.bar}>
-            <span className={styles.hint}>{current.hint}</span>
-            <span className={styles.bulk}>
+          <div className="files-review-bar">
+            <span className="files-review-hint">{current.hint}</span>
+            <span className="files-review-bulk">
               Set all:
               {current.actions.filter(([a]) => a !== "edit").map(([a, label]) => (
-                <button key={a} type="button" className={styles.small} onClick={() => setAll(current.id, a)}>{label}</button>
+                <button key={a} type="button" className="files-review-small" onClick={() => setAll(current.id, a)}>{label}</button>
               ))}
             </span>
           </div>
         )}
 
-        <div className={styles.body}>
-          {loadError ? <p className={styles.error}>{loadError}</p>
+        <div className="files-review-body">
+          {loadError ? <p className="files-review-error">{loadError}</p>
             : !loaded ? <LoadingCenter>Loading...</LoadingCenter>
             : list.map((row) => {
               const action = actionOf(row);
               const columns = row.result === "conflict" ? conflictColumns(row) : Object.keys(row.diff || {});
               return (
-                <div key={row.id} className={styles.card}>
-                  <div className={styles.cardHead}>
-                    <span className={styles.item}>{row.source === "DOOR" ? "Door Foam" : "Spare Part"} · Item {row.item_no}</span>
-                    <span className={styles.meta}>
+                <div key={row.id} className="files-review-card">
+                  <div className="files-review-card-head">
+                    <span className="files-review-item">{row.source === "DOOR" ? "Door Foam" : "Spare Part"} · Item {row.item_no}</span>
+                    <span className="files-review-meta">
                       {row.row_no ? `Row ${row.row_no} · ` : ""}
                       SO {show(row.label?.sales_doc || row.system?.sales_doc)} · {show(row.label?.material_code || row.system?.material_code)}
                     </span>
-                    <span className={styles.choices}>
+                    <span className="files-review-choices">
                       {current.actions.map(([a, label]) => (
                         <button key={a} type="button" onClick={() => setAction(row, a)}
-                          className={`${styles.choice} ${action === a ? (a === "delete" ? styles.choiceDanger : styles.choiceOn) : ""}`}>
+                          className={`files-review-choice ${action === a ? (a === "delete" ? "files-review-choice-danger" : "files-review-choice-on") : ""}`}>
                           {label}
                         </button>
                       ))}
@@ -175,22 +175,22 @@ export default function FilesImportReview({ batch, busy, error, onCommit, onCanc
 
                   {row.result === "missing" ? (
                     row.system?.finished_qty > 0 && (
-                      <p className={styles.warnLine}><AlertTriangle size={14} /> Already packed ({row.system.finished_qty}). It will be kept even if Delete is selected.</p>
+                      <p className="files-review-warn-line"><AlertTriangle size={14} /> Already packed ({row.system.finished_qty}). It will be kept even if Delete is selected.</p>
                     )
                   ) : (
-                    <table className={styles.diff}>
+                    <table className="files-review-diff">
                       <thead><tr><th>Column</th><th>System</th><th>File</th>{action === "edit" && <th>New value</th>}</tr></thead>
                       <tbody>
                         {columns.map((key) => {
                           const [oldV, newV] = row.diff[key];
                           return (
                             <tr key={key}>
-                              <td className={styles.col}>{key}</td>
-                              <td className={action === "keep" ? styles.picked : ""}>{show(oldV)}</td>
-                              <td className={action === "apply" ? styles.picked : ""}>{show(newV)}</td>
+                              <td className="files-review-col">{key}</td>
+                              <td className={action === "keep" ? "files-review-picked" : ""}>{show(oldV)}</td>
+                              <td className={action === "apply" ? "files-review-picked" : ""}>{show(newV)}</td>
                               {action === "edit" && (
                                 <td>
-                                  <input className={styles.input} value={choice[row.id]?.values?.[key] ?? ""}
+                                  <input className="files-review-input" value={choice[row.id]?.values?.[key] ?? ""}
                                     onChange={(e) => setValue(row, key, e.target.value)} />
                                 </td>
                               )}
@@ -201,26 +201,26 @@ export default function FilesImportReview({ batch, busy, error, onCommit, onCanc
                     </table>
                   )}
                   {row.result === "conflict" && action === "apply" && row.system?.finished_qty > 0 && (
-                    <p className={styles.warnLine}><AlertTriangle size={14} /> The system has {row.system.finished_qty} packed for this item. Using the file resets it to the file value.</p>
+                    <p className="files-review-warn-line"><AlertTriangle size={14} /> The system has {row.system.finished_qty} packed for this item. Using the file resets it to the file value.</p>
                   )}
-                  {(row.messages || []).length > 0 && <p className={styles.msg}>{row.messages.join(" · ")}</p>}
+                  {(row.messages || []).length > 0 && <p className="files-review-msg">{row.messages.join(" · ")}</p>}
                 </div>
               );
             })}
         </div>
 
         {(error || confirmDelete) && (
-          <p className={confirmDelete ? styles.confirmLine : styles.error}>
+          <p className={confirmDelete ? "files-review-confirm-line" : "files-review-error"}>
             {confirmDelete
               ? `${deleting.length} item(s) will be permanently deleted from the system. Press Save again to confirm.`
               : error}
           </p>
         )}
 
-        <footer className={styles.foot}>
-          <span className={styles.footNote}>Dates as YYYY-MM-DD. The file will be updated.</span>
-          <button type="button" className={styles.cancel} disabled={busy} onClick={onCancel}>Cancel upload</button>
-          <button type="button" className={confirmDelete ? styles.saveDanger : styles.save} disabled={busy || !loaded} onClick={submit}>
+        <footer className="files-review-foot">
+          <span className="files-review-foot-note">Dates as YYYY-MM-DD. The file will be updated.</span>
+          <button type="button" className="files-review-cancel" disabled={busy} onClick={onCancel}>Cancel upload</button>
+          <button type="button" className={confirmDelete ? "files-review-save-danger" : "files-review-save"} disabled={busy || !loaded} onClick={submit}>
             {busy ? <><span className="spinner" />Saving...</> : confirmDelete ? `Delete ${deleting.length} & save` : "Save"}
           </button>
         </footer>

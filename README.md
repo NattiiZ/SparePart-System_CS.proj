@@ -18,7 +18,7 @@
 | ส่วน | ใช้ |
 |---|---|
 | Backend | Python 3.14, FastAPI, SQLAlchemy, openpyxl (รันด้วย uvicorn) |
-| Frontend | React 19, Vite, Tailwind CSS, axios |
+| Frontend | React 19, Vite, CSS ธรรมดา, axios |
 | Database | PostgreSQL 19 (DB `sp_system`) |
 | เครื่อง server | Windows 11, Cloudflare Tunnel, Scheduled Tasks (autostart / auto-update / backup) |
 

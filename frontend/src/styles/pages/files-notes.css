@@ -1,0 +1,90 @@
+.files-notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.files-notes-line {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.files-notes-sheet {
+  flex: none;
+  min-width: 9rem;
+  font-weight: 700;
+}
+
+.files-notes-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.files-notes-details > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.files-notes-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.files-notes-toggle {
+  flex: none;
+  display: inline-flex;
+  gap: 0.2rem;
+  align-items: center;
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.files-notes-details > summary:hover .files-notes-toggle {
+  text-decoration: underline;
+}
+
+.files-notes-toggle svg {
+  transition: transform 0.15s;
+}
+
+.files-notes-details[open] .files-notes-toggle svg {
+  transform: rotate(180deg);
+}
+
+.files-notes-samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.15rem 1rem;
+  padding: 0.35rem 0 0.35rem 9.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.files-notes-sample b {
+  display: inline-block;
+  min-width: 4.5rem;
+  font-weight: 600;
+}
+
+.files-notes-more {
+  opacity: 0.8;
+}
+
+@media (max-width: 640px) {
+  .files-notes-line {
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+  }
+
+  .files-notes-sheet {
+    min-width: 100%;
+  }
+
+  .files-notes-samples {
+    padding-left: 0;
+  }
+}
