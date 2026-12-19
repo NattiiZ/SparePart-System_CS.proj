@@ -1,4 +1,4 @@
-"""ข้อมูลที่แสดงในใบ Packing List ของแต่ละรายการ อ่านจากคอลัมน์ของ order_items (ไม่เก็บซ้ำในตารางใบแพ็ค)
+"""ข้อมูลที่แสดงในใบ Packing List ของแต่ละรายการ อ่านจากคอลัมน์ของ orders (ไม่เก็บซ้ำในตารางใบแพ็ค)
 
 ค่าแปลงด้วย display_value เหมือนตาราง /orders/sheet ผลจึงตรงกับที่หน้าเว็บเห็น
 คีย์ใบย่อย (subkey) ต้องตรงกับ subKeyOf ใน frontend/src/pages/packing/packing-groups.js
@@ -7,7 +7,7 @@ import re
 
 from sqlalchemy.orm import Session
 
-from app.models.order_import import OrderItem
+from app.models.order_import import Order
 from app.services.files.excel import display_value
 
 
@@ -20,7 +20,7 @@ class LineBuilder:
     def __init__(self, db: Session | None = None):
         self.db = db
 
-    def line(self, item: OrderItem) -> dict:
+    def line(self, item: Order) -> dict:
         def text(value):
             return "" if value is None else display_value(value)
 
@@ -30,7 +30,7 @@ class LineBuilder:
             "itemKey": str(item.id),
             "item": item.item_no,
             "itemPlan": item.item_no,
-            "source": item.sheet.source,
+            "source": item.source,
             "customer": text(item.customer_name) or DEFAULT_CUSTOMER,
             "so": text(item.sales_doc),
             "poNo": text(item.customer_po) or "-",
@@ -38,21 +38,13 @@ class LineBuilder:
             "haierPartNo": haier,
             "partNo": haier if haier != "-" else customer_part,
             "description": text(item.description) or "-",
-            # WEEK ตามไฟล์ (รูปแบบผิดใช้ข้อความดิบในไฟล์)
-            "week": f"W{item.week:02d}" if item.week else week_text(item),
+            "week": f"W{item.week:02d}",
             "reqDate": str(text(item.req_date)),
             "loading": text(item.loading),
             "pending": max(item.order_qty or 0, 0),
-            # ยกเลิก = Pending เป็น 0 หรือ Status Sent เป็น Cancel (เกณฑ์เดียวกับหน้า Orders)
-            "cancelled": (item.order_qty or 0) <= 0 or "cancel" in str(item.status_sent or "").lower(),
+            # ยกเลิก = Pending เป็น 0 (เกณฑ์เดียวกับหน้า Orders)
+            "cancelled": (item.order_qty or 0) <= 0,
         }
-
-
-def week_text(item: OrderItem) -> str:
-    for key, value in (item.cells or {}).items():
-        if key.casefold() == "week" and value is not None and not isinstance(value, dict):
-            return str(value).strip()
-    return ""
 
 
 def week_label(week) -> str:

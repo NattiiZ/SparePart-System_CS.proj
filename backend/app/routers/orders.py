@@ -17,7 +17,6 @@ from app.core.auth import get_current_user
 from app.core.config import ORDER_SHEET_CACHE_MAX as _CACHE_MAX, XLSX_MEDIA_TYPE
 from app.database.connection import get_db
 from app.services.orders.export import ExportUnavailable, export_latest
-from app.services.orders.sync import tables_ready
 from app.services.orders.view import SheetNotFound, data_version, read_db_sheet, sheets_info
 
 
@@ -25,18 +24,10 @@ logger = logging.getLogger(__name__)
 
 
 
-def require_tables(db: Session = Depends(get_db)):
-    if not tables_ready(db):
-        raise HTTPException(
-            503,
-            "Order tables are missing or outdated. Ask an administrator to update the database structure (see sql/2_create_tables.sql)"
-        )
-
-
 router = APIRouter(
     prefix="/orders",
     tags=["Orders"],
-    dependencies=[Depends(get_current_user), Depends(require_tables)]
+    dependencies=[Depends(get_current_user)]
 )
 
 

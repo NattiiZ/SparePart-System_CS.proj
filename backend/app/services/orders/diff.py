@@ -1,24 +1,22 @@
-"""เปรียบเทียบรายการจากไฟล์ (ParsedFile) กับรายการที่อยู่ในระบบแล้ว (order_items) ทุกคอลัมน์
+"""เปรียบเทียบรายการจากไฟล์ (ParsedFile) กับรายการที่อยู่ในระบบแล้ว (orders) ทีละคอลัมน์ของไฟล์
 
 ฟังก์ชันล้วน ไม่แตะฐานข้อมูล ผลลัพธ์ของแต่ละแถว:
   new       Item ยังไม่เคยมีในระบบ
   same      มีแล้วและไม่มีคอลัมน์ไหนเปลี่ยน
   changed   มีแล้วแต่มีคอลัมน์เปลี่ยน แต่ละคอลัมน์ที่เปลี่ยนมี 3 แบบ:
-              fill       เดิมว่าง ไฟล์ใหม่มีค่า -> ใส่ให้เสมอ (ไม่ได้ทับข้อมูลใคร เช่นคอลัมน์ใหม่ของไฟล์)
+              fill       เดิมว่าง ไฟล์ใหม่มีค่า -> ใส่ให้เสมอ
               overwrite  เดิมมีค่า ไฟล์ใหม่เป็นค่าอื่น -> ผู้ใช้ต้องเลือก (ค่าเริ่มต้น = คงเดิม)
               clear      เดิมมีค่า ไฟล์ใหม่ว่าง   -> ผู้ใช้ต้องเลือก (ค่าเริ่มต้น = คงเดิม)
   conflict  Item เดิมแต่ Sales Document หรือ Material Code ไม่ตรง (เลขถูกรันใหม่/ใช้ซ้ำ) ไม่บันทึกแถวนี้
   error     แถวในไฟล์ผิดรูปแบบ ต้องแก้ไฟล์
-  missing   มีในระบบแต่หายจากไฟล์ (ติดป้าย ไม่ลบ)
+  missing   มีในระบบแต่หายจากไฟล์ (ติดป้าย ไม่ลบ) นับเฉพาะ WEEK ที่อยู่ในไฟล์นี้
+            (อัปไฟล์ทีละสัปดาห์ได้ สัปดาห์ที่ไม่อยู่ในไฟล์ไม่ถือว่าหาย)
 
-ไม่เอามาเทียบ: คอลัมน์ที่ระบบเป็นเจ้าของ (Finshed, Status Sent), คอลัมน์ที่เป็นสูตร (ค่าที่คำนวณได้
-ขยับตามแถว/ชีตอื่น), คอลัมน์ Update และคอลัมน์ที่ไฟล์ใหม่ไม่มี (ข้อมูลเดิมคงไว้)
+เทียบเฉพาะคอลัมน์ที่ไฟล์เป็นเจ้าของและมีอยู่ในชีตนี้ (คอลัมน์ที่ไฟล์ไม่มี ข้อมูลเดิมคงไว้)
 """
 from dataclasses import dataclass, field
 
-from app.services.orders.reader import (
-    IGNORED_IN_DIFF, SYSTEM_OWNED, base_key, derive_fields, is_formula_cell, plain,
-)
+from app.services.orders.reader import order_cells
 
 
 @dataclass
@@ -33,44 +31,22 @@ class DiffRow:
     messages: list = field(default_factory=list)
 
 
-def _norm(value):
-    """ค่าที่ใช้เทียบ: ช่องว่างหน้าหลังข้อความไม่นับว่าต่าง ว่าง = None"""
-    if isinstance(value, dict):
-        value = plain(value) if "$d" in value or "$dt" in value else value
-    value = value.isoformat() if hasattr(value, "isoformat") else value
-    if isinstance(value, str):
-        value = value.strip()
-    return None if value in ("", None) else value
-
-
-def comparable_key(key):
-    name = base_key(key)
-    return name not in SYSTEM_OWNED and name not in IGNORED_IN_DIFF
-
-
-def compare_item(existing, cells, file_keys):
-    """คืน (result, diff) ของ Item เดียวที่มีอยู่แล้ว
-
-    existing: OrderItem หรือ dict ที่มี sales_doc, material_code, cells
-    file_keys: ชื่อทุกคอลัมน์ของชีตในไฟล์ใหม่ (รวมคอลัมน์ที่แถวนี้ว่าง) ไว้ตรวจว่า "ถูกล้างค่า"
-    """
-    get = existing.get if isinstance(existing, dict) else lambda name: getattr(existing, name)
-    old_cells = get("cells") or {}
-    fields = derive_fields(cells)
-
-    conflict = any(_norm(get(name)) != _norm(fields[name]) for name in ("sales_doc", "material_code"))
+def compare_item(order, cells, file_headers):
+    """คืน (result, diff) ของ Item เดียวที่มีอยู่แล้ว  order = แถวใน orders"""
+    old_cells = order_cells(order)
+    conflict = any(
+        old_cells.get(name) != cells.get(name) for name in ("Sales Document", "Material Code")
+    )
 
     diff = {}
-    for key in file_keys:
-        if not comparable_key(key):
+    for name in file_headers:
+        if name == "Item":
             continue
-        old, new = old_cells.get(key), cells.get(key)
-        if is_formula_cell(old) or is_formula_cell(new):
+        old, new = old_cells.get(name), cells.get(name)
+        if old == new:
             continue
-        if _norm(old) == _norm(new):
-            continue
-        kind = "fill" if _norm(old) is None else ("clear" if _norm(new) is None else "overwrite")
-        diff[key] = [old, new, kind]
+        kind = "fill" if old is None else ("clear" if new is None else "overwrite")
+        diff[name] = [old, new, kind]
 
     if conflict:
         return "conflict", diff
@@ -85,21 +61,21 @@ def default_decision(diff):
 def compare(parsed_file, existing):
     """เปรียบเทียบทั้งไฟล์
 
-    existing: dict ของรายการในระบบ {(source, plan_year, item_no): OrderItem หรือ dict}
-              ต้องส่งมาเฉพาะ (source, plan_year) ที่อยู่ในไฟล์ เพราะ missing ตัดสินจากชุดนี้
+    existing: {(source, plan_year, item_no): Order} ของ (source, plan_year) ที่อยู่ในไฟล์
     คืน list ของ DiffRow
     """
     rows = []
     seen = set()
+    weeks = {}   # (source, plan_year) -> WEEK ที่อยู่ในไฟล์
 
     for sheet in parsed_file.sheets:
-        file_keys = [c.key for c in sheet.columns]
+        headers = list(dict.fromkeys(name for name, _ in sheet.columns))
+        sheet_weeks = weeks.setdefault((sheet.source, sheet.plan_year), set())
         for parsed in sheet.rows:
             messages = [*parsed.errors, *parsed.warnings]
-            base = dict(
-                source=sheet.source, plan_year=sheet.plan_year,
-                item_no=parsed.item_no, row_no=parsed.row_no,
-            )
+            base = dict(source=sheet.source, plan_year=sheet.plan_year, item_no=parsed.item_no, row_no=parsed.row_no)
+            if parsed.fields.get("week"):
+                sheet_weeks.add(parsed.fields["week"])
 
             if parsed.errors:
                 rows.append(DiffRow(**base, result="error", data=parsed.cells, messages=messages))
@@ -109,30 +85,23 @@ def compare(parsed_file, existing):
 
             key = (sheet.source, sheet.plan_year, parsed.item_no)
             seen.add(key)
-            item = existing.get(key)
-
-            if item is None:
+            order = existing.get(key)
+            if order is None:
                 rows.append(DiffRow(**base, result="new", data=parsed.cells, messages=messages))
                 continue
 
-            result, diff = compare_item(item, parsed.cells, file_keys)
+            result, diff = compare_item(order, parsed.cells, headers)
             rows.append(DiffRow(
                 **base, result=result,
-                data=None if result == "same" else parsed.cells,  # same ไม่ต้องเก็บ (ไม่ได้ใช้ตอนบันทึก)
+                data=None if result == "same" else parsed.cells,
                 diff=diff, messages=messages,
             ))
 
-    sheet_keys = {(s.source, s.plan_year) for s in parsed_file.sheets}
-    for key, item in sorted(existing.items(), key=lambda kv: kv[0]):
+    for key, order in sorted(existing.items(), key=lambda kv: kv[0]):
         source, plan_year, item_no = key
-        if (source, plan_year) not in sheet_keys or key in seen:
+        if key in seen or order.missing or order.week not in weeks.get((source, plan_year), ()):
             continue
-        already = item.get("missing") if isinstance(item, dict) else item.missing
-        if not already:
-            rows.append(DiffRow(
-                source=source, plan_year=plan_year, item_no=item_no,
-                row_no=None, result="missing",
-            ))
+        rows.append(DiffRow(source=source, plan_year=plan_year, item_no=item_no, row_no=None, result="missing"))
 
     return rows
 

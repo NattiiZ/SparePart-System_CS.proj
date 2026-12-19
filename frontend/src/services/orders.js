@@ -84,7 +84,8 @@ function parseOrdersFromPreviewRaw(previewData) {
     const filled = (c) => bodyRows.filter((r) => r && r[c] !== null && r[c] !== undefined && String(r[c]).trim() !== "").length;
     return cols.reduce((best, c) => (filled(c) >= filled(best) ? c : best), cols[0]);
   };
-  const sentCol = findLastCol(/status[\s_]*sen[dt]/);
+  // Status Sent (ไฟล์เดิม) / Status (ระบบ): ส่งแล้ว = Finish
+  const sentCol = findLastCol(/status[\s_]*sen[dt]|^status$/);
   const pendingCol = findCol(rawHeaders, /^pending$/);
   const finishedCol = findCol(rawHeaders, /^fin(i)?shed$/);
   const itemCol = findCol(rawHeaders, /^item$|^no\.?$|so item/);

@@ -1,29 +1,32 @@
-"""Export ไฟล์ Excel ที่มีข้อมูลล่าสุดของระบบ
+"""Export ไฟล์ Excel ข้อมูลล่าสุดของระบบ (รูปแบบไฟล์ order มาตรฐาน: คอลัมน์ตาม columns.py)
 
-ไฟล์ที่ได้ = สำเนาของไฟล์ต้นฉบับที่นำเข้าล่าสุด (รูปแบบ สูตร คอลัมน์ครบ) + ค่าปัจจุบันจาก DB
-ไฟล์ต้นฉบับไม่ถูกแก้เลย
+ทุกชีตที่มีข้อมูล (DOOR FOAM / Planning SP แต่ละปี) หัวตารางแถว HEADER_ROW คอลัมน์ระบบเติมค่าจากระบบ
+นำไฟล์ที่ export ไปแก้แล้วอัปกลับได้ (คอลัมน์ระบบถูกข้ามตอนนำเข้า)
 
-สร้างไฟล์ตอนมีคนกด export เท่านั้น แล้วเก็บไฟล์ที่สร้างไว้ พร้อมเลขเวอร์ชันของข้อมูล
-- ข้อมูลยังไม่เปลี่ยน: คนต่อไปได้ไฟล์เดิมทันที ไม่ต้องสร้างใหม่
-- ข้อมูลเปลี่ยน: สร้างใหม่ครั้งเดียว (ล็อกไว้ไม่ให้สร้างซ้อนกัน) แล้วลบไฟล์เวอร์ชันเก่า
+สร้างไฟล์ตอนมีคนกด export แล้วเก็บไว้ตามเลขเวอร์ชันของข้อมูล ข้อมูลยังไม่เปลี่ยน = ได้ไฟล์เดิมทันที
 """
+import io
 import os
-import shutil
 import tempfile
 import threading
+from datetime import datetime
 from pathlib import Path
 
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 from sqlalchemy.orm import Session
 
-from app.models.order_import import ImportBatch, OrderItem, OrderItemProgress, OrderSheet
-from app.models.uploaded_file import UploadedFile
-from app.services.files.excel import set_cells
-from app.services.files.storage import open_stored_file
-from app.services.orders.reader import SYSTEM_OWNED, base_key, is_formula_cell, read_orders
-from app.services.orders.view import data_version
+from app.models.order_import import Order
+from app.services.orders.columns import columns_for, sheet_name
+from app.services.orders.reader import from_cells, order_cells
+from app.services.orders.view import LOCAL_TZ, data_version, sheet_list, system_values
 
 
 CACHE_DIR = Path(tempfile.gettempdir()) / "sp-system-exports"
+HEADER_ROW = 4
+FILE_FILL = PatternFill("solid", fgColor="DDEBF7")
+SYSTEM_FILL = PatternFill("solid", fgColor="E2EFDA")
 
 _build_lock = threading.Lock()
 
@@ -34,103 +37,86 @@ class ExportUnavailable(Exception):
         self.status_code = status_code
 
 
-def latest_source(db: Session):
-    """(batch, file) ของการนำเข้าล่าสุดที่บันทึกแล้ว (ใช้ไฟล์ของรอบนี้เป็นแม่แบบ)"""
-    batch = (
-        db.query(ImportBatch)
-        .filter(ImportBatch.state == "committed")
-        .order_by(ImportBatch.id.desc())
-        .first()
-    )
-    if batch is None:
-        return None, None
-    file = db.get(UploadedFile, batch.file_id) if batch.file_id else None
-    return batch, file
+def _build(db: Session) -> bytes:
+    wb = Workbook()
+    wb.remove(wb.active)
+    exported_at = datetime.now(LOCAL_TZ).strftime("%d/%m/%Y %H:%M")
+
+    for source, plan_year in sheet_list(db):
+        columns = columns_for(source)
+        ws = wb.create_sheet(sheet_name(source, plan_year))
+        ws.cell(1, 1, f"{sheet_name(source, plan_year)} (exported from the system {exported_at})").font = Font(bold=True)
+        ws.cell(2, 1, "Blue header = order data (edit and upload again) / Green header = system values (ignored on upload)")
+
+        for index, col in enumerate(columns, 1):
+            cell = ws.cell(HEADER_ROW, index, col.header)
+            cell.font = Font(bold=True)
+            cell.fill = FILE_FILL if col.owner == "file" else SYSTEM_FILL
+            cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+            ws.column_dimensions[get_column_letter(index)].width = col.width
+
+        orders = (
+            db.query(Order)
+            .filter(Order.source == source, Order.plan_year == plan_year, Order.missing.is_(False))
+            .order_by(Order.item_no)
+            .all()
+        )
+        extra = system_values(db, orders)
+        for row_index, order in enumerate(orders, HEADER_ROW + 1):
+            fields = from_cells(order_cells(order))
+            for index, col in enumerate(columns, 1):
+                value = fields.get(col.field) if col.owner == "file" else extra[order.id][col.header]
+                if col.kind == "week" and value:
+                    value = f"W{value:02d}"
+                cell = ws.cell(row_index, index, value)
+                if hasattr(value, "year"):
+                    cell.number_format = "dd/mm/yyyy"
+        ws.freeze_panes = ws.cell(HEADER_ROW + 1, 3)
+        ws.auto_filter.ref = f"A{HEADER_ROW}:{get_column_letter(len(columns))}{max(HEADER_ROW, HEADER_ROW + len(orders))}"
+
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    return buffer.getvalue()
 
 
-def _system_value(item, key, cells):
-    if base_key(key) in SYSTEM_OWNED:
-        return item["finished_qty"] or 0
-    return cells.get(key)
-
-
-def _snapshot(db: Session, batch: ImportBatch):
-    """ดึงข้อมูลที่ต้องใช้ออกจาก DB ให้หมดก่อน (ไม่ค้างธุรกรรมระหว่างแก้ไฟล์ซึ่งช้า)"""
-    sheets = {}
-    for sheet in (batch.summary or {}).get("sheets", []):
-        items = {
-            item_no: {"cells": cells or {}, "finished_qty": finished}
-            for item_no, cells, finished in db.query(OrderItem.item_no, OrderItem.cells, OrderItemProgress.finished_qty)
-            .join(OrderSheet, OrderSheet.id == OrderItem.sheet_id)
-            .outerjoin(OrderItemProgress, OrderItemProgress.order_item_id == OrderItem.id)
-            .filter(OrderSheet.source == sheet["source"], OrderSheet.plan_year == sheet["plan_year"])
-        }
-        columns = {c["key"]: c["position"] for c in sheet.get("columns", [])}
-        sheets[sheet["sheet"]] = (columns, items)
-    return sheets
-
-
-def _changes(path: Path, sheets: dict):
-    """ช่องในไฟล์ที่ค่าไม่ตรงกับระบบ [(ชีต, แถว, คอลัมน์, ค่า)] (ไม่แตะช่องสูตร)"""
-    changes = []
-    for sheet in read_orders(path).sheets:
-        columns, items = sheets.get(sheet.sheet, ({}, {}))
-        for row in sheet.rows:
-            item = items.get(row.item_no)
-            if item is None:
-                continue
-            for key, position in columns.items():
-                have = row.cells.get(key)
-                want = _system_value(item, key, item["cells"])
-                if is_formula_cell(have) or is_formula_cell(want):
-                    continue
-                if want != have:
-                    changes.append((sheet.sheet, row.row_no, position, want))
-    return changes
-
-
-def _cache_path(file_id: int, version: str) -> Path:
-    return CACHE_DIR / f"{file_id}-{version}.xlsx"
+def _read_cached(target):
+    # worker อื่นอาจลบไฟล์ไปแล้วระหว่างตรวจกับอ่าน
+    try:
+        return target.read_bytes()
+    except FileNotFoundError:
+        return None
 
 
 def export_latest(db: Session) -> tuple[bytes, str]:
-    """คืน (เนื้อไฟล์, ชื่อไฟล์) ของไฟล์ข้อมูลล่าสุด"""
-    batch, file = latest_source(db)
-    if batch is None:
+    """คืน (เนื้อไฟล์, ชื่อไฟล์) ของข้อมูลล่าสุด"""
+    sheets = sheet_list(db)
+    if not sheets:
         raise ExportUnavailable("No imported data to export yet")
-    if file is None:
-        raise ExportUnavailable("The original file of the latest import was deleted, so it cannot be exported", 409)
-
-    batch_id, file_id = batch.id, file.id
-    stored, filename = file.stored_filename, file.original_filename
     version = data_version(db)
-    # ปิดธุรกรรมก่อนรอคิว/สร้างไฟล์ (ช้า) กัน idle-in-transaction timeout
-    db.rollback()
-
-    target = _cache_path(file_id, version)
-    if target.is_file():
-        return target.read_bytes(), filename
+    years = sorted({y for _, y in sheets})
+    filename = f"Spare Part Tracking {'-'.join(str(y) for y in years)}.xlsx"
+    target = CACHE_DIR / f"orders-{version}.xlsx"
+    cached = _read_cached(target)
+    if cached is not None:
+        return cached, filename
 
     with _build_lock:
-        if target.is_file():
-            return target.read_bytes(), filename
-
-        sheets = _snapshot(db, db.get(ImportBatch, batch_id))
+        cached = _read_cached(target)
+        if cached is not None:
+            return cached, filename
+        content = _build(db)
+        changed = data_version(db) != version  # มีการนำเข้าระหว่างสร้าง: ไม่เก็บ cache ชื่อเวอร์ชันเก่า
         db.rollback()
-
+        if changed:
+            return content, filename
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
         work = CACHE_DIR / f".building-{os.getpid()}-{threading.get_ident()}.xlsx"
         try:
-            with open_stored_file(stored) as source:
-                shutil.copyfile(source, work)
-            set_cells(work, _changes(work, sheets))
+            work.write_bytes(content)
             os.replace(work, target)
         finally:
             work.unlink(missing_ok=True)
-
-        # เก็บไว้แค่เวอร์ชันล่าสุด
         for old in CACHE_DIR.glob("*.xlsx"):
             if old != target and not old.name.startswith(".building-"):
                 old.unlink(missing_ok=True)
-
-        return target.read_bytes(), filename
+        return content, filename

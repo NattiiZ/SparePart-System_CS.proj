@@ -46,6 +46,7 @@ function FilesPage()
     const [sheetLoading, setSheetLoading] = useState(false);
     const [error, setError] = useState("");
     const [pendingUpload, setPendingUpload] = useState(null);   // ไฟล์ที่รอยืนยันอัปโหลด
+    const [planYear, setPlanYear] = useState(() => new Date().getFullYear()); // ปีของแผน (ค่าเริ่มต้น = ปีปัจจุบัน)
     const [pendingDelete, setPendingDelete] = useState(null);   // ไฟล์ที่รอยืนยันลบ
     const [deleting, setDeleting] = useState(false);
     const [review, setReview] = useState(null);                 // รอบนำเข้าที่รอผู้ใช้เลือกรายการ
@@ -118,6 +119,7 @@ function FilesPage()
             return;
         }
 
+        setPlanYear(new Date().getFullYear());
         setPendingUpload(file);
     };
 
@@ -128,7 +130,7 @@ function FilesPage()
             setUploading(true);
             setError("");
             setNotices([]);
-            const batch = await previewUpload(file);
+            const batch = await previewUpload(file, planYear);
 
             if (batch?.blocked) {
                 // ไฟล์มีแถวผิด: แสดงข้อผิดพลาด แล้วยกเลิกรอบนี้
@@ -664,6 +666,19 @@ function FilesPage()
                                 <span className="files-filemanager-confirm-name">{pendingUpload.name}</span>
                                 <span className="files-filemanager-confirm-meta">{formatFileSize(pendingUpload.size)}</span>
                             </div>
+                            <label className="files-filemanager-confirm-year">
+                                Plan year
+                                <select
+                                    value={planYear}
+                                    onChange={(event) => setPlanYear(Number(event.target.value))}
+                                    disabled={uploading}
+                                >
+                                    {[-1, 0, 1].map((offset) => {
+                                        const year = new Date().getFullYear() + offset;
+                                        return <option key={year} value={year}>{year}</option>;
+                                    })}
+                                </select>
+                            </label>
                             {activeFile && (
                                 <p className="files-filemanager-confirm-note">
                                     Replaces active file: <b>{activeFile.original_filename}</b>

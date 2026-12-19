@@ -1,7 +1,4 @@
-"""นำเข้าไฟล์ติดตามออเดอร์ เก็บทุกคอลัมน์ลงฐานข้อมูล (preview -> เลือก -> commit / cancel)
-
-สิทธิ์ใช้เท่ากับ /files/upload คือต้อง login เท่านั้น (ยังไม่แยกตามตำแหน่ง)
-"""
+"""นำเข้าไฟล์ order ลงฐานข้อมูล (preview -> เลือก -> commit / cancel)  สิทธิ์ตาม FILE_ROLES"""
 import logging
 from datetime import date
 
@@ -12,60 +9,42 @@ from sqlalchemy.orm import Session
 from app.core.auth import get_current_user, require_roles
 from app.core.config import FILE_ROLES
 from app.database.connection import get_db
-from app.models.order_import import (
-    ImportBatch, ImportRow, OrderItem, OrderSheet, week_start,
-)
-from app.models.uploaded_file import UploadedFile
+from app.models.order_import import Import, ImportRow, Order, week_start
 from app.models.user import User
 from app.services.orders import importer as service
 from app.services.files.storage import open_stored_file, remove_stored_file, save_excel_file
 from app.services.orders.importer import ImportProblem
 from app.services.orders.reader import ReaderError, read_orders
-from app.services.orders.sync import tables_ready
 
 
 logger = logging.getLogger(__name__)
 
-def require_tables(db: Session = Depends(get_db)):
-    """ตารางชุดนี้ต้องให้ผู้ดูแลสร้างด้วย sql/2_create_tables.sql (user ของระบบสร้างตารางเองไม่ได้)"""
-    if not tables_ready(db):
-        raise HTTPException(
-            503,
-            "Order import tables are missing or outdated. Ask an administrator to update the database structure (see sql/2_create_tables.sql)"
-        )
-
-
 router = APIRouter(
     prefix="/imports",
     tags=["Order import"],
-    dependencies=[Depends(require_roles(*FILE_ROLES)), Depends(require_tables)]
+    dependencies=[Depends(require_roles(*FILE_ROLES))]
 )
 
 
-def _batch_detail(batch: ImportBatch) -> dict:
-    summary = dict(batch.summary or {})
-    # รายชื่อคอลัมน์ยาวและไม่จำเป็นในหน้าสรุป ดูได้จาก /imports/sheet
-    summary["sheets"] = [
-        {k: v for k, v in sheet.items() if k != "columns"} | {"column_count": len(sheet.get("columns", []))}
-        for sheet in summary.get("sheets", [])
-    ]
+def _batch_detail(imp: Import) -> dict:
     return {
-        "id": batch.id,
-        "file_id": batch.file_id,
-        "filename": batch.file.original_filename,
-        "lot_year": batch.lot_year,
-        "lot_week": batch.lot_week,
-        "state": batch.state,
-        "blocked": batch.blocked,
-        "summary": summary,
-        "uploaded_by": {"id": batch.created_by, "name": batch.creator.full_name if batch.creator else None},
-        "created_at": batch.created_at.isoformat() if batch.created_at else None,
-        "committed_at": batch.committed_at.isoformat() if batch.committed_at else None,
+        "id": imp.id,
+        "file_id": imp.id,
+        "filename": imp.original_filename,
+        "plan_year": imp.plan_year,
+        "lot_year": imp.lot_year,
+        "lot_week": imp.lot_week,
+        "state": imp.status,
+        "blocked": imp.blocked,
+        "summary": imp.summary or {},
+        "uploaded_by": {"id": imp.uploaded_by, "name": imp.uploader.full_name if imp.uploader else None},
+        "created_at": imp.uploaded_at.isoformat() if imp.uploaded_at else None,
+        "committed_at": imp.committed_at.isoformat() if imp.committed_at else None,
     }
 
 
-def _get_batch(db: Session, batch_id: int) -> ImportBatch:
-    batch = db.get(ImportBatch, batch_id)
+def _get_batch(db: Session, batch_id: int) -> Import:
+    batch = db.get(Import, batch_id)
     if not batch:
         raise HTTPException(404, "Import batch not found")
     return batch
@@ -85,10 +64,14 @@ async def preview_import(
     file: UploadFile,
     lot_year: int | None = Form(default=None),
     lot_week: int | None = Form(default=None),
+    plan_year: int | None = Form(default=None),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
     today = date.today().isocalendar()
+    plan_year = plan_year or date.today().year
+    if not 2000 <= plan_year <= 2100:
+        raise HTTPException(400, "Plan year must be between 2000 and 2100")
     year = lot_year or today.year
     week = lot_week or today.week
 
@@ -107,7 +90,7 @@ async def preview_import(
 
         with open_stored_file(file_data["stored_filename"]) as path:
             digest = service.file_sha256(path)
-            parsed = read_orders(path)
+            parsed = read_orders(path, plan_year)
             duplicate = service.find_committed_by_hash(db, digest)
             if duplicate:
                 raise ImportProblem(
@@ -117,10 +100,10 @@ async def preview_import(
                 )
 
             # หน้า Files แสดงเฉพาะไฟล์ที่ committed แล้ว ไฟล์ที่รอยืนยัน/ยกเลิกจึงไม่ขึ้นที่นั่น
-            uploaded = UploadedFile(**file_data, sha256=digest, uploaded_by=uploader_id)
-            db.add(uploaded)
-            db.flush()
-            batch = ImportBatch(file_id=uploaded.id, cutoff_week=cutoff, state="pending", created_by=uploader_id)
+            batch = Import(
+                **file_data, sha256=digest, plan_year=plan_year, cutoff_week=cutoff,
+                status="pending", uploaded_by=uploader_id,
+            )
             db.add(batch)
             db.flush()
 
@@ -166,9 +149,9 @@ def view_sheet(
 # 3. รายการรอบที่เคยอัป
 @router.get("/")
 def list_batches(state: str | None = None, db: Session = Depends(get_db)):
-    query = db.query(ImportBatch).order_by(ImportBatch.id.desc())
+    query = db.query(Import).order_by(Import.id.desc())
     if state:
-        query = query.filter(ImportBatch.state == state)
+        query = query.filter(Import.status == state)
     return [_batch_detail(b) for b in query.limit(200).all()]
 
 
@@ -188,9 +171,9 @@ def get_rows(
     limit: int = Query(default=200, ge=1, le=2000),
     db: Session = Depends(get_db),
 ):
-    _get_batch(db, batch_id)
+    year = _get_batch(db, batch_id).plan_year
 
-    query = db.query(ImportRow).filter(ImportRow.batch_id == batch_id)
+    query = db.query(ImportRow).filter(ImportRow.import_id == batch_id)
     if result:
         query = query.filter(ImportRow.result == result)
     if source:
@@ -200,17 +183,14 @@ def get_rows(
     rows = query.order_by(ImportRow.source, ImportRow.item_no, ImportRow.id).offset(offset).limit(limit).all()
 
     items = {}
-    for source, year in {(r.source, r.plan_year) for r in rows if r.result in ("conflict", "missing")}:
-        wanted = [r.item_no for r in rows if (r.source, r.plan_year) == (source, year)]
-        for item in (
-            db.query(OrderItem).join(OrderSheet, OrderSheet.id == OrderItem.sheet_id)
-            .filter(OrderSheet.source == source, OrderSheet.plan_year == year, OrderItem.item_no.in_(wanted))
-        ):
-            items[(source, year, item.item_no)] = item
+    for source in {r.source for r in rows if r.result in ("conflict", "missing")}:
+        wanted = [r.item_no for r in rows if r.source == source and r.result in ("conflict", "missing")]
+        for item in db.query(Order).filter(Order.source == source, Order.plan_year == year, Order.item_no.in_(wanted)):
+            items[(source, item.item_no)] = item
     finished = service.finished_of(db, [item.id for item in items.values()])
 
     def system(row):
-        item = items.get((row.source, row.plan_year, row.item_no))
+        item = items.get((row.source, row.item_no))
         if item is None:
             return None
         return {"sales_doc": item.sales_doc, "material_code": item.material_code,
@@ -232,7 +212,7 @@ def get_rows(
             {
                 "id": r.id,
                 "source": r.source,
-                "plan_year": r.plan_year,
+                "plan_year": year,
                 "item_no": r.item_no,
                 "row_no": r.row_no,
                 "result": r.result,
@@ -280,14 +260,14 @@ def put_decisions(batch_id: int, body: DecisionBody, db: Session = Depends(get_d
 def refresh_batch(batch_id: int, db: Session = Depends(get_db)):
     batch = _get_batch(db, batch_id)
 
-    if batch.state != "pending":
-        raise HTTPException(409, "This import batch has already been saved or cancelled")
+    if batch.status != "pending":
+        raise HTTPException(409, "This import has already been saved or cancelled")
 
     try:
-        batch_id, stored = batch.id, batch.file.stored_filename
+        batch_id, stored, plan_year = batch.id, batch.stored_filename, batch.plan_year
         db.rollback()  # ปิดธุรกรรมที่ค้าง ก่อนอ่านไฟล์ที่ช้า (กัน idle-in-transaction timeout)
         with open_stored_file(stored) as path:
-            parsed = read_orders(path)
+            parsed = read_orders(path, plan_year)
             batch = _get_batch(db, batch_id)
             service.stage(db, batch, path, parsed)
         db.commit()

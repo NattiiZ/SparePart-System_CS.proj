@@ -272,14 +272,6 @@ export const getFiles = async () => {
   return response.data;
 };
 
-export const uploadFile = async (file) => {
-  const formData = new FormData();
-  formData.append("file", file);
-
-  const response = await api.post("/files/upload", formData);
-  return response.data;
-};
-
 export const getFilePreview = async (fileId, sheet, offset = 0, limit = 500) => {
   const params = { offset, limit };
   if (sheet) params.sheet = sheet;

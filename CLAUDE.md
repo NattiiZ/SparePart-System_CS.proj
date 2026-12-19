@@ -20,7 +20,7 @@ backend/app/
   routers/           auth admin files orders order_import packing storage
   services/
     auth/            registration.py sessions.py (PASSWORD_RULES, idle)
-    orders/          reader importer diff sync view export
+    orders/          columns (คอลัมน์ไฟล์ order ที่เดียว) reader importer diff view export
     packing/         lines list_export list_layout (+ ราคา)
     files/           excel.py storage.py
 frontend/src/
@@ -30,7 +30,7 @@ frontend/src/
   components/        Navbar Dropdown ConfirmDialog Pager ... (ใช้ร่วม)
   hooks/ utils/ (route.js เก็บหน้า/แท็บใน URL)
   styles/            tokens common theme dark + pages/ + components/
-sql/                 1_create_database_and_users, 2_create_tables, 3_migrate_v2
+sql/                 1_create_database_and_users, 2_create_tables (โครงทั้งหมด)
 ```
 
 ## กฎที่ต้องรักษาให้ตรงกัน (แก้ที่หนึ่ง ต้องแก้อีกที่)

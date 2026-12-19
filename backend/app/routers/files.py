@@ -4,22 +4,18 @@ import logging
 from typing import Literal
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
-from app.core.auth import get_current_user, require_roles
+from app.core.auth import require_roles
 from app.core.config import FILE_ROLES, TEMPLATE_FILE, XLSX_MEDIA_TYPE
 from app.database.connection import get_db
-from app.models.order_import import ImportBatch, ItemHistory, OrderItem, OrderSheet
+from app.models.order_import import Import, Order
 from app.models.packing_list import PackingListItem
-from app.models.uploaded_file import UploadedFile
-from app.models.user import User
-from app.services.orders.importer import ImportProblem
 from app.schemas.uploaded_file import UploadedFileResponse
 from app.services.files.excel import ExcelError, read_sheet
-from app.services.files.storage import (save_excel_file, open_stored_file, remove_stored_file)
-from app.services.orders.sync import import_on_upload, latest_import_file_id, tables_ready
+from app.services.files.storage import open_stored_file, remove_stored_file
 from app.routers.orders import export_response
 
 
@@ -34,73 +30,15 @@ router = APIRouter(
 logger = logging.getLogger(__name__)
 
 
-# 1. UPLOAD FILE
-@router.post("/upload", response_model=UploadedFileResponse)
-async def upload_file(
-    file: UploadFile,
-    db: Session = Depends(get_db),
-    user: User = Depends(get_current_user)
-):
-    file_data = None
-
-    try:
-        file_data = await save_excel_file(file)
-
-        if not tables_ready(db):
-            raise HTTPException(503, "Order tables are missing or outdated. Ask an administrator to update the database structure")
-
-        # อ่านทุกคอลัมน์เข้า DB แล้วบันทึกเลย
-        with open_stored_file(file_data["stored_filename"]) as path:
-            new_file = import_on_upload(db, file_data, path, user)
-        return _file_out(new_file)
-
-    except ValueError as error:
-        db.rollback()
-        if file_data:
-            remove_stored_file(file_data["stored_filename"])
-        raise HTTPException(400, str(error))
-
-    except HTTPException:
-        db.rollback()
-        if file_data:
-            remove_stored_file(file_data["stored_filename"])
-        raise
-
-    except ImportProblem as error:
-        db.rollback()
-        if file_data:
-            remove_stored_file(file_data["stored_filename"])
-        raise HTTPException(error.status_code, str(error))
-
-    except Exception:
-        db.rollback()
-
-        # บันทึก DB ไม่สำเร็จ ลบไฟล์ที่เพิ่งเก็บเพื่อไม่ให้ค้าง
-        if file_data:
-            remove_stored_file(file_data["stored_filename"])
-
-        logger.exception("Unable to upload file")
-        raise HTTPException(500, "Unable to upload file")
-
-
-def _file_out(file: UploadedFile) -> UploadedFileResponse:
-    batch = file.batch
-    week = batch.cutoff_week.isocalendar() if batch else None
-    return UploadedFileResponse.model_validate(file).model_copy(
-        update={"week_year": week.year if week else None, "week_no": week.week if week else None}
-    )
+def _file_out(imp: Import) -> UploadedFileResponse:
+    week = imp.cutoff_week.isocalendar()
+    return UploadedFileResponse.model_validate(imp).model_copy(update={"week_year": week.year, "week_no": week.week})
 
 
 # 2. GET ALL FILES (เฉพาะไฟล์ที่นำเข้าสำเร็จแล้ว ไฟล์ที่รอยืนยันยังไม่ขึ้นรายการ)
 @router.get("/", response_model=list[UploadedFileResponse])
 def get_files(db: Session = Depends(get_db)):
-    files = (
-        db.query(UploadedFile)
-        .join(ImportBatch, ImportBatch.file_id == UploadedFile.id)
-        .filter(ImportBatch.state == "committed")
-        .order_by(UploadedFile.uploaded_at.desc())
-        .all()
-    )
+    files = db.query(Import).filter(Import.status == "committed").order_by(Import.uploaded_at.desc()).all()
     return [_file_out(f) for f in files]
 
 
@@ -131,14 +69,7 @@ def get_file_detail(
     file_id: int,
     db: Session = Depends(get_db)
 ):
-    file = db.query(UploadedFile).filter(
-        UploadedFile.id == file_id
-    ).first()
-
-    if not file:
-        raise HTTPException(404, "File not found")
-
-    return _file_out(file)
+    return _file_out(get_file_or_404(db, file_id))
 
 
 # 4. DOWNLOAD FILE
@@ -153,7 +84,8 @@ def download_file(
 ):
     file = get_file_or_404(db, file_id)
 
-    if version == "working" and tables_ready(db) and file.id == latest_import_file_id(db):
+    latest = db.query(Import.id).filter(Import.status == "committed").order_by(Import.id.desc()).limit(1).scalar()
+    if version == "working" and file.id == latest:
         return export_response(db)
 
     try:
@@ -201,9 +133,7 @@ def preview_file(
 
 
 def get_file_or_404(db, file_id):
-    file = db.query(UploadedFile).filter(
-        UploadedFile.id == file_id
-    ).first()
+    file = db.query(Import).filter(Import.id == file_id, Import.status == "committed").first()
 
     if not file:
         raise HTTPException(404, "File not found")
@@ -217,27 +147,15 @@ def delete_file(
     file_id: int,
     db: Session = Depends(get_db)
 ):
-    file = db.query(UploadedFile).filter(
-        UploadedFile.id == file_id
-    ).first()
-
-    if not file:
-        raise HTTPException(404, "File not found")
+    file = get_file_or_404(db, file_id)
 
     try:
-        # ลบข้อมูลที่นำเข้าจากไฟล์นี้ด้วย: รายการที่ไฟล์นี้นำเข้ามาครั้งแรก (ประวัติลบตาม)
-        # รอบนำเข้าของไฟล์ลบตามแถวไฟล์ (CASCADE) และชีตที่ไม่เหลือรายการแล้ว (หัวตารางลบตาม)
-        batch_ids = [b for (b,) in db.query(ImportBatch.id).filter(ImportBatch.file_id == file.id)]
-        if batch_ids:
-            item_ids = [i for (i,) in db.query(OrderItem.id).filter(OrderItem.first_batch_id.in_(batch_ids))]
-            if item_ids and db.query(PackingListItem.id).filter(PackingListItem.order_item_id.in_(item_ids)).first():
-                raise HTTPException(409, "Items from this file are used in packing lists. Remove them from the packing lists first")
-            if item_ids:
-                db.query(ItemHistory).filter(ItemHistory.item_id.in_(item_ids)).delete(synchronize_session=False)
-                db.query(OrderItem).filter(OrderItem.id.in_(item_ids)).delete(synchronize_session=False)
-            db.query(OrderSheet).filter(
-                ~db.query(OrderItem.id).filter(OrderItem.sheet_id == OrderSheet.id).exists()
-            ).delete(synchronize_session=False)
+        # ลบรายการที่ไฟล์นี้นำเข้ามาครั้งแรกด้วย (ประวัติลบตาม) ใช้ในใบ Packing List แล้วลบไม่ได้
+        order_ids = [i for (i,) in db.query(Order.id).filter(Order.created_import_id == file.id)]
+        if order_ids and db.query(PackingListItem.id).filter(PackingListItem.order_id.in_(order_ids)).first():
+            raise HTTPException(409, "Items from this file are used in packing lists. Remove them from the packing lists first")
+        if order_ids:
+            db.query(Order).filter(Order.id.in_(order_ids)).delete(synchronize_session=False)
 
         stored = file.stored_filename
         db.delete(file)
