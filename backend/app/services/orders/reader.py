@@ -1,22 +1,19 @@
-"""อ่านชีต DOOR FOAM / Planning SP จากไฟล์ติดตามออเดอร์ให้เป็นรายการ โดยเก็บ "ทุกคอลัมน์" ครบ
+"""อ่านชีต DOOR FOAM / Planning SP จากไฟล์ order ให้เป็นรายการ (ฟังก์ชันล้วน ไม่แตะฐานข้อมูล)
 
-เป็นฟังก์ชันล้วน ไม่แตะฐานข้อมูล
-
-หลักการ: ห้ามข้อมูลหายหรือเพี้ยนเงียบๆ
-- เก็บทุกคอลัมน์ รวมคอลัมน์ที่ซ่อน และคอลัมน์ที่ไม่มีหัวตาราง (ซ่อน/ไม่ซ่อนเก็บเป็นธงไว้)
-- ค่าเก็บตามชนิดเดิม (ตัวเลข/ข้อความ/วันที่/ค่าจริงเท็จ) ไม่แปลงเป็นข้อความหมด
-  วันที่ = {"$d": "2026-01-06"}, วันที่+เวลา = {"$dt": ...}, สูตร = {"$f": "=...", "v": ค่าที่คำนวณไว้},
-  ค่า error ของ Excel = {"$e": "#REF!"}
-- ช่องว่างไม่เก็บ (ไม่มีกุญแจ = ว่าง)
+หลักการ
+- อ่านเฉพาะคอลัมน์ที่ไฟล์เป็นเจ้าของ (columns.FILE_COLUMNS) จับจากชื่อหัวตาราง ลำดับคอลัมน์สลับได้
+- คอลัมน์ระบบ (Status Packed, Finshed, Balance, Update ...) และคอลัมน์อื่นๆ ไม่อ่าน
+- ค่าของแถว (cells) = {ชื่อหัวตารางมาตรฐาน: ค่า} แปลงชนิดแล้ว รูปแบบเดียวกับ order_cells(order)
+  เทียบกับข้อมูลในระบบได้ตรงๆ: ข้อความ = str, จำนวน = int, วันที่ = {"$d": "2027-01-06"}, WEEK = "W05"
+- ชนิดข้อมูลผิด / ขาดค่าที่ต้องมี = error ไม่ยอมนำเข้าจนกว่าจะแก้ไฟล์
 - ตรวจนับแถวซ้ำอีกทางจาก XML ของไฟล์ ถ้าไม่เท่ากับที่อ่านได้ถือว่าอ่านไม่ครบ ไม่ยอมนำเข้า
-- ชนิดข้อมูลที่ระบบใช้งาน (Item, จำนวน, วันที่) ผิดรูปแบบ = error ไม่ยอมนำเข้าจนกว่าจะแก้ไฟล์
 """
 import math
 import re
 import zipfile
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta
-from decimal import Decimal, InvalidOperation
+from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 from posixpath import join as posix_join, normpath
 from xml.etree import ElementTree
@@ -25,70 +22,26 @@ from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
 
 from app.core.config import HEADER_SCAN_ROWS, ORDER_MAX_COLUMNS as MAX_COLUMNS, ORDER_MAX_ROWS as MAX_ROWS
+from app.services.orders.columns import BY_FIELD, FILE_COLUMNS, SHEET_PREFIX, column_of, normalize
 
 
-WEEK_PATTERN = re.compile(r"^W(\d{1,2})$")
+WEEK_PATTERN = re.compile(r"^W(\d{1,2})$", re.I)
 MAX_WEEK = 53
-
-# (source, ชื่อชีตขึ้นต้นด้วย)
-SOURCES = (("DOOR", "door foam"), ("SP", "planning sp"))
-
 ERROR_CODES = {"#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A", "#GETTING_DATA"}
-
-# ชื่อคอลัมน์ (ตัวพิมพ์เล็ก) ที่ระบบใช้ -> ชื่อหัวตารางที่เป็นไปได้
-ALIASES = {
-    "item_no": ("item",),
-    "sales_doc": ("sales document",),
-    "material_code": ("material code",),
-    "week": ("week",),
-    "create_date": ("create date",),
-    "req_date": ("req. delivery date",),
-    "order_qty": ("pending",),
-    "finished_qty": ("finshed", "finished"),
-    "status_sent": ("status sent",),
-    "customer_po": ("customer purchase order",),
-    "order_type": ("order type",),
-    "job": ("job", "job no.", "job no"),
-    "customer_part_no": ("customer part no.", "customer part no"),
-    "description": ("material description", "material desc", "material desp", "part description"),
-    "customer_name": ("name", "customer", "customer name"),
-    "loading": ("loading",),
-}
-
-REQUIRED = ("item_no", "sales_doc", "material_code", "week", "create_date", "req_date", "order_qty")
-
-# ค่าที่ระบบเป็นเจ้าของ: Finshed (จำนวนที่แพ็ค) ตั้งจากไฟล์ตอนเพิ่มรายการครั้งแรกเท่านั้น
-# หลังจากนั้นมาจากใบ Packing List ที่ยืนยัน ไม่เก็บใน order_items.cells และไม่เอามาเทียบ
-SYSTEM_OWNED = {"finshed", "finished"}
-
-# คอลัมน์ที่เก็บแต่ไม่เอามาเทียบว่า "เปลี่ยน" (วันที่บันทึกของไฟล์เอง ขยับทุกรอบ)
-IGNORED_IN_DIFF = {"update"}
 
 
 class ReaderError(Exception):
-    """ไฟล์อ่านไม่ได้ทั้งไฟล์ (ไม่มีชีต / ขาดคอลัมน์ที่จำเป็น / อ่านแถวไม่ครบ)"""
-
     def __init__(self, messages):
         self.messages = [messages] if isinstance(messages, str) else list(messages)
         super().__init__("; ".join(self.messages))
 
 
 @dataclass
-class ColumnInfo:
-    key: str
-    header: str | None
-    position: int  # เริ่มที่ 1
-    letter: str
-    hidden: bool
-    formula: bool
-
-
-@dataclass
 class ParsedRow:
     row_no: int
     item_no: int | None
-    cells: dict
-    fields: dict = field(default_factory=dict)
+    cells: dict                       # {header: ค่า} ของแถว (แถวที่มี error = ค่าดิบเท่าที่อ่านได้ ไว้แสดง)
+    fields: dict = field(default_factory=dict)   # {field ของ orders: ค่า python}
     warnings: list = field(default_factory=list)
     errors: list = field(default_factory=list)
 
@@ -99,7 +52,7 @@ class ParsedSheet:
     sheet: str
     plan_year: int
     header_row: int
-    columns: list = field(default_factory=list)
+    columns: list = field(default_factory=list)   # [(header มาตรฐาน, ตัวอักษรคอลัมน์ในไฟล์)]
     rows: list = field(default_factory=list)
     warnings: list = field(default_factory=list)
 
@@ -109,82 +62,41 @@ class ParsedFile:
     sheets: list = field(default_factory=list)
 
 
-# ---------- เข้ารหัส / ถอดรหัสค่าในช่อง ----------
+# ---------- แปลงค่า ----------
 
 def _blank(value):
     return value is None or (isinstance(value, str) and not value.strip())
 
 
-def encode(value):
-    """ค่าจากช่อง Excel -> ค่าที่เก็บเป็น JSON ได้โดยไม่เสียชนิดข้อมูล"""
-    if value is None or isinstance(value, bool):
-        return value
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float):
-        if math.isnan(value) or math.isinf(value):
-            return {"$e": "#NUM!"}
-        return value
-    if isinstance(value, Decimal):
-        return float(value)
-    if isinstance(value, datetime):
-        if value.time() == time(0):
-            return {"$d": value.date().isoformat()}
-        return {"$dt": value.isoformat()}
-    if isinstance(value, date):
-        return {"$d": value.isoformat()}
-    if isinstance(value, time):
-        return {"$t": value.isoformat()}
-    if isinstance(value, timedelta):
-        return {"$td": value.total_seconds()}
-    text = str(value)
-    if text in ERROR_CODES:
-        return {"$e": text}
-    return text.replace("\x00", "")
-
-
-def is_formula_cell(value):
-    return isinstance(value, dict) and "$f" in value
-
-
-def is_error_cell(value):
-    if is_formula_cell(value):
-        value = value.get("v")
-    return isinstance(value, dict) and "$e" in value
-
-
-def plain(value):
-    """ค่าที่ใช้คำนวณ/เทียบ: สูตรใช้ค่าที่คำนวณไว้ วันที่เป็น date"""
-    if is_formula_cell(value):
-        value = value.get("v")
-    if isinstance(value, dict):
-        if "$d" in value:
-            return date.fromisoformat(value["$d"])
-        if "$dt" in value:
-            return datetime.fromisoformat(value["$dt"])
-        return None  # error / เวลา / ระยะเวลา ไม่ใช้เป็นค่าในระบบ
-    return value
-
-
-def is_empty_cell(value):
-    return _blank(plain(value)) and not (isinstance(value, dict) and "$e" in value)
+def _is_error(value):
+    return isinstance(value, str) and value.strip() in ERROR_CODES
 
 
 def to_text(value):
-    value = plain(value)
     if _blank(value):
         return None
     if isinstance(value, bool):
         return str(value)
     if isinstance(value, float) and value.is_integer():
         return str(int(value))
-    if isinstance(value, (datetime, date)):
+    if isinstance(value, datetime):
+        return value.date().isoformat() if value.time() == datetime.min.time() else value.isoformat()
+    if isinstance(value, date):
         return value.isoformat()
-    return str(value).strip()
+    return str(value).replace("\x00", "").strip() or None
+
+
+def to_int(value):
+    """จำนวนเต็ม >= 0 จากช่องตัวเลข (ข้อความที่ดูเป็นตัวเลขไม่ยอมรับ กันอ่านผิด เช่น 1,000 / 1.000)"""
+    if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
+        return None
+    if isinstance(value, float) and (math.isnan(value) or math.isinf(value)):
+        return None
+    number = Decimal(str(value))
+    return int(number) if number == number.to_integral_value() else None
 
 
 def to_date(value):
-    value = plain(value)
     if isinstance(value, datetime):
         return value.date()
     if isinstance(value, date):
@@ -192,103 +104,142 @@ def to_date(value):
     return None
 
 
-def to_qty(value):
-    value = plain(value)
-    if isinstance(value, bool) or _blank(value):
-        return None
-    if isinstance(value, (int, float)):
-        try:
-            return Decimal(str(value)).quantize(Decimal("0.001"))
-        except InvalidOperation:
-            return None
-    return None  # ข้อความที่ดูเป็นตัวเลขไม่ยอมรับ ต้องแก้ในไฟล์ (กันอ่านผิด เช่น 1,000 / 1.000)
-
-
-def to_item_no(value):
-    value = plain(value)
-    if isinstance(value, bool) or _blank(value):
-        return None
-    if isinstance(value, (int, float)):
-        return int(value) if float(value).is_integer() and value > 0 else None
-    text = str(value).strip()
-    return int(text) if text.isdigit() and int(text) > 0 else None
-
-
-def base_key(key):
-    """ชื่อคอลัมน์ตัวพิมพ์เล็ก ตัดตัวเลขกำกับท้ายชื่อที่ซ้ำ เช่น "Sale Remark (2)" -> "sale remark" """
-    return re.sub(r"\s\(\d+\)$", "", key).casefold()
-
-
-def find_cell(cells, name):
-    """คืน (กุญแจ, ค่า) ของคอลัมน์ตามชื่อฟิลด์ใน ALIASES (หัวซ้ำกันไม่นับ)"""
-    for key, value in cells.items():
-        if key.casefold() in ALIASES[name]:
-            return key, value
-    return None, None
-
-
-def week_number(week):
+def week_number(text):
     """ "W05" -> 5 (รูปแบบผิด / นอกช่วง 1-53 = None)"""
-    match = WEEK_PATTERN.match(week or "")
+    match = WEEK_PATTERN.match((text or "").strip())
     number = int(match.group(1)) if match else None
     return number if number and 1 <= number <= MAX_WEEK else None
 
 
-def whole(qty):
-    """จำนวนชิ้น (Decimal) -> int  ไม่ใช่จำนวนเต็ม = None"""
-    if qty is None or qty != qty.to_integral_value():
+def week_text(number):
+    return f"W{number:02d}" if number else None
+
+
+def cell_value(col, value):
+    """ค่า python ของ field -> ค่าใน cells (JSON)"""
+    if value is None:
         return None
-    return int(qty)
+    if col.kind == "date":
+        return {"$d": value.isoformat()}
+    if col.kind == "week":
+        return week_text(value)
+    return value
 
 
-def stored_cells(cells):
-    """cells ที่เก็บลง order_items: ตัดคอลัมน์ที่ระบบเป็นเจ้าของ (Finshed) ออก"""
-    return {key: value for key, value in cells.items() if base_key(key) not in SYSTEM_OWNED}
+def field_value(col, value):
+    """ค่าใน cells (JSON) -> ค่า python ของ field"""
+    if value is None:
+        return None
+    if col.kind == "date":
+        return date.fromisoformat(value["$d"]) if isinstance(value, dict) else None
+    if col.kind == "week":
+        return week_number(value) if isinstance(value, str) else None
+    return value
 
 
-def derive_fields(cells):
-    """ค่าที่ระบบใช้ค้นหา/กรอง ดึงจาก cells (ใช้ทั้งตอนอ่านไฟล์และตอนบันทึก ให้ตรงกันเสมอ)"""
-    get = lambda name: find_cell(cells, name)[1]
-    week = to_text(get("week"))
-    return {
-        "item_no": to_item_no(get("item_no")),
-        "sales_doc": to_text(get("sales_doc")),
-        "material_code": to_text(get("material_code")),
-        "week": week.upper() if week else None,
-        "create_date": to_date(get("create_date")),
-        "req_date": to_date(get("req_date")),
-        "order_qty": to_qty(get("order_qty")),
-        "finished_qty": to_qty(get("finished_qty")),
-        "status_sent": to_text(get("status_sent")),
-        "customer_po": to_text(get("customer_po")),
-        "order_type": to_text(get("order_type")),
-        "job": to_text(get("job")),
-        "customer_part_no": to_text(get("customer_part_no")),
-        "description": to_text(get("description")),
-        "customer_name": to_text(get("customer_name")),
-        "loading": to_text(get("loading")),
-    }
+def to_cells(fields: dict) -> dict:
+    """{field: ค่า python} -> {header: ค่า JSON} (ช่องว่างไม่ใส่กุญแจ)"""
+    cells = {}
+    for col in FILE_COLUMNS:
+        value = cell_value(col, fields.get(col.field))
+        if value is not None:
+            cells[col.header] = value
+    return cells
 
 
-def item_values(cells):
-    """ค่าคอลัมน์ของ order_items ที่ได้จาก cells (ชนิดตรงกับตาราง) ใช้ทุกที่ที่เขียน order_items"""
-    fields = derive_fields(cells)
-    return {
-        "sales_doc": fields["sales_doc"],
-        "material_code": fields["material_code"],
-        "customer_part_no": fields["customer_part_no"],
-        "description": fields["description"],
-        "customer_name": fields["customer_name"],
-        "customer_po": fields["customer_po"],
-        "week": week_number(fields["week"]),
-        "create_date": fields["create_date"],
-        "req_date": fields["req_date"],
-        "order_qty": whole(fields["order_qty"]),
-        "order_type": fields["order_type"],
-        "job": fields["job"],
-        "loading": fields["loading"],
-        "status_sent": fields["status_sent"],
-    }
+def from_cells(cells: dict) -> dict:
+    """{header: ค่า JSON} -> {field: ค่า python} ครบทุก field"""
+    return {col.field: field_value(col, cells.get(col.header)) for col in FILE_COLUMNS}
+
+
+def order_cells(order) -> dict:
+    """แถวใน orders -> cells รูปแบบเดียวกับที่อ่านจากไฟล์"""
+    return to_cells({col.field: getattr(order, col.field) for col in FILE_COLUMNS})
+
+
+def parse_input(col, text):
+    """ค่าที่ผู้ใช้พิมพ์ (ข้อความ) -> ค่าใน cells  แปลงไม่ได้ = ValueError"""
+    if text is None or not str(text).strip():
+        return None
+    text = str(text).strip()
+    if col.kind == "date":
+        return {"$d": date.fromisoformat(text).isoformat()}
+    if col.kind == "int":
+        number = to_int(float(text))
+        if number is None:
+            raise ValueError(f"{col.header} must be a whole number")
+        return number
+    if col.kind == "week":
+        number = week_number(text)
+        if number is None:
+            raise ValueError(f"{col.header} must be W01-W53")
+        return week_text(number)
+    return text
+
+
+# ---------- ตรวจค่าของแถว ----------
+
+def validate_fields(fields: dict, errors: list, warnings: list):
+    """ตรวจค่าที่จะลง orders (ใช้ทั้งตอนอ่านไฟล์และตอนผู้ใช้แก้ค่าเอง)"""
+    if fields.get("item_no") is None or fields["item_no"] <= 0:
+        errors.append("Item must be a positive whole number")
+    for name in ("sales_doc", "material_code"):
+        if not fields.get(name):
+            errors.append(f"Missing {BY_FIELD[name].header}")
+    if fields.get("week") is None:
+        errors.append("WEEK must be W01-W53")
+    for name in ("create_date", "req_date"):
+        value = fields.get(name)
+        if value is None:
+            errors.append(f"Missing or invalid {BY_FIELD[name].header}")
+        elif not 2000 <= value.year <= 2100:
+            warnings.append(f"{BY_FIELD[name].header} has an unusual year ({value.isoformat()})")
+    created, required = fields.get("create_date"), fields.get("req_date")
+    if created and required and required < created:
+        warnings.append(f"Delivery date ({required.isoformat()}) is before create date ({created.isoformat()})")
+    if fields.get("order_qty") is None or fields["order_qty"] < 0:
+        errors.append("Pending must be a whole number of pieces, 0 or more")
+
+
+def _parse_row(row_no, raw: dict) -> ParsedRow:
+    """raw = {field: [ค่าจาก openpyxl, ...]} (หลายค่า = หัวซ้ำ เช่น Sale Remark) -> ParsedRow"""
+    errors, warnings, fields = [], [], {}
+    for col in FILE_COLUMNS:
+        values = [v for v in raw.get(col.field, []) if not _blank(v)]
+        for value in values:
+            if _is_error(value):
+                errors.append(f"Column {col.header} contains an Excel error value ({value.strip()})")
+        values = [v for v in values if not _is_error(v)]
+        if not values:
+            fields[col.field] = None
+            continue
+        value = values[0]
+        if col.kind == "int":
+            fields[col.field] = to_int(value)
+            if fields[col.field] is None:
+                errors.append(f"{col.header} is not a whole number ({value!r})")
+        elif col.kind == "date":
+            fields[col.field] = to_date(value)
+            if fields[col.field] is None:
+                errors.append(f"{col.header} is not a date ({value!r})")
+        elif col.kind == "week":
+            text = to_text(value)
+            fields[col.field] = week_number(text)
+            if fields[col.field] is not None and text != week_text(fields[col.field]):
+                warnings.append(f"WEEK written as {text!r}, read as {week_text(fields[col.field])}")
+        else:
+            parts = [to_text(v) for v in values]
+            fields[col.field] = " / ".join(dict.fromkeys(p for p in parts if p)) or None
+
+    validate_fields(fields, errors, warnings)
+    if errors:
+        # แสดงค่าดิบเท่าที่อ่านได้ (ไม่ใช้บันทึก)
+        cells = {BY_FIELD[name].header: to_text(values[0]) for name, values in raw.items() if values}
+        cells = {k: v for k, v in cells.items() if v is not None}
+    else:
+        cells = to_cells(fields)
+    return ParsedRow(row_no=row_no, item_no=fields.get("item_no"), cells=cells, fields=fields,
+                     warnings=warnings, errors=errors)
 
 
 # ---------- อ่านไฟล์ ----------
@@ -318,24 +269,9 @@ def _last_row_with_data(xml):
     return int(match.group(1)) if match else None
 
 
-def _hidden_ranges(xml):
-    ranges = []
-    for match in re.finditer(rb"<col\b[^>]*>", xml):
-        tag = match.group()
-        if not re.search(rb'\shidden="(?:1|true)"', tag):
-            continue
-        low = re.search(rb'\smin="(\d+)"', tag)
-        high = re.search(rb'\smax="(\d+)"', tag)
-        if low and high:
-            ranges.append((int(low.group(1)), int(high.group(1))))
-    return ranges
-
-
 def _count_item_cells(xml, letter, header_row):
     """เลขแถวที่ช่อง Item มีค่า นับจาก XML ตรงๆ (ไม่ผ่าน openpyxl) ไว้ตรวจว่าอ่านครบ"""
-    pattern = re.compile(
-        rb'<c\s[^>]*?\br="' + letter.encode() + rb'(\d+)"[^>]*?(?:/>|>(.*?)</c>)', re.S
-    )
+    pattern = re.compile(rb'<c\s[^>]*?\br="' + letter.encode() + rb'(\d+)"[^>]*?(?:/>|>(.*?)</c>)', re.S)
     rows = set()
     for match in pattern.finditer(xml):
         row = int(match.group(1))
@@ -346,9 +282,9 @@ def _count_item_cells(xml, letter, header_row):
 
 
 def _source_of(title):
-    name = " ".join(title.split()).casefold()
-    for source, prefix in SOURCES:
-        if name.startswith(prefix):
+    name = normalize(title)
+    for source, prefix in SHEET_PREFIX.items():
+        if name.startswith(prefix.casefold()):
             return source
     return None
 
@@ -360,140 +296,83 @@ def _year_of(title):
 
 def _find_header(rows):
     for number, row in enumerate(rows[:HEADER_SCAN_ROWS], 1):
-        names = {" ".join(str(v).split()).casefold() for v in row if not _blank(v)}
-        if "item" in names and "week" in names:
+        found = {column_of(v).field for v in row if column_of(v) is not None and column_of(v).field}
+        if {"item_no", "week"} <= found:
             return number
     return None
 
 
-def _column_keys(header):
-    """ชื่อกุญแจของแต่ละคอลัมน์ ชื่อซ้ำจะต่อท้าย (2), (3) ตามลำดับซ้ายไปขวา"""
-    keys, seen = [], {}
-    for index, value in enumerate(header):
-        if _blank(value):
-            keys.append(None)
-            continue
-        text = " ".join(str(value).split())
-        seen[text] = seen.get(text, 0) + 1
-        keys.append(text if seen[text] == 1 else f"{text} ({seen[text]})")
-    return keys
-
-
-def _read_sheet(wb_formula, wb_value, archive, title, source, plan_year):
-    ws_formula, ws_value = wb_formula[title], wb_value[title]
+def _read_sheet(workbook, archive, title, source, plan_year):
+    ws = workbook[title]
     xml = archive.read(_sheet_part(archive, title))
 
     last_row = _last_row_with_data(xml)
     if last_row is None:
-        last_row = ws_value.max_row or 0
+        last_row = ws.max_row or 0
     if last_row == 0:
         raise ReaderError(f"Sheet {title} has no data")
     if last_row > MAX_ROWS + HEADER_SCAN_ROWS:
         raise ReaderError(f"Sheet {title} has more than {MAX_ROWS} rows")
 
-    ws_formula.reset_dimensions()
-    ws_value.reset_dimensions()
-    formula_rows = [list(r) for r in ws_formula.iter_rows(min_row=1, max_row=last_row, values_only=True)]
-    value_rows = [list(r) for r in ws_value.iter_rows(min_row=1, max_row=last_row, values_only=True)]
-    if len(formula_rows) != len(value_rows):
-        raise ReaderError(f"Sheet {title}: two reads returned different row counts")
-
-    header_row = _find_header(value_rows)
+    ws.reset_dimensions()
+    rows = [list(r) for r in ws.iter_rows(min_row=1, max_row=last_row, values_only=True)]
+    header_row = _find_header(rows)
     if not header_row:
         raise ReaderError(f"Sheet {title}: header row not found (must have Item and WEEK columns)")
 
-    width = max((len(r) for r in value_rows), default=0)
-    if width > MAX_COLUMNS:
+    header = rows[header_row - 1]
+    if len(header) > MAX_COLUMNS:
         raise ReaderError(f"Sheet {title} has more than {MAX_COLUMNS} columns")
 
-    def at(rows, row_index, col):
-        row = rows[row_index]
-        return row[col] if col < len(row) else None
-
-    hidden = _hidden_ranges(xml)
-    header = [at(value_rows, header_row - 1, c) for c in range(width)]
-    data_indexes = range(header_row, len(value_rows))
-
-    def has_value(col):
-        return any(not _blank(at(value_rows, i, col)) or not _blank(at(formula_rows, i, col)) for i in data_indexes)
-
-    keys = _column_keys(header)
     sheet = ParsedSheet(source=source, sheet=title, plan_year=plan_year, header_row=header_row)
 
-    # คอลัมน์ไม่มีหัวแต่มีข้อมูล ห้ามทิ้ง ตั้งชื่อตามตัวอักษรคอลัมน์
-    for col in range(width):
-        if keys[col] is None and has_value(col):
-            keys[col] = f"(คอลัมน์ {get_column_letter(col + 1)})"
-            sheet.warnings.append(f"Column {get_column_letter(col + 1)} has data but no header; stored as {keys[col]}")
-
-    for col in range(width):
-        if keys[col] is None:
+    # คอลัมน์ของไฟล์ -> field (คอลัมน์ระบบ / ไม่รู้จัก ข้าม)
+    positions = {}   # field -> [index]
+    ignored = []
+    for index, value in enumerate(header):
+        col = column_of(value)
+        if col is None:
+            if not _blank(value):
+                ignored.append(" ".join(str(value).split()))
             continue
-        values = [at(formula_rows, i, col) for i in data_indexes]
-        non_blank = [v for v in values if not _blank(v)]
-        formulas = sum(1 for v in non_blank if _is_formula_raw(v))
-        sheet.columns.append(ColumnInfo(
-            key=keys[col],
-            header=" ".join(str(header[col]).split()) if not _blank(header[col]) else None,
-            position=col + 1,
-            letter=get_column_letter(col + 1),
-            hidden=any(low <= col + 1 <= high for low, high in hidden),
-            formula=bool(non_blank) and formulas * 2 >= len(non_blank),
-        ))
+        if col.owner != "file" or source not in col.sources:
+            continue
+        positions.setdefault(col.field, []).append(index)
+        sheet.columns.append((col.header, get_column_letter(index + 1)))
 
-    # ชื่อคอลัมน์ที่จำเป็นต้องมีครบ และห้ามซ้ำ (ซ้ำ = ไม่รู้ว่าอันไหนจริง)
-    names = [c.key for c in sheet.columns]
     problems = []
-    for name in REQUIRED:
-        found = [k for k in names if base_key(k) in ALIASES[name]]
-        if not found:
-            problems.append(f"Missing column {ALIASES[name][0]}")
-        elif len(found) > 1:
-            problems.append(f"Column {ALIASES[name][0]} appears {len(found)} times; cannot tell which one is correct")
-    for name in ("finished_qty", "status_sent"):
-        if sum(1 for k in names if base_key(k) in ALIASES[name]) > 1:
-            problems.append(f"Column {ALIASES[name][0]} is duplicated")
+    for col in FILE_COLUMNS:
+        if source not in col.sources:
+            continue
+        found = positions.get(col.field, [])
+        if col.required and not found:
+            problems.append(f"Missing column {col.header}")
+        elif len(found) > 1 and col.field != "sale_remark":
+            problems.append(f"Column {col.header} appears {len(found)} times; cannot tell which one is correct")
     if problems:
         raise ReaderError([f"Sheet {title}: {p}" for p in problems])
+    if ignored:
+        sheet.warnings.append(f"Columns not used by the system were skipped: {', '.join(dict.fromkeys(ignored))}")
 
-    column_index = {c.key: c.position - 1 for c in sheet.columns}
+    def at(row, index):
+        return row[index] if index < len(row) else None
 
-    for row_index in data_indexes:
-        row_no = row_index + 1
-        cells, has_real_data = {}, False
-
-        for key, col in column_index.items():
-            raw_formula = at(formula_rows, row_index, col)
-            cached = at(value_rows, row_index, col)
-
-            if _is_formula_raw(raw_formula):
-                text = raw_formula if isinstance(raw_formula, str) else getattr(raw_formula, "text", None) or str(raw_formula)
-                cells[key] = {"$f": text, "v": encode(cached)}
-                continue
-
-            value = encode(raw_formula if raw_formula is not None else cached)
-            if value is None or (isinstance(value, str) and not value.strip()):
-                continue
-            cells[key] = value
-            has_real_data = True
-
-        if not has_real_data:
-            continue  # แถวว่าง / มีแต่สูตรที่ลากต่อลงมา
-
-        fields = derive_fields(cells)
-        parsed = ParsedRow(row_no=row_no, item_no=fields["item_no"], cells=cells, fields=fields)
-        _validate_row(parsed)
-        sheet.rows.append(parsed)
+    for row_index in range(header_row, len(rows)):
+        row = rows[row_index]
+        raw = {name: [at(row, i) for i in indexes] for name, indexes in positions.items()}
+        if all(_blank(v) for values in raw.values() for v in values):
+            continue  # แถวว่าง
+        sheet.rows.append(_parse_row(row_index + 1, raw))
 
     if not sheet.rows:
         raise ReaderError(f"Sheet {title}: no items")
 
     # ตรวจนับซ้ำจาก XML: แถวที่ช่อง Item มีค่าต้องตรงกับที่อ่านได้ทุกแถว
-    item_key = next(c for c in sheet.columns if base_key(c.key) in ALIASES["item_no"])
-    in_file = _count_item_cells(xml, item_key.letter, header_row)
-    parsed_rows = {r.row_no for r in sheet.rows if not _blank(plain(r.cells.get(item_key.key)))}
-    if in_file != parsed_rows:
-        diff = sorted(in_file ^ parsed_rows)
+    item_index = positions["item_no"][0]
+    in_file = _count_item_cells(xml, get_column_letter(item_index + 1), header_row)
+    parsed = {r.row_no for r in sheet.rows if not _blank(at(rows[r.row_no - 1], item_index))}
+    if in_file != parsed:
+        diff = sorted(in_file ^ parsed)
         raise ReaderError(
             f"Sheet {title}: rows read do not match the file ({len(diff)} rows differ, e.g. rows {diff[:5]}). Import aborted"
         )
@@ -502,75 +381,8 @@ def _read_sheet(wb_formula, wb_value, archive, title, source, plan_year):
     return sheet
 
 
-def _is_formula_raw(value):
-    return (isinstance(value, str) and value.startswith("=")) or (
-        value is not None and not isinstance(value, (str, int, float, bool, datetime, date, time, timedelta, Decimal))
-        and hasattr(value, "text")
-    )
-
-
-def _validate_row(row: ParsedRow):
-    """ตรวจชนิดข้อมูลที่ระบบใช้งาน: error = ต้องแก้ไฟล์ / warning = เตือนแต่นำเข้าได้"""
-    cells, fields = row.cells, row.fields
-
-    for key, value in cells.items():
-        if is_error_cell(value):
-            row.errors.append(f"Column {key} contains an Excel error value")
-
-    if _blank(plain(find_cell(cells, "item_no")[1])):
-        row.errors.append("Missing Item number")
-    elif row.item_no is None:
-        row.errors.append(f"Item is not a positive integer ({plain(find_cell(cells, 'item_no')[1])!r})")
-
-    for name, label in (("sales_doc", "Sales Document"), ("material_code", "Material Code")):
-        if not fields[name]:
-            row.errors.append(f"Missing {label}")
-
-    week = fields["week"]
-    original = to_text(find_cell(cells, "week")[1])
-    if not week:
-        row.errors.append("Missing WEEK")
-    else:
-        if original != week:
-            row.warnings.append(f"WEEK is lowercase ({original})")
-        match = WEEK_PATTERN.match(week)
-        if not match:
-            row.warnings.append(f"WEEK has an invalid format ({original})")
-        elif not 1 <= int(match.group(1)) <= MAX_WEEK:
-            row.warnings.append(f"WEEK is out of range ({week})")
-
-    for name, label in (("create_date", "Create Date"), ("req_date", "Req. Delivery date")):
-        raw = find_cell(cells, name)[1]
-        if _blank(plain(raw)):
-            row.warnings.append(f"Missing {label}")
-        elif fields[name] is None:
-            row.errors.append(f"{label} is not a date ({plain(raw)!r})")
-        elif not 2000 <= fields[name].year <= 2100:
-            row.warnings.append(f"{label} has an unusual year ({fields[name].isoformat()})")
-
-    created, required = fields["create_date"], fields["req_date"]
-    if created and required and required < created:
-        row.warnings.append(f"Delivery date ({required.isoformat()}) is before create date ({created.isoformat()})")
-
-    for name, label, mandatory in (("order_qty", "Pending", True), ("finished_qty", "Finshed", False)):
-        raw = plain(find_cell(cells, name)[1])
-        if _blank(raw):
-            if mandatory:
-                row.errors.append(f"Missing {label} quantity")
-        elif fields[name] is None:
-            row.errors.append(f"{label} is not a number ({raw!r})")
-        elif fields[name] < 0:
-            row.errors.append(f"{label} is negative ({raw})")
-        elif whole(fields[name]) is None:
-            row.errors.append(f"{label} must be a whole number of pieces ({raw})")
-
-    if fields["order_qty"] is not None and fields["finished_qty"] is not None \
-            and fields["finished_qty"] > fields["order_qty"]:
-        row.warnings.append(f"Finshed ({fields['finished_qty']}) is greater than Pending ({fields['order_qty']})")
-
-
 def _check_sheet(sheet):
-    """ตรวจที่ต้องดูทั้งชีต: Item ซ้ำ / เลข Item ไม่ต่อกัน / WEEK ย้อนเมื่อเรียงตาม Item"""
+    """ตรวจที่ต้องดูทั้งชีต: Item ซ้ำ / เลข Item ไม่ต่อกัน"""
     seen = {}
     for row in sheet.rows:
         if row.item_no is not None:
@@ -586,53 +398,43 @@ def _check_sheet(sheet):
     if numbers:
         gaps = numbers[-1] - numbers[0] + 1 - len(numbers)
         if gaps:
-            sheet.warnings.append(f"Item numbers are not continuous: {gaps} missing (range {numbers[0]}–{numbers[-1]})")
-
-    ordered = [
-        (item, week_number(rows[0].fields["week"])) for item, rows in sorted(seen.items())
-    ]
-    ordered = [(i, w) for i, w in ordered if w is not None and w <= MAX_WEEK]
-    drops = [item for (_, before), (item, after) in zip(ordered, ordered[1:]) if after < before]
-    if drops:
-        shown = ", ".join(str(i) for i in drops[:5])
-        sheet.warnings.append(f"Sorted by Item, WEEK goes backwards at {len(drops)} point(s) (e.g. Item {shown})")
+            sheet.warnings.append(f"Item numbers are not continuous: {gaps} missing (range {numbers[0]}-{numbers[-1]})")
 
 
-def read_orders(path: Path) -> ParsedFile:
-    """อ่านทุกชีตที่เกี่ยวข้อง คืน ParsedFile ถ้าไฟล์ใช้ไม่ได้ทั้งไฟล์จะ raise ReaderError"""
+def read_orders(path: Path, plan_year: int | None = None) -> ParsedFile:
+    """อ่านทุกชีตที่เกี่ยวข้อง คืน ParsedFile ถ้าไฟล์ใช้ไม่ได้ทั้งไฟล์จะ raise ReaderError
+
+    plan_year: ปีที่เลือกตอนอัปโหลด ไม่ส่ง = ใช้ปีจากชื่อชีต (ใช้ตอนอ่านไฟล์เก่า)
+    """
     try:
-        wb_formula = load_workbook(path, read_only=True, data_only=False)
-        wb_value = load_workbook(path, read_only=True, data_only=True)
+        workbook = load_workbook(path, read_only=True, data_only=True)
     except Exception as error:
         raise ReaderError("Unable to open the Excel file") from error
 
     result = ParsedFile()
-
     try:
         targets = []
-        for worksheet in wb_value.worksheets:
+        for worksheet in workbook.worksheets:
             if worksheet.sheet_state != "visible":
                 continue
             source = _source_of(worksheet.title)
             if not source:
                 continue
-            year = _year_of(worksheet.title)
+            year = plan_year or _year_of(worksheet.title)
             if not year:
-                raise ReaderError(f"Sheet {worksheet.title}: could not find the year in the sheet name")
+                raise ReaderError(f"Sheet {worksheet.title}: select the plan year (the sheet name has no year)")
             targets.append((worksheet.title, source, year))
 
         if not targets:
             raise ReaderError("No visible DOOR FOAM or Planning SP sheet found in the file")
-
         sources = [t[1] for t in targets]
         if len(set(sources)) != len(sources):
             raise ReaderError("The file contains duplicate sheets of the same type")
 
         with zipfile.ZipFile(path) as archive:
             for title, source, year in targets:
-                result.sheets.append(_read_sheet(wb_formula, wb_value, archive, title, source, year))
+                result.sheets.append(_read_sheet(workbook, archive, title, source, year))
     finally:
-        wb_formula.close()
-        wb_value.close()
+        workbook.close()
 
     return result

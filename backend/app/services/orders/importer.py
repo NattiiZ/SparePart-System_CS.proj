@@ -1,48 +1,42 @@
-"""ขั้นตอนนำเข้าไฟล์ออเดอร์: พักผลเปรียบเทียบ -> ผู้ใช้ตัดสินใจ -> บันทึก/ยกเลิก
+"""ขั้นตอนนำเข้าไฟล์ order: พักผลเปรียบเทียบ -> ผู้ใช้ตัดสินใจ -> บันทึก/ยกเลิก
 
 ลำดับ
-  1. stage()          อ่านไฟล์ เทียบกับ order_items ทุกคอลัมน์ แล้วพักผลไว้ใน import_rows (ยังไม่แตะข้อมูลจริง)
+  1. stage()          อ่านไฟล์ เทียบกับ orders แล้วพักผลไว้ใน import_rows (ยังไม่แตะข้อมูลจริง)
   2. set_decisions()  เลือกช่องที่ "ทับค่าเดิม" ว่าจะใช้ค่าใหม่หรือคงเดิม (ค่าเริ่มต้น = คงเดิม)
-  3. commit()         บันทึกทั้งชุดในธุรกรรมเดียว แล้วอ่านกลับมาตรวจว่าตรงกับไฟล์ทุกช่อง  หรือ  cancel()
+  3. commit()         บันทึกทั้งชุดในธุรกรรมเดียว แล้วอ่านกลับมาตรวจว่าตรงกับที่ตั้งใจทุกช่อง  หรือ  cancel()
 
 ด่านกันข้อมูลผิด
   - ไฟล์/แถวผิดรูปแบบ (blocked) บันทึกไม่ได้
   - ทุกแถวในไฟล์ต้องถูกจัดประเภทครบ ไม่เกินไม่ขาด (ตรวจตอน stage และตอน commit)
   - ตอน commit ตรวจว่าไม่มีรอบอื่นบันทึกแทรก (ล็อกกันกดพร้อมกัน)
-  - เขียนเสร็จ อ่านกลับจากฐานข้อมูลเทียบกับไฟล์ ถ้าไม่ตรงแม้ช่องเดียวยกเลิกทั้งธุรกรรม
+  - เขียนเสร็จ อ่านกลับจากฐานข้อมูลเทียบ ถ้าไม่ตรงแม้ช่องเดียวยกเลิกทั้งธุรกรรม
+  - ฐานข้อมูลมี CHECK / UNIQUE / FK กันอีกชั้น
 
-Finshed (ระบบเป็นเจ้าของ) ตั้งจากไฟล์เฉพาะตอนเพิ่มรายการใหม่ (imported_finished_qty)
-หลังจากนั้นไฟล์ทับไม่ได้ จำนวนที่แพ็คจริงมาจากใบ Packing List ที่ยืนยัน (view order_item_progress)
+จำนวนที่แพ็คไม่ได้มาจากไฟล์ มาจากใบ Packing List ที่ยืนยัน (view order_progress)
 """
 import hashlib
 import json
-from datetime import date, datetime, timezone
-from decimal import Decimal
+from datetime import datetime, timezone
 from pathlib import Path
 
 from sqlalchemy import func, insert, select, update
 from sqlalchemy.orm import Session
 
-from app.models.order_import import (
-    ImportBatch, ImportRow, ItemHistory, OrderItem, OrderItemProgress, OrderSheet, SheetColumn,
-)
+from app.models.order_import import Import, ImportRow, Order, OrderHistory, OrderProgress
 from app.models.packing_list import PackingListItem
-from app.models.uploaded_file import UploadedFile
+from app.services.orders.columns import FILE_COLUMNS, FIELDS, column_of
 from app.services.orders.diff import compare, default_decision, summarize
-from app.services.orders.reader import (
-    SYSTEM_OWNED, ParsedRow, _validate_row, base_key, derive_fields, is_formula_cell, item_values, plain, read_orders,
-    stored_cells, whole,
-)
+from app.services.orders.reader import from_cells, order_cells, parse_input, read_orders, validate_fields
 
 
 ADVISORY_LOCK_KEY = 4217001
 CHUNK = 500
-# แทรกเป็น INSERT หลายแถวต่อคำสั่ง (VALUES (...),(...)) ทีละก้อนเล็ก ไม่ใช้ RETURNING และไม่ใช้ executemany
-# เพราะเซิร์ฟเวอร์ DB ของโปรเจกต์นี้ (PostgreSQL 19.0 รุ่นทดลอง) ตัดการเชื่อมต่อเมื่อใช้ executemany (pipeline)
-# หรือเมื่อมีพารามิเตอร์เดี่ยวเกิน ~16KB ดังนั้นห้ามเก็บ JSON ก้อนเดียวใหญ่ๆ ลงคอลัมน์เดียว
+# แทรกเป็น INSERT หลายแถวต่อคำสั่ง ทีละก้อนเล็ก ไม่ใช้ executemany
+# (เซิร์ฟเวอร์ DB ของโปรเจกต์ตัดการเชื่อมต่อเมื่อใช้ executemany แบบ pipeline หรือพารามิเตอร์เดี่ยวเกิน ~16KB)
 INSERT_CHUNK = 50
 
 DECISIONS = ("apply", "keep")
+ACTIONS = {"changed": ("keep", "apply", "edit"), "conflict": ("keep", "apply", "edit"), "missing": ("keep", "delete")}
 
 
 class ImportProblem(Exception):
@@ -60,231 +54,16 @@ def file_sha256(path: Path) -> str:
 
 
 def latest_committed_id(db: Session):
-    return db.query(func.max(ImportBatch.id)).filter(ImportBatch.state == "committed").scalar()
+    return db.query(func.max(Import.id)).filter(Import.status == "committed").scalar()
 
 
 def find_committed_by_hash(db: Session, digest: str):
-    return (
-        db.query(ImportBatch)
-        .join(UploadedFile, UploadedFile.id == ImportBatch.file_id)
-        .filter(UploadedFile.sha256 == digest, ImportBatch.state == "committed")
-        .order_by(ImportBatch.id.desc())
-        .first()
-    )
-
-
-def find_sheet(db: Session, source: str, plan_year: int):
-    return db.query(OrderSheet).filter(OrderSheet.source == source, OrderSheet.plan_year == plan_year).first()
-
-
-def sheet_ids(db: Session):
-    """{(source, plan_year): order_sheets.id}"""
-    return {(s.source, s.plan_year): s.id for s in db.query(OrderSheet)}
+    return db.query(Import).filter(Import.sha256 == digest, Import.status == "committed").first()
 
 
 def insert_rows(db: Session, table, rows):
     for start in range(0, len(rows), INSERT_CHUNK):
         db.execute(insert(table).values(rows[start:start + INSERT_CHUNK]))
-
-
-def _json_text(value):
-    return None if value is None else json.dumps(value, ensure_ascii=False, sort_keys=True)
-
-
-# ---------- ขั้น 1: พักผลเปรียบเทียบ ----------
-
-def _load_existing(db: Session, sheet_keys):
-    """{(source, plan_year, item_no): OrderItem} ของชีตที่ระบุ"""
-    ids = sheet_ids(db)
-    existing = {}
-    for source, plan_year in sheet_keys:
-        sheet_id = ids.get((source, plan_year))
-        if sheet_id is None:
-            continue
-        for item in db.query(OrderItem).filter(OrderItem.sheet_id == sheet_id):
-            existing[(source, plan_year, item.item_no)] = item
-    return existing
-
-
-def _drop_unknown_columns(db: Session, sheet):
-    """คอลัมน์ที่ระบบไม่รู้จัก (ไม่เคยมีในชีตนี้) ไม่รับเข้า ตัดออกจากไฟล์ที่อ่านได้ แล้วคืนข้อความเตือน
-
-    ชีตที่ยังไม่เคยนำเข้า (ระบบยังไม่รู้จักคอลัมน์ใดเลย) รับทุกคอลัมน์
-    """
-    record = find_sheet(db, sheet.source, sheet.plan_year)
-    columns = db.query(SheetColumn).filter(SheetColumn.sheet_id == record.id).all() if record else []
-    known = {c.col_key for c in columns}
-    if not known:
-        return []
-
-    present = {c.col_key for c in columns if c.present}
-    now = {c.key for c in sheet.columns}
-    unknown = now - known
-    notes = []
-    if unknown:
-        sheet.columns = [c for c in sheet.columns if c.key not in unknown]
-        for row in sheet.rows:
-            for key in unknown:
-                row.cells.pop(key, None)
-        notes.append(f"New column(s) not used by the system were ignored: {', '.join(sorted(unknown))}")
-    if present - now:
-        notes.append(f"Column(s) missing from this file: {', '.join(sorted(present - now))} (existing data is kept)")
-    return notes
-
-
-def finished_of(db: Session, item_ids):
-    """{order_item_id: จำนวนที่แพ็คแล้ว} จาก view order_item_progress"""
-    result = {}
-    for part in _chunks(item_ids):
-        for item_id, qty in db.query(OrderItemProgress.order_item_id, OrderItemProgress.finished_qty).filter(
-            OrderItemProgress.order_item_id.in_(part)
-        ):
-            result[item_id] = qty or 0
-    return result
-
-
-def _system_owned_notes(db: Session, parsed, existing):
-    """Finshed ในไฟล์ต่างจากระบบ: ไม่อัปเดต ใช้ค่าของระบบ แค่แจ้งให้รู้"""
-    finished = finished_of(db, [item.id for item in existing.values()])
-    notes = []
-    for sheet in parsed.sheets:
-        found = []
-        for row in sheet.rows:
-            item = existing.get((sheet.source, sheet.plan_year, row.item_no))
-            if row.errors or item is None:
-                continue
-            fin_file = derive_fields(row.cells)["finished_qty"] or Decimal("0")
-            fin_sys = Decimal(finished.get(item.id, 0))
-            if fin_file != fin_sys:
-                found.append(f"Item {row.item_no}: Finshed {_short(fin_sys)} (file {_short(fin_file)})")
-        if found:
-            shown = "; ".join(found[:10]) + (f"; and {len(found) - 10} more" if len(found) > 10 else "")
-            notes.append({
-                "sheet": sheet.sheet,
-                "message": f"{len(found)} item(s) have a different Finshed in the file. "
-                           f"The system values are kept: {shown}",
-            })
-    return notes
-
-
-def _short(number):
-    number = float(number)
-    return str(int(number)) if number.is_integer() else str(number)
-
-
-def stage(db: Session, batch: ImportBatch, path: Path, parsed=None) -> dict:
-    """อ่านไฟล์แล้วพักผลเปรียบเทียบของ batch นี้ (เรียกซ้ำได้ เพื่อเทียบใหม่กับข้อมูลล่าสุด)
-
-    ถ้าไฟล์ใช้ไม่ได้ทั้งไฟล์ จะ raise ReaderError โดยยังไม่แก้อะไรใน batch
-    """
-    # อ่านไฟล์ (ช้า ใช้เวลาหลายวินาที) ต้องทำนอกธุรกรรม ไม่งั้นเซิร์ฟเวอร์ตัดการเชื่อมต่อด้วย idle-in-transaction timeout
-    # ผู้เรียกที่ใช้ session ซึ่งมีธุรกรรมค้างอยู่ควรอ่านไฟล์เองก่อนแล้วส่ง parsed เข้ามา
-    if parsed is None:
-        parsed = read_orders(path)
-    column_notes = [
-        {"sheet": s.sheet, "message": message} for s in parsed.sheets for message in _drop_unknown_columns(db, s)
-    ]
-    existing = _load_existing(db, {(s.source, s.plan_year) for s in parsed.sheets})
-    rows = compare(parsed, existing)
-
-    # ทุกแถวในไฟล์ต้องถูกจัดประเภทครบพอดี (new/same/changed/conflict/error) ไม่เกินไม่ขาด
-    classified = sum(1 for r in rows if r.result != "missing")
-    in_file = sum(len(s.rows) for s in parsed.sheets)
-    if classified != in_file:
-        raise ImportProblem(f"Internal error: classified {classified} of {in_file} rows. Import aborted", 500)
-
-    # คำตัดสินที่ผู้ใช้เลือกไว้แล้ว ให้คงไว้ตอนเทียบใหม่
-    kept = {
-        (r.source, r.plan_year, r.item_no): r.decision
-        for r in db.query(ImportRow).filter(
-            ImportRow.batch_id == batch.id, ImportRow.decision.isnot(None)
-        )
-    }
-    db.query(ImportRow).filter(ImportRow.batch_id == batch.id).delete(synchronize_session=False)
-
-    staged = [
-        {
-            "batch_id": batch.id, "source": r.source, "plan_year": r.plan_year,
-            "item_no": r.item_no, "row_no": r.row_no, "result": r.result,
-            "data": r.data, "diff": r.diff, "messages": r.messages or None,
-            "decision": (
-                kept.get((r.source, r.plan_year, r.item_no), default_decision(r.diff))
-                if r.result == "changed" else None
-            ),
-        }
-        for r in rows
-    ]
-    insert_rows(db, ImportRow.__table__, staged)
-
-    counts = summarize(rows)
-    batch.base_batch_id = latest_committed_id(db)
-    batch.blocked = counts["total"]["error"] > 0
-    batch.summary = {
-        **counts,
-        "sheets": [
-            {
-                "source": s.source, "sheet": s.sheet, "plan_year": s.plan_year, "rows": len(s.rows),
-                "columns": [
-                    # ย่อให้เล็ก (header ตัดทิ้งถ้าเท่ากับ key) ไม่งั้นก้อน JSON ใหญ่เกิน ~16KB ที่เซิร์ฟเวอร์รับไม่ได้
-                    {"key": c.key, **({"header": c.header} if c.header != c.key else {}),
-                     "position": c.position, "letter": c.letter,
-                     **({"hidden": True} if c.hidden else {}), **({"formula": True} if c.formula else {})}
-                    for c in s.columns
-                ],
-            }
-            for s in parsed.sheets
-        ],
-        "file_warnings": [
-            *({"sheet": s.sheet, "message": message} for s in parsed.sheets for message in s.warnings),
-            *column_notes,
-            *_system_owned_notes(db, parsed, existing),
-        ],
-    }
-    db.flush()
-    return batch.summary
-
-
-# ---------- ขั้น 2: ตัดสินใจ ----------
-
-def set_decisions(db: Session, batch: ImportBatch, all_changed=None, rows=None) -> int:
-    """all_changed: ตั้งทุกแถว "เปลี่ยน" ทีเดียว / rows: [{"id":..., "decision":...}] รายแถว คืนจำนวนที่แก้"""
-    if batch.state != "pending":
-        raise ImportProblem("This import batch is not awaiting confirmation", 409)
-
-    touched = 0
-
-    if all_changed is not None:
-        if all_changed not in DECISIONS:
-            raise ImportProblem("decision must be apply or keep")
-        touched += (
-            db.query(ImportRow)
-            .filter(ImportRow.batch_id == batch.id, ImportRow.result == "changed")
-            .update({ImportRow.decision: all_changed}, synchronize_session=False)
-        )
-
-    for entry in rows or []:
-        if entry["decision"] not in DECISIONS:
-            raise ImportProblem("decision must be apply or keep")
-        touched += (
-            db.query(ImportRow)
-            .filter(
-                ImportRow.batch_id == batch.id,
-                ImportRow.id == entry["id"],
-                ImportRow.result == "changed",
-            )
-            .update({ImportRow.decision: entry["decision"]}, synchronize_session=False)
-        )
-
-    db.commit()
-    return touched
-
-
-# ---------- ขั้น 3: บันทึก / ยกเลิก ----------
-
-def _lock(db: Session):
-    # กันสองคนกดบันทึกพร้อมกัน (PostgreSQL เท่านั้น)
-    if db.get_bind().dialect.name == "postgresql":
-        db.execute(func.pg_advisory_xact_lock(ADVISORY_LOCK_KEY))
 
 
 def _chunks(values):
@@ -293,128 +72,136 @@ def _chunks(values):
         yield values[start:start + CHUNK]
 
 
-def _group(rows):
-    groups = {}
-    for row in rows:
-        groups.setdefault((row.source, row.plan_year), []).append(row)
-    return groups
+def _json_text(value):
+    return None if value is None else json.dumps(value, ensure_ascii=False, sort_keys=True)
 
 
-def _is_empty(value):
-    return value is None or (isinstance(value, str) and not value.strip())
+def _load_existing(db: Session, keys):
+    """{(source, plan_year, item_no): Order} ของ (source, plan_year) ที่ระบุ"""
+    existing = {}
+    for source, plan_year in keys:
+        for order in db.query(Order).filter(Order.source == source, Order.plan_year == plan_year):
+            existing[(source, plan_year, order.item_no)] = order
+    return existing
 
 
-def _ensure_sheets(db: Session, batch: ImportBatch):
-    """ชีตของไฟล์นี้มีแถวใน order_sheets (ชีตใหม่สร้างให้) ชื่อชีตอัปเดตตามไฟล์ล่าสุด  คืน {(source, year): id}"""
-    for sheet in (batch.summary or {}).get("sheets", []):
-        record = find_sheet(db, sheet["source"], sheet["plan_year"])
-        if record is None:
-            record = OrderSheet(source=sheet["source"], plan_year=sheet["plan_year"], sheet_name=sheet["sheet"])
-            db.add(record)
-        record.sheet_name = sheet["sheet"]
-        record.last_batch_id = batch.id
-    db.flush()
-    return sheet_ids(db)
+def finished_of(db: Session, order_ids):
+    """{order_id: จำนวนที่แพ็คแล้ว} จาก view order_progress"""
+    result = {}
+    for part in _chunks(order_ids):
+        for order_id, qty in db.query(OrderProgress.order_id, OrderProgress.finished_qty).filter(
+            OrderProgress.order_id.in_(part)
+        ):
+            result[order_id] = qty or 0
+    return result
 
 
-def _upsert_columns(db: Session, batch: ImportBatch, ids):
-    for sheet in (batch.summary or {}).get("sheets", []):
-        sheet_id = ids[(sheet["source"], sheet["plan_year"])]
-        existing = {c.col_key: c for c in db.query(SheetColumn).filter(SheetColumn.sheet_id == sheet_id)}
-        in_file = set()
-        for col in sheet["columns"]:
-            in_file.add(col["key"])
-            record = existing.get(col["key"])
-            if record is None:
-                record = SheetColumn(sheet_id=sheet_id, col_key=col["key"])
-                db.add(record)
-            record.header = col.get("header", col["key"])
-            record.position = col["position"]
-            record.letter = col["letter"]
-            record.hidden = col.get("hidden", False)
-            record.is_formula = col.get("formula", False)
-            record.present = True
-            record.last_batch_id = batch.id
-        for key, record in existing.items():
-            if key not in in_file:
-                record.present = False
+# ---------- ขั้น 1: พักผลเปรียบเทียบ ----------
 
+def stage(db: Session, imp: Import, path: Path, parsed=None) -> dict:
+    """อ่านไฟล์แล้วพักผลเปรียบเทียบของการนำเข้านี้ (เรียกซ้ำได้ เพื่อเทียบใหม่กับข้อมูลล่าสุด)
 
-def _verify_written(db: Session, expected, must_exist, ids):
-    """อ่านกลับจากฐานข้อมูลโดยตรง (ไม่ผ่านแคชของ ORM) เทียบกับสิ่งที่ตั้งใจเขียน
-
-    expected:   {(source, year, item_no): cells} แถวที่เขียนหรือแก้ครั้งนี้ ต้องตรงทุกช่อง
-    must_exist: {(source, year, item_no)} แถวที่ต้องมีอยู่ในฐานข้อมูลหลังบันทึก
+    อ่านไฟล์ช้า ผู้เรียกที่มีธุรกรรมค้างควรอ่านเองก่อน (นอกธุรกรรม) แล้วส่ง parsed เข้ามา
     """
-    stored = {}
-    by_sheet = {}
-    for source, year, item_no in must_exist | set(expected):
-        by_sheet.setdefault((source, year), []).append(item_no)
+    if parsed is None:
+        parsed = read_orders(path, imp.plan_year)
+    existing = _load_existing(db, {(s.source, s.plan_year) for s in parsed.sheets})
+    rows = compare(parsed, existing)
 
-    for (source, year), item_nos in by_sheet.items():
-        for part in _chunks(item_nos):
-            for item_no, cells, *typed in db.execute(
-                select(OrderItem.item_no, OrderItem.cells, *_TYPED_COLUMNS).where(
-                    OrderItem.sheet_id == ids.get((source, year)), OrderItem.item_no.in_(part),
-                )
-            ):
-                stored[(source, year, item_no)] = cells
-                # คอลัมน์ที่ระบบใช้ต้องตรงกับ cells เสมอ (ได้จากฟังก์ชันเดียวกัน)
-                if dict(zip(_TYPED_NAMES, typed)) != item_values(cells):
-                    raise ImportProblem(f"Read-back check failed: item {item_no} ({source}) columns do not match its cells", 500)
+    classified = sum(1 for r in rows if r.result != "missing")
+    in_file = sum(len(s.rows) for s in parsed.sheets)
+    if classified != in_file:
+        raise ImportProblem(f"Internal error: classified {classified} of {in_file} rows. Import aborted", 500)
 
-    missing = sorted(key for key in must_exist if key not in stored)
-    if missing:
-        raise ImportProblem(f"Read-back check failed: {len(missing)} item(s) not found in the database (e.g. {missing[:3]})", 500)
+    # คำตัดสินที่ผู้ใช้เลือกไว้แล้ว ให้คงไว้ตอนเทียบใหม่
+    kept = {
+        (r.source, r.item_no): r.decision
+        for r in db.query(ImportRow).filter(ImportRow.import_id == imp.id, ImportRow.decision.isnot(None))
+    }
+    db.query(ImportRow).filter(ImportRow.import_id == imp.id).delete(synchronize_session=False)
+    insert_rows(db, ImportRow.__table__, [
+        {
+            "import_id": imp.id, "source": r.source, "item_no": r.item_no, "row_no": r.row_no,
+            "result": r.result, "data": r.data, "diff": r.diff, "messages": r.messages or None,
+            "decision": kept.get((r.source, r.item_no), default_decision(r.diff)) if r.result == "changed" else None,
+        }
+        for r in rows
+    ])
 
-    wrong = sorted(key for key, cells in expected.items() if stored.get(key) != stored_cells(cells))
-    if wrong:
-        raise ImportProblem(
-            f"Read-back check failed: {len(wrong)} item(s) written do not match the file (e.g. {wrong[:3]}). Save cancelled", 500
+    counts = summarize(rows)
+    imp.base_import_id = latest_committed_id(db)
+    imp.blocked = counts["total"]["error"] > 0
+    imp.summary = {
+        **counts,
+        "sheets": [
+            {"source": s.source, "sheet": s.sheet, "plan_year": s.plan_year, "rows": len(s.rows),
+             "weeks": sorted({r.fields["week"] for r in s.rows if r.fields.get("week")})}
+            for s in parsed.sheets
+        ],
+        "file_warnings": [{"sheet": s.sheet, "message": m} for s in parsed.sheets for m in s.warnings],
+    }
+    db.flush()
+    return imp.summary
+
+
+# ---------- ขั้น 2: ตัดสินใจ ----------
+
+def set_decisions(db: Session, imp: Import, all_changed=None, rows=None) -> int:
+    """all_changed: ตั้งทุกแถว "เปลี่ยน" ทีเดียว / rows: [{"id":..., "decision":...}] รายแถว คืนจำนวนที่แก้"""
+    if imp.status != "pending":
+        raise ImportProblem("This import is not awaiting confirmation", 409)
+
+    touched = 0
+    base = db.query(ImportRow).filter(ImportRow.import_id == imp.id, ImportRow.result == "changed")
+    if all_changed is not None:
+        if all_changed not in DECISIONS:
+            raise ImportProblem("decision must be apply or keep")
+        touched += base.update({ImportRow.decision: all_changed}, synchronize_session=False)
+    for entry in rows or []:
+        if entry["decision"] not in DECISIONS:
+            raise ImportProblem("decision must be apply or keep")
+        touched += base.filter(ImportRow.id == entry["id"]).update(
+            {ImportRow.decision: entry["decision"]}, synchronize_session=False
         )
+    db.commit()
+    return touched
 
 
-_TYPED_NAMES = tuple(item_values({}))
-_TYPED_COLUMNS = tuple(getattr(OrderItem, name) for name in _TYPED_NAMES)
+# ---------- ขั้น 3: บันทึก / ยกเลิก ----------
+
+def _lock(db: Session):
+    # กันสองคนกดบันทึกพร้อมกัน
+    if db.get_bind().dialect.name == "postgresql":
+        db.execute(func.pg_advisory_xact_lock(ADVISORY_LOCK_KEY))
 
 
-def _write_values(item, cells):
-    """แก้รายการด้วย cells ชุดใหม่ (คอลัมน์ที่ระบบใช้คำนวณจาก cells เสมอ)"""
-    item.cells = stored_cells(cells)
-    for name, value in item_values(cells).items():
-        setattr(item, name, value)
+def _write(order: Order, cells: dict):
+    for name, value in from_cells(cells).items():
+        if name != "item_no":
+            setattr(order, name, value)
 
 
-ACTIONS = {"changed": ("keep", "apply", "edit"), "conflict": ("keep", "apply", "edit"), "missing": ("keep", "delete")}
+def _checked(item_no, cells):
+    """ตรวจค่าทั้งแถวก่อนเขียน (ค่าที่ผู้ใช้แก้เอง / ผสมกับค่าเดิม)"""
+    errors = []
+    validate_fields({**from_cells(cells), "item_no": item_no}, errors, [])
+    if errors:
+        raise ImportProblem(f"Item {item_no}: {'; '.join(errors)}")
+    return cells
 
 
-def _coerce(text, *samples):
-    """ค่าที่ผู้ใช้พิมพ์ -> ชนิดเดียวกับค่าเดิมของช่อง (แปลงไม่ได้ให้คงเป็นข้อความ แล้วให้ตัวตรวจแถวปฏิเสธ)"""
-    if text is None or not str(text).strip():
-        return None
-    text = str(text).strip()
-    sample = next((s for s in samples if s is not None), None)
-    try:
-        if isinstance(sample, dict) and ("$d" in sample or "$dt" in sample):
-            return {"$d": date.fromisoformat(text).isoformat()}
-        if isinstance(sample, (int, float)) and not isinstance(sample, bool):
-            number = float(text)
-            if number != number or number in (float("inf"), float("-inf")):
-                return text
-            return int(number) if number.is_integer() else number
-    except ValueError:
-        pass
-    return text
-
-
-def _edited_cells(item, row, values):
-    """cells เดิมของระบบ + ค่าที่ผู้ใช้กรอก แก้ได้เฉพาะคอลัมน์ที่ต่างกันในรอบนี้"""
-    merged = dict(item.cells or {})
+def _edited_cells(order, row, values):
+    """ค่าเดิมของระบบ + ค่าที่ผู้ใช้กรอก แก้ได้เฉพาะคอลัมน์ที่ต่างกันในรอบนี้"""
+    merged = order_cells(order)
     changed = []
     for name, text in (values or {}).items():
-        if name not in (row.diff or {}):
+        col = column_of(name)
+        if name not in (row.diff or {}) or col is None or col.owner != "file":
             raise ImportProblem(f"Item {row.item_no}: column {name} cannot be edited")
-        new = _coerce(text, merged.get(name), (row.data or {}).get(name))
+        try:
+            new = parse_input(col, text)
+        except ValueError as error:
+            raise ImportProblem(f"Item {row.item_no}: {error}")
         old = merged.get(name)
         if new is None:
             merged.pop(name, None)
@@ -422,45 +209,63 @@ def _edited_cells(item, row, values):
             merged[name] = new
         if old != new:
             changed.append((name, old, new))
-
-    check = ParsedRow(row_no=row.row_no, item_no=row.item_no, cells=merged, fields=derive_fields(merged))
-    _validate_row(check)
-    if check.errors:
-        raise ImportProblem(f"Item {row.item_no}: {'; '.join(check.errors)}")
-    return merged, changed
+    return _checked(row.item_no, merged), changed
 
 
-def commit(db: Session, batch_id: int, user_id=None, choices=None) -> dict:
-    """บันทึกผลที่พักไว้เข้า order_items ทั้งชุดในธุรกรรมเดียว คืนสรุปจำนวน
+def _verify_written(db: Session, plan_year, expected, must_exist):
+    """อ่านกลับจากฐานข้อมูลโดยตรง เทียบกับสิ่งที่ตั้งใจเขียน
+
+    expected:   {(source, item_no): cells} แถวที่เขียนหรือแก้ครั้งนี้ ต้องตรงทุกช่อง
+    must_exist: {(source, item_no)} แถวที่ต้องมีอยู่หลังบันทึก
+    """
+    columns = [getattr(Order, name) for name in FIELDS]
+    stored = {}
+    by_source = {}
+    for source, item_no in must_exist | set(expected):
+        by_source.setdefault(source, []).append(item_no)
+    for source, item_nos in by_source.items():
+        for part in _chunks(item_nos):
+            for values in db.execute(
+                select(*columns).where(Order.source == source, Order.plan_year == plan_year, Order.item_no.in_(part))
+            ):
+                record = dict(zip(FIELDS, values))
+                stored[(source, record["item_no"])] = order_cells(type("Row", (), record))
+
+    missing = sorted(key for key in must_exist if key not in stored)
+    if missing:
+        raise ImportProblem(f"Read-back check failed: {len(missing)} item(s) not found (e.g. {missing[:3]})", 500)
+    wrong = sorted(key for key, cells in expected.items() if stored.get(key) != cells)
+    if wrong:
+        raise ImportProblem(f"Read-back check failed: {len(wrong)} item(s) do not match (e.g. {wrong[:3]}). Save cancelled", 500)
+
+
+def commit(db: Session, import_id: int, user_id=None, choices=None) -> dict:
+    """บันทึกผลที่พักไว้เข้า orders ทั้งชุดในธุรกรรมเดียว คืนสรุปจำนวน
 
     choices = {"bulk": {result: action}, "rows": {row_id: {"action":..., "values": {...}}}}
       None = แบบเดิม (ช่องว่างเติมให้ ช่องที่ทับตาม decision, conflict ข้าม, missing ติดป้าย)
-      มีค่า = ทำตามที่ผู้ใช้เลือกเท่านั้น "keep" คือไม่แก้อะไรเลย
-    ไฟล์ต้นฉบับไม่ถูกแก้ ค่าที่เลือกต่างจากไฟล์จะไปอยู่ในไฟล์ export แทน
+      มีค่า = ทำตามที่ผู้ใช้เลือก "keep" คือไม่แก้อะไรเลย
     """
     try:
         _lock(db)
-        batch = db.get(ImportBatch, batch_id, populate_existing=True)
-
-        if not batch:
-            raise ImportProblem("Import batch not found", 404)
-        if batch.state != "pending":
-            raise ImportProblem("This import batch has already been saved or cancelled", 409)
-        if batch.blocked:
+        imp = db.get(Import, import_id, populate_existing=True)
+        if not imp:
+            raise ImportProblem("Import not found", 404)
+        if imp.status != "pending":
+            raise ImportProblem("This import has already been saved or cancelled", 409)
+        if imp.blocked:
             raise ImportProblem("The file still has rows with errors. Fix the file and upload it again", 409)
-        if latest_committed_id(db) != batch.base_batch_id:
-            raise ImportProblem(
-                "System data changed while awaiting confirmation (another import was saved first). Please compare again", 409
-            )
+        if latest_committed_id(db) != imp.base_import_id:
+            raise ImportProblem("System data changed while awaiting confirmation (another import was saved first). Please compare again", 409)
 
         now = datetime.now(timezone.utc)
-        staged = db.query(ImportRow).filter(ImportRow.batch_id == batch.id).all()
+        year = imp.plan_year
+        staged = db.query(ImportRow).filter(ImportRow.import_id == imp.id).all()
         by_result = {}
         for row in staged:
             by_result.setdefault(row.result, []).append(row)
 
-        # จำนวนที่พักไว้ต้องตรงกับสรุปที่ผู้ใช้เห็นตอนตัดสินใจ
-        shown = (batch.summary or {}).get("total", {})
+        shown = (imp.summary or {}).get("total", {})
         for name in ("new", "same", "changed", "conflict", "error", "missing"):
             if len(by_result.get(name, [])) != shown.get(name, 0):
                 raise ImportProblem(f"Staged results do not match the summary ({name}). Please compare again", 409)
@@ -469,8 +274,7 @@ def commit(db: Session, batch_id: int, user_id=None, choices=None) -> dict:
             "new": 0, "changed_applied": 0, "changed_kept": 0, "fields_applied": 0, "fields_kept": 0,
             "same": len(by_result.get("same", [])),
             "conflict_skipped": len(by_result.get("conflict", [])),
-            "missing_flagged": 0,
-            "conflict_applied": 0, "missing_deleted": 0, "delete_skipped": [],
+            "missing_flagged": 0, "conflict_applied": 0, "missing_deleted": 0, "delete_skipped": [],
         }
         bulk = (choices or {}).get("bulk") or {}
         picked = (choices or {}).get("rows") or {}
@@ -483,9 +287,7 @@ def commit(db: Session, batch_id: int, user_id=None, choices=None) -> dict:
         def action_of(row):
             action = (picked.get(row.id) or {}).get("action") or bulk.get(row.result)
             if action is None:
-                if row.result == "changed":
-                    return row.decision or "keep"
-                return "keep"
+                return (row.decision or "keep") if row.result == "changed" else "keep"
             if action not in ACTIONS[row.result]:
                 raise ImportProblem(f"Invalid action for {row.result}: {action}")
             return action
@@ -493,69 +295,56 @@ def commit(db: Session, batch_id: int, user_id=None, choices=None) -> dict:
         def values_of(row):
             return (picked.get(row.id) or {}).get("values")
 
-        expected = {}     # แถวที่เขียนหรือแก้ครั้งนี้: ต้องอ่านกลับมาตรงทุกช่อง
-        must_exist = set()
-        touched = {}      # (source, plan_year) -> item_no ที่ยังอยู่ในไฟล์
+        expected, must_exist, touched = {}, set(), []
 
-        def history(item, field, old, new):
-            db.add(ItemHistory(
-                item_id=item.id, field=field,
-                old_value=_json_text(old), new_value=_json_text(new),
-                source="import", batch_id=batch.id, changed_by=user_id, changed_at=now,
+        def history(order, name, old, new):
+            db.add(OrderHistory(
+                order_id=order.id, field=name, old_value=_json_text(old), new_value=_json_text(new),
+                source="import", import_id=imp.id, changed_by=user_id, changed_at=now,
             ))
 
-        ids = _ensure_sheets(db, batch)
+        existing = _load_existing(db, {(r.source, year) for r in staged})
+
+        def order_of(row):
+            order = existing.get((row.source, year, row.item_no))
+            if order is None:
+                raise ImportProblem(f"Item {row.item_no} was removed from the system while awaiting confirmation. Please compare again", 409)
+            return order
 
         # --- เพิ่มรายการใหม่ ---
         new_rows = []
         for row in by_result.get("new", []):
-            cells = row.data or {}
+            cells = _checked(row.item_no, row.data or {})
+            values = from_cells(cells)
+            values.pop("item_no")
             new_rows.append({
-                "sheet_id": ids[(row.source, row.plan_year)], "item_no": row.item_no,
-                "cells": stored_cells(cells),
-                **item_values(cells),
-                "imported_finished_qty": whole(derive_fields(cells)["finished_qty"]) or 0,
-                "missing": False,
-                "first_batch_id": batch.id, "last_batch_id": batch.id,
+                "source": row.source, "plan_year": year, "item_no": row.item_no, **values,
+                "missing": False, "created_import_id": imp.id, "updated_import_id": imp.id,
                 "created_at": now, "updated_at": now,
             })
-            expected[(row.source, row.plan_year, row.item_no)] = cells
+            expected[(row.source, row.item_no)] = cells
             applied["new"] += 1
-        insert_rows(db, OrderItem.__table__, new_rows)
+        insert_rows(db, Order.__table__, new_rows)
 
-        # --- รายการที่ไม่เปลี่ยน ---
+        # --- ไม่เปลี่ยน ---
         for row in by_result.get("same", []):
-            touched.setdefault((row.source, row.plan_year), []).append(row.item_no)
-            must_exist.add((row.source, row.plan_year, row.item_no))
+            touched.append((row.source, row.item_no))
+            must_exist.add((row.source, row.item_no))
 
-        # --- รายการที่เปลี่ยน: fill ใส่เสมอ / overwrite และ clear ตามที่ผู้ใช้เลือก ---
-        for (source, plan_year), group in _group(by_result.get("changed", [])).items():
-            items = {
-                i.item_no: i
-                for i in db.query(OrderItem).filter(
-                    OrderItem.sheet_id == ids[(source, plan_year)],
-                    OrderItem.item_no.in_([r.item_no for r in group]),
-                )
-            }
-            for row in group:
-                touched.setdefault((source, plan_year), []).append(row.item_no)
-                key = (source, plan_year, row.item_no)
-                item = items.get(row.item_no)
-                if item is None:
-                    raise ImportProblem(f"Item {row.item_no} was removed from the system while awaiting confirmation. Please compare again", 409)
-
-                data = row.data or {}
-                merged = dict(item.cells or {})
-                done = []
-                action = action_of(row)
-                if action == "edit":
-                    merged, done = _edited_cells(item, row, values_of(row))
-                    applied["fields_applied"] += len(done)
+        # --- เปลี่ยน: fill ใส่เสมอ (แบบเดิม) / overwrite และ clear ตามที่ผู้ใช้เลือก ---
+        for row in by_result.get("changed", []):
+            order = order_of(row)
+            key = (row.source, row.item_no)
+            touched.append(key)
+            action = action_of(row)
+            if action == "edit":
+                merged, done = _edited_cells(order, row, values_of(row))
+                applied["fields_applied"] += len(done)
+            else:
+                merged, done = order_cells(order), []
                 for name, (old, new, kind) in (row.diff or {}).items():
-                    if action == "edit":
-                        break
                     if action == "apply" or (choices is None and kind == "fill"):
-                        if _is_empty(plain(new) if not is_formula_cell(new) else new):
+                        if new is None:
                             merged.pop(name, None)
                         else:
                             merged[name] = new
@@ -563,120 +352,86 @@ def commit(db: Session, batch_id: int, user_id=None, choices=None) -> dict:
                         applied["fields_applied"] += 1
                     else:
                         applied["fields_kept"] += 1
+            if not done:
+                applied["changed_kept"] += 1
+                must_exist.add(key)
+                continue
+            _write(order, _checked(row.item_no, merged))
+            order.updated_at = now
+            for name, old, new in done:
+                history(order, name, old, new)
+            expected[key] = merged
+            applied["changed_applied"] += 1
 
-                if not done:
-                    applied["changed_kept"] += 1
-                    must_exist.add(key)
-                    continue
-
-                # สูตร (ค่าที่คำนวณไว้) รีเฟรชตามไฟล์ใหม่ เฉพาะแถวที่มีการแก้จริง
-                for name, value in data.items():
-                    if is_formula_cell(value):
-                        merged[name] = value
-
-                _write_values(item, merged)
-                item.updated_at = now
-                for name, old, new in done:
-                    history(item, name, old, new)
-                expected[key] = merged
-                applied["changed_applied"] += 1
-
-        in_packing = {item_id for (item_id,) in db.query(PackingListItem.order_item_id)}
+        in_packing = {order_id for (order_id,) in db.query(PackingListItem.order_id)}
 
         # --- Sales Document / Material Code ไม่ตรง: คงของระบบ / ใช้ของไฟล์ทั้งแถว / กรอกเอง ---
-        for (source, plan_year), group in _group(by_result.get("conflict", [])).items():
-            items = _load_existing(db, {(source, plan_year)})
-            for row in group:
-                key = (source, plan_year, row.item_no)
-                item = items.get(key)
-                if item is None:
-                    raise ImportProblem(f"Item {row.item_no} was removed from the system while awaiting confirmation. Please compare again", 409)
-                touched.setdefault((source, plan_year), []).append(row.item_no)
-                action = action_of(row)
-                data = row.data or {}
-
-                if action == "keep":
-                    must_exist.add(key)
-                    continue
-
-                if action == "apply":
-                    if item.id in in_packing:
-                        raise ImportProblem(
-                            f"Item {row.item_no} ({source}) is in a packing list, so it cannot be replaced by a different order. "
-                            "Remove it from the packing list first, or keep the system value", 409)
-                    done = [(n, (item.cells or {}).get(n), data.get(n)) for n in (row.diff or {})]
-                    merged = dict(data)
-                    # คนละออเดอร์กับของเดิม จำนวนที่แพ็คจึงเริ่มตามไฟล์
-                    item.imported_finished_qty = whole(derive_fields(data)["finished_qty"]) or 0
-                else:
-                    merged, done = _edited_cells(item, row, values_of(row))
-
-                _write_values(item, merged)
-                item.updated_at = now
-                for name, old, new in done:
-                    history(item, name, old, new)
-                expected[key] = merged
-                applied["conflict_applied"] += 1
-
+        for row in by_result.get("conflict", []):
+            order = order_of(row)
+            key = (row.source, row.item_no)
+            touched.append(key)
+            action = action_of(row)
+            if action == "keep":
+                must_exist.add(key)
+                continue
+            if action == "apply":
+                if order.id in in_packing:
+                    raise ImportProblem(
+                        f"Item {row.item_no} ({row.source}) is in a packing list, so it cannot be replaced by a different order. "
+                        "Remove it from the packing list first, or keep the system value", 409)
+                old_cells = order_cells(order)
+                merged = _checked(row.item_no, dict(row.data or {}))
+                done = [(n, old_cells.get(n), merged.get(n)) for n in (row.diff or {})]
+            else:
+                merged, done = _edited_cells(order, row, values_of(row))
+            _write(order, merged)
+            order.updated_at = now
+            for name, old, new in done:
+                history(order, name, old, new)
+            expected[key] = merged
+            applied["conflict_applied"] += 1
         applied["conflict_skipped"] -= applied["conflict_applied"]
 
-        for key in expected:
-            must_exist.add(key)
-
+        must_exist |= set(expected)
         db.flush()
 
-        # --- รายการที่ยังอยู่ในไฟล์: อัปเดตรอบล่าสุด และปลดป้าย "หาย" ---
-        for (source, plan_year), item_nos in touched.items():
-            for part in _chunks(item_nos):
+        # --- รายการที่อยู่ในไฟล์: อัปเดตการนำเข้าล่าสุด และปลดป้าย "หาย" ---
+        for source in {s for s, _ in touched}:
+            for part in _chunks([n for s, n in touched if s == source]):
                 db.execute(
-                    update(OrderItem)
-                    .where(OrderItem.sheet_id == ids[(source, plan_year)], OrderItem.item_no.in_(part))
-                    .values(last_batch_id=batch.id, missing=False)
+                    update(Order)
+                    .where(Order.source == source, Order.plan_year == year, Order.item_no.in_(part))
+                    .values(updated_import_id=imp.id, missing=False)
                 )
 
-        # --- รายการที่หายจากไฟล์: ติดป้าย ไม่ลบ ---
-        deleted = {}
-        for (source, plan_year), group in _group(by_result.get("missing", [])).items():
-            items = _load_existing(db, {(source, plan_year)})
-            flagged = []
-            for row in group:
-                item = items.get((source, plan_year, row.item_no))
-                if item is None or action_of(row) != "delete":
-                    flagged.append(row.item_no)
-                elif item.imported_finished_qty or item.id in in_packing:
-                    # แพ็คไปแล้ว / อยู่ในใบ Packing List ลบไม่ได้ (ต้องเอาออกจากใบก่อน)
-                    flagged.append(row.item_no)
-                    applied["delete_skipped"].append(f"{source} item {row.item_no}")
+        # --- รายการที่หายจากไฟล์ (ใน WEEK ที่ไฟล์มี): ติดป้าย หรือลบตามที่เลือก ---
+        deleted = []
+        for row in by_result.get("missing", []):
+            order = existing.get((row.source, year, row.item_no))
+            if order is None:
+                continue
+            if action_of(row) == "delete":
+                if order.id in in_packing:
+                    applied["delete_skipped"].append(f"{row.source} item {row.item_no}")
                 else:
-                    deleted.setdefault((source, plan_year), []).append(row.item_no)
-                    db.query(ItemHistory).filter(ItemHistory.item_id == item.id).delete(synchronize_session=False)
-                    db.delete(item)
+                    db.delete(order)   # order_history ลบตาม (ON DELETE CASCADE)
+                    deleted.append(order.id)
                     applied["missing_deleted"] += 1
-            for part in _chunks(flagged):
-                db.execute(
-                    update(OrderItem)
-                    .where(OrderItem.sheet_id == ids[(source, plan_year)], OrderItem.item_no.in_(part))
-                    .values(missing=True)
-                )
-            applied["missing_flagged"] += len(flagged)
-
-        _upsert_columns(db, batch, ids)
+                    continue
+            order.missing = True
+            applied["missing_flagged"] += 1
         db.flush()
 
-        # --- ด่านสุดท้าย: อ่านกลับจากฐานข้อมูลเทียบกับไฟล์ ---
-        _verify_written(db, expected, must_exist, ids)
-        for (source, plan_year), item_nos in deleted.items():
-            for part in _chunks(item_nos):
-                if db.query(OrderItem.id).filter(
-                    OrderItem.sheet_id == ids[(source, plan_year)], OrderItem.item_no.in_(part)
-                ).first():
-                    raise ImportProblem("Unable to delete the selected items", 500)
+        # --- ด่านสุดท้าย: อ่านกลับจากฐานข้อมูล ---
+        _verify_written(db, year, expected, must_exist)
+        if deleted and db.query(Order.id).filter(Order.id.in_(deleted)).first():
+            raise ImportProblem("Unable to delete the selected items", 500)
 
-        batch.state = "committed"
-        batch.committed_at = now
-        batch.summary = {**(batch.summary or {}), "applied": applied, "verified_rows": len(expected)}
-
-        db.query(ImportRow).filter(ImportRow.batch_id == batch.id).delete(synchronize_session=False)
+        imp.status = "committed"
+        imp.committed_at = now
+        imp.committed_by = user_id
+        imp.summary = {**(imp.summary or {}), "applied": applied, "verified_rows": len(expected)}
+        db.query(ImportRow).filter(ImportRow.import_id == imp.id).delete(synchronize_session=False)
         db.commit()
         return applied
 
@@ -685,68 +440,52 @@ def commit(db: Session, batch_id: int, user_id=None, choices=None) -> dict:
         raise
 
 
-def cancel(db: Session, batch: ImportBatch):
-    """ยกเลิกรอบที่รอยืนยัน: ลบรอบนี้และแถวไฟล์ทิ้ง (import_rows ลบตาม) คืนชื่อไฟล์ใน storage ที่ผู้เรียกต้องลบ"""
-    if batch.state != "pending":
-        raise ImportProblem("This import batch has already been saved or cancelled", 409)
-
-    file = db.get(UploadedFile, batch.file_id)
-    stored = file.stored_filename if file else None
-    db.query(ImportRow).filter(ImportRow.batch_id == batch.id).delete(synchronize_session=False)
-    db.delete(batch)
-    if file:
-        db.delete(file)
+def cancel(db: Session, imp: Import):
+    """ยกเลิกการนำเข้าที่รอยืนยัน: ลบทิ้ง (import_rows ลบตาม) คืนชื่อไฟล์ใน storage ที่ผู้เรียกต้องลบ"""
+    if imp.status != "pending":
+        raise ImportProblem("This import has already been saved or cancelled", 409)
+    stored = imp.stored_filename
+    db.delete(imp)
     db.commit()
     return stored
 
 
-# ---------- ดูข้อมูลที่เก็บไว้ (เหมือน Excel) ----------
+# ---------- ดูข้อมูลที่เก็บไว้ ----------
 
 def display_cell(value):
-    """ค่าในช่องสำหรับแสดงผล: วันที่เป็นข้อความ ISO สูตรแสดงค่าที่คำนวณไว้"""
-    if is_formula_cell(value):
-        value = value.get("v")
+    """ค่าใน cells สำหรับแสดงผล: วันที่เป็นข้อความ ISO"""
     if isinstance(value, dict):
         return next(iter(value.values()))
     return value
 
 
 def sheet_view(db: Session, source: str, plan_year: int, offset: int, limit: int, include_hidden=True):
-    """คอลัมน์ + แถวตามลำดับ Item เหมือนหน้า Excel (ค่า Finshed / Status Sent แสดงค่าปัจจุบันของระบบ)"""
-    sheet = find_sheet(db, source, plan_year)
-    sheet_id = sheet.id if sheet else -1
-    columns = (
-        db.query(SheetColumn)
-        .filter(SheetColumn.sheet_id == sheet_id)
-        .order_by(SheetColumn.present.desc(), SheetColumn.position)
-        .all()
-    )
-    if not include_hidden:
-        columns = [c for c in columns if not c.hidden]
+    """คอลัมน์ + แถวตามลำดับ Item (คอลัมน์ระบบแสดงค่าปัจจุบันของระบบ)"""
+    from app.services.orders.view import system_values
 
-    query = db.query(OrderItem).filter(OrderItem.sheet_id == sheet_id)
+    from app.services.orders.columns import columns_for
+    columns = columns_for(source)
+    query = db.query(Order).filter(Order.source == source, Order.plan_year == plan_year)
     total = query.count()
-    items = query.order_by(OrderItem.item_no).offset(offset).limit(limit).all()
-    finished = finished_of(db, [item.id for item in items])
-
-    def live(item, key, value):
-        if base_key(key) in SYSTEM_OWNED:
-            return finished.get(item.id, 0)
-        return display_cell(value)
+    orders = query.order_by(Order.item_no).offset(offset).limit(limit).all()
+    extra = system_values(db, orders)
 
     return {
         "total": total,
         "columns": [
-            {"key": c.col_key, "header": c.header, "letter": c.letter, "position": c.position,
-             "hidden": c.hidden, "formula": c.is_formula, "present": c.present}
-            for c in columns
+            {"key": c.header, "header": c.header, "letter": None, "position": i, "hidden": False,
+             "formula": False, "present": True}
+            for i, c in enumerate(columns, 1)
         ],
         "rows": [
             {
-                "item_no": item.item_no,
-                "missing": item.missing,
-                "cells": {c.col_key: live(item, c.col_key, (item.cells or {}).get(c.col_key)) for c in columns},
+                "item_no": o.item_no,
+                "missing": o.missing,
+                "cells": {
+                    c.header: (display_cell(order_cells(o).get(c.header)) if c.owner == "file" else extra[o.id].get(c.header))
+                    for c in columns
+                },
             }
-            for item in items
+            for o in orders
         ],
     }

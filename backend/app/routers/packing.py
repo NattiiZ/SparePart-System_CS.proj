@@ -2,13 +2,13 @@
 
 ตาราง (ดู models/packing_list.py)
   packing_lists       หัวใบ + สถานะ + ราคา (สถานะ/ผู้บันทึก)
-  packing_list_items  รายการ order ในใบ (FK order_items, 1 รายการอยู่ได้ใบเดียว) + ราคาต่อชิ้น
+  packing_list_items  รายการ order ในใบ (FK orders, 1 รายการอยู่ได้ใบเดียว) + ราคาต่อชิ้น
   packing_boxes       กล่อง (ขนาด น้ำหนัก จำนวน carton)
   packing_box_items   จำนวนของแต่ละรายการในแต่ละกล่อง
 
-หน้าเว็บส่ง itemKey = id ของ order_items  ข้อมูล SO / Part / จำนวนที่สั่ง อ่านจาก DB เสมอ (ไม่เชื่อค่าที่ส่งมา)
+หน้าเว็บส่ง itemKey = id ของ orders  ข้อมูล SO / Part / จำนวนที่สั่ง อ่านจาก DB เสมอ (ไม่เชื่อค่าที่ส่งมา)
 
-Finshed ของรายการไม่ถูกเขียนที่นี่: คำนวณจากกล่องของใบที่ยืนยันแล้ว (view order_item_progress)
+Finshed ของรายการไม่ถูกเขียนที่นี่: คำนวณจากกล่องของใบที่ยืนยันแล้ว (view order_progress)
 ยืนยัน / ยกเลิกการยืนยัน จึงแค่เปลี่ยนสถานะใบ ค่าเปลี่ยนตามเองและคืนค่าเดิมเองเสมอ
 """
 import logging
@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.auth import get_current_user, require_roles
 from app.core.config import PACK_ROLES, XLSX_MEDIA_TYPE
 from app.database.connection import get_db
-from app.models.order_import import OrderItem
+from app.models.order_import import Order
 from app.models.packing_list import PackingBox, PackingBoxItem, PackingList, PackingListItem
 from app.models.user import User
 from app.services.packing.lines import LineBuilder, header_of, sub_key
@@ -35,30 +35,10 @@ from app.services.packing.list_export import build_packing_list_xlsx, safe_packi
 
 logger = logging.getLogger(__name__)
 
-PACKING_TABLES = ("packing_lists", "packing_list_items", "packing_boxes", "packing_box_items")
-_tables_ready = False
-
-
-def require_tables(db: Session = Depends(get_db)):
-    """ตารางต้องให้ผู้ดูแลสร้าง/ย้ายข้อมูลด้วย sql/3_migrate_v2.sql (user ของระบบสร้างตารางเองไม่ได้)"""
-    global _tables_ready
-    if not _tables_ready:
-        check = inspect(db.get_bind())
-        ready = all(check.has_table(t) for t in PACKING_TABLES) and any(
-            c["name"] == "invoice_no" for c in check.get_columns("packing_lists")
-        )
-        if not ready:
-            raise HTTPException(
-                503,
-                "The packing tables are missing or outdated. Ask an administrator to update the database structure (see sql/3_migrate_v2.sql and sql/4_add_shipment_fields.sql)"
-            )
-        _tables_ready = True
-
-
 router = APIRouter(
     prefix="/packing",
     tags=["Packing"],
-    dependencies=[Depends(get_current_user), Depends(require_tables)]
+    dependencies=[Depends(get_current_user)]
 )
 
 
@@ -153,7 +133,7 @@ def _load(db: Session, key: str) -> PackingList | None:
     return (
         db.query(PackingList)
         .options(
-            selectinload(PackingList.items).joinedload(PackingListItem.order_item),
+            selectinload(PackingList.items).joinedload(PackingListItem.order),
             selectinload(PackingList.boxes).selectinload(PackingBox.contents),
         )
         .filter(PackingList.group_key == key)
@@ -175,8 +155,8 @@ def _view(rec: PackingList, builder: LineBuilder) -> dict:
     packed = _packed(rec)
     lines, by_list_item = [], {}
     for li in rec.items:
-        line = builder.line(li.order_item)
-        line["packed"] = min(packed.get(li.id, 0), li.order_item.order_qty or 0)
+        line = builder.line(li.order)
+        line["packed"] = min(packed.get(li.id, 0), li.order.order_qty or 0)
         lines.append(line)
         by_list_item[li.id] = line
 
@@ -246,11 +226,11 @@ def _out(db: Session, key: str) -> dict:
 
 # ---------- ตรวจข้อมูลที่ส่งมา ----------
 def _resolve(db: Session, body: PackingBody):
-    """คืน ({order_item_id: OrderItem}, {order_item_id: จำนวนที่ลงกล่อง}) หลังตรวจทุกอย่าง"""
+    """คืน ({order_id: Order}, {order_id: จำนวนที่ลงกล่อง}) หลังตรวจทุกอย่าง"""
     ids = [_item_id(ln.itemKey) for ln in body.lines]
     if len(set(ids)) != len(ids):
         raise HTTPException(400, "The same item appears twice in this packing list")
-    items = {i.id: i for i in db.query(OrderItem).filter(OrderItem.id.in_(ids))} if ids else {}
+    items = {i.id: i for i in db.query(Order).filter(Order.id.in_(ids))} if ids else {}
     if len(items) != len(ids):
         raise HTTPException(409, "Some items no longer exist. Refresh the page and try again")
 
@@ -317,20 +297,20 @@ def _check_combo(body: PackingBody, items: dict, builder: LineBuilder) -> None:
 def _write(db: Session, rec: PackingList, body: PackingBody, items: dict, user: User) -> None:
     """แทนที่รายการ/กล่องของใบด้วยข้อมูลที่ส่งมา (ราคาและค่าก่อนยืนยันของรายการเดิมคงไว้)"""
     with db.no_autoflush:  # เขียนทีเดียวตอน _flush (ข้อผิดพลาดของ DB จะได้แปลเป็นข้อความที่อ่านเข้าใจ)
-        existing = {li.order_item_id: li for li in rec.items}
-        for order_item_id, li in existing.items():
-            if order_item_id not in items:
+        existing = {li.order_id: li for li in rec.items}
+        for order_id, li in existing.items():
+            if order_id not in items:
                 rec.items.remove(li)
-        for order_item_id in items:
-            if order_item_id not in existing:
-                rec.items.append(PackingListItem(order_item_id=order_item_id))
+        for order_id in items:
+            if order_id not in existing:
+                rec.items.append(PackingListItem(order_id=order_id))
         rec.boxes.clear()
     _flush(db, "save the packing list")  # ลบกล่องเดิม/รายการที่เอาออก + ได้ id ของรายการใหม่
 
-    list_item = {li.order_item_id: li for li in rec.items}
+    list_item = {li.order_id: li for li in rec.items}
     order = {_item_id(ln.itemKey): position for position, ln in enumerate(body.lines)}
     for li in rec.items:
-        li.position = order[li.order_item_id]
+        li.position = order[li.order_id]
     for box in sorted(body.boxes, key=lambda b: b.boxNo):
         record = PackingBox(
             box_no=box.boxNo, cartons=box.cartonCount,
@@ -352,7 +332,7 @@ def _write(db: Session, rec: PackingList, body: PackingBody, items: dict, user: 
 
 def _conflict(db: Session, error: IntegrityError, what: str) -> HTTPException:
     db.rollback()
-    if "uq_packing_list_items_order_item" in str(error.orig):
+    if "uq_packing_list_items_order" in str(error.orig):
         return HTTPException(409, "Some items are already in another packing list. Refresh the page and select again")
     if "packing_lists_group_key" in str(error.orig):
         return HTTPException(409, "This packing list was just created by someone else. Refresh the page")
@@ -377,7 +357,7 @@ def _commit(db: Session, what: str) -> None:
 def _xlsx(rec: PackingList, view: dict, with_prices: bool = False) -> Response:
     prices = None
     if with_prices:
-        prices = {str(li.order_item_id): float(li.unit_price) for li in rec.items if li.unit_price is not None}
+        prices = {str(li.order_id): float(li.unit_price) for li in rec.items if li.unit_price is not None}
     header = header_of(view["lines"])
     content = build_packing_list_xlsx({
         "prices": prices,
@@ -408,7 +388,7 @@ def list_packing(db: Session = Depends(get_db)):
     records = (
         db.query(PackingList)
         .options(
-            selectinload(PackingList.items).joinedload(PackingListItem.order_item),
+            selectinload(PackingList.items).joinedload(PackingListItem.order),
             selectinload(PackingList.boxes).selectinload(PackingBox.contents),
         )
         .order_by(PackingList.id)
@@ -531,7 +511,7 @@ def _price_out(db: Session, key: str) -> dict:
     price = None
     if rec.price_status:
         price = {
-            "prices": {str(li.order_item_id): float(li.unit_price) for li in rec.items if li.unit_price is not None},
+            "prices": {str(li.order_id): float(li.unit_price) for li in rec.items if li.unit_price is not None},
             "status": rec.price_status,
             "savedAt": _iso(rec.price_saved_at),
             "savedBy": _person(rec.price_saved_by, rec.price_saver),
@@ -547,7 +527,7 @@ def _apply_prices(rec: PackingList, body: PriceBody, user: User) -> None:
     if any(not 0 <= v < 1e10 for v in body.prices.values()):
         raise HTTPException(400, "Price must be 0 or more")
     for li in rec.items:
-        value = body.prices.get(str(li.order_item_id))
+        value = body.prices.get(str(li.order_id))
         li.unit_price = None if value is None else Decimal(str(value)).quantize(Decimal("0.0001"))
     rec.price_status = "draft"
     rec.price_saved_at = rec.updated_at = _now()

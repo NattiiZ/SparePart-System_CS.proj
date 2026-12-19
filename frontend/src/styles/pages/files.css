@@ -393,6 +393,26 @@
   word-break: break-word;
 }
 
+.files-filemanager-confirm-year {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--color-slate-200);
+  color: var(--color-slate-600);
+}
+
+.files-filemanager-confirm-year select {
+  padding: 4px 8px;
+  border: 1px solid var(--color-slate-300);
+  border-radius: 6px;
+  background: var(--color-white, #fff);
+  color: inherit;
+  font: inherit;
+}
+
 .files-filemanager-confirm-warn {
   color: #b45309;
 }

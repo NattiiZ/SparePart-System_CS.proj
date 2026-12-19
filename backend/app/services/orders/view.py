@@ -1,24 +1,21 @@
-"""แสดงข้อมูลคำสั่งซื้อจาก DB (order_items) ในรูปแบบเดียวกับการอ่านไฟล์ Excel (excel.read_sheet)
+"""แสดงข้อมูล order จาก DB (orders) ในรูปแบบเดียวกับการอ่านไฟล์ Excel (excel.read_sheet)
 
-หน้าเว็บทุกหน้าอ่านข้อมูลจริงจากที่นี่ ไม่อ่านจากไฟล์ที่อัปโหลดอีกแล้ว
-ไฟล์ต้นฉบับเก็บไว้เป็นหลักฐาน/ใช้ย้อนดู และเป็นแม่แบบตอน export เท่านั้น
-
-รูปแบบที่ส่งกลับเหมือน read_sheet ทุกช่อง หน้าเว็บจึงใช้โค้ดแปลงข้อมูลเดิมได้:
+หน้าเว็บทุกหน้าอ่านข้อมูลจริงจากที่นี่ ไม่อ่านจากไฟล์ที่อัปโหลด
 - แถวที่ 1 = หัวตาราง (header_row = 1) แถวถัดไป = 1 Item เรียงตามเลข Item
-- ชื่อชีตเป็นชื่อจริงจากไฟล์ที่นำเข้าล่าสุดของชีตนั้น (เช่น "DOOR FOAM 2026")
-- ค่าในช่องแปลงด้วย display_value เหมือนอ่านจากไฟล์ (วันที่เป็น วว/ดด/ปปปป)
-- Finshed ใช้ค่าปัจจุบันของระบบ (view order_item_progress)
-- รายการที่ไม่อยู่ในไฟล์ล่าสุดแล้ว (missing) ไม่แสดง เหมือนตอนที่หน้าเว็บอ่านจากไฟล์ล่าสุด
+- คอลัมน์ตาม columns.py (เหมือนกันทุกปี) ชื่อชีต = "DOOR FOAM 2027" / "Planning SP 2027"
+- คอลัมน์ระบบ (Status Packed, Finshed, Balance, Update, CF. Delivery date, Status, Packing List) คำนวณจากระบบ
+- รายการที่หายจากไฟล์ล่าสุด (missing) ไม่แสดง
 """
-from datetime import datetime, time, timedelta, timezone
+from datetime import timedelta, timezone
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.models.order_import import ImportBatch, ItemHistory, OrderItem, OrderItemProgress, OrderSheet, SheetColumn
+from app.models.order_import import Import, Order, OrderHistory, OrderProgress
 from app.models.packing_list import PackingList, PackingListItem
 from app.services.files.excel import display_value
-from app.services.orders.reader import SYSTEM_OWNED, base_key, is_formula_cell
+from app.services.orders.columns import columns_for, sheet_name
+from app.services.orders.reader import from_cells, order_cells
 
 
 FINISH_DATE_HEADER = "Finish Date (system)"
@@ -29,187 +26,147 @@ class SheetNotFound(Exception):
     pass
 
 
-def decode_cell(value):
-    """ค่าที่เก็บใน cells -> ค่าแบบที่ openpyxl อ่านได้จากไฟล์ (สูตรใช้ค่าที่คำนวณไว้)"""
-    if is_formula_cell(value):
-        value = value.get("v")
-    if not isinstance(value, dict):
-        return value
-    if "$d" in value:
-        return datetime.fromisoformat(value["$d"])
-    if "$dt" in value:
-        return datetime.fromisoformat(value["$dt"])
-    if "$t" in value:
-        return time.fromisoformat(value["$t"])
-    if "$td" in value:
-        return timedelta(seconds=value["$td"])
-    if "$e" in value:
-        return value["$e"]
-    return None
-
-
-def latest_batch(db: Session):
-    return (
-        db.query(ImportBatch)
-        .filter(ImportBatch.state == "committed")
-        .order_by(ImportBatch.id.desc())
-        .first()
-    )
+def latest_import(db: Session):
+    return db.query(Import).filter(Import.status == "committed").order_by(Import.id.desc()).first()
 
 
 def sheet_list(db: Session):
-    """[OrderSheet] ของชีตในไฟล์ที่นำเข้าล่าสุด (เฉพาะชีตที่ยังมีรายการ) เรียงตามลำดับชีตในไฟล์
-
-    ใช้เฉพาะชีตของไฟล์ล่าสุด ตรงกับไฟล์ที่ export (ชีตที่ไม่มีในไฟล์ล่าสุดแล้ว เช่น ปีเก่า ไม่แสดง)
-    """
-    batch = latest_batch(db)
-    if batch is None:
-        return []
-    sheets = (
-        db.query(OrderSheet)
-        .filter(
-            OrderSheet.last_batch_id == batch.id,
-            db.query(OrderItem.id)
-            .filter(OrderItem.sheet_id == OrderSheet.id, OrderItem.missing.is_(False))
-            .exists(),
-        )
+    """[(source, plan_year)] ที่มีรายการ เรียง: ปีใหม่ก่อน แล้ว DOOR ก่อน SP"""
+    found = (
+        db.query(Order.source, Order.plan_year)
+        .filter(Order.missing.is_(False))
+        .distinct()
         .all()
     )
-    order = [(s.get("source"), s.get("plan_year")) for s in (batch.summary or {}).get("sheets", [])]
-
-    def rank(sheet):
-        key = (sheet.source, sheet.plan_year)
-        return order.index(key) if key in order else len(order)
-
-    return sorted(sheets, key=lambda sheet: (rank(sheet), sheet.id))
+    return sorted(found, key=lambda key: (-key[1], 0 if key[0] == "DOOR" else 1))
 
 
 def data_version(db: Session) -> str:
     """เลขเวอร์ชันของข้อมูล เปลี่ยนทุกครั้งที่ข้อมูลที่หน้าเว็บเห็นเปลี่ยน (นำเข้า / แพ็ค / ลบรายการ)
 
-    ใช้เป็นกุญแจ cache ทั้งฝั่งหน้าเว็บและ server จึงต้องไม่พลาดการเปลี่ยนแปลงใดเลย:
-    - order_items: จำนวนแถว + เวลาแก้ล่าสุด (ละเอียดถึงไมโครวินาที)
-    - item_history: id สูงสุด + จำนวน (กันสองธุรกรรม commit สลับลำดับ)
-    - packing_lists: จำนวนใบ + เวลาแก้ล่าสุด (จำนวนที่แพ็คคำนวณจากใบที่ยืนยัน)
-    - รวมเป็นคำสั่งเดียว ไปกลับฐานข้อมูลรอบเดียว
+    ใช้เป็นกุญแจ cache ทั้งฝั่งหน้าเว็บและ server รวมเป็นคำสั่งเดียว ไปกลับฐานข้อมูลรอบเดียว
     """
-    batch = (
-        db.query(func.max(ImportBatch.id)).filter(ImportBatch.state == "committed").scalar_subquery()
-    )
     row = db.query(
-        batch,
-        db.query(func.max(ItemHistory.id)).scalar_subquery(),
-        db.query(func.count(ItemHistory.id)).scalar_subquery(),
-        db.query(func.count(OrderItem.id)).scalar_subquery(),
-        db.query(func.max(OrderItem.updated_at)).scalar_subquery(),
+        db.query(func.max(Import.id)).filter(Import.status == "committed").scalar_subquery(),
+        db.query(func.max(OrderHistory.id)).scalar_subquery(),
+        db.query(func.count(OrderHistory.id)).scalar_subquery(),
+        db.query(func.count(Order.id)).scalar_subquery(),
+        db.query(func.max(Order.updated_at)).scalar_subquery(),
         db.query(func.count(PackingList.id)).scalar_subquery(),
         db.query(func.max(PackingList.updated_at)).scalar_subquery(),
     ).one()
-    batch_id, history_max, history_count, items, changed, lists, packed = row
+    import_id, history_max, history_count, orders, changed, lists, packed = row
 
     def stamp(value):
-        # ตัวเลขล้วน (ไม่มี ":") ใช้เป็นส่วนของชื่อไฟล์ cache ได้ทุกระบบปฏิบัติการ
         return f"{value.timestamp():.6f}" if value else "0"
 
-    return f"{batch_id or 0}-{history_max or 0}-{history_count or 0}-{items or 0}-{stamp(changed)}-{lists or 0}-{stamp(packed)}"
+    return f"{import_id or 0}-{history_max or 0}-{history_count or 0}-{orders or 0}-{stamp(changed)}-{lists or 0}-{stamp(packed)}"
 
 
 def sheets_info(db: Session) -> dict:
-    """ชีตที่มีข้อมูล + ข้อมูลการนำเข้าล่าสุด (ไฟล์ที่ใช้เป็นข้อมูลชุดปัจจุบัน)"""
+    """ชีตที่มีข้อมูล + ไฟล์ที่นำเข้าล่าสุด"""
     sheets = sheet_list(db)
-    batch = latest_batch(db)
+    imp = latest_import(db)
     latest = None
-    if batch is not None and sheets:
+    if imp is not None and sheets:
         latest = {
-            "id": batch.file_id,
-            "original_filename": batch.file.original_filename,
-            "week_no": batch.lot_week,
-            "uploaded_at": batch.committed_at.isoformat() if batch.committed_at else None,
+            "id": imp.id,
+            "original_filename": imp.original_filename,
+            "week_no": imp.lot_week,
+            "uploaded_at": imp.committed_at.isoformat() if imp.committed_at else None,
         }
-    return {
-        "sheets": [s.sheet_name for s in sheets],
-        "file": latest,
-        "version": data_version(db),
-    }
+    return {"sheets": [sheet_name(s, y) for s, y in sheets], "file": latest, "version": data_version(db)}
+
+
+def system_values(db: Session, orders) -> dict:
+    """{order_id: {หัวคอลัมน์ระบบ: ค่า}} ค่าปัจจุบันจากใบ Packing List"""
+    ids = [o.id for o in orders]
+    info = {}
+    if ids:
+        for order_id, finished, done_at, list_id, status, ship_date, invoice in (
+            db.query(
+                Order.id, OrderProgress.finished_qty, OrderProgress.finished_at,
+                PackingList.id, PackingList.status, PackingList.ship_date, PackingList.invoice_no,
+            )
+            .outerjoin(OrderProgress, OrderProgress.order_id == Order.id)
+            .outerjoin(PackingListItem, PackingListItem.order_id == Order.id)
+            .outerjoin(PackingList, PackingList.id == PackingListItem.packing_list_id)
+            .filter(Order.id.in_(ids))
+        ):
+            info[order_id] = (finished or 0, done_at, list_id, status, ship_date, invoice)
+
+    result = {}
+    for order in orders:
+        finished, done_at, list_id, status, ship_date, invoice = info.get(order.id, (0, None, None, None, None, None))
+        qty = order.order_qty or 0
+        # Status = สถานะการส่ง (หน้าเว็บใช้แทน Status Sent เดิม): ส่งแล้ว = Finish / ยกเลิก = Cancel / ยังไม่ส่ง = ว่าง
+        state = "Cancel" if qty == 0 else ("Finish" if ship_date else None)
+        result[order.id] = {
+            "Status Packed": "Cancel." if qty == 0 else ("Preparing" if finished < qty else "Prepared"),
+            "Finshed": finished,
+            "Balance": qty - finished,
+            "Update": order.updated_at.astimezone(LOCAL_TZ).date() if order.updated_at else None,
+            "CF. Delivery date": ship_date,
+            "Status": state,
+            "Packing List": invoice or (f"#{list_id}" if list_id else None),
+            FINISH_DATE_HEADER: done_at.astimezone(LOCAL_TZ).date() if done_at else None,
+        }
+    return result
+
+
+def _match(db: Session, sheet: str | None):
+    sheets = sheet_list(db)
+    if not sheets:
+        raise SheetNotFound("No order data in the system yet")
+    names = {sheet_name(s, y): (s, y) for s, y in sheets}
+    if not sheet:
+        return sheets, sheets[0]
+    if sheet not in names:
+        raise SheetNotFound("Worksheet not found")
+    return sheets, names[sheet]
 
 
 def read_db_sheet(db: Session, sheet: str | None, offset: int, limit: int) -> dict:
     """เหมือน excel.read_sheet แต่ข้อมูลมาจาก DB"""
-    sheets = sheet_list(db)
-    if not sheets:
-        raise SheetNotFound("No order data in the system yet")
+    sheets, (source, plan_year) = _match(db, sheet)
+    columns = columns_for(source)
+    max_col = len(columns) + 1   # + วันที่ยืนยันใบ Packing List (หน้าเว็บแสดงเฉพาะงานที่เสร็จแล้ว)
 
-    if sheet:
-        match = next((s for s in sheets if s.sheet_name == sheet), None)
-        if match is None:
-            raise SheetNotFound("Worksheet not found")
-    else:
-        match = sheets[0]
-
-    columns = (
-        db.query(SheetColumn)
-        .filter(SheetColumn.sheet_id == match.id, SheetColumn.present.is_(True))
-        .order_by(SheetColumn.position)
-        .all()
-    )
-    data_cols = max((c.position for c in columns), default=0)
-    # คอลัมน์เสริมท้ายตาราง: วันที่ยืนยันใบ Packing List ของรายการ (หน้าเว็บแสดงเฉพาะงานที่เสร็จแล้ว)
-    max_col = data_cols + 1
-
-    query = db.query(OrderItem).filter(OrderItem.sheet_id == match.id, OrderItem.missing.is_(False))
-    total = query.count() + 1  # + แถวหัวตาราง
+    query = db.query(Order).filter(Order.source == source, Order.plan_year == plan_year, Order.missing.is_(False))
+    total = query.count() + 1
 
     rows, item_ids = [], []
     if offset == 0 and limit > 0:
-        header = [None] * max_col
-        for c in columns:
-            header[c.position - 1] = c.header
-        header[data_cols] = FINISH_DATE_HEADER
-        rows.append(header)
+        rows.append([c.header for c in columns] + [FINISH_DATE_HEADER])
         item_ids.append(None)
 
-    first = max(offset - 1, 0)
     count = limit - len(rows)
     if count > 0:
-        found = (
-            db.query(OrderItem, OrderItemProgress.finished_qty, OrderItemProgress.finished_at, PackingList.ship_date)
-            .outerjoin(OrderItemProgress, OrderItemProgress.order_item_id == OrderItem.id)
-            .outerjoin(PackingListItem, PackingListItem.order_item_id == OrderItem.id)
-            .outerjoin(PackingList, PackingList.id == PackingListItem.packing_list_id)
-            .filter(OrderItem.sheet_id == match.id, OrderItem.missing.is_(False))
-            .order_by(OrderItem.item_no)
-            .offset(first)
-            .limit(count)
-            .all()
-        )
-        for item, finished, done_at, ship_date in found:
-            cells = item.cells or {}
-            row = [None] * max_col
-            for c in columns:
-                if base_key(c.col_key) in SYSTEM_OWNED:
-                    value = finished or 0
-                elif ship_date and base_key(c.col_key) == "status sent":
-                    # กรอกข้อมูลจัดส่งแล้ว = ส่งแล้ว (ไม่แก้ไฟล์เดิม จึงไม่ถูกทับตอนนำเข้าใหม่)
-                    value = "Finish"
-                else:
-                    value = decode_cell(cells.get(c.col_key))
-                row[c.position - 1] = display_value(value)
-            row[data_cols] = display_value(done_at.astimezone(LOCAL_TZ).date()) if done_at else None
+        orders = query.order_by(Order.item_no).offset(max(offset - 1, 0)).limit(count).all()
+        extra = system_values(db, orders)
+        for order in orders:
+            fields = from_cells(order_cells(order))
+            row = []
+            for col in columns:
+                value = fields.get(col.field) if col.owner == "file" else extra[order.id][col.header]
+                if col.kind == "week" and value:
+                    value = f"W{value:02d}"
+                row.append(display_value(value))
+            row.append(display_value(extra[order.id][FINISH_DATE_HEADER]))
             rows.append(row)
-            item_ids.append(item.id)
+            item_ids.append(order.id)
 
     return {
-        "sheets": [s.sheet_name for s in sheets],
-        "active_sheet": match.sheet_name,
+        "sheets": [sheet_name(s, y) for s, y in sheets],
+        "active_sheet": sheet_name(source, plan_year),
         "column_count": max_col,
         "rows": rows,
-        # id ของ order_items แต่ละแถว (ตรงตำแหน่งกับ rows, แถวหัวตาราง = null) ใช้อ้างอิงรายการตอนแพ็ค/ทำราคา
+        # id ของ orders แต่ละแถว (ตรงตำแหน่งกับ rows, แถวหัวตาราง = null) ใช้อ้างอิงรายการตอนแพ็ค/ทำราคา
         "item_ids": item_ids,
         "total_rows": total,
         "offset": offset,
         "limit": limit,
         "header_row": 1,
-        # ข้อมูลจาก DB แก้ในตารางนี้ไม่ได้ (สถานะแก้ผ่านขั้นตอนแพ็คเท่านั้น)
         "status_col": None,
         "status_options": [],
         "status_locked_rows": [],
