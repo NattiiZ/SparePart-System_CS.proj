@@ -442,7 +442,10 @@ def commit(db: Session, import_id: int, user_id=None, choices=None) -> dict:
 
 def cancel(db: Session, imp: Import):
     """ยกเลิกการนำเข้าที่รอยืนยัน: ลบทิ้ง (import_rows ลบตาม) คืนชื่อไฟล์ใน storage ที่ผู้เรียกต้องลบ"""
+    _lock(db)
+    db.refresh(imp)  # อ่านสถานะใหม่หลังได้ lock กันลบรายการที่เพิ่งถูกบันทึก
     if imp.status != "pending":
+        db.rollback()
         raise ImportProblem("This import has already been saved or cancelled", 409)
     stored = imp.stored_filename
     db.delete(imp)

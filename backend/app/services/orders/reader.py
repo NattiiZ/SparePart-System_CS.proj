@@ -276,7 +276,7 @@ def _count_item_cells(xml, letter, header_row):
     for match in pattern.finditer(xml):
         row = int(match.group(1))
         body = match.group(2) or b""
-        if row > header_row and (re.search(rb"<v>[^<]", body) or b"<is>" in body):
+        if row > header_row and (re.search(rb"<v>\s*[^<\s]", body) or b"<is>" in body):
             rows.add(row)
     return rows
 

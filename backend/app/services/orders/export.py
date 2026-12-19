@@ -79,6 +79,14 @@ def _build(db: Session) -> bytes:
     return buffer.getvalue()
 
 
+def _read_cached(target):
+    # worker อื่นอาจลบไฟล์ไปแล้วระหว่างตรวจกับอ่าน
+    try:
+        return target.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
 def export_latest(db: Session) -> tuple[bytes, str]:
     """คืน (เนื้อไฟล์, ชื่อไฟล์) ของข้อมูลล่าสุด"""
     sheets = sheet_list(db)
@@ -88,14 +96,19 @@ def export_latest(db: Session) -> tuple[bytes, str]:
     years = sorted({y for _, y in sheets})
     filename = f"Spare Part Tracking {'-'.join(str(y) for y in years)}.xlsx"
     target = CACHE_DIR / f"orders-{version}.xlsx"
-    if target.is_file():
-        return target.read_bytes(), filename
+    cached = _read_cached(target)
+    if cached is not None:
+        return cached, filename
 
     with _build_lock:
-        if target.is_file():
-            return target.read_bytes(), filename
+        cached = _read_cached(target)
+        if cached is not None:
+            return cached, filename
         content = _build(db)
+        changed = data_version(db) != version  # มีการนำเข้าระหว่างสร้าง: ไม่เก็บ cache ชื่อเวอร์ชันเก่า
         db.rollback()
+        if changed:
+            return content, filename
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
         work = CACHE_DIR / f".building-{os.getpid()}-{threading.get_ident()}.xlsx"
         try:
