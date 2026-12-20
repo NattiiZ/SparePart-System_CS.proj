@@ -15,7 +15,8 @@
   flex-direction: column;
   width: 100%;
   max-width: 64rem;
-  max-height: 92vh;
+  /* สูงคงที่: สลับแท็บแล้วจำนวนรายการต่างกัน กล่องไม่ยืด/หด ไม่เด้ง */
+  height: min(92vh, 48rem);
   background: var(--color-white);
   border-radius: 6px;
   box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
@@ -43,34 +44,81 @@
   color: var(--color-slate-500);
 }
 
-.files-review-stats {
+/* ปุ่มคำเตือน: กดเพื่อเปิด/ปิดรายการคำเตือน */
+.files-review-warn-btn {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-amber-800);
+  background: var(--color-amber-50);
+  border: 1px solid color-mix(in oklab, var(--color-amber-800) 25%, transparent);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.files-review-warn-btn:hover, .files-review-warn-btn-on {
+  border-color: var(--color-amber-800);
+}
+
+/* รายการคำเตือน (ใน popup Warnings): เป็นข้อ สีเหลืองเหมือนปุ่ม */
+.files-review-notes {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  max-height: min(20rem, 50vh);
+  overflow: auto;
+}
+
+.files-review-note {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.8rem;
+  color: var(--color-amber-800);
+  background: var(--color-amber-50);
+  border: 1px solid color-mix(in oklab, var(--color-amber-800) 25%, transparent);
+  border-radius: 4px;
+}
+
+.files-review-note-sheet {
+  font-size: 0.7rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.files-review-note-title {
+  font-size: 0.85rem;
+}
+
+.files-review-note-desc {
   font-size: 0.78rem;
   color: var(--color-slate-600);
 }
 
-.files-review-stats span {
-  padding: 0.15rem 0.55rem;
+/* รายละเอียดเป็นชิปสั้นๆ ไม่ต่อกันเป็นประโยคยาว */
+.files-review-note-details {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.15rem;
+}
+
+.files-review-note-chip {
+  padding: 0 0.4rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  background: var(--color-white);
+  border: 1px solid color-mix(in oklab, var(--color-amber-800) 20%, transparent);
   border-radius: 3px;
-  background: var(--color-slate-100);
-}
-
-.files-review-stats .files-review-warn {
-  background: var(--color-amber-50);
-  color: var(--color-amber-800);
-}
-
-.files-review-notes {
-  flex-shrink: 0;
-  /* รายการด้านล่างยาวมากจะบีบแถบนี้จนข้อความขาด */
-  margin: 0;
-  padding: 0.6rem 1.25rem;
-  color: var(--color-amber-800);
-  background: var(--color-amber-50);
-  max-height: min(17rem, 35vh);
-  overflow: auto;
 }
 
 .files-review-tabs {
@@ -89,6 +137,11 @@
   cursor: pointer;
 }
 
+.files-review-tab:disabled {
+  color: var(--color-slate-300);
+  cursor: default;
+}
+
 .files-review-tab-on {
   color: #0C5CA8;
   border-bottom-color: #0C5CA8;
@@ -102,14 +155,32 @@
   background: var(--color-slate-100);
 }
 
+/* สีตัวเลขตามความสำคัญ: ไม่ตรง = แดง / หาย = เหลือง / เปลี่ยน = ฟ้า (แท็บที่เป็น 0 คงสีเทา) */
+.files-review-tab-bad:not(:disabled) .files-review-count {
+  color: var(--color-red-600);
+  background: var(--color-red-50);
+}
+
+.files-review-tab-warn:not(:disabled) .files-review-count {
+  color: var(--color-amber-800);
+  background: var(--color-amber-50);
+}
+
+.files-review-tab-info:not(:disabled) .files-review-count {
+  color: #0C5CA8;
+  background: color-mix(in oklab, #0C5CA8 10%, transparent);
+}
+
 .files-review-bar {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   justify-content: space-between;
   align-items: center;
-  padding: 0.6rem 1.25rem;
+  padding: 0.55rem 1.25rem;
   font-size: 0.8rem;
+  background: var(--color-slate-50);
+  border-bottom: 1px solid var(--color-slate-200);
 }
 
 .files-review-hint {
@@ -120,54 +191,82 @@
   display: flex;
   gap: 0.35rem;
   align-items: center;
-  color: var(--color-slate-600);
+  color: var(--color-slate-500);
   font-weight: 600;
 }
 
-.files-review-small, .files-review-choice {
-  padding: 0.25rem 0.65rem;
+/* ปุ่ม All: เป็นตัวหนังสือเบาๆ กดแล้ว/เลือกครบแล้ว = ติ๊กถูก สีฟ้า */
+.files-review-small {
+  display: inline-flex;
+  gap: 0.2rem;
+  align-items: center;
+  padding: 0.15rem 0.45rem;
   font-size: 0.78rem;
   font-weight: 600;
-  border: 1px solid var(--color-slate-200);
+  color: var(--color-slate-500);
   border-radius: 4px;
-  color: var(--color-slate-600);
+  cursor: pointer;
+}
+
+.files-review-small:hover {
+  color: var(--color-slate-800);
+  background: var(--color-slate-100);
+}
+
+.files-review-small-on {
+  color: #0C5CA8;
+}
+
+/* ตัวเลือกของแต่ละรายการ: ไม่เด่น เลือกอยู่ = พื้นฟ้าอ่อน */
+.files-review-choice {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--color-slate-200);
+  color: var(--color-slate-500);
   background: var(--color-white);
   cursor: pointer;
 }
 
-.files-review-small:hover, .files-review-choice:hover {
-  background: var(--color-slate-50);
+.files-review-choice:hover {
+  color: var(--color-slate-800);
 }
 
 .files-review-choice-on {
-  background: #0C5CA8;
-  border-color: #0C5CA8;
-  color: #fff;
-}
-
-.files-review-choice-on:hover {
-  background: #0a4d8c;
+  position: relative;
+  color: #0C5CA8;
+  background: color-mix(in oklab, #0C5CA8 8%, transparent);
+  border-color: color-mix(in oklab, #0C5CA8 35%, transparent);
 }
 
 .files-review-choice-danger {
-  background: var(--color-red-600);
-  border-color: var(--color-red-600);
-  color: #fff;
+  position: relative;
+  color: var(--color-red-600);
+  background: var(--color-red-50);
+  border-color: color-mix(in oklab, var(--color-red-600) 35%, transparent);
 }
 
 .files-review-body {
   flex: 1;
   overflow: auto;
-  padding: 0 1.25rem 0.75rem;
+  padding: 0.75rem 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
 }
 
 .files-review-card {
+  flex-shrink: 0;
   border: 1px solid var(--color-slate-200);
   border-radius: 6px;
   padding: 0.6rem 0.75rem;
+}
+
+/* ชื่อรายการ: Item ตัวหนา + รายละเอียดเล็กด้านล่าง */
+.files-review-id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .files-review-card-head {
@@ -188,16 +287,32 @@
   color: var(--color-slate-500);
 }
 
+/* ปุ่มเลือกแบบกลุ่มติดกัน (segmented) */
 .files-review-choices {
   margin-left: auto;
   display: flex;
-  gap: 0.3rem;
+}
+
+.files-review-choices .files-review-choice {
+  border-radius: 0;
+  margin-left: -1px;
+}
+
+.files-review-choices .files-review-choice:first-child {
+  margin-left: 0;
+  border-radius: 4px 0 0 4px;
+}
+
+.files-review-choices .files-review-choice:last-child {
+  border-radius: 0 4px 4px 0;
 }
 
 .files-review-diff {
   width: 100%;
   margin-top: 0.5rem;
   border-collapse: collapse;
+  /* ค่ายาว (Material Description) ตัดบรรทัดในช่อง ไม่ดันตารางล้นการ์ด */
+  table-layout: fixed;
   font-size: 0.8rem;
 }
 
@@ -213,25 +328,22 @@
   padding: 0.25rem 0.5rem;
   color: var(--color-slate-700);
   border-bottom: 1px solid var(--color-slate-100);
-  word-break: break-word;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .files-review-col {
   font-weight: 600;
-  width: 22%;
+}
+
+/* table-layout: fixed ใช้ความกว้างจากแถวหัว */
+.files-review-diff th:first-child {
+  width: 30%;
 }
 
 .files-review-picked {
   background: var(--color-emerald-50);
   font-weight: 600;
-}
-
-.files-review-input {
-  width: 100%;
-  padding: 0.2rem 0.4rem;
-  border: 1px solid var(--color-slate-300);
-  border-radius: 4px;
-  font-size: 0.8rem;
 }
 
 .files-review-warn-line {
@@ -241,12 +353,6 @@
   margin-top: 0.4rem;
   font-size: 0.78rem;
   color: var(--color-amber-800);
-}
-
-.files-review-msg {
-  margin-top: 0.35rem;
-  font-size: 0.75rem;
-  color: var(--color-slate-500);
 }
 
 .files-review-error, .files-review-confirm-line {
@@ -276,13 +382,31 @@
 }
 
 .files-review-foot-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
   margin-right: auto;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   color: var(--color-slate-500);
 }
 
+.files-review-stat {
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  background: var(--color-slate-100);
+}
+
+.files-review-stat b {
+  color: var(--color-slate-800);
+}
+
+.files-review-stat-del, .files-review-stat-del b {
+  color: var(--color-red-600);
+  background: var(--color-red-50);
+}
+
 .files-review-cancel, .files-review-save, .files-review-save-danger {
-  padding: 0.45rem 1rem;
+  padding: 0.45rem 1.1rem;
   font-size: 0.85rem;
   font-weight: 700;
   border-radius: 6px;
@@ -292,11 +416,20 @@
 .files-review-cancel {
   border: 1px solid var(--color-slate-200);
   color: var(--color-slate-600);
+  background: var(--color-white);
+}
+
+.files-review-cancel:hover {
+  background: var(--color-slate-50);
 }
 
 .files-review-save {
   background: #0C5CA8;
   color: #fff;
+}
+
+.files-review-save:hover {
+  background: #0a4d8c;
 }
 
 .files-review-save-danger {
@@ -306,4 +439,37 @@
 
 .files-review-cancel:disabled, .files-review-save:disabled, .files-review-save-danger:disabled {
   opacity: 0.6;
+}
+
+.files-review-diff tr:last-child td {
+  border-bottom: none;
+}
+
+/* ตารางเลข Item ที่หาย ใน popup Warnings */
+.files-review-note-table {
+  width: 100%;
+  margin-top: 0.3rem;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  background: var(--color-white);
+  border: 1px solid color-mix(in oklab, var(--color-amber-800) 20%, transparent);
+  border-radius: 4px;
+}
+
+.files-review-note-table th {
+  padding: 0.2rem 0.5rem;
+  text-align: left;
+  font-weight: 600;
+  color: var(--color-slate-500);
+  border-bottom: 1px solid var(--color-slate-200);
+}
+
+.files-review-note-table td {
+  padding: 0.2rem 0.5rem;
+  color: var(--color-slate-700);
+  border-bottom: 1px solid var(--color-slate-100);
+}
+
+.files-review-note-table tr:last-child td {
+  border-bottom: none;
 }

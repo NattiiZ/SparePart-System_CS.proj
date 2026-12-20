@@ -10,6 +10,7 @@ import LoadingCenter from "../../components/loading-center";
 import EmptyState from "../../components/empty-state";
 import ResetFilterButton from "../../components/reset-filter";
 import FilesImportReview from "./files-review";
+import FilesUploadProblem from "./files-upload-problem";
 import FileNotes from "./files-notes";
 import { cancelImport, commitImport, getImportRows, importErrorText, previewUpload } from "../../services/order-import";
 
@@ -51,6 +52,7 @@ function FilesPage()
     const [deleting, setDeleting] = useState(false);
     const [review, setReview] = useState(null);                 // รอบนำเข้าที่รอผู้ใช้เลือกรายการ
     const [reviewError, setReviewError] = useState("");
+    const [uploadProblem, setUploadProblem] = useState(null);   // { kind: file|rows, ... } อัปไม่ผ่าน (ยกเลิกแล้ว) รอผู้ใช้กดรับทราบ
     const [notices, setNotices] = useState([]);                  // คำเตือนหลังบันทึก (ไม่ใช่ข้อผิดพลาด)
     const [loadingLabel, setLoadingLabel] = useState("Loading data...");
     const [newFileIds, setNewFileIds] = useState(() => new Set()); // แถวที่เพิ่งอัป: ใส่ animation ตอนโผล่
@@ -131,35 +133,36 @@ function FilesPage()
             setError("");
             setNotices([]);
             const batch = await previewUpload(file, planYear);
+            setPendingUpload(null);
+            if (!batch) return;
 
-            if (batch?.blocked) {
-                // ไฟล์มีแถวผิด: แสดงข้อผิดพลาด แล้วยกเลิกรอบนี้
+            // แบบ 2: บางแถวผิดรูปแบบ -> ยกเลิกรอบนี้ แจ้งเป็น popup (กดดูรายการแถวได้)
+            if (batch.summary?.total?.error) {
                 const bad = await getImportRows(batch.id, "error").catch(() => []);
                 await cancelImport(batch.id).catch(() => {});
-                const lines = bad.slice(0, 8).map((r) => `${r.source} row ${r.row_no}: ${(r.messages || []).join("; ")}`);
-                setError(`The file has ${batch.summary.total.error} invalid row(s) and was not imported. ${lines.join(" | ")}`);
+                setUploadProblem({ kind: "rows", rows: bad });
                 return;
             }
 
-            const t = batch?.summary?.total || {};
-            if (batch && (t.changed || t.conflict || t.missing)) {
+            // ผ่านการตรวจ: มีรายการต้องตัดสินใจ = หน้ารีวิว / ไม่มี = บันทึกเลย (อัปครั้งแรก หรือมีแต่ของใหม่)
+            const t = batch.summary?.total || {};
+            if (t.changed || t.conflict || t.missing) {
                 setReviewError("");
-                setPendingUpload(null);
                 setReview(batch);
                 return;
             }
-
-            if (batch) {
-                await commitImport(batch.id);
-                setNotices(batch.summary?.file_warnings || []);
-            }
-            setPendingUpload(null);
+            await commitImport(batch.id);
+            setNotices(batch.summary?.file_warnings || []);
             setUploading(false);
             await fetchFiles(true);
         }
         catch (err) {
-            setPendingUpload(null);
-            setError(importErrorText(err, "Couldn't upload file"));
+            // แบบ 1: ไฟล์ใช้ไม่ได้ทั้งไฟล์ (ไม่มีชีต / ไม่มีหัวตาราง / ขาดคอลัมน์ / อัปซ้ำ ...) -> popup ยกเลิก
+            const detail = err.response?.data?.detail;
+            setUploadProblem({
+                kind: "file",
+                errors: detail?.errors?.length ? detail.errors : [importErrorText(err, "Couldn't upload file")],
+            });
         }
         finally {
             setPendingUpload(null);
@@ -466,7 +469,7 @@ function FilesPage()
                             <th className="files-fm-col-data files-fm-group-start">Upload Date</th>
                             <th className="files-fm-col-data">Time</th>
                             <th className="files-fm-col-data">Size</th>
-                            <th className="files-fm-col-data files-fm-group-start">Uploaded by</th>
+                            <th className="files-fm-col-data files-fm-group-start" title="User ID of the person who uploaded the file">Uploaded by (ID)</th>
                             <th className="files-filemanager-actions-col">Actions</th>
                             </tr>
                         </thead>
@@ -641,6 +644,7 @@ function FilesPage()
                     </div>,
                     document.body
                 )}
+                <FilesUploadProblem problem={uploadProblem} onClose={() => setUploadProblem(null)} />
                 {review && (
                     <FilesImportReview
                         batch={review}

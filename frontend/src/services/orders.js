@@ -89,7 +89,7 @@ function parseOrdersFromPreviewRaw(previewData) {
   const pendingCol = findCol(rawHeaders, /^pending$/);
   const finishedCol = findCol(rawHeaders, /^fin(i)?shed$/);
   const itemCol = findCol(rawHeaders, /^item$|^no\.?$|so item/);
-  const custIdCol = findCol(rawHeaders, /^customer\s*id$|^line$/);
+  const custIdCol = findCol(rawHeaders, /^customer\s*id$/);
   const custCol = findCol(rawHeaders, /^name$|^customer$|^customer name$/);
   const poCol = findCol(rawHeaders, /customer.*purchase.*order|^po\.?\s*no|^po_number|^order\s*no/);
   // "Order Received / Type" = ช่องทางรับ Order (เช่น Email / FOC)
@@ -139,6 +139,8 @@ function parseOrdersFromPreviewRaw(previewData) {
         pendingCol !== -1 ? calcStatusPacked(row[pendingCol], finishedCol !== -1 ? row[finishedCol] : 0) : "";
       const statusSentVal = sentCol !== -1 ? row[sentCol] || "" : "";
       const statusVal = statusSentVal || statusPackedVal;
+      // ยังไม่ได้ส่ง = Pending (แสดงเหมือน Status Packed)
+      const statusSentShown = statusSentVal || "Pending";
       const cancelled = orderState(statusSentVal) === "cancel" || orderState(statusPackedVal) === "cancel";
       const agingInfo = calcAging(reqDelVal, cancelled ? "cancel" : statusVal, agingVal);
 
@@ -154,7 +156,7 @@ function parseOrdersFromPreviewRaw(previewData) {
         item: itemVal !== null && itemVal !== undefined && itemVal !== "" ? itemVal : idx + 1,
         status: statusVal,
         statusPacked: statusPackedVal,
-        statusSent: statusSentVal,
+        statusSent: statusSentShown,
         customerId: custIdVal || "-",
         orderReceived: receivedVal || "-",
         customer: customerVal || "Haier Electrical Appliances (Thailand)",

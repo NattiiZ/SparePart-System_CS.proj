@@ -1,0 +1,168 @@
+/* popup อัปไฟล์ไม่ผ่าน (files-upload-problem.jsx) */
+.files-upload-problem {
+  text-align: left;
+}
+
+.files-upload-problem-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 22rem;
+  overflow: auto;
+}
+
+/* หนึ่งปัญหา: แถบแดงด้านซ้าย */
+.files-upload-problem-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--color-slate-200);
+  border-left: 3px solid var(--color-red-600);
+  border-radius: 4px;
+  background: var(--color-white);
+}
+
+.files-upload-problem-text {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-slate-800);
+}
+
+.files-upload-problem-key {
+  font-weight: 700;
+  color: var(--color-red-600);
+}
+
+.files-upload-problem-fix {
+  display: flex;
+  gap: 0.35rem;
+  align-items: flex-start;
+  font-size: 0.78rem;
+  color: var(--color-slate-600);
+}
+
+/* หัวหมวดของแถวผิด (Missing data / Wrong format / Duplicate Item) */
+.files-upload-problem-cat {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-red-600);
+}
+
+.files-upload-problem-cause {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.files-upload-problem-count {
+  flex-shrink: 0;
+  padding: 0 0.4rem;
+  border-radius: 3px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-red-600);
+  background: var(--color-red-50);
+}
+
+.files-upload-problem-where {
+  font-size: 0.75rem;
+  color: var(--color-slate-500);
+}
+
+/* ปุ่มดูรายละเอียดทุกแถว: เต็มความกว้าง ใต้รายการสาเหตุ */
+.files-upload-problem-toggle {
+  display: flex;
+  width: 100%;
+  margin-top: 0.6rem;
+  padding: 0.45rem 0.65rem;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-slate-700);
+  background: var(--color-slate-50);
+  border: 1px solid var(--color-slate-200);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.files-upload-problem-toggle:hover {
+  background: var(--color-slate-100);
+}
+
+.files-upload-problem-toggle svg {
+  transition: transform 0.15s;
+}
+
+.files-upload-problem-chevron-open {
+  transform: rotate(180deg);
+}
+
+/* รายการแถวผิด (กด View rows): หนึ่งบรรทัดต่อปัญหา */
+.files-upload-problem-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 0.5rem;
+  max-height: 20rem;
+  overflow: auto;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 6px;
+  background: var(--color-slate-50);
+}
+
+/* กรอบแต่ละหมวด */
+.files-upload-problem-rows-group {
+  border: 1px solid var(--color-slate-200);
+  border-left: 3px solid var(--color-red-600);
+  border-radius: 4px;
+  background: var(--color-white);
+}
+
+.files-upload-problem-rows-head {
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--color-slate-100);
+  font-size: 0.75rem;
+  color: var(--color-slate-500);
+}
+
+.files-upload-problem-rows-head .files-upload-problem-cat {
+  font-size: 0.8rem;
+}
+
+.files-upload-problem-line {
+  display: grid;
+  grid-template-columns: 3.6rem 5.8rem 1fr;
+  gap: 0.5rem;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.78rem;
+  border-bottom: 1px solid var(--color-slate-100);
+}
+
+.files-upload-problem-line:last-child {
+  border-bottom: none;
+}
+
+.files-upload-problem-line-row {
+  color: var(--color-slate-500);
+}
+
+.files-upload-problem-line-col {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-slate-800);
+}
+
+/* ตัวอย่างค่าที่ถูก: บรรทัดใหม่ใต้ปัญหาเสมอ */
+.files-upload-problem-line-eg {
+  display: block;
+  color: var(--color-slate-500);
+}

@@ -326,14 +326,11 @@ def _read_sheet(workbook, archive, title, source, plan_year):
 
     sheet = ParsedSheet(source=source, sheet=title, plan_year=plan_year, header_row=header_row)
 
-    # คอลัมน์ของไฟล์ -> field (คอลัมน์ระบบ / ไม่รู้จัก ข้าม)
+    # คอลัมน์ของไฟล์ -> field (คอลัมน์ระบบ / ไม่รู้จัก ข้ามเงียบๆ ไม่แจ้งผู้ใช้)
     positions = {}   # field -> [index]
-    ignored = []
     for index, value in enumerate(header):
         col = column_of(value)
         if col is None:
-            if not _blank(value):
-                ignored.append(" ".join(str(value).split()))
             continue
         if col.owner != "file" or source not in col.sources:
             continue
@@ -351,8 +348,6 @@ def _read_sheet(workbook, archive, title, source, plan_year):
             problems.append(f"Column {col.header} appears {len(found)} times; cannot tell which one is correct")
     if problems:
         raise ReaderError([f"Sheet {title}: {p}" for p in problems])
-    if ignored:
-        sheet.warnings.append(f"Columns not used by the system were skipped: {', '.join(dict.fromkeys(ignored))}")
 
     def at(row, index):
         return row[index] if index < len(row) else None
@@ -398,7 +393,18 @@ def _check_sheet(sheet):
     if numbers:
         gaps = numbers[-1] - numbers[0] + 1 - len(numbers)
         if gaps:
-            sheet.warnings.append(f"Item numbers are not continuous: {gaps} missing (range {numbers[0]}-{numbers[-1]})")
+            # เลข Item ที่หายทีละเลข + อยู่ระหว่างแถวไหน (ไม่เกิน 30 เลข)
+            # "157 between row 162 and 163" = ควรอยู่ระหว่าง Excel แถว 162 กับ 163
+            have, shown = set(numbers), []
+            for n in range(numbers[0], numbers[-1] + 1):
+                if n in have:
+                    continue
+                before = seen[max(x for x in numbers if x < n)][0].row_no
+                after = seen[min(x for x in numbers if x > n)][0].row_no
+                shown.append(f"{n} between row {before} and {after}")
+            more = f", +{len(shown) - 30}" if len(shown) > 30 else ""
+            sheet.warnings.append(
+                f"Item numbers are not continuous: {gaps} missing (range {numbers[0]}-{numbers[-1]}; missing {', '.join(shown[:30])}{more})")
 
 
 def read_orders(path: Path, plan_year: int | None = None) -> ParsedFile:

@@ -428,7 +428,7 @@
    --name-text = ชื่อไฟล์ที่ยาวสุด (files.jsx) ถ้ายาวเกินจะตัดด้วย … เพื่อให้ช่องว่างไม่แคบกว่า 18px ต่อส่วน */
 .files-fm-table {
   --table-w: max(980px, 100cqw);
-  --text-w: 318px;
+  --text-w: 350px;
   /* ผลรวมความกว้างข้อความใน .col-week ถึง .col-by */
   --actions-w: 242px;
   /* กลุ่มปุ่ม + ขอบขวา */
@@ -724,7 +724,7 @@ html[data-theme="dark"] .files-toast-icon-error {
 }
 
 .files-col-by {
-  width: calc(80px + var(--gap-out)) !important;
+  width: calc(112px + var(--gap-out)) !important;
 }
 
 .files-col-actions {

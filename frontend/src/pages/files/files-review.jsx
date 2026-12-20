@@ -1,34 +1,62 @@
 // หน้าต่างตรวจรายการที่เปลี่ยนก่อนนำเข้าไฟล์
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Check } from "lucide-react";
+import ConfirmDialog from "../../components/confirm-dialog";
 import { getImportRows, importErrorText } from "../../services/order-import";
 import LoadingCenter from "../../components/loading-center";
-import FileNotes from "./files-notes";
 
 import "../../styles/pages/files-review.css";
 
-// หน้าต่างตรวจผลก่อนบันทึก: เลือกต่อรายการว่า คงตามระบบ / ใช้ค่าจากไฟล์ / กรอกเอง (หรือลบ สำหรับรายการที่หาย)
+// หน้าต่างตรวจผลก่อนบันทึก: เลือกต่อรายการว่า คงตามระบบ / ใช้ค่าจากไฟล์ (หรือลบ สำหรับรายการที่หาย) ไม่มีกรอกเองในหน้านี้
+// ลำดับแท็บ = เรื่องที่ต้องระวังก่อน: ออเดอร์ไม่ตรง -> หายจากไฟล์ -> ค่าเปลี่ยน (ของใหม่/ไม่เปลี่ยน ไม่ต้องตัดสินใจ จึงไม่แสดง)
 const TABS = [
   {
-    id: "changed", label: "Changed values",
-    hint: "Values in the file differ from the system.",
-    actions: [["keep", "Keep system"], ["apply", "Use file"], ["edit", "Edit"]],
+    id: "conflict", label: "Order mismatch", tone: "bad",
+    hint: "Same Item number, but a different SO or Material Code.",
+    actions: [["keep", "Keep system"], ["apply", "Use file"]],
     fallback: "keep",
   },
   {
-    id: "conflict", label: "Sales Doc / Material mismatch",
-    hint: "The Item number exists, but its Sales Document or Material Code is different. It may be a different order.",
-    actions: [["keep", "Keep system"], ["apply", "Use file"], ["edit", "Edit"]],
-    fallback: "keep",
-  },
-  {
-    id: "missing", label: "Missing from file",
-    hint: "These items are in the system but not in the file. Items that were already packed cannot be deleted.",
+    id: "missing", label: "Not in file", tone: "warn",
+    hint: "In the system but not in this file. Packed items are never deleted.",
     actions: [["keep", "Keep"], ["delete", "Delete"]],
     fallback: "keep",
   },
+  {
+    id: "changed", label: "Value changes", tone: "info",
+    hint: "Some values in the file differ from the system.",
+    actions: [["keep", "Keep system"], ["apply", "Use file"]],
+    fallback: "keep",
+  },
 ];
+
+// คำเตือนยาวๆ -> หัวข้อสั้น + คำอธิบาย + รายละเอียดเป็นชิป
+const splitNote = (message) => {
+  const gap = /^Item numbers are not continuous: (\d+) missing \(range ([^;)]+)(?:; missing (.+))?\)$/.exec(message);
+  if (gap) {
+    // "157 between row 162 and 164" -> { item, where }
+    const items = (gap[3] || "").split(/,\s*/).filter(Boolean).map((part) => {
+      const m = /^(\d+) between row (\d+) and (\d+)$/.exec(part);
+      return m ? { item: m[1], where: `Between row ${m[2]} and ${m[3]}` } : { item: part, where: "" };
+    });
+    return {
+      title: `${gap[1]} Item number${gap[1] > 1 ? "s" : ""} missing`,
+      column: "Item",
+      details: [`Range ${gap[2]}`],
+      items,
+      desc: "Check for deleted rows.",
+    };
+  }
+  const skip = /^Rows skipped: (\d+)/.exec(message);
+  if (skip) {
+    return { title: `Rows skipped (${skip[1]})`, desc: "Not imported. System data unchanged.", details: [] };
+  }
+  const m = /^([^:]+): (.+)$/.exec(message);
+  if (!m) return { title: message, details: [] };
+  const rest = m[2].replace(/\(([^)]+)\)/g, ", $1");
+  return { title: m[1], details: rest.split(/,\s*/).map((d) => d.trim()).filter(Boolean) };
+};
 
 const show = (v) => (v === null || v === undefined || v === "" ? "—" : String(v));
 
@@ -45,8 +73,9 @@ export default function FilesImportReview({ batch, busy, error, onCommit, onCanc
   const [tab, setTab] = useState(tabs[0]?.id);
   const [rows, setRows] = useState({});
   const [loadError, setLoadError] = useState("");
-  const [choice, setChoice] = useState({}); // { [rowId]: { action, values } }
+  const [choice, setChoice] = useState({}); // { [rowId]: action }
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showNotes, setShowNotes] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -58,24 +87,18 @@ export default function FilesImportReview({ batch, busy, error, onCommit, onCanc
   }, [batch.id]);
 
   const loaded = tabs.every((t) => rows[t.id]);
-  const actionOf = (row) => choice[row.id]?.action || row.decision || TABS.find((t) => t.id === row.result).fallback;
+  // ค่า decision เดิม "edit" (ถ้ามี) ไม่มีปุ่มให้เลือกแล้ว: ถือเป็นค่าเริ่มต้นของแท็บ
+  const actionOf = (row) => {
+    const tabDef = TABS.find((t) => t.id === row.result);
+    const a = choice[row.id] || row.decision;
+    return tabDef.actions.some(([x]) => x === a) ? a : tabDef.fallback;
+  };
 
-  const setAction = (row, action) => setChoice((prev) => ({
-    ...prev,
-    [row.id]: {
-      action,
-      // กรอกเอง: เริ่มจากค่าในระบบ
-      values: prev[row.id]?.values || Object.fromEntries(Object.entries(row.diff || {}).map(([k, [oldV]]) => [k, oldV ?? ""])),
-    },
-  }));
-
-  const setValue = (row, key, value) => setChoice((prev) => ({
-    ...prev, [row.id]: { ...prev[row.id], values: { ...prev[row.id].values, [key]: value } },
-  }));
+  const setAction = (row, action) => setChoice((prev) => ({ ...prev, [row.id]: action }));
 
   const setAll = (tabId, action) => setChoice((prev) => {
     const next = { ...prev };
-    (rows[tabId] || []).forEach((r) => { next[r.id] = { action, values: prev[r.id]?.values }; });
+    (rows[tabId] || []).forEach((r) => { next[r.id] = action; });
     return next;
   });
 
@@ -93,15 +116,34 @@ export default function FilesImportReview({ batch, busy, error, onCommit, onCanc
     setConfirmDelete(false);
     const body = { bulk: {}, rows: [] };
     tabs.forEach((t) => (rows[t.id] || []).forEach((r) => {
-      const action = actionOf(r);
-      body.rows.push(action === "edit" ? { id: r.id, action, values: choice[r.id].values } : { id: r.id, action });
+      body.rows.push({ id: r.id, action: actionOf(r) });
     }));
     onCommit(body);
   };
 
   const current = TABS.find((t) => t.id === tab);
   const list = rows[tab] || [];
-  const total = counts;
+
+  // คำเตือน: ของทั้งชีต + แถวที่ข้าม (ผิดรูปแบบ) + แถวที่มีคำเตือน
+  const fileNotes = batch.summary?.file_warnings || [];
+  const notes = [
+    ...(counts.error ? [{ sheet: "", message: `Rows skipped: ${counts.error} rows with errors (system data unchanged)` }] : []),
+    ...fileNotes,
+  ];
+  const warnTotal = notes.length;
+
+  // สรุปสิ่งที่จะเกิดเมื่อกด Save
+  const plan = useMemo(() => {
+    const n = { apply: 0, keep: 0, delete: 0 };
+    tabs.forEach((t) => (rows[t.id] || []).forEach((r) => {
+      const a = actionOf(r);
+      if (a === "delete") n.delete += 1;
+      else if (a === "keep") n.keep += 1;
+      else n.apply += 1;
+    }));
+    return n;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, choice]);
 
   // แสดงที่ body ให้อยู่เหนือแถบด้านบนเสมอ
   return createPortal(
@@ -112,27 +154,61 @@ export default function FilesImportReview({ batch, busy, error, onCommit, onCanc
             <h2 className="files-review-title">Review upload</h2>
             <p className="files-review-sub">{batch.filename}</p>
           </div>
-          <div className="files-review-stats">
-            <span>New <b>{total.new || 0}</b></span>
-            <span>Unchanged <b>{total.same || 0}</b></span>
-            <span>Changed <b>{total.changed || 0}</b></span>
-            <span>Mismatch <b>{total.conflict || 0}</b></span>
-            <span>Missing <b>{total.missing || 0}</b></span>
-            {total.warning > 0 && <span className="files-review-warn">Warnings <b>{total.warning}</b></span>}
-          </div>
+          {warnTotal > 0 && (
+            <button type="button" className={`files-review-warn-btn ${showNotes ? "files-review-warn-btn-on" : ""}`}
+              onClick={() => setShowNotes((v) => !v)} aria-expanded={showNotes}>
+              <AlertTriangle size={14} /> Warnings <b>{warnTotal}</b>
+            </button>
+          )}
         </header>
 
-        {(batch.summary?.file_warnings || []).length > 0 && (
-          <div className="files-review-notes">
-            <FileNotes notes={batch.summary.file_warnings} />
-          </div>
-        )}
+        <ConfirmDialog
+          open={showNotes}
+          title="Warnings"
+          message="Not errors. Saving is still allowed."
+          tone="warning"
+          icon={AlertTriangle}
+          confirmLabel="OK"
+          cancelLabel={null}
+          onConfirm={() => setShowNotes(false)}
+          onCancel={() => setShowNotes(false)}
+        >
+          {/* คำเตือนเป็นข้อๆ สีเหลืองเหมือนปุ่ม Warnings */}
+          <ol className="files-review-notes">
+            {notes.map((n, i) => {
+              const { title, column, desc, details, items } = splitNote(n.message);
+              return (
+                <li key={i} className="files-review-note">
+                  {n.sheet && <span className="files-review-note-sheet">{n.sheet}</span>}
+                  <b className="files-review-note-title">{title}</b>
+                  {column && <span className="files-review-note-desc">Column <b>{column}</b></span>}
+                  {details.length > 0 && (
+                    <span className="files-review-note-details">
+                      {details.map((d) => <span key={d} className="files-review-note-chip">{d}</span>)}
+                    </span>
+                  )}
+                  {items?.length > 0 && (
+                    <table className="files-review-note-table">
+                      <thead><tr><th>Item</th><th>Should be</th></tr></thead>
+                      <tbody>
+                        {items.map((it) => (
+                          <tr key={it.item}><td><b>{it.item}</b></td><td>{it.where}</td></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                  {desc && <span className="files-review-note-desc">{desc}</span>}
+                </li>
+              );
+            })}
+          </ol>
+        </ConfirmDialog>
 
         <nav className="files-review-tabs">
-          {tabs.map((t) => (
-            <button key={t.id} type="button" onClick={() => setTab(t.id)}
-              className={`files-review-tab ${tab === t.id ? "files-review-tab-on" : ""}`}>
-              {t.label} <span className="files-review-count">{counts[t.id]}</span>
+          {TABS.map((t) => (
+            <button key={t.id} type="button" onClick={() => setTab(t.id)} disabled={!counts[t.id]}
+              className={`files-review-tab files-review-tab-${t.tone} ${tab === t.id ? "files-review-tab-on" : ""}`}>
+              {t.label} <span className="files-review-count">{counts[t.id] || 0}</span>
             </button>
           ))}
         </nav>
@@ -141,10 +217,17 @@ export default function FilesImportReview({ batch, busy, error, onCommit, onCanc
           <div className="files-review-bar">
             <span className="files-review-hint">{current.hint}</span>
             <span className="files-review-bulk">
-              Set all:
-              {current.actions.filter(([a]) => a !== "edit").map(([a, label]) => (
-                <button key={a} type="button" className="files-review-small" onClick={() => setAll(current.id, a)}>{label}</button>
-              ))}
+              All:
+              {current.actions.map(([a, label]) => {
+                // ทุกรายการในแท็บเลือกแบบนี้อยู่แล้ว = แสดงติ๊กถูก
+                const on = list.length > 0 && list.every((r) => actionOf(r) === a);
+                return (
+                  <button key={a} type="button" aria-pressed={on} onClick={() => setAll(current.id, a)}
+                    className={`files-review-small ${on ? "files-review-small-on" : ""}`}>
+                    {on && <Check size={13} />}{label}
+                  </button>
+                );
+              })}
             </span>
           </div>
         )}
@@ -158,10 +241,13 @@ export default function FilesImportReview({ batch, busy, error, onCommit, onCanc
               return (
                 <div key={row.id} className="files-review-card">
                   <div className="files-review-card-head">
-                    <span className="files-review-item">{row.source === "DOOR" ? "Door Foam" : "Spare Part"} · Item {row.item_no}</span>
-                    <span className="files-review-meta">
-                      {row.row_no ? `Row ${row.row_no} · ` : ""}
-                      SO {show(row.label?.sales_doc || row.system?.sales_doc)} · {show(row.label?.material_code || row.system?.material_code)}
+                    <span className="files-review-id">
+                      <span className="files-review-item">Item {row.item_no}</span>
+                      <span className="files-review-meta">
+                        {row.source === "DOOR" ? "Door Foam" : "Spare Part"}
+                        {row.row_no ? ` · Row ${row.row_no}` : ""}
+                        {" · "}SO {show(row.label?.sales_doc || row.system?.sales_doc)}
+                      </span>
                     </span>
                     <span className="files-review-choices">
                       {current.actions.map(([a, label]) => (
@@ -179,21 +265,17 @@ export default function FilesImportReview({ batch, busy, error, onCommit, onCanc
                     )
                   ) : (
                     <table className="files-review-diff">
-                      <thead><tr><th>Column</th><th>System</th><th>File</th>{action === "edit" && <th>New value</th>}</tr></thead>
+                      <thead><tr><th></th><th>System</th><th>File</th></tr></thead>
                       <tbody>
                         {columns.map((key) => {
                           const [oldV, newV] = row.diff[key];
                           return (
                             <tr key={key}>
-                              <td className="files-review-col">{key}</td>
+                              <td className="files-review-col">
+                                {key}
+                              </td>
                               <td className={action === "keep" ? "files-review-picked" : ""}>{show(oldV)}</td>
                               <td className={action === "apply" ? "files-review-picked" : ""}>{show(newV)}</td>
-                              {action === "edit" && (
-                                <td>
-                                  <input className="files-review-input" value={choice[row.id]?.values?.[key] ?? ""}
-                                    onChange={(e) => setValue(row, key, e.target.value)} />
-                                </td>
-                              )}
                             </tr>
                           );
                         })}
@@ -203,7 +285,6 @@ export default function FilesImportReview({ batch, busy, error, onCommit, onCanc
                   {row.result === "conflict" && action === "apply" && row.system?.finished_qty > 0 && (
                     <p className="files-review-warn-line"><AlertTriangle size={14} /> The system has {row.system.finished_qty} packed for this item. Using the file resets it to the file value.</p>
                   )}
-                  {(row.messages || []).length > 0 && <p className="files-review-msg">{row.messages.join(" · ")}</p>}
                 </div>
               );
             })}
@@ -218,8 +299,14 @@ export default function FilesImportReview({ batch, busy, error, onCommit, onCanc
         )}
 
         <footer className="files-review-foot">
-          <span className="files-review-foot-note">Dates as YYYY-MM-DD. The file will be updated.</span>
-          <button type="button" className="files-review-cancel" disabled={busy} onClick={onCancel}>Cancel upload</button>
+          {/* สรุปสิ่งที่จะเกิดเมื่อกด Save */}
+          <span className="files-review-foot-note">
+            <span className="files-review-stat"><b>{counts.new || 0}</b> new</span>
+            <span className="files-review-stat"><b>{plan.apply}</b> update</span>
+            <span className="files-review-stat"><b>{plan.keep}</b> keep</span>
+            {plan.delete > 0 && <span className="files-review-stat files-review-stat-del"><b>{plan.delete}</b> delete</span>}
+          </span>
+          <button type="button" className="files-review-cancel" disabled={busy} onClick={onCancel}>Cancel</button>
           <button type="button" className={confirmDelete ? "files-review-save-danger" : "files-review-save"} disabled={busy || !loaded} onClick={submit}>
             {busy ? <><span className="spinner" />Saving...</> : confirmDelete ? `Delete ${deleting.length} & save` : "Save"}
           </button>

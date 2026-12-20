@@ -44,6 +44,11 @@
     color: #0C5CA8;
   }
 
+  .confirm-dialog-icon-warning {
+    background-color: var(--color-amber-50);
+    color: var(--color-amber-600);
+  }
+
   .confirm-dialog-icon {
     width: 1.25rem;
     height: 1.25rem;
@@ -74,6 +79,11 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
     margin-top: 1.25rem;
+  }
+
+  /* ปุ่มเดียว (กล่องแจ้งอย่างเดียว) เต็มความกว้าง */
+  .confirm-dialog-actions > :only-child {
+    grid-column: 1 / -1;
   }
 
   .confirm-dialog-cancel-button {
@@ -136,6 +146,10 @@
 
 html[data-theme="dark"] .confirm-dialog-icon-danger {
   color: #f0a4ad;
+}
+
+html[data-theme="dark"] .confirm-dialog-icon-warning {
+  color: #f5c86a;
 }
 
 html[data-theme="dark"] .confirm-dialog-icon-primary {
