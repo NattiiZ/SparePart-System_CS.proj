@@ -265,3 +265,128 @@
   color: var(--ws-brand);
   background: var(--color-blue-50);
 }
+
+/* ---------- หัวคอลัมน์ในกล่อง (ชื่อเดียวกับใบ PL) ---------- */
+.packing-station-cno-tag {
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--ws-brand) 12%, transparent);
+  color: var(--ws-brand);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.packing-station-box-cols {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 2px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--ws-muted);
+  text-transform: uppercase;
+}
+
+.packing-station-box-col-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.packing-station-box-col-per {
+  width: 106px;
+  text-align: center;
+}
+
+.packing-station-box-col-total,
+.packing-station-box-total {
+  width: 56px;
+  text-align: right;
+}
+
+.packing-station-box-col-gap {
+  width: 28px;
+}
+
+.packing-station-box-cols + .packing-station-box-item {
+  border-top: 1px solid var(--color-slate-100);
+}
+
+.packing-station-box-total {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ws-ink);
+  white-space: nowrap;
+}
+
+.packing-station-locked-qty {
+  width: 106px;
+  text-align: center;
+}
+
+/* ---------- ในกล่องดูคล้ายแถวในใบ PL: กรอบช่อง + แถบหัวคอลัมน์ ---------- */
+.packing-station-box-items {
+  margin: 0 14px 12px;
+  padding: 0;
+  border: 1px solid var(--ws-line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.packing-station-box-cols {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ws-line);
+  background: color-mix(in oklab, var(--ws-muted) 9%, transparent);
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.packing-station-box-cols + .packing-station-box-item {
+  border-top: 0;
+}
+
+.packing-station-box-item {
+  border-radius: 0;
+}
+
+.packing-station-box-item + .packing-station-box-item {
+  border-top: 1px dashed var(--ws-line);
+}
+
+.packing-station-box-col-total,
+.packing-station-box-total {
+  width: 64px;
+  padding-left: 8px;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  border-left: 1px dashed var(--ws-line);
+}
+
+.packing-station-box-fields {
+  gap: 0;
+  margin: 0 14px 14px;
+  padding: 0;
+  border: 1px solid var(--ws-line);
+  border-radius: 6px;
+  background: transparent;
+  overflow: hidden;
+}
+
+.packing-station-box-fields > .packing-station-field {
+  padding: 0 10px 8px;
+}
+
+.packing-station-box-fields > .packing-station-field + .packing-station-field {
+  border-left: 1px dashed var(--ws-line);
+}
+
+.packing-station-box-fields > .packing-station-field > span:first-child {
+  margin: 0 -10px 4px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--ws-line);
+  background: color-mix(in oklab, var(--ws-muted) 9%, transparent);
+}

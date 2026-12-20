@@ -601,6 +601,14 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
 
   const deleteBox = boxes.find((b) => b.id === deleteBoxId);
 
+  // เลข C/NO. แบบใบ PL: นับต่อกันทุกกล่อง กล่องเหมือนกันหลายใบเป็นช่วง เช่น 2–3
+  const cnoLabels = new Map();
+  boxes.reduce((cursor, b) => {
+    const n = cartonsOf(b);
+    cnoLabels.set(b.id, n > 1 ? `${cursor}–${cursor + n - 1}` : String(cursor));
+    return cursor + n;
+  }, 1);
+
   return (
     <div className="packing-station-ws">
       {/* ---------- หัวหน้า ---------- */}
@@ -819,6 +827,7 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                       <div className="packing-station-box-title">
                         <Package className="packing-station-icon" />
                         <strong>Box {box.boxNo}</strong>
+                        <span className="packing-station-cno-tag" title="Carton number on the packing list">C/NO. {cnoLabels.get(box.id)}</span>
                         {n > 1 && <span className="packing-station-carton-tag">× {n} cartons</span>}
                         {active && <span className="packing-station-active-tag">Packing here</span>}
                         {!locked && boxIssues.get(box.id) && (
@@ -852,6 +861,13 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                       <p className="packing-station-box-empty">Empty — use the + buttons on the left to add items</p>
                     ) : (
                       <ul className="packing-station-box-items">
+                        {/* หัวคอลัมน์ชื่อเดียวกับใบ PL (Excel) */}
+                        <li className="packing-station-box-cols" aria-hidden="true">
+                          <span className="packing-station-box-col-name">Part / Name</span>
+                          <span className="packing-station-box-col-per">Q&apos;ty/Box</span>
+                          <span className="packing-station-box-col-total">Q&apos;ty</span>
+                          {!locked && <span className="packing-station-box-col-gap" />}
+                        </li>
                         {box.items.map((it) => {
                           const row = rowByKey.get(it.itemKey);
                           const total = Number(it.qty) || 0;
@@ -869,14 +885,8 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                                 <span className="packing-station-item-desc" title={it.description}>{it.description}</span>
                                 {hint?.key === hintKey && <span className="packing-station-hint">{hint.text}</span>}
                               </div>
-                              {n > 1 && (
-                                <span className="packing-station-per-carton-note">
-                                  per carton
-                                  <br />= {total.toLocaleString()} pcs
-                                </span>
-                              )}
                               {locked ? (
-                                <span className="packing-station-locked-qty">× {qty.toLocaleString()}</span>
+                                <span className="packing-station-locked-qty">{qty.toLocaleString()}</span>
                               ) : (
                                 <div className="packing-station-stepper" onClick={(e) => e.stopPropagation()}>
                                   <button
@@ -907,6 +917,9 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                                   </button>
                                 </div>
                               )}
+                              <span className="packing-station-box-total" title={n > 1 ? `${qty.toLocaleString()} × ${n} cartons` : undefined}>
+                                {total.toLocaleString()}
+                              </span>
                               {!locked && (
                                 <button
                                   type="button"
@@ -944,7 +957,7 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                         </div>
                       </label>
                       <label className="packing-station-field">
-                        <span>Net (kg)</span>
+                        <span>Net Weight (kg)</span>
                         <input
                           type="number" min="0" step="0.01" placeholder={locked ? "–" : "0.00"}
                           value={box.netWeight ?? ""} disabled={locked}
@@ -953,7 +966,7 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                         />
                       </label>
                       <label className="packing-station-field">
-                        <span>Gross (kg)</span>
+                        <span>Gross Weight (kg)</span>
                         <input
                           type="number" min="0" step="0.01" placeholder={locked ? "–" : "0.00"}
                           value={box.grossWeight ?? ""} disabled={locked}
@@ -962,7 +975,7 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                         />
                       </label>
                       <div className="packing-station-field" title="Cartons packed exactly like this one. Limited by the items still left to pack">
-                        <span>Identical cartons</span>
+                        <span>Q&apos;ty box</span>
                         {locked ? (
                           <input type="number" value={n} disabled readOnly />
                         ) : (
