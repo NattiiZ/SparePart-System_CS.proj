@@ -17,3 +17,6 @@ docs/order-import/test-files.zip
 
 # graphify (เครื่องมือวิเคราะห์โค้ด)
 graphify-out/
+
+# DB backups (contain password hashes)
+db-backups/

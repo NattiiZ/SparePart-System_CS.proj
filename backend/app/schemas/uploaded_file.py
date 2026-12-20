@@ -11,7 +11,7 @@ class UploadedFileResponse(BaseModel):
     content_type: str | None
     uploaded_at: datetime
     uploaded_by: str | None = None  # รหัสพนักงานคนอัปโหลด
-    # สัปดาห์ตัดยอดของการนำเข้าที่สร้างไฟล์นี้ (import_batches.lot_year / lot_week) ไม่ได้เก็บซ้ำในตารางไฟล์
+    # สัปดาห์ตัดยอดของการนำเข้าที่สร้างไฟล์นี้ (imports.cutoff_week)
     week_year: int | None = None
     week_no: int | None = None
 

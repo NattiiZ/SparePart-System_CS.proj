@@ -1,19 +1,13 @@
 // อัปไฟล์แบบตรวจก่อนบันทึก: preview -> (เลือกรายการ) -> commit / cancel
-import api, { uploadFile } from "./api";
+import api from "./api";
 import { IMPORT_FETCH_SIZE as PAGE } from "../config";
 
-// คืน null = ระบบยังไม่มีตารางนำเข้า (อัปแบบเดิมให้แล้ว)
-export async function previewUpload(file) {
+// planYear = ปีของแผนที่เลือกตอนอัปโหลด (ชื่อชีตไม่มีปี)
+export async function previewUpload(file, planYear) {
   const form = new FormData();
   form.append("file", file);
-
-  try {
-    return (await api.post("/imports/preview", form)).data;
-  } catch (err) {
-    if (err.response?.status !== 503) throw err;
-    await uploadFile(file);
-    return null;
-  }
+  if (planYear) form.append("plan_year", planYear);
+  return (await api.post("/imports/preview", form)).data;
 }
 
 export async function getImportRows(batchId, result) {

@@ -1,7 +1,7 @@
-# ตาราง Packing List: หัวใบ / รายการในใบ (ผูกกับ order_items) / กล่อง / ของในกล่อง
+# ตาราง Packing List: หัวใบ / รายการในใบ (ผูกกับ orders) / กล่อง / ของในกล่อง
 #
-# ข้อมูลของ order (SO, PO, Part, คำอธิบาย, จำนวนที่สั่ง) ไม่คัดลอกมาเก็บซ้ำ อ่านจาก order_items เสมอ
-# 1 รายการของ order อยู่ได้แค่ใบเดียว (UNIQUE order_item_id) ฐานข้อมูลกันซ้ำให้เอง
+# ข้อมูลของ order (SO, PO, Part, คำอธิบาย, จำนวนที่สั่ง) ไม่คัดลอกมาเก็บซ้ำ อ่านจาก orders เสมอ
+# 1 รายการของ order อยู่ได้แค่ใบเดียว (UNIQUE order_id) ฐานข้อมูลกันซ้ำให้เอง
 # กล่องกับรายการที่ใส่ในกล่องต้องเป็นของใบเดียวกัน (FK แบบหลายคอลัมน์)
 from sqlalchemy import (
     CheckConstraint, Column, Date, DateTime, ForeignKey, ForeignKeyConstraint, Integer, Numeric,
@@ -85,7 +85,7 @@ class PackingListItem(Base):
 
     __tablename__ = "packing_list_items"
     __table_args__ = (
-        UniqueConstraint("order_item_id", name="uq_packing_list_items_order_item"),
+        UniqueConstraint("order_id", name="uq_packing_list_items_order"),
         UniqueConstraint("id", "packing_list_id", name="uq_packing_list_items_id_list"),
         CheckConstraint("unit_price >= 0", name="ck_packing_list_items_price"),
     )
@@ -93,7 +93,7 @@ class PackingListItem(Base):
     id = Column(Integer, primary_key=True)
     packing_list_id = Column(Integer, ForeignKey("packing_lists.id", ondelete="CASCADE"), nullable=False, index=True)
     # RESTRICT: ลบรายการ order ที่อยู่ในใบแพ็คไม่ได้ (ต้องเอาออกจากใบก่อน)
-    order_item_id = Column(Integer, ForeignKey("order_items.id", ondelete="RESTRICT"), nullable=False)
+    order_id = Column(Integer, ForeignKey("orders.id", ondelete="RESTRICT"), nullable=False)
     # ลำดับรายการในใบ (ตามที่ผู้ใช้จัด)
     position = Column(SmallInteger, nullable=False, server_default="0")
 
@@ -101,7 +101,7 @@ class PackingListItem(Base):
     unit_price = Column(Numeric(14, 4))
 
     packing_list = relationship("PackingList", back_populates="items")
-    order_item = relationship("OrderItem", lazy="joined")
+    order = relationship("Order", lazy="joined")
 
 
 class PackingBox(Base):
