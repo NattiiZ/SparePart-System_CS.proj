@@ -49,7 +49,7 @@ function buildPriceRows(group, lines) {
     }));
 }
 
-export default function PackingPricePage({ group, onBack, onSaved }) {
+export default function PackingPricePage({ group, onBack, onSaved, onDone }) {
   const [lines, setLines] = useState([]);
   const [boxes, setBoxes] = useState([]); // ใช้ระบายสีแถวในชีตราคา
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -172,9 +172,15 @@ export default function PackingPricePage({ group, onBack, onSaved }) {
         const res = mode === "confirm"
           ? await confirmPrice(group.key, cleanPrices(pricesRef.current))
           : await reopenPrice(group.key);
+        // ยืนยันแล้ว = เหมือนหน้าแพ็ค: โหลดสถานะใหม่แล้วกลับหน้ารายการเลย / เปิดแก้ใหม่ = อยู่หน้าเดิม
+        if (mode === "confirm" && onDone) {
+          await onDone();
+          return null;
+        }
         await onSaved?.(mode !== "confirm"); // ตารางรายการโหลดสถานะราคาใหม่ (true = เปิดแก้ใหม่)
         return res;
       });
+      if (!data) return; // ออกจากหน้านี้แล้ว
       savedRef.current = versionRef.current;
       setRecord(data.price);
       setSaveState("idle");
@@ -256,9 +262,13 @@ export default function PackingPricePage({ group, onBack, onSaved }) {
             {record.confirmedAt ? ` on ${formatDateTime(record.confirmedAt)}` : ""}
             {record.confirmedBy?.name ? ` by ${record.confirmedBy.name}` : ""}. Prices are locked
           </span>
-          <button type="button" className="packing-station-link-btn" onClick={() => setDialog("reopen")}>
-            <RotateCcw className="packing-station-icon-xs" /> Reopen
-          </button>
+          {record.shipped ? (
+            <span> (shipped)</span>
+          ) : (
+            <button type="button" className="packing-station-link-btn" onClick={() => setDialog("reopen")}>
+              <RotateCcw className="packing-station-icon-xs" /> Reopen
+            </button>
+          )}
         </div>
       )}
 

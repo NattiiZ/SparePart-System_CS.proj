@@ -120,7 +120,8 @@ export function groupOrdersForPacking(ordersList) {
 
     return {
       ...group,
-      itemCount: total,
+      // แพ็คเสร็จแล้ว (Packed / Priced / Shipped) นับเฉพาะรายการที่แพ็คจริง ไม่นับรายการที่ยกเลิก
+      itemCount: statusTone === "done" ? active : total,
       activeCount: active,
       doneCount: done,
       totalQty,

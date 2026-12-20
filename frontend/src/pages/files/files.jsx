@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { runAction } from "../../utils/action-status";
 import { createPortal } from "react-dom";
 import { Calendar, CalendarRange, CheckCircle2, Download, Eye, FileSpreadsheet, FileUp, SearchX, Trash2 } from "lucide-react";
-import { getFiles, getFilePreview, deleteFile, downloadFile, downloadTemplate, getErrorMessage } from "../../services/api";
+import { getFiles, peekFiles, getFilePreview, deleteFile, downloadFile, downloadTemplate, getErrorMessage } from "../../services/api";
 import Dropdown from "../../components/dropdown";
 import ConfirmDialog from "../../components/confirm-dialog";
 import LoadingCenter from "../../components/loading-center";
@@ -33,7 +33,8 @@ function PreviewCell({ value }) {
 
 function FilesPage()
 {
-    const [files, setFiles] = useState([]);
+    // มีรายการเดิมในเครื่อง = แสดงทันที แล้วค่อยดึงของใหม่เบื้องหลัง (ไม่ค้างหน้า Loading)
+    const [files, setFiles] = useState(() => peekFiles() || []);
     const [search, setSearch] = useState("");
     const [weekFilter, setWeekFilter] = useState("");
     const [yearFilter, setYearFilter] = useState("");
@@ -75,16 +76,16 @@ function FilesPage()
         return () => { active = false; };
     }, [files]);
 
-    // updating = true: หลังอัปโหลด แสดง "Updating..." กลางตารางอย่างน้อยครู่หนึ่ง แล้วให้แถวใหม่ค่อยๆ เลื่อนขึ้นมา
-    const fetchFiles = async (updating = false) => {
+    // updating = true: หลังอัปโหลด ดึงรายการใหม่ทันที (ไม่ขึ้น Loading ซ้ำ) แล้วให้แถวใหม่ค่อยๆ เลื่อนขึ้นมา
+    // silent = true: มีรายการเดิมแสดงอยู่แล้ว ดึงใหม่เงียบๆ ไม่ขึ้น Loading
+    const fetchFiles = async (updating = false, silent = false) => {
         try {
-            setLoadingLabel(updating ? "Updating..." : "Loading data...");
-            setLoading(true);
+            if (!silent && !updating) {
+                setLoadingLabel("Loading data...");
+                setLoading(true);
+            }
             setError("");
-            const [data] = await Promise.all([
-                getFiles(),
-                updating ? new Promise((r) => setTimeout(r, 600)) : null,
-            ]);
+            const data = await getFiles();
             if (updating) {
                 setFiles((prev) => {
                     const old = new Set(prev.map((f) => f.id));
@@ -104,7 +105,7 @@ function FilesPage()
     };
 
     useEffect(() => {
-        fetchFiles();
+        fetchFiles(false, peekFiles() !== null);
     }, []);
 
     // เลือกไฟล์แล้วยังไม่อัปโหลด ให้ยืนยันก่อน
@@ -151,9 +152,11 @@ function FilesPage()
                 setReview(batch);
                 return;
             }
+            // ป็อปอัพปิดแล้ว: ขึ้น "Updating..." กลางตารางทันทีตลอดช่วงบันทึก + ดึงรายการใหม่ (หน้าไม่นิ่ง)
+            setLoadingLabel("Updating...");
+            setLoading(true);
             await commitImport(batch.id);
             setNotices(batch.summary?.file_warnings || []);
-            setUploading(false);
             await fetchFiles(true);
         }
         catch (err) {
@@ -167,6 +170,7 @@ function FilesPage()
         finally {
             setPendingUpload(null);
             setUploading(false);
+            setLoading(false);
         }
     };
 

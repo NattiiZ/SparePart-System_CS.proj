@@ -188,9 +188,11 @@ export default function PackingPage({ currentUser, onNavigate }) {
   const isAdmin = ["superadmin", "admin"].includes(currentUser?.role);
   const canPrice = ["superadmin", "admin", "sales"].includes(currentUser?.role);
   const priceView = currentUser?.role === "sales";
-  // SO ที่ยกเลิกไม่แสดง / ฝ่ายขายเห็นเฉพาะงานที่แพ็คเสร็จแล้ว (แท็บ ยังไม่ทำราคา / ทำราคาแล้ว)
+  // SO ที่ยกเลิก/ส่งแล้วไม่แสดง / ฝ่ายขายเห็นเฉพาะงานที่แพ็คเสร็จแล้ว (แท็บ ยังไม่ทำราคา / ทำราคาแล้ว)
   const tabOf = (group) => {
     if (group.statusTone === "cancel") return null;
+    // ส่งแล้ว = จบงานในหน้านี้ ไปอยู่หน้า Shipment (Shipped) ที่เดียว
+    if (recFor(group)?.shipDate) return null;
     if (priceView) {
       if (group.statusTone !== "done") return null;
       return recFor(group)?.priceStatus === "confirmed" ? "done" : "todo";
@@ -961,6 +963,11 @@ export default function PackingPage({ currentUser, onNavigate }) {
           <PackingPricePage
             group={priceTarget.group}
             onSaved={(reopened) => { if (reopened) markFollow(priceTarget.group); return refreshPacking(); }}
+            onDone={async () => {
+              // ยืนยันราคาแล้ว: โหลดสถานะใหม่ให้เสร็จก่อนค่อยกลับหน้ารายการ (เหมือนยืนยันแพ็ค)
+              await refreshPacking();
+              setPriceTarget(null);
+            }}
             onBack={() => {
               setPriceTarget(null);
               refreshPacking(); // สถานะราคาอาจเปลี่ยน ปุ่มในตารางต้องตาม
