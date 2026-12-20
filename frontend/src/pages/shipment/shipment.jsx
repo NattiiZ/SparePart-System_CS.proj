@@ -362,14 +362,16 @@ export default function ShipmentPage({ onNavigate }) {
       setShipError("Please fill in invoice, ship date and ship type");
       return;
     }
+    const target = shipTarget;
     try {
       setShipBusy(true);
+      setShipTarget(null); // ปิดฟอร์มก่อน ไม่ให้ซ้อน/เบลอกับวงหมุนกลางจอ
       await runAction("Saving shipment...", async () => {
-        await saveShipment({ key: shipTarget.key, invoiceNo, shipDate: shipForm.shipDate, shipMethod: shipForm.shipMethod });
-        setShipTarget(null);
+        await saveShipment({ key: target.key, invoiceNo, shipDate: shipForm.shipDate, shipMethod: shipForm.shipMethod });
         await loadData(true);
       });
     } catch (err) {
+      setShipTarget(target); // บันทึกไม่ผ่าน: เปิดฟอร์มกลับมาพร้อมค่าที่กรอกไว้
       setShipError(getErrorMessage(err, "Couldn't save the shipment details"));
     } finally {
       setShipBusy(false);
