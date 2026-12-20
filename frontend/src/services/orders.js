@@ -89,7 +89,7 @@ function parseOrdersFromPreviewRaw(previewData) {
   const pendingCol = findCol(rawHeaders, /^pending$/);
   const finishedCol = findCol(rawHeaders, /^fin(i)?shed$/);
   const itemCol = findCol(rawHeaders, /^item$|^no\.?$|so item/);
-  const custIdCol = findCol(rawHeaders, /^customer\s*id$|^line$/);
+  const custIdCol = findCol(rawHeaders, /^customer\s*id$/);
   const custCol = findCol(rawHeaders, /^name$|^customer$|^customer name$/);
   const poCol = findCol(rawHeaders, /customer.*purchase.*order|^po\.?\s*no|^po_number|^order\s*no/);
   // "Order Received / Type" = ช่องทางรับ Order (เช่น Email / FOC)

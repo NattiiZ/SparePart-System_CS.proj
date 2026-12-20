@@ -5,7 +5,7 @@ import { AlertTriangle, Info } from "lucide-react";
 
 import "../styles/components/confirm-dialog.css";
 // ป็อปอัพยืนยันก่อนทำรายการสำคัญ
-// tone: "danger" (แดง) | "primary" (ฟ้า)
+// tone: "danger" (แดง) | "primary" (ฟ้า) | "warning" (ไอคอนเหลือง ปุ่มฟ้า) / icon: ไอคอน lucide แทนค่าเริ่มต้นของ tone (ไม่ใส่ก็ได้)
 export default function ConfirmDialog({
   open,
   title,
@@ -14,6 +14,7 @@ export default function ConfirmDialog({
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
   tone = "primary",
+  icon,
   busy = false,
   onConfirm,
   onCancel,
@@ -59,7 +60,7 @@ export default function ConfirmDialog({
   if (!open) return null;
 
   const danger = tone === "danger";
-  const Icon = danger ? AlertTriangle : Info;
+  const Icon = icon || (danger ? AlertTriangle : Info);
 
   // วาดที่ body: ฉากเบลอคลุมทั้งจอ ไม่ถูกกรอบของหน้า (main) ตัดครึ่งล่าง
   return createPortal(
@@ -69,7 +70,7 @@ export default function ConfirmDialog({
     >
       <div ref={dialogRef} role="alertdialog" aria-modal="true" aria-label={title} tabIndex={-1} className="confirm-dialog-dialog">
         <div className={`confirm-dialog-icon-wrap ${
-          danger ? "confirm-dialog-icon-danger" : "confirm-dialog-icon-primary"
+          danger ? "confirm-dialog-icon-danger" : tone === "warning" ? "confirm-dialog-icon-warning" : "confirm-dialog-icon-primary"
         }`}>
           <Icon className="confirm-dialog-icon" />
         </div>
@@ -77,14 +78,17 @@ export default function ConfirmDialog({
         {message && <p className="confirm-dialog-message">{message}</p>}
         {children && <div className="confirm-dialog-body">{children}</div>}
         <div className="confirm-dialog-actions">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={busy}
-            className="confirm-dialog-cancel-button"
-          >
-            {cancelLabel}
-          </button>
+          {/* cancelLabel={null} = กล่องแจ้งอย่างเดียว มีปุ่มเดียว */}
+          {cancelLabel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              disabled={busy}
+              className="confirm-dialog-cancel-button"
+            >
+              {cancelLabel}
+            </button>
+          )}
           <button
             type="button"
             onClick={onConfirm}

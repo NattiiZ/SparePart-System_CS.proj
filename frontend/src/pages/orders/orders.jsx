@@ -454,19 +454,6 @@ function OrdersPage({ currentUser, onNavigate }) {
                 />
               </div>
 
-              {/* MOCK: ช่อง Submit date ไว้ดูขนาดเท่านั้น ยังไม่ผูกกับตาราง */}
-              <div className="filter-group orders-field-col">
-                <Dropdown
-                  filter="sm"
-                  prefix="Submit:"
-                  icon={CalendarRange}
-                  value="all"
-                  onChange={() => {}}
-                  title="Submit date (mock)"
-                  options={[{ value: "all", valueLabel: "All", label: "All" }]}
-                />
-              </div>
-
               {[["Packed", packedFilter, setPackedFilter, Package], ["Sent", sentFilter, setSentFilter, Truck]].map(([name, value, setter, icon]) => (
                 <div key={name} className="filter-group orders-field-col">
                   <Dropdown
