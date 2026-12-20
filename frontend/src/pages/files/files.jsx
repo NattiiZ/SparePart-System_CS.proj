@@ -469,7 +469,7 @@ function FilesPage()
                             <th className="files-fm-col-data files-fm-group-start">Upload Date</th>
                             <th className="files-fm-col-data">Time</th>
                             <th className="files-fm-col-data">Size</th>
-                            <th className="files-fm-col-data files-fm-group-start">Uploaded by</th>
+                            <th className="files-fm-col-data files-fm-group-start" title="User ID of the person who uploaded the file">Uploaded by (ID)</th>
                             <th className="files-filemanager-actions-col">Actions</th>
                             </tr>
                         </thead>

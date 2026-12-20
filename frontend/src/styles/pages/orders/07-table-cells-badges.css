@@ -79,8 +79,8 @@
 }
 
 .order-table .orders-th-right {
-  padding-left: 20px;
-  padding-right: 20px;
+  padding-left: 8px;
+  padding-right: 28px;
   text-align: right !important;
 }
 
@@ -139,8 +139,8 @@
 }
 
 .order-table .orders-cell-qty {
-  padding-left: 20px;
-  padding-right: 20px;
+  padding-left: 8px;
+  padding-right: 28px;
   text-align: right !important;
   font-weight: 600 !important;
 }
