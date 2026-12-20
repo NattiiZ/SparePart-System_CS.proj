@@ -517,6 +517,8 @@ def _price_out(db: Session, key: str) -> dict:
             "savedBy": _person(rec.price_saved_by, rec.price_saver),
             "confirmedAt": _iso(rec.price_confirmed_at),
             "confirmedBy": _person(rec.price_confirmed_by, rec.price_confirmer),
+            # ส่งแล้ว = ราคาล็อกถาวร (ออก Invoice ไปแล้ว)
+            "shipped": rec.ship_date is not None,
         }
     return {"lines": view["lines"], "boxes": view["boxes"], "price": price}
 
@@ -569,6 +571,8 @@ def reopen_price(body: KeyBody, db: Session = Depends(get_db), user: User = Depe
     rec = _price_record(db, body.key)
     if rec.price_status != "confirmed":
         raise HTTPException(409, "This price has not been confirmed")
+    if rec.ship_date is not None:
+        raise HTTPException(409, "This packing list has already been shipped. The price can no longer be changed")
     rec.price_status = "draft"
     rec.price_confirmed_at = None
     rec.price_confirmed_by = None
@@ -589,4 +593,18 @@ def save_shipment(body: ShipmentBody, db: Session = Depends(get_db), user: User 
     rec.ship_saved_at = rec.updated_at = _now()
     rec.ship_saved_by = user.user_id
     _commit(db, "save the shipment details")
+    return _out(db, body.key)
+
+
+# ยกเลิกการส่ง: ล้างข้อมูลการจัดส่ง ใบกลับไปแท็บ Not Shipped / Priced และ Reopen ราคาได้อีก
+@router.post("/shipment/cancel")
+def cancel_shipment(body: KeyBody, db: Session = Depends(get_db), user: User = Depends(require_price)):
+    rec = _load(db, body.key)
+    if not rec or rec.ship_date is None:
+        raise HTTPException(409, "This packing list has not been shipped")
+    rec.invoice_no = rec.ship_date = rec.ship_method = None
+    rec.ship_saved_at = None
+    rec.ship_saved_by = None
+    rec.updated_at = _now()
+    _commit(db, "cancel the shipment")
     return _out(db, body.key)

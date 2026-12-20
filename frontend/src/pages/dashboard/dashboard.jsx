@@ -11,7 +11,15 @@ import ResetFilterButton from "../../components/reset-filter";
 import "../../styles/pages/dashboard.css";
 
 const formatNumber = (n) => Number(n || 0).toLocaleString("en-US");
-const percent = (n, total) => (total ? Math.round((n / total) * 100) : 0);
+// ปกติเป็นจำนวนเต็ม / ใกล้ 0 หรือ 100 (ต่ำกว่า 1% / เกิน 99%) แสดงทศนิยม 1 ตำแหน่ง
+// มีอยู่จริงไม่ปัดเป็น 0 / ยังไม่ครบไม่ปัดเป็น 100 (ต่ำสุด 0.1 / สูงสุด 99.9)
+const percent = (n, total) => {
+  if (!total) return 0;
+  const raw = (n / total) * 100;
+  if (n > 0 && raw < 1) return Math.max(0.1, Math.round(raw * 10) / 10).toFixed(1);
+  if (n < total && raw > 99) return Math.min(99.9, Math.round(raw * 10) / 10).toFixed(1);
+  return Math.round(raw);
+};
 const orderWord = (n) => (n === 1 ? "order" : "orders");
 
 // สถานะ 4 ขั้น เรียงตามลำดับงานจริง (แท่งกราฟซ้อนจากบนลงล่างตามลำดับนี้ Shipped อยู่ติดฐาน)

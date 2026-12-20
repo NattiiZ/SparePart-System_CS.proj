@@ -13,6 +13,7 @@ import {
   SearchX,
   TriangleAlert,
   Truck,
+  Undo2,
 } from "lucide-react";
 import {
   getErrorMessage,
@@ -20,6 +21,7 @@ import {
   getOrderSheets,
   getPackingSummaries,
   saveShipment,
+  cancelShipment,
   peekPackingSummaries,
   watchOrderVersion,
 } from "../../services/api";
@@ -180,6 +182,10 @@ export default function ShipmentPage({ onNavigate }) {
   const [shipForm, setShipForm] = useState({ invoiceNo: "", shipDate: "", shipMethod: "" });
   const [shipBusy, setShipBusy] = useState(false);
   const [shipError, setShipError] = useState("");
+  // ยกเลิกการส่ง: ปิดฟอร์มก่อน แล้วเปิดกล่องยืนยันแยก (ไม่ซ้อนกัน 2 ชั้น)
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [cancelError, setCancelError] = useState("");
 
   const loadData = async (silent = false) => {
     try {
@@ -341,7 +347,7 @@ export default function ShipmentPage({ onNavigate }) {
   };
 
   const openShipForm = (g, rec) => {
-    setShipTarget({ key: rec.key, label: `${g.poNo} / ${g.so}` });
+    setShipTarget({ key: rec.key, label: `${g.poNo} / ${g.so}`, shipped: Boolean(rec.shipDate), invoiceNo: rec.invoiceNo });
     setShipForm({
       invoiceNo: rec.invoiceNo || "",
       shipDate: rec.shipDate || new Date().toISOString().slice(0, 10),
@@ -367,6 +373,30 @@ export default function ShipmentPage({ onNavigate }) {
       setShipError(getErrorMessage(err, "Couldn't save the shipment details"));
     } finally {
       setShipBusy(false);
+    }
+  };
+
+  const openCancelShipment = () => {
+    setCancelTarget(shipTarget);
+    setCancelError("");
+    setShipTarget(null);
+  };
+
+  const submitCancelShipment = async () => {
+    const target = cancelTarget;
+    try {
+      setCancelBusy(true);
+      setCancelError("");
+      setCancelTarget(null); // ปิดกล่องยืนยันก่อน ไม่ให้ซ้อนกับวงหมุนกลางจอ
+      await runAction("Cancelling shipment...", async () => {
+        await cancelShipment(target.key);
+        await loadData(true);
+      });
+    } catch (err) {
+      setCancelTarget(target);
+      setCancelError(getErrorMessage(err, "Couldn't cancel the shipment"));
+    } finally {
+      setCancelBusy(false);
     }
   };
 
@@ -696,7 +726,35 @@ export default function ShipmentPage({ onNavigate }) {
             </div>
           </div>
           {shipError && <p className="shipment-error">{shipError}</p>}
+          {shipTarget?.shipped && (
+            <button
+              type="button"
+              className="shipment-cancel-btn"
+              disabled={shipBusy}
+              onClick={openCancelShipment}
+            >
+              <Undo2 className="packing-icon-sm" />
+              Cancel shipment
+            </button>
+          )}
         </div>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={Boolean(cancelTarget)}
+        tone="danger"
+        title="Cancel this shipment?"
+        message={`${cancelTarget?.label || ""}${cancelTarget?.invoiceNo ? ` (Invoice ${cancelTarget.invoiceNo})` : ""}`}
+        confirmLabel="Cancel shipment"
+        cancelLabel="Keep"
+        busy={cancelBusy}
+        onConfirm={submitCancelShipment}
+        onCancel={() => setCancelTarget(null)}
+      >
+        <p className="shipment-cancel-note">
+          The invoice, ship date and ship type will be cleared. The orders go back to Not Shipped and the price can be reopened.
+        </p>
+        {cancelError && <p className="shipment-error">{cancelError}</p>}
       </ConfirmDialog>
     </div>
   );

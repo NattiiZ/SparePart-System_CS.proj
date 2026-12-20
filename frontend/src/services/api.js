@@ -269,6 +269,7 @@ export const logout = async () => {
 
 export const getFiles = async () => {
   const response = await api.get("/files/");
+  remember("files", response.data);
   return response.data;
 };
 
@@ -337,6 +338,7 @@ export const peekOrderSheet = (sheet) => {
   return hit && hit.version === peekOrderSheets()?.version && hit.data?.item_ids ? hit.data : null;
 };
 export const peekPackingSummaries = () => memo.get("packing") ?? null;
+export const peekFiles = () => memo.get("files") ?? null;
 export const clearDataCache = () => {
   memo.clear();
   idbRun("readwrite", (st) => st.clear());
@@ -494,6 +496,7 @@ export const getPriceRecord = async (key) => (await api.get("/packing/price", { 
 export const savePrice = async (key, prices) => (await api.put("/packing/price", { key, prices })).data;
 export const confirmPrice = async (key, prices) => (await api.post("/packing/price/confirm", { key, prices })).data;
 export const saveShipment = async (body) => (await api.put("/packing/shipment", body)).data;
+export const cancelShipment = async (key) => (await api.post("/packing/shipment/cancel", { key })).data;
 export const reopenPrice = async (key) => (await api.post("/packing/price/reopen", { key })).data;
 
 export const deleteFile = async (fileId) => {

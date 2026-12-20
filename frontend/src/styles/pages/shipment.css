@@ -50,6 +50,35 @@
   font-size: 12px;
 }
 
+/* ===== ยกเลิกการส่ง (ปุ่มในฟอร์ม + ข้อความในป็อปอัพยืนยัน) ===== */
+.shipment-cancel-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-red-600);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.shipment-cancel-btn:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.shipment-cancel-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.shipment-cancel-note {
+  margin: 0;
+  font-size: 13px;
+  text-align: left;
+}
+
 /* ===== ปุ่มเลือกวิธีจัดส่ง ===== */
 .shipment-methods {
   display: flex;
