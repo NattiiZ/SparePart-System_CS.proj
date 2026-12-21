@@ -35,6 +35,10 @@ from app.services.packing.list_export import build_packing_list_xlsx, safe_packi
 
 logger = logging.getLogger(__name__)
 
+# ค่าสูงสุดของชนิดคอลัมน์ใน DB (integer / smallint) เกินนี้ DB จะ error
+MAX_INT = 2_147_483_647
+MAX_SMALLINT = 32_767
+
 router = APIRouter(
     prefix="/packing",
     tags=["Packing"],
@@ -111,7 +115,7 @@ def _item_id(key: str) -> int:
         value = int(str(key).strip())
     except ValueError:
         raise HTTPException(400, f"Unknown item {key}. Refresh the page and try again")
-    if value <= 0:
+    if not 0 < value <= MAX_INT:
         raise HTTPException(400, f"Unknown item {key}. Refresh the page and try again")
     return value
 
@@ -237,11 +241,13 @@ def _resolve(db: Session, body: PackingBody):
     packed: dict[int, int] = {}
     box_nos = set()
     for box in body.boxes:
-        if box.boxNo in box_nos or box.boxNo < 1:
+        if box.boxNo in box_nos or not 1 <= box.boxNo <= MAX_SMALLINT:
             raise HTTPException(400, f"Box number {box.boxNo} is invalid or used twice")
         box_nos.add(box.boxNo)
         if box.cartonCount < 1:
             raise HTTPException(400, f"Box {box.boxNo}: carton count must be at least 1")
+        if box.cartonCount > MAX_SMALLINT:
+            raise HTTPException(400, f"Box {box.boxNo}: carton count is too large")
         seen = set()
         for it in box.items:
             item_id = _item_id(it.itemKey)
@@ -587,9 +593,12 @@ def save_shipment(body: ShipmentBody, db: Session = Depends(get_db), user: User 
     rec = _load(db, body.key)
     if not rec or rec.price_status != "confirmed":
         raise HTTPException(409, "Confirm the price first, then enter the shipment details")
-    rec.invoice_no = body.invoiceNo.strip()
+    invoice_no, ship_method = body.invoiceNo.strip(), body.shipMethod.strip()
+    if not invoice_no or not ship_method:
+        raise HTTPException(400, "Enter the invoice number and the shipping method")
+    rec.invoice_no = invoice_no
     rec.ship_date = body.shipDate
-    rec.ship_method = body.shipMethod.strip()
+    rec.ship_method = ship_method
     rec.ship_saved_at = rec.updated_at = _now()
     rec.ship_saved_by = user.user_id
     _commit(db, "save the shipment details")
