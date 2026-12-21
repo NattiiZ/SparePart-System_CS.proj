@@ -48,7 +48,7 @@ def _upload_remote(stored_filename: str, path: Path):
     _remote_request("PUT", stored_filename, path.read_bytes())
 
 
-async def save_excel_file(file: UploadFile):
+def save_excel_file(file: UploadFile):
     if not file.filename:
         raise ValueError("Filename is required")
 
@@ -67,7 +67,7 @@ async def save_excel_file(file: UploadFile):
     try:
         with file_path.open("wb") as buffer:
             while True:
-                chunk = await file.read(1024 * 1024)
+                chunk = file.file.read(1024 * 1024)
 
                 if not chunk:
                     break
@@ -110,7 +110,7 @@ async def save_excel_file(file: UploadFile):
         raise
 
     finally:
-        await file.close()
+        file.file.close()
 
 
 @contextmanager
