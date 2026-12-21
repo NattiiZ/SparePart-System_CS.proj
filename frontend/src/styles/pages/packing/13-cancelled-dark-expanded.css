@@ -48,10 +48,6 @@ html[data-theme="dark"] .packing-multi-val {
   background: rgba(148, 163, 184, .14);
 }
 
-html[data-theme="dark"] .packing-combo-count {
-  background: #ecfdf5;
-}
-
 html[data-theme="dark"] .packing-confirm-icon {
   background: rgba(59, 130, 246, .15);
   color: #93bfe8;

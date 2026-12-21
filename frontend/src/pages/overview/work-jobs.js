@@ -61,7 +61,7 @@ export function buildStages(orders, packing) {
     const waiting = stage === "sent" ? items : items.filter(stage === "pack" ? needsPacking : isOpen);
     const dueThisWeek = items.some((o) => o.daysLeft !== null && o.daysLeft >= week.from && o.daysLeft <= week.to);
     const next = waiting.filter((o) => o.daysLeft !== null).sort((a, b) => a.daysLeft - b.daysLeft)[0];
-    const progress = packedProgress(rec, { so: String(first.so).trim() || "-", week: weekLabelOf(first.week) });
+    const progress = packedProgress(rec, { poNo: String(first.poNo || "-").trim() || "-", so: String(first.so).trim() || "-", week: weekLabelOf(first.week) });
     stages[stage].push({
       key: id,
       stage,

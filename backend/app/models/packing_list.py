@@ -37,7 +37,7 @@ class PackingList(Base):
 
     id = Column(Integer, primary_key=True)
 
-    # คีย์ที่หน้าเว็บใช้เปิดใบ: ใบปกติ = สัปดาห์__PO__SO__ลูกค้า / ใบรวม = combo__PO__ลูกค้า__เลขสุ่ม
+    # คีย์ที่หน้าเว็บใช้เปิดใบ: ใบปกติ = สัปดาห์__PO__SO__ลูกค้า / ใบรวม = combo__PO แรก__ลูกค้า__เลขสุ่ม (รวมหลาย PO ได้)
     group_key = Column(String(500), unique=True, nullable=False)
 
     status = Column(String(10), nullable=False, server_default="draft")

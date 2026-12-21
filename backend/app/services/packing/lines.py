@@ -69,6 +69,9 @@ def header_of(lines: list[dict]) -> dict:
     if not lines:
         return {"customer": "-", "poNo": "-", "so": "-", "week": "-"}
     first = lines[0]
+    # ใบรวมหลาย PO: แสดงทุก PO / ทุกลูกค้า (เรียงแบบเดียวกับ buildCombo ของหน้าเว็บ)
+    pos = sorted({str(ln["poNo"]).strip() or "-" for ln in lines})
+    customers = sorted({str(ln["customer"]).strip() or "-" for ln in lines})
     sos = sorted({str(ln["so"]).strip() or "-" for ln in lines})
     weeks = sorted({week_number(ln["week"]) for ln in lines} - {0})
     if not weeks:
@@ -78,8 +81,8 @@ def header_of(lines: list[dict]) -> dict:
     else:
         week = f"W{weeks[0]:02d}–W{weeks[-1]:02d}"
     return {
-        "customer": str(first["customer"]).strip() or "-",
-        "poNo": str(first["poNo"]).strip() or "-",
+        "customer": ", ".join(customers),
+        "poNo": ", ".join(pos),
         "so": ", ".join(sos),
         "week": week,
     }

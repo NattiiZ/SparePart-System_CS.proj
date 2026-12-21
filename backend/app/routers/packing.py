@@ -196,7 +196,7 @@ def _summary(rec: PackingList, view: dict) -> dict:
     parts = {}
     if combo:
         for ln in lines:
-            part = parts.setdefault((ln["so"], ln["week"]), {"so": ln["so"], "week": ln["week"], "packed": 0, "pending": 0})
+            part = parts.setdefault((ln["poNo"], ln["so"], ln["week"]), {"poNo": ln["poNo"], "so": ln["so"], "week": ln["week"], "packed": 0, "pending": 0})
             part["packed"] += ln["packed"]
             part["pending"] += ln["pending"]
     return {
@@ -294,8 +294,8 @@ def _check_complete(body: PackingBody, items: dict, packed: dict) -> None:
 def _check_combo(body: PackingBody, items: dict, builder: LineBuilder) -> None:
     if body.members is None and not _is_combo(body.key):
         return
-    subs = {sub_key(builder.line(item)) for item in items.values()}
-    if len(subs) < 2:
+    lines = [builder.line(item) for item in items.values()]
+    if len({sub_key(ln) for ln in lines}) < 2:
         raise HTTPException(400, "Select at least 2 SOs to pack together")
 
 
@@ -378,7 +378,10 @@ def _xlsx(rec: PackingList, view: dict, with_prices: bool = False) -> Response:
         "boxes": view["boxes"],
         "lines": view["lines"],
     })
-    filename = safe_packing_filename(header["poNo"], header["week"])
+    # ใบรวมหลาย PO: ชื่อไฟล์ใช้ PO แรก + จำนวนที่เหลือ (ใส่ครบจะยาวจนโดนตัด)
+    pos = sorted({str(ln["poNo"]).strip() for ln in view["lines"]})
+    po_label = f"{pos[0]} +{len(pos) - 1}PO" if len(pos) > 1 else header["poNo"]
+    filename = safe_packing_filename(po_label, header["week"])
     return Response(
         content=content,
         media_type=XLSX_MEDIA_TYPE,

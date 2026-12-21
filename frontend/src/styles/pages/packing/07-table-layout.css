@@ -1,7 +1,7 @@
 /* แถบเลื่อนตารางหน้า Packing: แบบมาตรฐาน มีลูกศรสามเหลี่ยมที่ปลาย (เหมือนหน้า Orders และธีมมืด) */
-.packing-scroll {
+.table-scroll.packing-scroll {
   overflow-y: scroll;
-  /* แถบเลื่อนแนวตั้งแสดงตลอด: ไม่มีช่องว่างขวา ตารางไม่ขยับ */
+  /* แถบเลื่อนแนวตั้งแสดงตลอด: คอลัมน์ตรงกันทุกแท็บ (ใช้ 2 class ให้ชนะ .table-scroll ใน common.css) */
   scrollbar-gutter: auto;
   scrollbar-color: var(--color-slate-400) var(--color-slate-100);
 }
@@ -62,6 +62,30 @@
 
 .packing-table tr > .packing-cell-sub {
   padding-left: 22px !important;
+}
+
+/* ช่องติ๊กเลือก PO หน้าแถว (เฉพาะคนที่แพ็คได้) */
+.packing-table tr > .packing-cell-pick {
+  padding-left: 42px !important;
+}
+
+.packing-table td.packing-cell-pick {
+  position: relative;
+}
+
+/* พื้นที่กดเต็มความสูงแถว ติ๊กง่ายไม่พลาดไปกางแถว */
+.packing-po-pick {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42px;
+  display: flex;
+  align-items: center;
+  padding-left: 16px;
+  cursor: pointer;
+}
+
+.packing-po-pick .packing-sub-pick {
+  margin: 0;
 }
 
 .packing-table tr > :nth-child(2) {

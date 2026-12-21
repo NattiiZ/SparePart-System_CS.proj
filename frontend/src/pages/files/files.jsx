@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Calendar, CalendarRange, CheckCircle2, Download, Eye, FileSpreadsheet, FileUp, SearchX, Trash2 } from "lucide-react";
 import { getFiles, peekFiles, getFilePreview, deleteFile, downloadFile, downloadTemplate, getErrorMessage } from "../../services/api";
 import Dropdown from "../../components/dropdown";
+import TableCount from "../../components/table-count";
 import ConfirmDialog from "../../components/confirm-dialog";
 import LoadingCenter from "../../components/loading-center";
 import EmptyState from "../../components/empty-state";
@@ -563,7 +564,7 @@ function FilesPage()
                     </div>
 
                     <div className="table-footer">
-                        Showing {filteredFiles.length} of {files.length} files
+                        <TableCount shown={filteredFiles.length} total={files.length} unit="files" />
                         <button onClick={fetchFiles} className="refresh-button">↻ Refresh</button>
                     </div>
                     </div>

@@ -6,6 +6,7 @@ import { getErrorMessage, getOrderSheet, getOrderSheets, peekOrderSheet, watchOr
 import { ORDER_TYPES, getParam, getSearchParam, setParams } from "../../utils/route";
 import { longestTexts } from "../../utils/longest-texts";
 import ColumnSizer from "../../components/column-sizer";
+import TableCount from "../../components/table-count";
 import Dropdown from "../../components/dropdown";
 import { CalendarRange, CheckSquare, FileX, FolderUp, ChevronDown, ChevronUp, ChevronsUpDown, Package, SearchX, TriangleAlert, Truck } from "lucide-react";
 
@@ -579,7 +580,7 @@ function OrdersPage({ currentUser, onNavigate }) {
             </div>
           )}
           <div className="table-footer">
-            <span>{loading || error || noFile ? "" : `${urgentOnly ? "Urgent only • " : ""}Showing ${filteredOrders.length.toLocaleString()} of ${orders.length.toLocaleString()} orders`}</span>
+            {!loading && !error && !noFile && <TableCount shown={filteredOrders.length} total={orders.length} unit="orders">{urgentOnly && "Urgent only"}</TableCount>}
             {selectMode && <span className="orders-row-select-hint">Tip: Shift+click to select a range</span>}
             {!loading && !error && !noFile && filteredOrders.length > PAGE && (
               <Pager from={pageStart + 1} to={Math.min(pageStart + PAGE, filteredOrders.length)} total={filteredOrders.length}

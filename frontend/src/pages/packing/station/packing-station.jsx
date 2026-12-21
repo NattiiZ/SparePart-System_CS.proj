@@ -225,7 +225,7 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
       po_no: group.poNo || "-",
       so: String(group.so || "-"),
       week: group.week || "-",
-      // ใบรวมหลาย SO ของ PO เดียวกัน
+      // ใบรวมหลาย SO / หลาย PO
       ...(group.members ? { members: group.members } : {}),
       boxes: outBoxes,
       lines: packableItems.map((it) => ({
@@ -705,7 +705,7 @@ export default function PackingWorkstation({ group, onBack, onDone, onSaved }) {
                       <span className="packing-station-item-code">
                         {row.haierPartNo !== "-" ? row.haierPartNo : row.partNo}
                         {/* ใบรวมหลาย SO: บอกว่าชิ้นนี้มาจาก SO ไหน */}
-                        {group.members && <small className="packing-station-itemSo">SO {row.so}</small>}
+                        {group.members && <small className="packing-station-itemSo">{group.poCount > 1 ? `PO ${row.poNo} · ` : ""}SO {row.so}</small>}
                       </span>
                       <span className="packing-station-item-desc" title={row.description}>{row.description}</span>
                       <div className="packing-station-item-progress">

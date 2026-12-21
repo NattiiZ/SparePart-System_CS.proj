@@ -2,6 +2,7 @@
 
 รูปแบบทุกช่อง (ฟอนต์ สี เส้นขอบ ความกว้าง/สูง การรวมช่อง) มาจากไฟล์ตัวอย่างจริง อยู่ใน list_layout.py
 """
+from copy import copy
 from datetime import datetime
 from io import BytesIO
 import re
@@ -168,6 +169,11 @@ def _write_packing_sheet(ws, payload: dict) -> None:
     ws.row_dimensions[5].height = 48
     for rng in ("A1:Q1", "A2:B2", "E2:G2", "H2:Q2", "E3:G3", "H3:N3", "P3:Q3", "J4:N5"):
         ws.merge_cells(rng)
+    # ใบรวมหลาย PO / หลายลูกค้า: ข้อความยาว ย่อตัวอักษรให้พอดีช่อง
+    for ref in ("E2", "H2"):
+        align = copy(ws[ref].alignment)
+        align.shrink_to_fit = True
+        ws[ref].alignment = align
     for c in range(1, 21):
         if not 10 <= c <= 14:
             ws.merge_cells(start_row=4, start_column=c, end_row=5, end_column=c)

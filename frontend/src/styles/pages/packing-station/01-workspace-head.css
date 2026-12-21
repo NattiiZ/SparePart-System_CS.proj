@@ -80,6 +80,7 @@
 }
 
 .packing-station-head-title h1 {
+  overflow-wrap: anywhere;
   font-size: 20px;
   font-weight: 700;
   color: var(--ws-ink);
@@ -104,9 +105,11 @@
 
 /* แท็ก SO / Week ฝั่งขวา: ขอบชัด ข้อความอยู่ในกรอบพอดี */
 .packing-station-meta-tag {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
+  /* ใบรวมหลาย SO: ข้อความยาวตัดด้วย ... (ชี้ดูเต็มได้) */
+  display: inline-block;
+  max-width: min(420px, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
   height: 30px;
   padding: 0 12px;
   border: 1px solid var(--ws-line);
@@ -120,6 +123,7 @@
 }
 
 .packing-station-meta-tag small {
+  margin-right: 6px;
   font-size: 11px;
   font-weight: 600;
   color: var(--ws-muted);
