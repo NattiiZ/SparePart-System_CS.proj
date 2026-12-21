@@ -11,17 +11,28 @@ export default function TabIndicator({ value, variant = "line" }) {
   useLayoutEffect(() => {
     const el = ref.current;
     const box = el.parentElement;
-    const place = () => {
+    let last = "";
+    // slide = เลื่อนไปแบบมี transition เฉพาะตอนสลับแท็บ
+    const place = (slide) => {
       const tab = box.querySelector(":scope > [data-tab-on]");
       if (!tab) return;
       const height = variant === "line" ? 2 : tab.offsetHeight;
-      el.style.width = `${tab.offsetWidth}px`;
-      el.style.height = `${height}px`;
-      el.style.transform = `translate(${tab.offsetLeft}px, ${tab.offsetTop + tab.offsetHeight - height}px)`;
+      const next = [tab.offsetWidth, height, tab.offsetLeft, tab.offsetTop + tab.offsetHeight - height];
+      if (String(next) === last) return; // ตำแหน่งเดิม ไม่แตะ (observer เรียกครั้งแรกเสมอ จะไปตัดการเลื่อนที่กำลังเล่น)
+      last = String(next);
+      if (!slide) el.style.transition = "none";
+      el.style.width = `${next[0]}px`;
+      el.style.height = `${next[1]}px`;
+      el.style.transform = `translate(${next[2]}px, ${next[3]}px)`;
+      if (!slide) {
+        void el.offsetWidth; // บังคับให้วางตำแหน่งก่อนคืน transition
+        el.style.transition = "";
+      }
     };
-    place();
-    // ความกว้างแท็บเปลี่ยนได้เอง (จำนวนในแท็บ, ขนาดจอ, ฟอนต์โหลดเสร็จ)
-    const observer = new ResizeObserver(place);
+    // เปิดหน้า/รีเฟรช: วางตรงแท็บที่เลือกทันที ไม่วิ่งมาจากมุมซ้าย
+    place("ready" in el.dataset);
+    // ความกว้างแท็บเปลี่ยนได้เอง (จำนวนในแท็บ, ขนาดจอ, ฟอนต์โหลดเสร็จ): ขยับตามทันที ไม่วิ่ง
+    const observer = new ResizeObserver(() => place(false));
     observer.observe(box);
     box.querySelectorAll(":scope > button").forEach((b) => observer.observe(b));
     // เริ่มเลื่อนแบบมี transition หลังวางครั้งแรกแล้ว เปิดหน้ามาไม่วิ่งจากมุมซ้าย

@@ -215,24 +215,6 @@ html[data-theme="dark"] .packing-sub-tag-urgent {
   }
 }
 
-/* ปุ่มแพ็คที่เลือก: จำนวนเป็นป้ายขาว ตัวเขียวเข้ม */
-.packing-combo-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  margin: 0 -1px;
-  border-radius: 999px;
-  background: #fff;
-  color: var(--color-emerald-700, #047857);
-  font-size: 11.5px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
 /* แถว SO ที่ติ๊กเลือก: พื้นฟ้าเข้มกว่าแถว SO ปกติ + แถบซ้ายสีแบรนด์เต็ม (โทนเดียวกับกลุ่ม PO) */
 .packing-subRowPicked td {
   background: color-mix(in srgb, var(--brand, #0c5ca8) 17%, var(--color-white)) !important;

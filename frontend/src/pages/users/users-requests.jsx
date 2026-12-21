@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { runAction } from "../../utils/action-status";
 import { Check, CheckCircle2, ChevronDown, KeyRound, Link2, X, XCircle } from "lucide-react";
 import EmptyState from "../../components/empty-state";
+import TableCount from "../../components/table-count";
 import ConfirmDialog from "../../components/confirm-dialog";
 import TabIndicator from "../../components/tab-indicator";
 import {
@@ -42,7 +43,7 @@ const formatDate = (value) =>
 export default function UsersResetRequestsPanel({ onLink, initialPending = null }) {
   // แท็บอ่าน/เก็บใน URL (?tab=approved)
   const [tab, setTab] = useState(() => getParam("tab", TABS, "pending"));
-  const [switched, setSwitched] = useState(false); // สลับแท็บย่อยแล้ว (เปิดหน้าครั้งแรกทั้งแผงเด้งอยู่แล้ว ไม่เด้งซ้อน)
+  const [switched, setSwitched] = useState(false); // สลับแท็บย่อยแล้ว (เปิดหน้าครั้งแรกทั้งแผงเด้งอยู่แล้ว ไม่เล่นซ้อน)
   // โหลดทั้งสองแท็บไว้ล่วงหน้า สลับแท็บแล้วขึ้นทันที (null = ยังโหลดไม่เสร็จ)
   const [lists, setLists] = useState({ pending: initialPending, approved: null });
   const rows = lists[tab];
@@ -129,18 +130,17 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null 
   // เปิดหน้า: รอข้อมูลชุดแรกก่อน แท็บย่อยกับเนื้อหาจะได้ค่อยๆ เข้าพร้อมกันทั้งแผง
   if (!rows && !switched) return null;
 
+  // โครงเดียวกับแท็บ Account requests (class users-... จาก users.css) ต่างแค่ป้ายผลเทียบข้อมูลแทน Department
   return (
-    <div className="users-requests-panel fit-grow">
-      <div className="users-requests-tabs">
+    <>
+      <div className="users-tabs">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             data-tab-on={tab === t.id || undefined}
             onClick={() => changeTab(t.id)}
-            className={`users-requests-tab ${
-              tab === t.id ? "users-requests-tab-active" : "users-requests-tab-idle"
-            }`}
+            className={`users-tab ${tab === t.id ? "users-tab-active" : "users-tab-idle"}`}
           >
             {t.label}
           </button>
@@ -148,116 +148,102 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null 
         <TabIndicator value={tab} variant="pill" />
       </div>
 
-      {/* {tab === "approved" && (
-        <p className="px-3 py-2 text-xs text-[#0C5CA8] bg-blue-50 border-l-4 border-[#0C5CA8] rounded-r-lg">Approved. Waiting for the user to set a new password</p>
-      )} */}
+      {error && <div className="users-error">{error}</div>}
 
-      {error && <div className="users-requests-error">{error}</div>}
-
-      {rows && (
-      <div key={tab} className={`users-requests-panel fit-grow ${switched ? "tab-rise" : ""}`}>
-      {rows.length === 0 && (
-        <div className="users-requests-empty">
+      <div key={tab} className={`table-card ${switched ? "tab-swap" : ""}`}>
+      <div className="table-scroll">
+        {rows?.length === 0 && (
           <EmptyState
             icon={KeyRound}
             title={tab === "pending" ? "No pending password reset requests" : "No approved requests yet"}
             desc={tab === "pending" ? "Password reset requests will appear here" : "Approved requests will appear here"}
           />
-        </div>
-      )}
-
-      <div className="users-requests-list fit-list">
-      {rows.map((row) => {
-        const busy = busyId === row.id;
-        const allMatch = row.matches && FIELDS.every((f) => row.matches[f.key]);
-        // แท็บApproved แสดงแบบย่ออย่างเดียว ไม่ต้องขยาย
-        const expandable = tab === "pending";
-        const open = expandable && expanded.has(row.id);
-        const badge = !expandable
-          ? null
-          : !row.account
-          ? { label: "Account not found", cls: "users-requests-badge-missing" }
-          : allMatch
-            ? { label: "All data matches", cls: "users-requests-badge-match" }
-            : { label: "Some fields do not match", cls: "users-requests-badge-mismatch" };
-
-        return (
-          <div key={row.id} className="users-requests-card">
-            <div className="users-requests-card-head">
-              <button type="button" onClick={() => expandable && toggle(row.id)} aria-expanded={expandable ? open : undefined}
-                className={`users-requests-card-toggle ${expandable ? "users-requests-clickable" : "users-requests-static"}`}>
-                {expandable && <ChevronDown className={`users-requests-chevron ${open ? "users-requests-chevron-open" : ""}`} />}
-                <div className="users-requests-shrink-box">
-                  <p className="users-requests-card-title">
-                    <span className="users-requests-mono-bold">{row.submitted.employee_id}</span>
-                    <span className="users-requests-gap-left">{row.submitted.first_name} {row.submitted.last_name}</span>
-                  </p>
-                  <p className="users-requests-card-meta">Requested {formatDate(row.created_at)}</p>
-                </div>
-                {badge && <span className={`users-requests-badge ${badge.cls}`}>{badge.label}</span>}
-              </button>
-
-              <div className="users-requests-card-actions">
-                {tab === "pending" && (
+        )}
+        {rows?.map((row) => {
+          const busy = busyId === row.id;
+          const allMatch = row.matches && FIELDS.every((f) => row.matches[f.key]);
+          // แท็บ Approved ไม่ต้องเทียบข้อมูลแล้ว
+          const pending = tab === "pending";
+          const wrong = FIELDS.filter((f) => row.matches && !row.matches[f.key]).map((f) => f.label);
+          const open = pending && expanded.has(row.id);
+          const badge = !row.account
+            ? { label: "No account", cls: "users-requests-badge-missing" }
+            : allMatch
+              ? { label: "Match", cls: "users-requests-badge-match" }
+              : { label: "Mismatch", cls: "users-requests-badge-mismatch" };
+          return (
+            <div key={row.id} className="users-item">
+              <div className="users-item-person">
+                <p className="users-item-name">{row.submitted.first_name} {row.submitted.last_name}</p>
+                <p className="users-item-sub" title={row.submitted.email}>{row.submitted.employee_id} · {row.submitted.email}</p>
+              </div>
+              <div className="users-item-status">
+                {pending ? (
+                  <button type="button" onClick={() => toggle(row.id)} aria-expanded={open}
+                    className={`users-requests-badge ${badge.cls}`} title={open ? "Hide details" : "Compare with account data"}>
+                    {badge.label}
+                    <ChevronDown className={`users-requests-chevron ${open ? "users-requests-chevron-open" : ""}`} />
+                  </button>
+                ) : (
+                  <span className="users-requests-badge users-requests-badge-link" title="Waiting for the user to set a new password">Link created</span>
+                )}
+              </div>
+              <span className="users-item-date">Requested {formatDate(row.created_at)}</span>
+              <div className="users-actions">
+                {pending ? (
                   <>
                     <button type="button" disabled={busy || !row.account} onClick={() => approve(row)}
-                      className="users-requests-approve-button">
-                      <Check className="users-requests-icon-sm" /> Approve
+                      className="users-approve-button">
+                      <Check className="users-icon-sm" /> Approve
                     </button>
                     <button type="button" disabled={busy} onClick={() => reject(row)}
-                      className="users-requests-reject-button">
-                      <X className="users-requests-icon-sm" /> Reject
+                      className="users-reject-button">
+                      <X className="users-icon-sm" /> Reject
                     </button>
                   </>
-                )}
-                {tab === "approved" && (
+                ) : (
                   <button type="button" disabled={busy} onClick={() => reissue(row)}
-                    className="users-requests-detail-button">
-                    <Link2 className="users-requests-icon-sm" /> New link
+                    className="users-detail-button">
+                    <Link2 className="users-icon-sm" /> New link
                   </button>
                 )}
               </div>
+              {open && (
+                <div className="users-requests-compare">
+                  <p className="users-requests-compare-summary">
+                    {!row.account
+                      ? `No account found for employee ID ${row.submitted.employee_id}`
+                      : wrong.length
+                        ? `Does not match the account: ${wrong.join(", ")}`
+                        : "Everything matches the account"}
+                  </p>
+                  {row.account && FIELDS.map((f) => {
+                    const ok = row.matches?.[f.key];
+                    return (
+                      <div key={f.key} className="users-requests-field">
+                        {ok
+                          ? <CheckCircle2 className="users-requests-result-ok" aria-label="Same" />
+                          : <XCircle className="users-requests-result-wrong" aria-label="Different" />}
+                        <span className="users-requests-field-label">{f.label}</span>
+                        <span className="users-requests-field-value">
+                          {ok ? row.submitted[f.key] : (
+                            <>
+                              <span className="users-requests-field-wrong">{row.submitted[f.key]}</span>
+                              <span className="users-requests-field-label">In the system: <strong>{row.account[f.key]}</strong></span>
+                            </>
+                          )}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-
-            {open && (
-              <div className="users-requests-card-body">
-                <table className="users-requests-compare-table">
-                  <thead className="users-requests-compare-head">
-                    <tr>
-                      <th className="users-requests-th-field">Field</th>
-                      <th className="users-requests-th">Submitted</th>
-                      <th className="users-requests-th">In account</th>
-                      <th className="users-requests-th-status"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {FIELDS.map((f) => {
-                      const ok = row.matches?.[f.key];
-                      return (
-                        <tr key={f.key} className="users-requests-compare-row">
-                          <td className="users-requests-td-muted">{f.label}</td>
-                          <td className="users-requests-td-ellipsis">{row.submitted[f.key]}</td>
-                          <td className="users-requests-td-ellipsis">{row.account ? row.account[f.key] : "-"}</td>
-                          <td className="users-requests-td">
-                            {row.account &&
-                              (ok ? <CheckCircle2 className="users-requests-match-icon" /> : <XCircle className="users-requests-mismatch-icon" />)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        );
-      })}
-
+          );
+        })}
       </div>
-
-      <div className="table-footer list-footer">Showing {rows.length} of {rows.length}</div>
+      <div className="table-footer">{rows && <TableCount shown={rows.length} total={rows.length} />}</div>
       </div>
-      )}
 
       {confirmDel && (
         <ConfirmDialog
@@ -270,12 +256,12 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null 
           onConfirm={submitDelete}
           onCancel={() => setConfirmDel(null)}
         >
-          <div className="users-requests-dialog-user">
-            <span className="users-requests-dialog-name">{confirmDel.row.submitted.first_name} {confirmDel.row.submitted.last_name}</span>
-            <span className="users-requests-dialog-id">{confirmDel.row.submitted.employee_id}</span>
+          <div className="users-confirm-user">
+            <span className="users-dialog-name">{confirmDel.row.submitted.first_name} {confirmDel.row.submitted.last_name}</span>
+            <span className="users-dialog-id">{confirmDel.row.submitted.employee_id}</span>
           </div>
         </ConfirmDialog>
       )}
-    </div>
+    </>
   );
 }

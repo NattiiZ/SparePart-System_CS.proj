@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { runAction } from "../../utils/action-status";
 import { ArrowRight, Building2, Check, CircleDot, Crown, Search, ShieldAlert, UserPlus, X } from "lucide-react";
 import Dropdown from "../../components/dropdown";
+import TableCount from "../../components/table-count";
 import ConfirmDialog from "../../components/confirm-dialog";
 import ResetFilterButton from "../../components/reset-filter";
 import { MAX_NAME, createUser, getErrorMessage, getUsers, isAdminRole, isValidEmail, updateUser } from "../../services/api";
@@ -361,7 +362,7 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
       <div className="table-footer">
         {!loading && (
           <>
-            <span>Showing {filtered.length} of {counts.all} accounts</span>
+            <TableCount shown={filtered.length} total={counts.all} unit="accounts" />
             <span className="users-list-active-count">{counts.active} active</span>
           </>
         )}

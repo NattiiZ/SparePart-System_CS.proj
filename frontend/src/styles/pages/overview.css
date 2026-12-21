@@ -545,8 +545,59 @@ html[data-theme="dark"] .overview-stat-red {
   background-color: var(--color-slate-50);
 }
 
-.overview-ov-side-row + .overview-ov-side-row {
-  margin-top: 0.125rem;
+/* จองที่ไว้เท่ารายการเต็ม (6 แถว + ปุ่ม View all) ตั้งแต่ตอนโหลด ข้อมูลมาแล้วการ์ดไม่ขยับ */
+.overview-queue-body {
+  --overview-queue-row: 4.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.overview-queue-body > .overview-ov-side-row,
+.overview-queue-skeleton {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  min-height: var(--overview-queue-row);
+}
+
+.overview-queue-skeleton {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.overview-queue-skeleton-bar {
+  height: 0.75rem;
+  width: 45%;
+  border-radius: 0.25rem;
+  background-color: var(--color-slate-100);
+}
+
+.overview-queue-skeleton-bar + .overview-queue-skeleton-bar {
+  height: 0.5rem;
+  width: 70%;
+}
+
+html[data-theme="dark"] .overview-queue-skeleton-bar {
+  background-color: rgb(255 255 255 / 0.08);
+}
+
+.overview-queue-head {
+  min-height: 1.75rem;
+}
+
+@media (width >= 40rem) {
+  .overview-queue-body {
+    min-height: calc(6 * var(--overview-queue-row) + 6 * 0.25rem + 1.5rem);
+  }
+}
+
+/* จองที่ให้แจ้งเตือนมุมขวาบนที่โผล่มาหลังโหลดเสร็จ */
+@media (width >= 48rem) {
+  .overview-ov-page > .topbar {
+    min-height: 4rem;
+  }
 }
 
 .overview-queue-empty {

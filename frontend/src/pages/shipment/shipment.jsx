@@ -34,6 +34,7 @@ import {
 import { subKeyOf } from "../packing/packing-groups";
 import { openPackingList } from "../packing/open-packing-list";
 import ConfirmDialog from "../../components/confirm-dialog";
+import TableCount from "../../components/table-count";
 import EmptyState from "../../components/empty-state";
 import Highlight from "../../components/highlight";
 import LoadingCenter from "../../components/loading-center";
@@ -658,11 +659,7 @@ export default function ShipmentPage({ onNavigate }) {
             )}
 
             <div className="table-footer shipment-footer-row">
-              <span>
-                {loading || error || noFile
-                  ? ""
-                  : `Showing ${filtered.length.toLocaleString()} of ${groups.length.toLocaleString()} packed orders`}
-              </span>
+              {!loading && !error && !noFile && <TableCount shown={filtered.length} total={groups.length} unit="orders">{urgentOnly && "Urgent only"}</TableCount>}
               {!loading && filtered.length > PAGE && (
                 <Pager
                   from={pageStart + 1}

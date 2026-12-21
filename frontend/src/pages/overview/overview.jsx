@@ -27,12 +27,12 @@ import { getIsoWeek, isWeekFileMissing, loadAllOrders, weekText } from "../../se
 import { formatWhen } from "../packing/packing-groups";
 import { buildStages, isThisWeek, jobSearch, thisWeek } from "./work-jobs";
 import AdminOverview from "./overview-admin";
+import QueueBody, { QUEUE_LIMIT } from "./queue-body";
 import StatCard from "./stat-card";
 
 import "../../styles/pages/overview.css";
 import { canOpenMenu } from "../../config";
 
-const QUEUE_LIMIT = 6;
 const formatNumber = (n) => Number(n || 0).toLocaleString();
 const scrollToId = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -53,10 +53,8 @@ function QueueCard({ id, title, rows, empty, loading, failed, detail, onOpen, on
         <h2 className="ov-section-title">{title}</h2>
         {ready && rows.length > 0 && <span className="overview-ov-count-pill">{formatNumber(rows.length)}</span>}
       </div>
-      {!ready || rows.length === 0 ? (
-        <p className="overview-queue-empty">{loading ? "Loading data..." : failed ? "Couldn't load data" : empty}</p>
-      ) : (
-        rows.slice(0, QUEUE_LIMIT).map((r) => (
+      <QueueBody loading={loading} message={failed ? "Couldn't load data" : rows.length === 0 ? empty : ""}>
+        {rows.slice(0, QUEUE_LIMIT).map((r) => (
           <button key={r.key} type="button" className="overview-ov-side-row group" onClick={() => onOpen(r)}>
             <span className="overview-queue-text">
               <span className="overview-ov-part-no">SO {r.so}</span>
@@ -64,11 +62,11 @@ function QueueCard({ id, title, rows, empty, loading, failed, detail, onOpen, on
             </span>
             <ArrowRight className="overview-ov-side-arrow" />
           </button>
-        ))
-      )}
-      {ready && rows.length > QUEUE_LIMIT && (
-        <button type="button" className="overview-ov-link" onClick={onMore}>View all {formatNumber(rows.length)}</button>
-      )}
+        ))}
+        {rows.length > QUEUE_LIMIT && (
+          <button type="button" className="overview-ov-link" onClick={onMore}>View all {formatNumber(rows.length)}</button>
+        )}
+      </QueueBody>
     </section>
   );
 }

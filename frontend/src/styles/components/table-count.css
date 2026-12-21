@@ -1,0 +1,25 @@
+.table-count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ตัวเงาและเลขจริงซ้อนช่องเดียวกัน ชิดขวาติดคำว่า of */
+.table-count-num {
+  display: inline-grid;
+  justify-items: end;
+  /* กันที่ไว้อย่างน้อย 3 หลัก: 9 -> 10 -> 100 คำว่า of ไม่ขยับ แม้จำนวนทั้งหมดเปลี่ยนหลัก */
+  min-width: 3ch;
+}
+
+.table-count-num > span {
+  grid-area: 1 / 1;
+}
+
+.table-count-ghost {
+  visibility: hidden;
+}
+
+.table-count-extra::before {
+  content: "·";
+  margin: 0 6px;
+}

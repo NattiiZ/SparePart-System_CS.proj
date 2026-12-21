@@ -365,15 +365,13 @@ td {
 .app-enter .app-page > * > *:nth-child(4) { --app-delay: 0.26s; }
 .app-enter .app-page > * > *:nth-child(n + 5) { --app-delay: 0.33s; }
 
-/* สลับแท็บในตาราง (Not Shipped / Shipped, Not Packed / Packed): เนื้อหาจางเข้าอยู่กับที่ ไม่เลื่อน
+/* สลับแท็บในตาราง (Not Shipped / Shipped, Not Packed / Packed, Pending / Approved): เนื้อหาจางเข้าอยู่กับที่ ไม่เลื่อน
    การ์ดตาราง: กรอบอยู่นิ่ง จางเฉพาะข้างใน (เขียน class ซ้ำให้ชนะแอนิเมชันเปิดหน้าของ .app-page ด้านบน) */
 .tab-swap.tab-swap.tab-swap { animation: app-fade-in 0.28s ease-out both; }
 .tab-swap.tab-swap.tab-swap.table-card { animation: none; }
 .tab-swap.table-card > * { animation: app-fade-in 0.28s ease-out both; }
-/* หน้า Users: สลับแท็บแล้วเลื่อนขึ้นแบบเดียวกับตอนเปิดหน้า แต่เร็วกว่าและไม่หน่วง */
+/* หน้า Users: สลับแท็บใหญ่แล้วเลื่อนขึ้นแบบเดียวกับตอนเปิดหน้า แต่เร็วกว่าและไม่หน่วง */
 .app-page > .quick-in > *:nth-child(n) { animation-duration: 0.28s; animation-delay: 0s; }
-.tab-rise { animation: app-content-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
-@media (prefers-reduced-motion: reduce) { .tab-rise { animation-name: app-fade-in; } }
 
 @media (prefers-reduced-motion: reduce) {
   .app-enter .sidebar-root,
@@ -507,7 +505,8 @@ td {
 
 .table-card > .table-footer,
 .list-footer {
-  min-height: 44px;
+  /* พอดีกับปุ่มเลื่อนหน้า: มี/ไม่มีปุ่ม แถบล่างก็สูงเท่าเดิม ไม่ขยับตอนกรอง */
+  min-height: 48px;
   padding: 8px 16px;
   background: var(--color-slate-50);
   border-top: 1px solid var(--color-slate-200);
@@ -565,7 +564,8 @@ td {
 
   .table-card > .table-scroll,
   .table-card > .order-table-container {
-    flex: 0 1 auto;
+    /* สูงเต็มการ์ดเสมอ: แถวน้อยแถบเลื่อนไม่กระโดดขึ้นตามแถว */
+    flex: 1 1 auto;
     min-height: 0;
     max-height: none;
   }

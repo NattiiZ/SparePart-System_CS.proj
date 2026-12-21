@@ -5,27 +5,25 @@ import { getErrorMessage, getPasswordResetRequests, getRegisterRequests, getUser
 import { NOTIFY_POLL_MS, ROLE_LABELS } from "../../config";
 import { formatWhen } from "../packing/packing-groups";
 import { isToday } from "./work-jobs";
+import QueueBody, { QUEUE_LIMIT } from "./queue-body";
 import StatCard from "./stat-card";
 
 import "../../styles/pages/overview.css";
 
-const LIST_LIMIT = 6;
 const formatNumber = (n) => Number(n || 0).toLocaleString();
 const formatRole = (code) => ROLE_LABELS[String(code || "").toLowerCase()] || code || "-";
 const fullName = (r) => r.full_name || [r.first_name, r.last_name].filter(Boolean).join(" ");
 
 // รายการคำขอที่รออนุมัติ กดแล้วไปที่แท็บนั้นในหน้า Users
-function RequestCard({ title, rows, message, detail, onOpen }) {
+function RequestCard({ title, rows, loading, message, detail, onOpen }) {
   return (
     <section className="ov-card overview-ov-side-card">
-      <div className="overview-ov-row-between">
+      <div className="overview-queue-head">
         <h2 className="ov-section-title">{title}</h2>
         {rows?.length > 0 && <span className="overview-ov-count-pill">{formatNumber(rows.length)}</span>}
       </div>
-      {message ? (
-        <p className="overview-queue-empty">{message}</p>
-      ) : (
-        rows.slice(0, LIST_LIMIT).map((r) => (
+      <QueueBody loading={loading} message={message}>
+        {rows?.slice(0, QUEUE_LIMIT).map((r) => (
           <button key={r.id} type="button" className="overview-ov-side-row group" onClick={onOpen}>
             <span className="overview-queue-text">
               <span className="overview-ov-part-no">{fullName(r) || r.employee_id}</span>
@@ -33,11 +31,11 @@ function RequestCard({ title, rows, message, detail, onOpen }) {
             </span>
             <ArrowRight className="overview-ov-side-arrow" />
           </button>
-        ))
-      )}
-      {!message && rows.length > LIST_LIMIT && (
-        <button type="button" className="overview-ov-link" onClick={onOpen}>View all {formatNumber(rows.length)}</button>
-      )}
+        ))}
+        {rows?.length > QUEUE_LIMIT && (
+          <button type="button" className="overview-ov-link" onClick={onOpen}>View all {formatNumber(rows.length)}</button>
+        )}
+      </QueueBody>
     </section>
   );
 }
@@ -80,6 +78,7 @@ export default function AdminOverview({ onNavigate, currentUser }) {
   users.forEach((u) => roleCounts.set(formatRole(u.role), (roleCounts.get(formatRole(u.role)) || 0) + 1));
   const byRole = [...roleCounts].sort((a, b) => b[1] - a[1]);
 
+  const loading = !data && !error;
   const show = (n) => (data ? formatNumber(n) : error ? "-" : "…");
   const status = data ? "" : error ? "Couldn't load user data" : "Loading data...";
   const newToday = (rows) => (data ? `${formatNumber(rows.filter((r) => isToday(r.created_at)).length)} new today` : status);
@@ -117,6 +116,7 @@ export default function AdminOverview({ onNavigate, currentUser }) {
           <RequestCard
             title="Account Requests"
             rows={data?.register}
+            loading={loading}
             message={status || (data.register.length === 0 ? "No pending account requests" : "")}
             detail={(r) => [r.employee_id, formatRole(r.role), formatWhen(r.created_at)].filter(Boolean).join(" · ")}
             onOpen={open("?section=register")}
@@ -124,19 +124,23 @@ export default function AdminOverview({ onNavigate, currentUser }) {
           <RequestCard
             title="Password Resets"
             rows={data?.reset}
+            loading={loading}
             message={status || (data.reset.length === 0 ? "No pending password resets" : "")}
             detail={(r) => [r.employee_id, formatWhen(r.created_at)].filter(Boolean).join(" · ")}
             onOpen={open("?section=reset")}
           />
           <section className="ov-card overview-ov-side-card">
-            <h2 className="ov-section-title">Users by Role</h2>
-            {status && <p className="overview-queue-empty">{status}</p>}
-            {byRole.map(([label, count]) => (
-              <button key={label} type="button" className="overview-ov-side-row" onClick={open("?section=users")}>
-                <span className="overview-ov-side-label">{label}</span>
-                <span className="overview-ov-side-value"><strong>{formatNumber(count)}</strong> accounts</span>
-              </button>
-            ))}
+            <div className="overview-queue-head">
+              <h2 className="ov-section-title">Users by Role</h2>
+            </div>
+            <QueueBody loading={loading} message={status}>
+              {byRole.map(([label, count]) => (
+                <button key={label} type="button" className="overview-ov-side-row" onClick={open("?section=users")}>
+                  <span className="overview-ov-side-label">{label}</span>
+                  <span className="overview-ov-side-value"><strong>{formatNumber(count)}</strong> accounts</span>
+                </button>
+              ))}
+            </QueueBody>
           </section>
         </div>
       </main>

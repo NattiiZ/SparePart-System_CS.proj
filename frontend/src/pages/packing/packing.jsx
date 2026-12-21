@@ -5,6 +5,7 @@ import useDelayedFlag from "../../hooks/use-delayed-flag";
 import { createPortal } from "react-dom";
 import { CalendarRange, ChevronDown, Layers, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, PackageCheck, SearchX, TriangleAlert } from "lucide-react";
 import Highlight from "../../components/highlight";
+import TableCount from "../../components/table-count";
 import { getErrorMessage, getOrderSheet, getOrderSheets, getPackingSummaries, peekPackingSummaries, watchOrderVersion } from "../../services/api";
 import StatusTabs from "../../components/status-tabs";
 import { ORDER_TYPES, getParam, getSearchParam, setParams } from "../../utils/route";
@@ -43,8 +44,8 @@ const SORT_VALUE = {
   aging: (g) => g.agingDays ?? null,
 };
 
-// คีย์ใบรวมใหม่ (ไม่ซ้ำกันด้วยเวลา)
-const newComboKey = (po) => `combo__${po.poKey}__${Date.now()}`;
+// คีย์ใบรวมใหม่ (ไม่ซ้ำกันด้วยเวลา) หลาย PO ใช้ชื่อ PO แรก สมาชิกจริงดูจากรายการในใบ
+const newComboKey = (subs) => `combo__${poKeyOf(subs[0])}__${Date.now()}`;
 
 export default function PackingPage({ currentUser, onNavigate }) {
   // หมวดหมู่เลือกจากเมนูย่อยใน Navbar (?type=spare|door) หน้าจะโหลดใหม่ทุกครั้งที่เปลี่ยน
@@ -158,17 +159,13 @@ export default function PackingPage({ currentUser, onNavigate }) {
     Object.values(packingMap).forEach((rec) => (rec.members || []).forEach((k) => m.set(k, rec)));
     return m;
   }, [packingMap]);
-  // ชุดแพ็ครวมที่เท่าไรของ PO (คีย์ใบย่อย -> 1, 2, ...) ไว้แสดงเป็นแท็กตัวเลข
+  // เลขชุดแพ็ครวม (คีย์ใบย่อย -> 1, 2, ...) เลขเดียวกัน = แพ็คด้วยกัน ไม่ซ้ำกันทั้งตารางเพราะชุดเดียวมีได้หลาย PO (ไม่นับชุดที่ส่งแล้ว)
   const comboNo = useMemo(() => {
-    const no = new Map(), perPo = new Map(), byRec = new Map();
+    const no = new Map(), byRec = new Map();
     groupedOrders.forEach((g) => {
       const rec = memberOf.get(g.key);
-      if (!rec) return;
-      if (!byRec.has(rec)) {
-        const n = (perPo.get(g.poNo) || 0) + 1;
-        perPo.set(g.poNo, n);
-        byRec.set(rec, n);
-      }
+      if (!rec || rec.shipDate) return;
+      if (!byRec.has(rec)) byRec.set(rec, byRec.size + 1);
       no.set(g.key, byRec.get(rec));
     });
     return no;
@@ -282,9 +279,13 @@ export default function PackingPage({ currentUser, onNavigate }) {
       setClosing((cur) => { const next = new Set(cur); next.delete(key); return next; });
     }, SUB_ANIM_MS);
   };
-  // SO ที่ติ๊กเลือกไว้แพ็ครวม (คีย์ใบย่อย) เลือกได้ทีละ PO
-  const [picked, setPicked] = useState(() => ({ po: null, keys: [] }));
-  const isPicked = (g) => picked.po === poKeyOf(g) && picked.keys.includes(g.key);
+  // SO ที่ติ๊กเลือกไว้แพ็ครวม (คีย์ใบย่อย) เลือกข้าม PO / ข้ามลูกค้าได้
+  const [pickedKeys, setPickedKeys] = useState([]);
+  // ข้อมูลเปลี่ยนระหว่างเลือก (คนอื่นแพ็คไปแล้ว / แถวหายจากไฟล์) = ตัดออกเอง
+  const pickedSubs = pickedKeys.map((k) => subByKey.get(k)).filter((g) => g && !recFor(g) && g.statusTone === "pending");
+  const pickedSet = new Set(pickedSubs.map((g) => g.key));
+  const pickedPos = new Set(pickedSubs.map(poKeyOf));
+  const isPicked = (g) => pickedSet.has(g.key);
   // Shift+คลิก = เลือก/ยกเลิกทั้งช่วงจากแถวที่คลิกล่าสุด (ใน PO เดียวกัน เหมือนหน้า Orders)
   const lastPickRef = useRef(null); // { po, key }
   const orderedSubsRef = useRef(new Map()); // poKey -> ลำดับใบย่อยที่แสดงอยู่
@@ -299,32 +300,33 @@ export default function PackingPage({ currentUser, onNavigate }) {
       const b = list.findIndex((x) => x.key === g.key);
       if (a !== -1 && b !== -1) range = list.slice(Math.min(a, b), Math.max(a, b) + 1).filter(canPickSub);
     }
-    setPicked((cur) => {
-      const keys = new Set(cur.po === po ? cur.keys : []);
-      const on = !keys.has(g.key);
-      range.forEach((x) => (on ? keys.add(x.key) : keys.delete(x.key)));
-      return { po, keys: [...keys] };
-    });
+    setPicks(range, !isPicked(g));
     lastPickRef.current = { po, key: g.key };
   };
+  const setPicks = (subs, on) => {
+    const keys = new Set(pickedSet);
+    subs.forEach((x) => (on ? keys.add(x.key) : keys.delete(x.key)));
+    setPickedKeys([...keys]);
+  };
+  const clearPicks = () => setPickedKeys([]);
   // กด "Pack N SOs" = ถามยืนยันก่อน (แสดง SO ที่จะรวม) ค่อยเปิดโต๊ะแพ็ค
-  const [confirmCombo, setConfirmCombo] = useState(null); // { po, subs }
-  const packPicked = (po) => {
-    const subs = po.subs.filter((g) => picked.po === po.poKey && picked.keys.includes(g.key) && !recFor(g));
+  const [confirmCombo, setConfirmCombo] = useState(null); // { subs, pos }
+  const packPicked = () => {
+    const subs = [...pickedSubs].sort((a, b) => a.poNo.localeCompare(b.poNo) || a.so.localeCompare(b.so) || (a.weekNum || 0) - (b.weekNum || 0));
     if (!subs.length) return;
     // เลือกใบเดียว = แพ็คเดี่ยวเลย ไม่ต้องยืนยัน
     if (subs.length === 1) {
-      setPicked({ po: null, keys: [] });
+      clearPicks();
       openStation(subs[0]);
       return;
     }
-    setConfirmCombo({ po, subs });
+    setConfirmCombo({ subs, pos: groupByPo(subs, new Map()) });
   };
   const startCombo = () => {
-    const { po, subs } = confirmCombo;
+    const { subs } = confirmCombo;
     setConfirmCombo(null);
-    setPicked({ po: null, keys: [] });
-    openStation(buildCombo(subs, newComboKey(po)));
+    clearPicks();
+    openStation(buildCombo(subs, newComboKey(subs)));
   };
   const searchQ = searchText.toLowerCase().trim();
   const soHit = (g) => !!searchQ && g.so.toLowerCase().includes(searchQ) && !g.poNo.toLowerCase().includes(searchQ);
@@ -437,16 +439,59 @@ export default function PackingPage({ currentUser, onNavigate }) {
     );
   };
 
+  // ช่องติ๊กมีเฉพาะแท็บ Not Packed แท็บอื่นเว้นที่ไว้ คอลัมน์ตรงกันทุกแท็บ
+  const showPick = canPack && shownTab === "todo";
+  // ช่องติ๊กหน้าแถว PO = เลือก/ยกเลิกทุก SO ของ PO ที่แสดงอยู่และยังไม่มีใบแพ็ค
+  const poPick = (subs) => {
+    if (!showPick) return null;
+    const free = subs.filter(canPickSub);
+    const on = free.filter(isPicked).length;
+    const all = free.length > 0 && on === free.length;
+    const title = free.length
+      ? "Select this PO to pack. Tick more POs to pack them together"
+      : "Already packed, or has its own packing list";
+    return (
+      <label className="packing-po-pick" title={title} onClick={(e) => e.stopPropagation()}>
+        <input
+          type="checkbox"
+          className="packing-sub-pick"
+          ref={(el) => { if (el) el.indeterminate = on > 0 && !all; }}
+          checked={all}
+          disabled={!free.length}
+          onChange={() => setPicks(free, !all)}
+          aria-label={`Select PO ${subs[0].poNo}`}
+        />
+      </label>
+    );
+  };
+
+  // แท็กเลขชุดแพ็ครวม (วาดเลขใน SVG ให้อยู่กลางวงพอดี ไม่ขึ้นกับความสูงบรรทัดของฟอนต์)
+  const comboTag = (g) => {
+    const no = comboNo.get(g.key);
+    if (!no) return null;
+    const members = memberOf.get(g.key).members.map((k) => subByKey.get(k)).filter(Boolean);
+    return (
+      <span
+        className={`packing-combo-num ${["packing-combo-c1", "packing-combo-c2", "packing-combo-c3", "packing-combo-c4"][(no - 1) % 4]}`}
+        title={`Combined set ${no}\n${members.map((m) => `PO ${m.poNo} · SO ${m.so}`).join("\n")}`}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <text x="8" y="8" dy="0.36em" textAnchor="middle">{no}</text>
+        </svg>
+      </span>
+    );
+  };
+
   // แถวใบย่อย (1 SO + 1 Week) = หน่วยที่แพ็ค / child = แสดงใต้แถว PO ที่กางอยู่
   const renderSubRow = (group, child = false, leaving = false, last = false) => (
-                        <tr key={group.key} className={`packing-row ${child ? "packing-subRow" : ""} ${child && last ? "packing-subRowLast" : ""} ${leaving ? "packing-subRowOut" : ""} ${child && soHit(group) ? "packing-subRowHit" : ""} ${child && isPicked(group) ? "packing-subRowPicked" : ""} ${group.statusTone === "cancel" ? "packing-rowCancel" : ""}`}>
+                        <tr key={group.key} className={`packing-row ${child ? "packing-subRow" : ""} ${child && last ? "packing-subRowLast" : ""} ${leaving ? "packing-subRowOut" : ""} ${child && soHit(group) ? "packing-subRowHit" : ""} ${isPicked(group) ? "packing-subRowPicked" : ""} ${group.statusTone === "cancel" ? "packing-rowCancel" : ""}`}>
                           {child ? (
                             /* แถว SO ใต้ PO: ช่องติ๊ก + เลข SO + ป้าย (Urgent/Combined) + สัปดาห์/วันส่ง */
                             <td className="packing-cell-sub">
                               <label className="packing-subLabel">
                                 {/* ช่องติ๊กอยู่หน้าสุด (ตรงกับช่องไอคอนของแถว PO) */}
                                 <span className="packing-sub-pick-slot">
-                                  {canPack && (() => {
+                                  {showPick && (() => {
                                     const blocked = !canPickSub(group);
                                     return (
                                       <input
@@ -467,17 +512,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                   <span className="packing-sub-so">
                                     <Highlight text={group.so} q={searchQ} />
                                     {group.urgent && <TriangleAlert className="packing-sub-urgent" role="img" aria-label="Urgent" title="Urgent" />}
-                                    {comboNo.has(group.key) && (
-                                      <span
-                                        className={`packing-combo-num ${["packing-combo-c1", "packing-combo-c2", "packing-combo-c3", "packing-combo-c4"][(comboNo.get(group.key) - 1) % 4]}`}
-                                        title={`Combined set ${comboNo.get(group.key)}: ${memberOf.get(group.key).members.map((k) => subByKey.get(k)?.so).filter(Boolean).join(", ")}`}
-                                      >
-                                        {/* วาดเลขใน SVG ให้อยู่กลางวงพอดี ไม่ขึ้นกับความสูงบรรทัดของฟอนต์ */}
-                                        <svg viewBox="0 0 16 16" aria-hidden="true">
-                                          <text x="8" y="8" dy="0.36em" textAnchor="middle">{comboNo.get(group.key)}</text>
-                                        </svg>
-                                      </span>
-                                    )}
+                                    {comboTag(group)}
                                   </span>
                                   <span className="packing-sub-of" title={`PO ${group.poNo}`}>
                                     <span className="packing-sub-po"><Highlight text={group.poNo} q={searchQ} /></span>
@@ -487,7 +522,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
                             </td>
                           ) : (
                             /* ชื่อผู้สั่ง + รายละเอียดใบสั่งซื้อย่อย (SO + PO) */
-                            <td className="packing-cell-customer">
+                            <td className={`packing-cell-customer ${canPack ? "packing-cell-pick" : ""}`}>
+                              {poPick([group])}
                               {/* ช่องหน้าเลข PO กว้างตายตัว (มี/ไม่มีไอคอนด่วน เลข PO ก็ตรงแนว) เหมือนหน้า Orders */}
                               <span className="orders-order-po packing-po-number">
                                 <span className="orders-order-dot-slot">
@@ -496,6 +532,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                   )}
                                 </span>
                                 <span className="packing-po-text" title={group.poNo}><Highlight text={group.poNo} q={searchQ} /></span>
+                                {comboTag(group)}
                               </span>
                               <div
                                 title={group.customer}
@@ -588,7 +625,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                   {/* ปุ่มหลักอยู่กลางช่องเสมอ ปุ่ม ⋯ ลอยต่อทางขวา (มี/ไม่มี ปุ่มหลักก็ไม่ขยับ) */}
                                   <span className="packing-action-anchor">
                                   {/* ปุ่มหลัก = งานของ role: ฝ่ายแพ็ค → Pack/View, ฝ่ายขาย → Price */}
-                                  {canPack && child && isPicked(group) && picked.keys.length >= 2 ? (
+                                  {canPack && isPicked(group) && pickedSubs.length >= 2 ? (
                                     /* ติ๊กไว้แพ็ครวมแล้ว: แพ็คเดี่ยวไม่ได้ (เอาติ๊กออกก่อน) */
                                     <button type="button" className="packing-action-main packing-action-main-picked" disabled title="Untick to pack this SO alone">
                                       <Layers className="packing-icon-sm" />
@@ -620,7 +657,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                     items={[
                                       hasSaved && { label: "Packing list", icon: FileText, onClick: () => openPackingList(packTarget(group).key) },
                                       // แอดมิน แถวที่แพ็คเสร็จแล้ว: ปุ่มหลักเป็นราคา ดูโต๊ะแพ็คอยู่ในเมนู ⋯
-                                      isAdmin && group.statusTone === "done" && !(child && isPicked(group) && picked.keys.length >= 2) && { label: "View packing", icon: PackageCheck, onClick: () => openStation(packTarget(group)) },
+                                      isAdmin && group.statusTone === "done" && !(isPicked(group) && pickedSubs.length >= 2) && { label: "View packing", icon: PackageCheck, onClick: () => openStation(packTarget(group)) },
                                     ].filter(Boolean)}
                                   />
                                   </span>
@@ -645,7 +682,8 @@ export default function PackingPage({ currentUser, onNavigate }) {
         className={`packing-row packing-poRow ${open ? "packing-poRowOpen" : ""}`}
         onClick={() => toggleExpand(po.key)}
       >
-        <td className="packing-cell-customer">
+        <td className={`packing-cell-customer ${canPack ? "packing-cell-pick" : ""}`}>
+          {poPick(po.subs)}
           <span className="orders-order-po packing-po-number">
             <span className="orders-order-dot-slot">
               {po.urgent && <TriangleAlert className="orders-order-urgent-mark" role="img" aria-label="Has urgent SO" title="Has urgent SO" />}
@@ -672,15 +710,15 @@ export default function PackingPage({ currentUser, onNavigate }) {
         </td>
         <td className="packing-cell-qty">
           {(() => {
-            // ยอดแพ็ครวมทั้ง PO: ไม่นับ SO ที่ยกเลิก / ใบแพ็ครวม (Combined) นับครั้งเดียว
+            // ยอดแพ็ครวมทั้ง PO: ไม่นับ SO ที่ยกเลิก
             const live = po.subs.filter((g) => g.statusTone !== "cancel");
             const total = live.reduce((n, g) => n + g.totalQty, 0);
-            const recs = new Set();
-            live.forEach((g) => { const r = recFor(g); if (packedProgress(r)) recs.add(r); });
-            if (!recs.size) {
+            // นับเฉพาะส่วนของแต่ละ SO (ใบรวมอาจมี PO อื่นอยู่ด้วย)
+            const progs = live.map((g) => packedProgress(recFor(g), g)).filter(Boolean);
+            if (!progs.length) {
               return <span className="packing-multi-val packing-multi-num" title={`Total pcs of ${live.length} SO/week`}>{total.toLocaleString()}</span>;
             }
-            const packed = Math.min([...recs].reduce((n, r) => n + packedProgress(r).packed, 0), total);
+            const packed = Math.min(progs.reduce((n, p) => n + p.packed, 0), total);
             const full = total > 0 && packed >= total;
             return (
               <span className={`packing-qty-progress packing-qty-roll ${full ? "packing-qty-full" : ""} ${String(packed).length + String(total).length > 6 ? "packing-qty-long" : ""}`} title={`Whole PO: ${packed.toLocaleString()} of ${total.toLocaleString()} pcs packed (${total > 0 ? Math.floor((packed / total) * 100) : 0}%, ${live.length} SO/week)`}>
@@ -752,30 +790,17 @@ export default function PackingPage({ currentUser, onNavigate }) {
         </td>
         <td className="packing-cell-actions">
           <div className="packing-action-group">
-            {/* ติ๊ก SO แล้ว = ปุ่มแพ็คที่เลือก (1 ใบ = แพ็คเดี่ยว / 2 ใบขึ้นไป = แพ็ครวม) / ปกติ = ปุ่มกางดู SO */}
-            {canPack && picked.po === po.poKey && picked.keys.length >= 1 ? (
-              <button
-                type="button"
-                className="packing-combo-btn"
-                onClick={(e) => { e.stopPropagation(); packPicked(po); }}
-                title={picked.keys.length === 1 ? "Pack the selected SO" : "Pack the selected SOs together in one packing list"}
-              >
-                {/* "Pack" + จำนวนที่เลือกเป็นป้ายขาว (ขนาดเท่าปุ่ม Pack ปกติ) */}
-                <span>Pack</span>
-                <span className="packing-combo-count">{picked.keys.length}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="packing-po-expand"
-                title={open ? "Hide SOs of this PO" : "Show SOs of this PO"}
-                aria-expanded={open}
-                onClick={(e) => { e.stopPropagation(); toggleExpand(po.key); }}
-              >
-                <span>{open ? "Hide" : "Show"}</span>
-                <ChevronDown className={`packing-po-expand-icon ${open ? "packing-po-expand-open" : ""}`} />
-              </button>
-            )}
+            {/* ปุ่มแพ็คที่เลือกอยู่ที่แถบล่างที่เดียว แถว PO กางดู SO ได้เสมอ */}
+            <button
+              type="button"
+              className="packing-po-expand"
+              title={open ? "Hide SOs of this PO" : "Show SOs of this PO"}
+              aria-expanded={open}
+              onClick={(e) => { e.stopPropagation(); toggleExpand(po.key); }}
+            >
+              <span>{open ? "Hide" : "Show"}</span>
+              <ChevronDown className={`packing-po-expand-icon ${open ? "packing-po-expand-open" : ""}`} />
+            </button>
           </div>
         </td>
       </tr>
@@ -896,7 +921,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                   </colgroup>
                   <thead>
                     <tr>
-                      <th className="packing-th-customer">
+                      <th className={`packing-th-customer ${canPack ? "packing-cell-pick" : ""}`}>
                         <span className="orders-order-dot-slot" />Customer
                       </th>
                       <th className="packing-th-so">SO</th>
@@ -944,9 +969,22 @@ export default function PackingPage({ currentUser, onNavigate }) {
                   )}
                 </div>
               )}
+              {/* เลือกไว้แล้ว: แถบแพ็ครวม (จำนวนรวมที่ถูกค้นหา/กรองซ่อนอยู่) อยู่ใต้ตาราง แถวที่กำลังติ๊กไม่ขยับ */}
+              {showPick && pickedSubs.length > 0 && (
+                <div className="packing-pick-bar" role="status">
+                  <span>
+                    <strong>{pickedPos.size}</strong> PO{pickedPos.size === 1 ? "" : "s"} · <strong>{pickedSubs.length}</strong> SO{pickedSubs.length === 1 ? "" : "s"} selected
+                  </span>
+                  <button type="button" className="packing-pick-clear" onClick={clearPicks}>Clear</button>
+                  <button type="button" className="packing-combo-btn" onClick={packPicked}>
+                    {pickedSubs.length > 1 ? <Layers className="packing-icon-sm" /> : <PackageCheck className="packing-icon-sm" />}
+                    {pickedSubs.length > 1 ? "Pack together" : "Pack"}
+                  </button>
+                </div>
+              )}
               <div className="table-footer">
+                {!loading && !error && !noFile && <TableCount shown={filteredGroups.length} total={totalPos} unit="POs">{urgentOnly && "Urgent only"}</TableCount>}
                 {packingError && <span className="packing-footer-error">{packingError}</span>}
-                <span>{loading || error || noFile ? "" : `Showing ${filteredGroups.length.toLocaleString()} of ${totalPos.toLocaleString()} POs`}</span>
                 {!loading && !error && !noFile && filteredGroups.length > PAGE && (
                   <Pager from={pageStart + 1} to={Math.min(pageStart + PAGE, filteredGroups.length)} total={filteredGroups.length}
                     onPrev={() => goPage(Math.max(pageStart - PAGE, 0))} prevDisabled={pageStart === 0}
@@ -1000,12 +1038,15 @@ export default function PackingPage({ currentUser, onNavigate }) {
           <div className="packing-confirm-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setConfirmCombo(null)}>
             <div className="packing-confirm-box" role="dialog" aria-modal="true" aria-labelledby="combo-confirm-title">
               <div className="packing-confirm-icon"><Layers /></div>
-              <h3 id="combo-confirm-title">Pack {confirmCombo.subs.length} SOs together?</h3>
-              <p>PO <strong>{confirmCombo.po.poNo}</strong> · {confirmCombo.po.customer}</p>
+              <h3 id="combo-confirm-title">Pack {confirmCombo.pos.length > 1 ? `${confirmCombo.pos.length} POs` : `${confirmCombo.subs.length} SOs`} together?</h3>
+              <p>{confirmCombo.pos.length === 1 && <>PO <strong>{confirmCombo.pos[0].poNo}</strong> · </>}{[...new Set(confirmCombo.pos.map((p) => p.customer))].join(", ")}</p>
               <ul className="packing-confirm-list">
                 {confirmCombo.subs.map((g) => (
                   <li key={g.key}>
-                    <span>SO {g.so}</span>
+                    <span>
+                      {confirmCombo.pos.length > 1 && <small className="packing-confirm-po">PO {g.poNo}</small>}
+                      SO {g.so}
+                    </span>
                     <span>{g.week} · {g.itemCount.toLocaleString()} items · {g.totalQty.toLocaleString()} pcs</span>
                   </li>
                 ))}

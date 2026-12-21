@@ -193,12 +193,17 @@ export function groupByPo(subs, totalSubs) {
   });
 }
 
-// ใบรวมหลาย SO ของ PO เดียวกัน (เปิดในโต๊ะแพ็คเหมือนใบปกติ / members = คีย์ใบย่อยที่รวมอยู่)
+// ใบรวมหลาย SO จะ PO / ลูกค้าเดียวหรือหลายรายก็ได้ (เปิดในโต๊ะแพ็คเหมือนใบปกติ / members = คีย์ใบย่อยที่รวมอยู่)
 export function buildCombo(subs, key) {
-  const [po] = groupByPo(subs, new Map());
+  // หัวใบแสดงทุก PO / ทุกลูกค้า เช่น "A, B" (เรียงแบบเดียวกับ header_of ใน backend)
+  const pos = [...new Set(subs.map((g) => g.poNo))].sort();
+  const poNo = pos.join(", ");
+  const customer = [...new Set(subs.map((g) => g.customer))].sort().join(", ");
+  const [po] = groupByPo(subs.map((g) => ({ ...g, poNo, customer })), new Map());
   return {
     ...po,
     key,
+    poCount: pos.length,
     so: po.sos.join(", "),
     // ใบรวม: ช่วงสัปดาห์ เช่น W06–W09 (หัวใบ / ไฟล์ Packing List)
     week: po.weekLabel,
@@ -220,11 +225,12 @@ export function formatWhen(iso) {
 }
 
 // จำนวนชิ้นที่ลงกล่องแล้ว / ทั้งหมด จากใบ Packing ที่บันทึกไว้ (null = ยังไม่มีใบ)
-// ใบรวมหลาย SO: ส่ง sub (ใบย่อย) มาด้วย = นับเฉพาะจำนวนของ SO + สัปดาห์นั้น
+// ใบรวมหลาย SO: ส่ง sub (ใบย่อย) มาด้วย = นับเฉพาะจำนวนของ PO + SO + สัปดาห์นั้น
 export function packedProgress(rec, sub) {
   if (!rec || rec.boxCount <= 0) return null;
   if (sub && rec.members && rec.parts) {
-    const mine = rec.parts.filter((p) => (p.so.trim() || "-") === sub.so && weekLabelOf(p.week) === sub.week);
+    // ข้อมูลที่จำไว้ในเครื่องจากเวอร์ชันก่อนไม่มี poNo (ตอนนั้นใบรวมมี PO เดียวเสมอ)
+    const mine = rec.parts.filter((p) => (p.poNo == null || (p.poNo.trim() || "-") === sub.poNo) && (p.so.trim() || "-") === sub.so && weekLabelOf(p.week) === sub.week);
     const total = mine.reduce((n, p) => n + p.pending, 0);
     return { packed: Math.min(mine.reduce((n, p) => n + p.packed, 0), total), total };
   }

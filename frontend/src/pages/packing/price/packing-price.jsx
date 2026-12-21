@@ -41,6 +41,7 @@ function buildPriceRows(group, lines) {
     .map((ln) => ({
       itemKey: ln.itemKey,
       salesDoc: ln.so || group.so || "-",
+      poNo: ln.poNo || group.poNo || "-",
       customerPartNo: ln.customerPartNo || "-",
       materialCode: ln.haierPartNo || "-",
       materialDesc: ln.description || "-",
@@ -321,7 +322,7 @@ export default function PackingPricePage({ group, onBack, onSaved, onDone }) {
                       {r.materialCode}
                     </span>
                     {/* ใบรวมหลาย SO: เลข SO อยู่บรรทัดของตัวเอง ไม่โดนตัด */}
-                    {group.members && <small className="packing-price-so">SO {r.salesDoc}</small>}
+                    {group.members && <small className="packing-price-so">{group.poCount > 1 ? `PO ${r.poNo} · ` : ""}SO {r.salesDoc}</small>}
                   </div>
 
                   <span className="packing-price-customer-part" data-label="Customer: ">{r.customerPartNo}</span>

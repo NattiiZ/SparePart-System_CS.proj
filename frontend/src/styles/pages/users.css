@@ -85,6 +85,11 @@
     width: fit-content;
   }
 
+  /* ธีมสว่าง: พื้นหลังกล่องแท็บเข้มขึ้นให้ตัดกับพื้นหน้า */
+  html:not([data-theme="dark"]) .users-tabs {
+    background-color: var(--color-slate-200);
+  }
+
   .users-tab {
     position: relative;
     z-index: 1;
@@ -292,86 +297,87 @@
     }
   }
 
-  .users-table {
-    width: 100%;
+  /* รายการคำขอ: หนึ่งคนหนึ่งแถว ไม่มีหัวตาราง ใช้ร่วมทั้ง Account requests และ Password resets */
+  .users-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 10rem 11.5rem 17rem;
+    align-items: center;
+    column-gap: 1.25rem;
+    padding: 0.875rem 1.25rem;
     font-size: 0.75rem;
     line-height: 1.33333;
   }
 
-  /* ความกว้างคอลัมน์ตายตัว */
-  .users-table-fixed {
-    min-width: 61rem;
-    table-layout: fixed;
+  .users-item + .users-item {
+    border-top: 1px solid var(--color-slate-100);
   }
 
-  .users-table-fixed td {
+  .users-item-person {
+    min-width: 0px;
+  }
+
+  .users-item-name {
+    font-size: 0.875rem;
+    line-height: 1.42857;
+    font-weight: 600;
+    color: var(--color-slate-800);
     overflow-wrap: anywhere;
   }
 
-  .users-table-fixed th {
-    white-space: nowrap;
-  }
-
-  .users-thead-row {
-    text-align: left;
-    color: var(--color-slate-500);
-    background-color: var(--color-slate-50);
-  }
-
-  .users-cell {
-    padding-inline: 0.75rem;
-    padding-block: 0.5rem;
-  }
-
-  .users-cell-center {
-    padding-inline: 0.5rem;
-    padding-block: 0.5rem;
-    text-align: center;
-  }
-
-  .users-cell-name {
-    padding-inline: 0.75rem;
-    padding-block: 0.5rem;
-    font-weight: 600;
-    white-space: normal !important;
-    /* ชื่อยาวขึ้นบรรทัดใหม่ ไม่ทับคอลัมน์ถัดไป */
-  }
-
   /* อีเมลยาวเกินช่อง = ตัดด้วย ... (ชี้ดูเต็มได้) */
-  .users-cell-email {
-    padding-inline: 0.75rem;
-    padding-block: 0.5rem;
+  .users-item-sub {
+    margin-top: 0.125rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    color: var(--color-slate-500);
   }
 
-  .users-row {
-    border-top-style: solid;
-    border-top-width: 1px;
-    border-color: var(--color-slate-100);
+  .users-item-role {
+    color: var(--color-slate-800);
   }
 
-  .users-cell-mono {
-    padding-inline: 0.75rem;
-    padding-block: 0.5rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  .users-item-date {
+    color: var(--color-slate-500);
+    white-space: nowrap;
   }
 
   .users-role-select {
-    width: 9rem;
+    width: 100%;
     padding-block: 0.375rem;
   }
 
-  .users-cell-muted {
-    padding-inline: 0.75rem;
-    padding-block: 0.5rem;
-    color: var(--color-slate-500);
+  /* จอแคบ: ชื่ออยู่บนคู่กับวันที่ ป้ายกับปุ่มอยู่บรรทัดล่าง */
+  @media (max-width: 1023px) {
+    .users-item {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 0.625rem;
+      padding-inline: 1rem;
+    }
+
+    .users-item-date {
+      grid-area: 1 / 2;
+      align-self: start;
+    }
+
+    .users-item-status {
+      max-width: 10rem;
+    }
+  }
+
+  @media (max-width: 479px) {
+    .users-item {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .users-item-date {
+      grid-area: auto;
+    }
   }
 
   .users-actions {
     display: flex;
-    justify-content: center;
+    justify-content: flex-end;
     gap: 0.5rem;
   }
 
@@ -565,16 +571,22 @@ html[data-theme="dark"] .users-menu .users-menu-button-active {
   height: 2.5rem;
 }
 
+/* จำนวนรออนุมัติ: สีเดียวกับตัวเลขบนแท็บหน้า Packing (status-tabs-count) */
 .users-badge {
   display: inline-block;
-  min-width: 1.25rem;
-  margin-left: 0.375rem;
-  padding-inline: 0.375rem;
+  min-width: 34px;
+  margin-left: 0.5rem;
+  padding: 1px 8px;
   border-radius: 999px;
-  font-size: 0.6875rem;
-  line-height: 1.25rem;
-  color: #fff;
-  background-color: #d64545;
+  background: var(--color-blue-50);
+  color: var(--brand, #0c5ca8);
+  font-size: 11px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="dark"] .users-badge {
+  color: #93bfe8;
 }
 
 /* มือถือ: แท็บ + ปุ่ม Refresh (เหลือไอคอน) อยู่บรรทัดเดียว */
