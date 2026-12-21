@@ -1,50 +1,28 @@
-/* แท็บ Password resets: รายการ แท็บย่อย และปุ่มใช้ class ร่วมใน users.css ไฟล์นี้มีเฉพาะป้ายผลเทียบข้อมูลกับแถวรายละเอียด */
+/* แท็บ Password resets: การ์ด แท็บย่อย และปุ่มใช้ class ร่วมใน users.css ไฟล์นี้มีเฉพาะส่วนที่กดกางได้กับตารางเทียบข้อมูล */
 @layer utilities {
-  /* ป้ายผลเทียบข้อมูล กดเพื่อดูรายละเอียดทีละช่อง */
-  .users-requests-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.25rem;
-    /* ทุกสถานะกว้างเท่ากัน */
-    width: 6.5rem;
-    padding-inline: 0.5rem;
-    padding-block: 0.25rem;
-    font-size: 11px;
-    font-weight: 700;
-    white-space: nowrap;
-    border-radius: 4px;
-  }
-
-  button.users-requests-badge {
-    justify-content: space-between;
+  .users-requests-clickable {
     cursor: pointer;
   }
 
-  .users-requests-badge-link {
-    color: #0C5CA8;
-    background-color: var(--color-blue-50);
+  .users-requests-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
   }
 
-  .users-requests-badge-missing {
-    color: var(--tone-bad, var(--color-red-700));
-    background-color: var(--color-red-50);
-  }
-
-  .users-requests-badge-match {
-    color: var(--tone-ok, var(--color-emerald-700));
-    background-color: var(--color-emerald-50);
-  }
-
-  .users-requests-badge-mismatch {
-    color: var(--color-amber-700);
-    background-color: var(--color-amber-50);
+  /* หัวคอลัมน์ชื่อ ตรงกับชื่อที่อยู่หลังลูกศร */
+  .users-requests-head-indent > :first-child {
+    padding-left: 1.75rem;
   }
 
   .users-requests-chevron {
-    width: 0.875rem;
-    height: 0.875rem;
+    width: 1rem;
+    height: 1rem;
     flex-shrink: 0;
+    color: var(--color-slate-400);
     transition: rotate 150ms;
   }
 
@@ -52,52 +30,8 @@
     rotate: 180deg;
   }
 
-  /* รายละเอียดที่กางออก: กินเต็มแถวใต้ชื่อ */
-  .users-requests-compare {
-    grid-column: 1 / -1;
-    margin-top: 0.75rem;
-    padding: 0.75rem 1rem;
-    background-color: var(--color-slate-50);
-    border-radius: 6px;
-  }
-
-  .users-requests-compare-summary {
-    font-weight: 700;
-    color: var(--color-slate-800);
-  }
-
-  .users-requests-field {
-    display: grid;
-    grid-template-columns: 1rem 5rem minmax(0, 1fr);
-    align-items: start;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
-  }
-
-  .users-requests-field > svg {
-    width: 1rem;
-    height: 1rem;
-  }
-
-  .users-requests-field-label {
-    color: var(--color-slate-500);
-  }
-
-  .users-requests-field-label strong {
-    font-weight: 600;
-    color: var(--color-slate-800);
-  }
-
-  .users-requests-field-value {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: 1rem;
-    overflow-wrap: anywhere;
-    color: var(--color-slate-800);
-  }
-
+  .users-requests-result-wrong,
   .users-requests-field-wrong {
-    font-weight: 700;
     color: var(--tone-bad, var(--color-red-700));
   }
 
@@ -105,26 +39,73 @@
     color: var(--tone-ok, var(--color-emerald-700));
   }
 
-  .users-requests-result-wrong {
-    color: var(--tone-bad, var(--color-red-700));
+  .users-requests-compare {
+    padding: 0.75rem 1.25rem 0.875rem;
+    font-size: 0.75rem;
+    border-top: 1px solid var(--color-slate-200);
+  }
+
+  .users-requests-compare-table {
+    width: 100%;
+    max-width: 52rem;
+    table-layout: fixed;
+    text-align: left;
+  }
+
+  .users-requests-compare-table th {
+    padding: 0.25rem 0.75rem 0.375rem 0;
+    font-weight: 500;
+    color: var(--color-slate-500);
+  }
+
+  .users-requests-compare-table td {
+    padding: 0.4375rem 0.75rem 0.4375rem 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-top: 1px solid var(--color-slate-100);
+  }
+
+  .users-requests-th-field {
+    width: 6rem;
+  }
+
+  .users-requests-th-result {
+    width: 6.5rem;
+  }
+
+  .users-requests-field-label {
+    color: var(--color-slate-500);
+  }
+
+  .users-requests-field-wrong {
+    font-weight: 600;
+  }
+
+  .users-requests-result {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-weight: 600;
+  }
+
+  /* มือถือ: ตารางเทียบเลื่อนซ้ายขวาได้ */
+  @media (max-width: 767px) {
+    .users-requests-compare {
+      padding-inline: 1rem;
+      overflow-x: auto;
+    }
+
+    .users-requests-compare-table {
+      min-width: 36rem;
+    }
   }
 }
 
-html[data-theme="dark"] .users-requests-badge-missing,
 html[data-theme="dark"] .users-requests-result-wrong,
 html[data-theme="dark"] .users-requests-field-wrong {
   color: #f0a4ad;
 }
 
-html[data-theme="dark"] .users-requests-badge-match,
 html[data-theme="dark"] .users-requests-result-ok {
   color: #7fd4a9;
-}
-
-html[data-theme="dark"] .users-requests-badge-mismatch {
-  color: #e6c27f;
-}
-
-html[data-theme="dark"] .users-requests-badge-link {
-  color: #93bfe8;
 }

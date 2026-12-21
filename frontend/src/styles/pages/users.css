@@ -297,49 +297,74 @@
     }
   }
 
-  /* รายการคำขอ: หนึ่งคนหนึ่งแถว ไม่มีหัวตาราง ใช้ร่วมทั้ง Account requests และ Password resets */
-  .users-item {
+  /* การ์ดคำขอ: หนึ่งคนหนึ่งใบ ใช้ร่วมทั้ง Account requests และ Password resets */
+  .users-panel {
+    container: users-panel / inline-size;
+  }
+
+  .users-panel > :not(:last-child) {
+    margin-block-end: 0.75rem;
+  }
+
+  .users-cards > :not(:last-child) {
+    margin-block-end: 0.5rem;
+  }
+
+  .users-card {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--color-slate-800);
+    background-color: var(--color-white);
+    border: 1px solid var(--color-slate-200);
+    border-radius: 4px;
+  }
+
+  /* หัวคอลัมน์บรรทัดเดียวเหนือการ์ด ใช้ความกว้างช่องชุดเดียวกับแถว (users-cols-...) */
+  .users-head,
+  .users-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 10rem 11.5rem 17rem;
     align-items: center;
     column-gap: 1.25rem;
-    padding: 0.875rem 1.25rem;
+    padding-inline: 1.25rem;
+  }
+
+  .users-head {
+    position: sticky;
+    top: 0px;
+    z-index: 2;
+    padding-block: 0.375rem;
+    /* เท่าขอบการ์ด */
+    border-inline: 1px solid transparent;
     font-size: 0.75rem;
-    line-height: 1.33333;
+    color: var(--color-slate-500);
+    background-color: #f4f6fa;
   }
 
-  .users-item + .users-item {
-    border-top: 1px solid var(--color-slate-100);
+  .users-row {
+    min-height: 3.5rem;
+    padding-block: 0.625rem;
   }
 
-  .users-item-person {
+  .users-row > * {
     min-width: 0px;
-  }
-
-  .users-item-name {
-    font-size: 0.875rem;
-    line-height: 1.42857;
-    font-weight: 600;
-    color: var(--color-slate-800);
     overflow-wrap: anywhere;
   }
 
-  /* อีเมลยาวเกินช่อง = ตัดด้วย ... (ชี้ดูเต็มได้) */
-  .users-item-sub {
-    margin-top: 0.125rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--color-slate-500);
+  .users-cols-pending {
+    grid-template-columns: minmax(0, 1.1fr) 5rem minmax(0, 1.5fr) 6.75rem 10rem 11.5rem;
   }
 
-  .users-item-role {
-    color: var(--color-slate-800);
+  .users-cols-approved {
+    grid-template-columns: minmax(0, 1.1fr) 5rem minmax(0, 1.5fr) 6.75rem 7rem 6.25rem 11.5rem;
   }
 
-  .users-item-date {
-    color: var(--color-slate-500);
-    white-space: nowrap;
+  .users-cols-reset {
+    grid-template-columns: minmax(0, 1.1fr) 5rem minmax(0, 1.5fr) 6.75rem 6.25rem 11.5rem;
+  }
+
+  .users-name {
+    font-size: 0.875rem;
+    font-weight: 600;
   }
 
   .users-role-select {
@@ -347,37 +372,79 @@
     padding-block: 0.375rem;
   }
 
-  /* จอแคบ: ชื่ออยู่บนคู่กับวันที่ ป้ายกับปุ่มอยู่บรรทัดล่าง */
-  @media (max-width: 1023px) {
-    .users-item {
-      grid-template-columns: minmax(0, 1fr) auto;
-      row-gap: 0.625rem;
-      padding-inline: 1rem;
+  /* สถานะ: จุดสี + ตัวหนังสือ */
+  .users-status {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .users-status::before {
+    content: "";
+    flex-shrink: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background-color: currentColor;
+  }
+
+  .users-status-link {
+    color: var(--brand);
+  }
+
+  .users-status-missing {
+    color: var(--tone-bad, var(--color-red-700));
+  }
+
+  .users-status-match {
+    color: var(--tone-ok, var(--color-emerald-700));
+  }
+
+  .users-status-mismatch {
+    color: var(--color-amber-700);
+  }
+
+  /* พื้นที่แคบ: ซ่อนหัวคอลัมน์ ชื่อช่องย้ายไปกำกับในการ์ดแทน */
+  @container users-panel (max-width: 56rem) {
+    .users-head {
+      display: none;
     }
 
-    .users-item-date {
-      grid-area: 1 / 2;
-      align-self: start;
+    .users-row {
+      grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+      gap: 0.625rem 1rem;
+      padding: 0.75rem 1rem;
     }
 
-    .users-item-status {
-      max-width: 10rem;
+    .users-name,
+    .users-actions {
+      grid-column: 1 / -1;
+    }
+
+    .users-row > [data-label]::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 0.125rem;
+      font-size: 0.6875rem;
+      color: var(--color-slate-500);
     }
   }
 
-  @media (max-width: 479px) {
-    .users-item {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .users-item-date {
-      grid-area: auto;
+  @container users-panel (max-width: 30rem) {
+    .users-row > [data-label="Email"] {
+      grid-column: 1 / -1;
     }
   }
 
   .users-actions {
     display: flex;
+    flex-shrink: 0;
+    font-size: 0.75rem;
     justify-content: flex-end;
+    white-space: nowrap;
     gap: 0.5rem;
   }
 
@@ -412,10 +479,10 @@
     padding-block: 0.375rem;
     font-weight: 700;
     color: var(--tone-bad, var(--color-red-600));
-    background-color: var(--color-red-50);
+    background-color: var(--color-white);
     border-style: solid;
     border-width: 1px;
-    border-color: var(--color-red-200);
+    border-color: var(--color-slate-300);
     border-radius: 4px;
     cursor: pointer;
   }
@@ -426,7 +493,7 @@
 
   @media (hover: hover) {
     .users-reject-button:hover {
-      background-color: var(--color-red-100);
+      background-color: var(--color-slate-50);
     }
   }
 
@@ -438,10 +505,10 @@
     padding-block: 0.375rem;
     font-weight: 700;
     color: #0C5CA8;
-    background-color: var(--color-blue-50);
+    background-color: var(--color-white);
     border-style: solid;
     border-width: 1px;
-    border-color: var(--color-blue-200);
+    border-color: var(--color-slate-300);
     border-radius: 4px;
     cursor: pointer;
   }
@@ -452,7 +519,7 @@
 
   @media (hover: hover) {
     .users-detail-button:hover {
-      background-color: var(--color-blue-100);
+      background-color: var(--color-slate-50);
     }
   }
 
@@ -598,7 +665,13 @@ html[data-theme="dark"] .users-badge {
   .users-page .users-menu {
     flex-wrap: nowrap;
     align-items: center;
-    gap: 14px;
+    gap: 10px;
+  }
+
+  .users-page .users-badge {
+    min-width: 0;
+    margin-left: 2px;
+    padding-inline: 6px;
   }
 
   .users-page .users-menu .users-menu-button {
@@ -622,4 +695,24 @@ html[data-theme="dark"] .users-badge {
   .users-refresh-text {
     display: none;
   }
+}
+
+html[data-theme="dark"] .users-status-link {
+  color: #93bfe8;
+}
+
+html[data-theme="dark"] .users-status-missing {
+  color: #f0a4ad;
+}
+
+html[data-theme="dark"] .users-status-match {
+  color: #7fd4a9;
+}
+
+html[data-theme="dark"] .users-status-mismatch {
+  color: #e6c27f;
+}
+
+html[data-theme="dark"] .users-head {
+  background-color: #0d1a2b;
 }

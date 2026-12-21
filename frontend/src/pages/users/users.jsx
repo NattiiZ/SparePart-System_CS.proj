@@ -1,5 +1,6 @@
 // หน้าจัดการผู้ใช้ (แท็บ ผู้ใช้ / คำขอ)
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { runAction } from "../../utils/action-status";
 import { Check, Copy, Link2, RefreshCw, Trash2, X } from "lucide-react";
 import Dropdown from "../../components/dropdown";
@@ -165,11 +166,13 @@ export default function UsersPage({ currentUser }) {
     setLink({ url: data.setup_url, userId: data.user.id, name: data.user.full_name });
   };
 
-  const run = async (id, action) => {
+  // ได้ลิงก์กลับมา (action คืนค่า) = โชว์ลิงก์ต่อหลังวงหมุนปิดแล้ว ไม่ขึ้น Success ซ้อน
+  const run = async (id, action, { withLink = false } = {}) => {
     setBusyId(id);
     setError("");
     try {
-      await runAction("Saving...", async () => { await action(); });
+      const data = await runAction("Saving...", action, withLink ? { success: null } : undefined);
+      if (withLink) showLink(data);
       load();
     } catch (err) {
       setError(getErrorMessage(err, "Something went wrong. Please try again."));
@@ -188,15 +191,15 @@ export default function UsersPage({ currentUser }) {
 
   const submitDelete = async () => {
     const { kind, row } = confirmDel;
-    await run(row.id, async () => {
-      if (kind === "approve") {
-        const role = edits[row.id]?.role;
-        showLink(await approveRegisterRequest(row.id, { role: role && role !== row.role ? role : null }));
-      } else if (kind === "reject") await rejectRegisterRequest(row.id);
-      else if (kind === "remove") await deleteUser(row.employee_id);
-      else showLink(await reissueSetupLink(row.employee_id));
-    });
-    setConfirmDel(null);
+    setConfirmDel(null); // ปิดกล่องยืนยันก่อน วงหมุนจะได้ไม่ซ้อนบนกล่อง
+    const role = edits[row.id]?.role;
+    if (kind === "approve") {
+      await run(row.id, () => approveRegisterRequest(row.id, { role: role && role !== row.role ? role : null }), { withLink: true });
+    } else if (kind === "reissue") {
+      await run(row.id, () => reissueSetupLink(row.employee_id), { withLink: true });
+    } else {
+      await run(row.id, () => (kind === "reject" ? rejectRegisterRequest(row.id) : deleteUser(row.employee_id)));
+    }
   };
 
   // ลบบัญชีที่ยังไม่ได้ตั้งรหัสผ่าน (เช่น สร้างผิด) ลบแล้วกู้คืนไม่ได้
@@ -274,8 +277,9 @@ export default function UsersPage({ currentUser }) {
 
       {error && <div className="users-error">{error}</div>}
 
-      {link && (
-        <div className="users-overlay" onClick={() => setLink(null)}>
+      {/* วาดที่ body: ฉากเบลอคลุมทั้งจอ ไม่ถูกกรอบของหน้าตัด */}
+      {link && createPortal(
+        <div className="users-overlay" data-anim="" onClick={() => setLink(null)}>
         <div role="dialog" aria-modal="true" className="users-dialog" onClick={(e) => e.stopPropagation()}>
           <div className="users-dialog-icon">
             <Link2 className="users-icon-lg" />
@@ -298,7 +302,8 @@ export default function UsersPage({ currentUser }) {
           <button type="button" onClick={() => setLink(null)}
             className="users-dialog-close">Close</button>
         </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {section === "users" ? (
@@ -306,24 +311,36 @@ export default function UsersPage({ currentUser }) {
       ) : section === "reset" ? (
         <UsersResetRequestsPanel key={panelKey} onLink={showLink} initialPending={resetPending} />
       ) : (
-      <div key={tab} className={`table-card ${swapped ? "tab-swap" : ""}`}>
-      <div className="table-scroll">
+      <div key={tab} className={`users-panel fit-grow ${swapped ? "tab-swap" : ""}`}>
         {shownTab && rows.length === 0 && (
-          <EmptyState
-            title={shownTab === "pending" ? "No pending account requests" : "No approved requests yet"}
-            desc={shownTab === "pending" ? "Incoming requests will appear here" : "Approved requests will appear here"}
-          />
+          <div className="users-card">
+            <EmptyState
+              title={shownTab === "pending" ? "No pending account requests" : "No approved requests yet"}
+              desc={shownTab === "pending" ? "Incoming requests will appear here" : "Approved requests will appear here"}
+            />
+          </div>
+        )}
+        <div className="users-cards fit-list">
+        {rows.length > 0 && (
+          <div className={`users-head users-cols-${shownTab}`}>
+            <span>Full name</span>
+            <span>Employee ID</span>
+            <span>Email</span>
+            <span>{shownTab === "pending" ? "Requested on" : "Created on"}</span>
+            <span>Department</span>
+            {shownTab === "approved" && <span>Status</span>}
+          </div>
         )}
         {rows.map((row) => {
           const edit = edits[row.id] || {};
           const busy = busyId === row.id;
           return (
-            <div key={row.id} className="users-item">
-              <div className="users-item-person">
-                <p className="users-item-name">{row.first_name} {row.last_name}</p>
-                <p className="users-item-sub" title={row.email}>{row.employee_id} · {row.email}</p>
-              </div>
-              <div className="users-item-status">
+            <div key={row.id} className={`users-card users-row users-cols-${shownTab}`}>
+              <div className="users-name">{row.first_name} {row.last_name}</div>
+              <div data-label="Employee ID">{row.employee_id}</div>
+              <div data-label="Email">{row.email}</div>
+              <div data-label={shownTab === "pending" ? "Requested on" : "Created on"}>{formatDate(row.created_at)}</div>
+              <div data-label="Department">
                 {shownTab === "pending" ? (
                   <Dropdown
                     value={edit.role ?? row.role}
@@ -335,10 +352,14 @@ export default function UsersPage({ currentUser }) {
                     className="users-role-select"
                   />
                 ) : (
-                  <span className="users-item-role">{roleLabel(row.role)}</span>
+                  roleLabel(row.role)
                 )}
               </div>
-              <span className="users-item-date">{shownTab === "approved" ? "Created" : "Requested"} {formatDate(row.created_at)}</span>
+              {shownTab === "approved" && (
+                <div data-label="Status">
+                  <span className="users-status users-status-link" title="Waiting for the user to set a password">Link created</span>
+                </div>
+              )}
               <div className="users-actions">
                 {shownTab === "pending" && (
                   <>
@@ -359,17 +380,17 @@ export default function UsersPage({ currentUser }) {
                   </button>
                 )}
                 {shownTab === "approved" && (
-                  <button type="button" disabled={busy} onClick={() => remove(row)}
+                  <button type="button" disabled={busy} onClick={() => remove(row)} title="Cancel account"
                     className="users-reject-button">
-                    <Trash2 className="users-icon-sm" /> Cancel account
+                    <Trash2 className="users-icon-sm" /> Cancel
                   </button>
                 )}
               </div>
             </div>
           );
         })}
-      </div>
-      <div className="table-footer">{shownTab && <TableCount shown={rows.length} total={rows.length} />}</div>
+        </div>
+        <div className="table-footer list-footer">{shownTab && <TableCount shown={rows.length} total={rows.length} />}</div>
       </div>
       )}
 

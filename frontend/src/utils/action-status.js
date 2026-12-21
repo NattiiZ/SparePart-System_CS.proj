@@ -15,13 +15,18 @@ export const subscribeAction = (fn) => {
 };
 export const getActionState = () => state;
 
+// success: null = ไม่ขึ้น Success ปิดวงหมุนทันที (ใช้เมื่อมีป็อปอัพผลลัพธ์ขึ้นต่อ จะได้ไม่ซ้อนกัน)
 export async function runAction(label, task, { success = "Success", holdMs = 900 } = {}) {
   clearTimeout(timer);
   emit({ phase: "busy", label });
   try {
     const result = await task();
-    emit({ phase: "success", label: success });
-    timer = setTimeout(() => emit(null), holdMs);
+    if (success) {
+      emit({ phase: "success", label: success });
+      timer = setTimeout(() => emit(null), holdMs);
+    } else {
+      emit(null);
+    }
     return result;
   } catch (err) {
     emit(null);

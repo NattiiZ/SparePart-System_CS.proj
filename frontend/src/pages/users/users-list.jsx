@@ -106,13 +106,15 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
     if (!role) return onError("Please select a department");
     setSaving(true);
     try {
-      await runAction("Creating account...", async () => {
-        const data = await createUser({ ...form, role });
-        onLink(data);
-        setForm(EMPTY_FORM);
-        setFormOpen(false);
-        setUsers(await getUsers());
-      });
+      const data = await runAction("Creating account...", async () => {
+        const created = await createUser({ ...form, role });
+        // บัญชีสร้างแล้ว: โหลดรายชื่อใหม่พลาดก็ยังต้องได้ลิงก์
+        await getUsers().then(setUsers).catch(() => {});
+        return created;
+      }, { success: null });
+      setForm(EMPTY_FORM);
+      setFormOpen(false);
+      onLink(data); // ขึ้นหลังวงหมุนปิดแล้ว ไม่ทับกัน
     } catch (err) {
       onError(getErrorMessage(err, "Couldn't create account"));
     } finally {
@@ -154,6 +156,7 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
   // กดยืนยันในป็อปอัพ
   const submitDialog = async () => {
     const u = dialog.user;
+    setDialog(null); // ปิดกล่องยืนยันก่อน วงหมุนจะได้ไม่ซ้อนบนกล่อง
     if (dialog.type === "toggle") {
       await run(u.id, async () => replace(await updateUser(u.id, { is_active: !u.is_active })));
     } else {
@@ -163,7 +166,6 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
         cancelRole(u);
       });
     }
-    setDialog(null);
   };
 
   const roleOptions = (list) => list.map((r) => ({ value: r.name, label: r.name_th || r.name }));
