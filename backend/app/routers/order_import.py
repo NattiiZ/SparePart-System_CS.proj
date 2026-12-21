@@ -1,5 +1,6 @@
 """นำเข้าไฟล์ order ลงฐานข้อมูล (preview -> เลือก -> commit / cancel)  สิทธิ์ตาม FILE_ROLES"""
 import logging
+import threading
 from datetime import date
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
@@ -18,6 +19,9 @@ from app.services.orders.reader import ReaderError, read_orders
 
 
 logger = logging.getLogger(__name__)
+
+# อ่านไฟล์ Excel ทีละไฟล์ (กิน RAM/CPU มาก) คนที่รอไม่ได้ถือ connection ของ DB ไว้
+_read_lock = threading.Lock()
 
 router = APIRouter(
     prefix="/imports",
@@ -59,8 +63,9 @@ def _fail(error: Exception):
 
 
 # 1. อัปไฟล์ + พักผลเปรียบเทียบ (ยังไม่แตะข้อมูลจริง)
+# ต้องเป็น def ธรรมดา (FastAPI รันใน thread) ถ้าเป็น async งานอ่านไฟล์/DB จะทำให้ทั้งระบบค้าง
 @router.post("/preview")
-async def preview_import(
+def preview_import(
     file: UploadFile,
     lot_year: int | None = Form(default=None),
     lot_week: int | None = Form(default=None),
@@ -83,12 +88,12 @@ async def preview_import(
     file_data = None
 
     try:
-        file_data = await save_excel_file(file)
+        file_data = save_excel_file(file)
 
         uploader_id = user.user_id
         db.rollback()  # ปิดธุรกรรมที่ค้างจากขั้นตอนยืนยันตัวตน ก่อนอ่านไฟล์ที่ช้า (กัน idle-in-transaction timeout)
 
-        with open_stored_file(file_data["stored_filename"]) as path:
+        with _read_lock, open_stored_file(file_data["stored_filename"]) as path:
             digest = service.file_sha256(path)
             parsed = read_orders(path, plan_year)
             duplicate = service.find_committed_by_hash(db, digest)
