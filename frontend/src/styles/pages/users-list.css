@@ -73,6 +73,7 @@
     align-items: center;
     gap: 0.375rem;
     margin-left: auto;
+    font-variant-numeric: tabular-nums;
   }
 
   .users-list-active-count::before {

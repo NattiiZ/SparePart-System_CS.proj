@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { runAction } from "../../utils/action-status";
 import { Check, Copy, Link2, RefreshCw, Trash2, X } from "lucide-react";
 import Dropdown from "../../components/dropdown";
+import TableCount from "../../components/table-count";
 import EmptyState from "../../components/empty-state";
 import ConfirmDialog from "../../components/confirm-dialog";
 import TabIndicator from "../../components/tab-indicator";
@@ -44,6 +45,16 @@ const SECTIONS = [
   { id: "reset", label: "Password resets", title: "Password reset requests", desc: "Approve requests and send users a new password link" },
 ];
 
+// จำนวนบนแท็บครั้งล่าสุด: รีเฟรชแล้วตัวเลขขึ้นพร้อมแท็บเลย แท็บกับเส้นใต้ไม่ขยับตอนข้อมูลมาถึง
+const COUNTS_KEY = "usersPendingCounts";
+const savedCounts = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(COUNTS_KEY)) || {};
+  } catch {
+    return {};
+  }
+};
+
 export default function UsersPage({ currentUser }) {
   const isSuperadmin = !!currentUser?.is_superadmin;
   // users = User list, register = Account requests, reset = Password reset requests
@@ -59,9 +70,12 @@ export default function UsersPage({ currentUser }) {
   const roleLabel = (code) => roles.find((r) => r.name === code)?.name_th || code;
   const [panelKey, setPanelKey] = useState(0);
   const [tab, setTab] = useState(() => (section === "register" ? getParam("tab", TABS, "pending") : "pending"));
-  // ชุดที่แสดงอยู่: แท็บกับแถวเปลี่ยนพร้อมกันตอนข้อมูลใหม่มาครบ (ระหว่างโหลดโชว์ชุดเดิม) เนื้อหาจึงค่อยๆ เข้าพร้อมข้อมูล ไม่โผล่ทีหลัง
-  const [shown, setShown] = useState({ tab: null, rows: [] }); // tab: null = ยังไม่เคยโหลดเสร็จ
-  const { tab: shownTab, rows } = shown;
+  // โหลดทั้งสองแท็บย่อยไว้ล่วงหน้า กดสลับแล้วปุ่มกับตารางเปลี่ยนพร้อมกันทันที (null = ยังไม่เคยโหลดเสร็จ)
+  const [lists, setLists] = useState({ pending: null, approved: null });
+  const shownTab = lists[tab] ? tab : null;
+  const rows = lists[tab] ?? [];
+  // สลับแท็บย่อยแล้ว: ตารางจางเข้าอยู่กับที่แบบหน้า Packing (เปิดแท็บใหญ่ครั้งแรกยังเลื่อนขึ้นตามปกติ)
+  const [swapped, setSwapped] = useState(false);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const [busyId, setBusyId] = useState(null);
@@ -76,29 +90,33 @@ export default function UsersPage({ currentUser }) {
   useEffect(() => {
     let cancelled = false;
 
-    const fetchRows =
-      tab === "approved"
-        ? // ทุกบัญชีที่ยังไม่ได้ตั้งรหัสผ่าน (ทั้งจากคำขอและที่แอดมินสร้างเอง)
-          getUsers().then((users) =>
-            users
-              .filter((u) => u.is_active && !u.has_password)
-              .map((u) => ({ ...u, employee_id: u.id }))
-          )
-        : getRegisterRequests(tab);
+    const fetchers = {
+      pending: () => getRegisterRequests("pending"),
+      // ทุกบัญชีที่ยังไม่ได้ตั้งรหัสผ่าน (ทั้งจากคำขอและที่แอดมินสร้างเอง)
+      approved: () =>
+        getUsers().then((users) =>
+          users
+            .filter((u) => u.is_active && !u.has_password)
+            .map((u) => ({ ...u, employee_id: u.id }))
+        ),
+    };
 
-    fetchRows
-      .then((data) => !cancelled && setShown({ tab, rows: data }))
-      .catch((err) => {
-        if (cancelled) return;
-        setError(getErrorMessage(err, "Couldn't load list"));
-        setShown((prev) => (prev.tab === tab ? prev : { tab, rows: [] })); // ไม่ค้างแถวของแท็บอื่นไว้
-      })
-      .finally(() => !cancelled && setLoading(false));
+    Promise.all(
+      TABS.map(({ id }) =>
+        fetchers[id]()
+          .then((data) => !cancelled && setLists((prev) => ({ ...prev, [id]: data })))
+          .catch((err) => {
+            if (cancelled) return;
+            setError(getErrorMessage(err, "Couldn't load list"));
+            setLists((prev) => ({ ...prev, [id]: prev[id] ?? [] }));
+          })
+      )
+    ).finally(() => !cancelled && setLoading(false));
 
     return () => {
       cancelled = true;
     };
-  }, [tab, reloadKey]);
+  }, [reloadKey]);
 
   const load = () => {
     setLoading(true);
@@ -109,12 +127,13 @@ export default function UsersPage({ currentUser }) {
   const changeTab = (id) => {
     if (id === tab) return;
     setTab(id);
+    setSwapped(true);
     setParams({ tab: id === "pending" ? null : id });
     load();
   };
 
   // จำนวนคำขอที่รออนุมัติ โชว์บนแท็บ (โหลดใหม่เมื่อสลับแท็บ / รายการเปลี่ยน)
-  const [pendingCounts, setPendingCounts] = useState({});
+  const [pendingCounts, setPendingCounts] = useState(savedCounts);
   const [resetPending, setResetPending] = useState(null); // ส่งให้แท็บ Password resets ใช้แสดงทันที
   const [countTick, setCountTick] = useState(0);
   useEffect(() => {
@@ -122,7 +141,9 @@ export default function UsersPage({ currentUser }) {
     Promise.all([getRegisterRequests("pending"), getPasswordResetRequests("pending")])
       .then(([reg, reset]) => {
         if (cancelled) return;
-        setPendingCounts({ register: reg.length, reset: reset.length });
+        const counts = { register: reg.length, reset: reset.length };
+        setPendingCounts(counts);
+        sessionStorage.setItem(COUNTS_KEY, JSON.stringify(counts));
         setResetPending(reset);
       })
       .catch(() => {});
@@ -132,6 +153,7 @@ export default function UsersPage({ currentUser }) {
   }, [section, countTick, loading]);
 
   const changeSection = (id) => {
+    if (id !== section) setSwapped(false);
     setSection(id);
     setError("");
     // แท็บของAccount requestsจำไว้ ส่วนคำขอรีเซ็ตเริ่มที่Pending
@@ -284,90 +306,70 @@ export default function UsersPage({ currentUser }) {
       ) : section === "reset" ? (
         <UsersResetRequestsPanel key={panelKey} onLink={showLink} initialPending={resetPending} />
       ) : (
-      <div key={shownTab ?? tab} className="table-card">
+      <div key={tab} className={`table-card ${swapped ? "tab-swap" : ""}`}>
       <div className="table-scroll">
-        <table className="users-table users-table-fixed">
-          <colgroup>
-            {["13%", "9.5%", "16.5%", "23%", "12%", "26%"].map((width, i) => <col key={i} style={{ width }} />)}
-          </colgroup>
-          <thead className="users-thead-row">
-            <tr>
-              <th className="users-cell">Full name</th>
-              <th className="users-cell">Employee ID</th>
-              <th className="users-cell">Department</th>
-              <th className="users-cell">Email</th>
-              <th className="users-cell-center">{shownTab === "approved" ? "Account created" : "Requested on"}</th>
-              <th className="users-cell-center">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shownTab && rows.length === 0 && (
-              <tr><td colSpan={8}>
-                <EmptyState
-                  title={shownTab === "pending" ? "No pending account requests" : "No approved requests yet"}
-                  desc={shownTab === "pending" ? "Incoming requests will appear here" : "Approved requests will appear here"}
-                />
-              </td></tr>
-            )}
-            {rows.map((row) => {
-              const edit = edits[row.id] || {};
-              const busy = busyId === row.id;
-              return (
-                <tr key={row.id} className="users-row">
-                  <td className="users-cell-name">{row.first_name} {row.last_name}</td>
-                  <td className="users-cell-mono">{row.employee_id}</td>
-                  <td className="users-cell">
-                    {shownTab === "pending" ? (
-                      <Dropdown
-                        value={edit.role ?? row.role}
-                        onChange={(role) => setEdit(row.id, "role", role)}
-                        options={roles
-                          .filter((r) => r.name !== "superadmin")
-                          .filter((r) => isSuperadmin || r.name !== "admin" || r.name === row.role)
-                          .map((r) => ({ value: r.name, label: r.name_th || r.name }))}
-                        className="users-role-select"
-                      />
-                    ) : (
-                      roleLabel(row.role)
-                    )}
-                  </td>
-                  <td className="users-cell-email" title={row.email}>{row.email}</td>
-                  <td className="users-cell-muted users-cell-center">{formatDate(row.created_at)}</td>
-                  <td className="users-cell">
-                    <div className="users-actions">
-                      {shownTab === "pending" && (
-                        <>
-                          <button type="button" disabled={busy} onClick={() => approve(row)}
-                            className="users-approve-button">
-                            <Check className="users-icon-sm" /> Approve
-                          </button>
-                          <button type="button" disabled={busy} onClick={() => reject(row)}
-                            className="users-reject-button">
-                            <X className="users-icon-sm" /> Reject
-                          </button>
-                        </>
-                      )}
-                      {shownTab === "approved" && (
-                        <button type="button" disabled={busy} onClick={() => reissue(row)}
-                          className="users-detail-button">
-                          <Link2 className="users-icon-sm" /> New link
-                        </button>
-                      )}
-                      {shownTab === "approved" && (
-                        <button type="button" disabled={busy} onClick={() => remove(row)}
-                          className="users-reject-button">
-                          <Trash2 className="users-icon-sm" /> Cancel account
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        {shownTab && rows.length === 0 && (
+          <EmptyState
+            title={shownTab === "pending" ? "No pending account requests" : "No approved requests yet"}
+            desc={shownTab === "pending" ? "Incoming requests will appear here" : "Approved requests will appear here"}
+          />
+        )}
+        {rows.map((row) => {
+          const edit = edits[row.id] || {};
+          const busy = busyId === row.id;
+          return (
+            <div key={row.id} className="users-item">
+              <div className="users-item-person">
+                <p className="users-item-name">{row.first_name} {row.last_name}</p>
+                <p className="users-item-sub" title={row.email}>{row.employee_id} · {row.email}</p>
+              </div>
+              <div className="users-item-status">
+                {shownTab === "pending" ? (
+                  <Dropdown
+                    value={edit.role ?? row.role}
+                    onChange={(role) => setEdit(row.id, "role", role)}
+                    options={roles
+                      .filter((r) => r.name !== "superadmin")
+                      .filter((r) => isSuperadmin || r.name !== "admin" || r.name === row.role)
+                      .map((r) => ({ value: r.name, label: r.name_th || r.name }))}
+                    className="users-role-select"
+                  />
+                ) : (
+                  <span className="users-item-role">{roleLabel(row.role)}</span>
+                )}
+              </div>
+              <span className="users-item-date">{shownTab === "approved" ? "Created" : "Requested"} {formatDate(row.created_at)}</span>
+              <div className="users-actions">
+                {shownTab === "pending" && (
+                  <>
+                    <button type="button" disabled={busy} onClick={() => approve(row)}
+                      className="users-approve-button">
+                      <Check className="users-icon-sm" /> Approve
+                    </button>
+                    <button type="button" disabled={busy} onClick={() => reject(row)}
+                      className="users-reject-button">
+                      <X className="users-icon-sm" /> Reject
+                    </button>
+                  </>
+                )}
+                {shownTab === "approved" && (
+                  <button type="button" disabled={busy} onClick={() => reissue(row)}
+                    className="users-detail-button">
+                    <Link2 className="users-icon-sm" /> New link
+                  </button>
+                )}
+                {shownTab === "approved" && (
+                  <button type="button" disabled={busy} onClick={() => remove(row)}
+                    className="users-reject-button">
+                    <Trash2 className="users-icon-sm" /> Cancel account
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
       </div>
-      <div className="table-footer">{!shownTab ? "" : `Showing ${rows.length} of ${rows.length}`}</div>
+      <div className="table-footer">{shownTab && <TableCount shown={rows.length} total={rows.length} />}</div>
       </div>
       )}
 
