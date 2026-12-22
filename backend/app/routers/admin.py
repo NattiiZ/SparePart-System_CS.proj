@@ -16,7 +16,7 @@ from app.schemas.user import (
 from app.services.auth.sessions import ADMIN_ROLES, ROLES, UsernameTaken, create_user
 from app.services.auth.registration import (
     EMPLOYEE_ID_PATTERN, _issue_token,
-    Conflict, Forbidden, NotFound, approve_request, check_can_manage, approve_reset_request, list_requests,
+    Conflict, Forbidden, NotFound, approve_request, check_can_manage, approve_reset_request, latest_link_times, list_requests,
     list_reset_requests, reissue_setup_link, reject_request, reject_reset_request,
     reset_request_view, revoke_setup_links
 )
@@ -112,7 +112,11 @@ def get_reset_requests(
     db: Session = Depends(get_db),
     _: User = Depends(admin_only)
 ):
-    return [reset_request_view(r) for r in list_reset_requests(db, status)]
+    link_times = latest_link_times(db)
+    return [
+        {**reset_request_view(r), "link_created_at": link_times.get(r.user_id)}
+        for r in list_reset_requests(db, status)
+    ]
 
 
 @router.post("/password-reset-requests/{request_id}/approve", response_model=SetupLinkResponse)
@@ -184,7 +188,11 @@ class UserUpdate(BaseModel):
 
 @router.get("/users")
 def get_users(db: Session = Depends(get_db), _: User = Depends(admin_only)):
-    return [_user_out(db, u) for u in db.query(User).order_by(User.created_at.desc())]
+    link_times = latest_link_times(db)
+    return [
+        {**_user_out(db, u), "link_created_at": link_times.get(u.user_id)}
+        for u in db.query(User).order_by(User.created_at.desc())
+    ]
 
 
 @router.patch("/users/{user_id}")

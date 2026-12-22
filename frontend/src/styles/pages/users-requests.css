@@ -1,4 +1,4 @@
-/* แท็บ Password resets: การ์ด แท็บย่อย และปุ่มใช้ class ร่วมใน users.css ไฟล์นี้มีเฉพาะส่วนที่กดกางได้กับตารางเทียบข้อมูล */
+/* แท็บ Password resets: กรอบ แถว และปุ่มใช้ class ร่วมใน users.css ไฟล์นี้มีเฉพาะส่วนที่กดกางได้กับส่วนเทียบข้อมูล */
 @layer utilities {
   .users-requests-clickable {
     cursor: pointer;
@@ -8,14 +8,8 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    font-weight: 600;
     text-align: left;
     cursor: pointer;
-  }
-
-  /* หัวคอลัมน์ชื่อ ตรงกับชื่อที่อยู่หลังลูกศร */
-  .users-requests-head-indent > :first-child {
-    padding-left: 1.75rem;
   }
 
   .users-requests-chevron {
@@ -30,82 +24,90 @@
     rotate: 180deg;
   }
 
-  .users-requests-result-wrong,
-  .users-requests-field-wrong {
-    color: var(--tone-bad, var(--color-red-700));
+  /* รายการที่กำลังเปิดดู: แถวกับกล่องตรวจสอบเป็นพื้นฟ้าอ่อนเดียวกัน ต่างจากสีเทาตอนชี้แถวปกติ */
+  .users-requests-open {
+    background-color: var(--brand-tint);
+    transition: background-color 120ms;
   }
 
-  .users-requests-result-ok {
-    color: var(--tone-ok, var(--color-emerald-700));
+  /* ชี้ตรงไหนของรายการที่กางอยู่ ทั้งก้อนเปลี่ยนเป็นสีเทาเดียวกับแถวปกติ */
+  .users-requests-open > .users-row:hover {
+    background-color: transparent;
   }
 
+  @media (hover: hover) {
+    .users-requests-open:hover {
+      background-color: var(--color-slate-50);
+    }
+  }
+
+  /* วงกลมตัวย่อเป็นพื้นขาว ไม่จมกับพื้นสี */
+  .users-requests-open .users-avatar {
+    background-color: var(--color-white);
+  }
+
+  /* กล่องตรวจสอบ: ขอบซ้ายขวาเท่ากัน (ตรงวงกลมตัวย่อถึงปุ่ม) */
   .users-requests-compare {
-    padding: 0.75rem 1.25rem 0.875rem;
-    font-size: 0.75rem;
-    border-top: 1px solid var(--color-slate-200);
+    padding: 0.125rem 0.75rem 1rem;
+    font-size: 0.8125rem;
   }
 
-  .users-requests-compare-table {
-    width: 100%;
-    max-width: 52rem;
-    table-layout: fixed;
-    text-align: left;
-  }
-
-  .users-requests-compare-table th {
-    padding: 0.25rem 0.75rem 0.375rem 0;
-    font-weight: 500;
+  .users-requests-caption {
+    margin-bottom: 0.5rem;
+    font-size: 0.8125rem;
     color: var(--color-slate-500);
   }
 
-  .users-requests-compare-table td {
-    padding: 0.4375rem 0.75rem 0.4375rem 0;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    border-top: 1px solid var(--color-slate-100);
+  .users-requests-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.5rem;
   }
 
-  .users-requests-th-field {
-    width: 6rem;
+  /* ช่องละบรรทัดเดียว: ไอคอน ชื่อช่อง ค่าที่กรอก */
+  .users-requests-tile {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0px;
+    padding: 0.625rem 0.875rem;
+    background-color: var(--color-white);
+    border: 1px solid var(--color-slate-200);
+    border-radius: 6px;
   }
 
-  .users-requests-th-result {
-    width: 6.5rem;
+  .users-requests-tile-icon {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    color: var(--badge-done-fg);
   }
 
   .users-requests-field-label {
+    flex-shrink: 0;
+    font-size: 0.8125rem;
     color: var(--color-slate-500);
   }
 
-  .users-requests-field-wrong {
-    font-weight: 600;
+  .users-requests-field-entered {
+    min-width: 0px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-slate-800);
+    overflow-wrap: anywhere;
   }
 
-  .users-requests-result {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    font-weight: 600;
+  /* ช่องที่ไม่ตรง: ไอคอนกับค่าที่กรอกเป็นสีแดง */
+  .users-requests-tile-wrong .users-requests-tile-icon,
+  .users-requests-tile-wrong .users-requests-field-entered {
+    color: var(--badge-cancel-fg);
   }
 
-  /* มือถือ: ตารางเทียบเลื่อนซ้ายขวาได้ */
+  /* มือถือ: เรียงลงมาทีละช่อง */
   @media (max-width: 767px) {
-    .users-requests-compare {
-      padding-inline: 1rem;
-      overflow-x: auto;
-    }
-
-    .users-requests-compare-table {
-      min-width: 36rem;
+    .users-requests-fields {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.375rem;
     }
   }
-}
-
-html[data-theme="dark"] .users-requests-result-wrong,
-html[data-theme="dark"] .users-requests-field-wrong {
-  color: #f0a4ad;
-}
-
-html[data-theme="dark"] .users-requests-result-ok {
-  color: #7fd4a9;
 }

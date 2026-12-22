@@ -7,6 +7,11 @@ import Dropdown from "../../components/dropdown";
 import TableCount from "../../components/table-count";
 import EmptyState from "../../components/empty-state";
 import ConfirmDialog from "../../components/confirm-dialog";
+import UsersSwitch from "./users-switch";
+import UsersIdentity from "./users-identity";
+import UsersDate from "./users-date";
+import UsersNoMatch from "./users-no-match";
+import { SORTS, rowDate, searchCounts, searchRows, sortRows } from "./users-rows";
 import TabIndicator from "../../components/tab-indicator";
 import {
   approveRegisterRequest,
@@ -28,9 +33,6 @@ const TABS = [
   { id: "pending", label: "Pending" },
   { id: "approved", label: "Approved" },
 ];
-
-const formatDate = (value) =>
-  value ? new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-";
 
 // ข้อความในป็อปอัพยืนยันแต่ละแบบ
 const CONFIRM_TEXT = {
@@ -74,7 +76,17 @@ export default function UsersPage({ currentUser }) {
   // โหลดทั้งสองแท็บย่อยไว้ล่วงหน้า กดสลับแล้วปุ่มกับตารางเปลี่ยนพร้อมกันทันที (null = ยังไม่เคยโหลดเสร็จ)
   const [lists, setLists] = useState({ pending: null, approved: null });
   const shownTab = lists[tab] ? tab : null;
-  const rows = lists[tab] ?? [];
+  // ลำดับตามวันที่ ใช้ร่วมทั้ง 4 หน้าย่อย เก็บใน URL (?sort=oldest) ค่าเริ่มต้นใหม่สุดก่อน
+  const [sort, setSort] = useState(() => getParam("sort", SORTS, "newest"));
+  const changeSort = (id) => {
+    setSort(id);
+    setParams({ sort: id === "newest" ? null : id });
+  };
+  // คำค้นใช้ร่วมทั้ง 4 หน้าย่อย สลับหน้าแล้วไม่ต้องพิมพ์ใหม่ (ไม่เก็บใน URL เพราะเป็นชื่อ/อีเมลคน)
+  const [query, setQuery] = useState("");
+  const counts = searchCounts(lists, query);
+  const total = lists[tab]?.length ?? 0;
+  const rows = sortRows(searchRows(lists[tab] ?? [], query), tab, sort);
   // สลับแท็บย่อยแล้ว: ตารางจางเข้าอยู่กับที่แบบหน้า Packing (เปิดแท็บใหญ่ครั้งแรกยังเลื่อนขึ้นตามปกติ)
   const [swapped, setSwapped] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -126,7 +138,7 @@ export default function UsersPage({ currentUser }) {
   };
 
   const changeTab = (id) => {
-    if (id === tab) return;
+    if (id === tab) return load(); // กดปุ่มเดิมซ้ำ = โหลดรายการใหม่
     setTab(id);
     setSwapped(true);
     setParams({ tab: id === "pending" ? null : id });
@@ -146,6 +158,8 @@ export default function UsersPage({ currentUser }) {
         setPendingCounts(counts);
         sessionStorage.setItem(COUNTS_KEY, JSON.stringify(counts));
         setResetPending(reset);
+        // รายการ Pending ใช้ข้อมูลชุดเดียวกับตัวเลขบนแท็บ ตัวเลขกับรายการจึงตรงกันเสมอ
+        setLists((prev) => ({ ...prev, pending: reg }));
       })
       .catch(() => {});
     return () => {
@@ -155,8 +169,11 @@ export default function UsersPage({ currentUser }) {
 
   const changeSection = (id) => {
     if (id !== section) setSwapped(false);
+    // กดเมนูแล้วโหลดรายการใหม่ทุกครั้ง (Password resets โหลดเองตอนเปิด ยกเว้นกดซ้ำที่เมนูเดิม)
+    else if (id === "reset") setPanelKey((k) => k + 1);
     setSection(id);
     setError("");
+    if (id === "register") load();
     // แท็บของAccount requestsจำไว้ ส่วนคำขอรีเซ็ตเริ่มที่Pending
     setParams({ section: id === "users" ? null : id, tab: id === "register" && tab !== "pending" ? tab : null });
   };
@@ -233,7 +250,10 @@ export default function UsersPage({ currentUser }) {
             }`}
           >
             {s.label}
-            {pendingCounts[s.id] > 0 && <span className="users-badge">{pendingCounts[s.id]}</span>}
+            {/* ไม่มีคำขอ = ไม่โชว์ป้าย (ป้ายลอยนอกความกว้างแท็บ เส้นใต้กับแท็บข้างๆ จึงไม่ขยับ) */}
+            {pendingCounts[s.id] > 0 && (
+              <span className="users-badge">{pendingCounts[s.id] > 999 ? "999+" : pendingCounts[s.id]}</span>
+            )}
           </button>
         ))}
         <TabIndicator value={section} />
@@ -251,25 +271,6 @@ export default function UsersPage({ currentUser }) {
           <RefreshCw className={`users-icon ${section === "register" && loading ? "users-spin" : ""}`} /> <span className="users-refresh-text">Refresh</span>
         </button>
       </div>
-
-      {section === "register" && (
-      <div className="users-tabs">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            data-tab-on={tab === t.id || undefined}
-            onClick={() => changeTab(t.id)}
-            className={`users-tab ${
-              tab === t.id ? "users-tab-active" : "users-tab-idle"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-        <TabIndicator value={tab} variant="pill" />
-      </div>
-      )}
 
       {/* {section === "register" && tab === "approved" && (
         <p className="px-3 py-2 text-xs text-[#0C5CA8] bg-blue-50 border-l-4 border-[#0C5CA8] rounded-r-lg">Approved. The account activates once the user sets a password</p>
@@ -309,38 +310,43 @@ export default function UsersPage({ currentUser }) {
       {section === "users" ? (
         <UsersListPanel key={panelKey} roles={roles} currentUser={currentUser} onLink={showLink} onError={setErrorStable} />
       ) : section === "reset" ? (
-        <UsersResetRequestsPanel key={panelKey} onLink={showLink} initialPending={resetPending} />
+        <UsersResetRequestsPanel key={panelKey} onLink={showLink} initialPending={resetPending} sort={sort} onSort={changeSort} query={query} onQuery={setQuery} />
       ) : (
-      <div key={tab} className={`users-panel fit-grow ${swapped ? "tab-swap" : ""}`}>
-        {shownTab && rows.length === 0 && (
-          <div className="users-card">
+      <div className="users-panel fit-grow">
+        {/* ปุ่มสลับ รายการ และจำนวน อยู่ในกรอบเดียวกัน (key อยู่ที่รายการ ปุ่มสลับจึงเลื่อนได้) */}
+        <div className="table-card fit-fill">
+        <UsersSwitch
+          tabs={TABS}
+          value={tab}
+          onChange={changeTab}
+          sort={sort}
+          onSort={changeSort}
+          query={query}
+          onQuery={setQuery}
+          counts={counts}
+        />
+        <div key={tab} className={`users-body ${swapped ? "tab-swap" : ""}`}>
+        {total > 0 && rows.length === 0 && (
+          <div className="users-empty">
+            <UsersNoMatch tabs={TABS} value={tab} counts={counts} onChange={changeTab} />
+          </div>
+        )}
+        {shownTab && total === 0 && (
+          <div className="users-empty">
             <EmptyState
               title={shownTab === "pending" ? "No pending account requests" : "No approved requests yet"}
               desc={shownTab === "pending" ? "Incoming requests will appear here" : "Approved requests will appear here"}
             />
           </div>
         )}
-        <div className="users-cards fit-list">
-        {rows.length > 0 && (
-          <div className={`users-head users-cols-${shownTab}`}>
-            <span>Full name</span>
-            <span>Employee ID</span>
-            <span>Email</span>
-            <span>{shownTab === "pending" ? "Requested on" : "Created on"}</span>
-            <span>Department</span>
-            {shownTab === "approved" && <span>Status</span>}
-          </div>
-        )}
         {rows.map((row) => {
           const edit = edits[row.id] || {};
           const busy = busyId === row.id;
           return (
-            <div key={row.id} className={`users-card users-row users-cols-${shownTab}`}>
-              <div className="users-name">{row.first_name} {row.last_name}</div>
-              <div data-label="Employee ID">{row.employee_id}</div>
-              <div data-label="Email">{row.email}</div>
-              <div data-label={shownTab === "pending" ? "Requested on" : "Created on"}>{formatDate(row.created_at)}</div>
-              <div data-label="Department">
+            <div key={row.id} className="users-item users-row">
+              <UsersIdentity firstName={row.first_name} lastName={row.last_name} employeeId={row.employee_id} />
+              <div className="users-email">{row.email}</div>
+              <div data-label={shownTab === "approved" ? "Department" : undefined}>
                 {shownTab === "pending" ? (
                   <Dropdown
                     value={edit.role ?? row.role}
@@ -355,11 +361,7 @@ export default function UsersPage({ currentUser }) {
                   roleLabel(row.role)
                 )}
               </div>
-              {shownTab === "approved" && (
-                <div data-label="Status">
-                  <span className="users-status users-status-link" title="Waiting for the user to set a password">Link created</span>
-                </div>
-              )}
+              <UsersDate value={rowDate(row, tab)} label={shownTab === "pending" ? "Requested on" : "Link created on"} />
               <div className="users-actions">
                 {shownTab === "pending" && (
                   <>
@@ -390,7 +392,8 @@ export default function UsersPage({ currentUser }) {
           );
         })}
         </div>
-        <div className="table-footer list-footer">{shownTab && <TableCount shown={rows.length} total={rows.length} />}</div>
+        <div className="table-footer">{shownTab && <TableCount shown={rows.length} total={total} />}</div>
+        </div>
       </div>
       )}
 

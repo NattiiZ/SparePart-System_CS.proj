@@ -75,48 +75,6 @@
     }
   }
 
-  .users-tabs {
-    position: relative;
-    display: flex;
-    gap: 0.25rem;
-    padding: 0.25rem;
-    background-color: var(--color-slate-100);
-    border-radius: 6px;
-    width: fit-content;
-  }
-
-  /* ธีมสว่าง: พื้นหลังกล่องแท็บเข้มขึ้นให้ตัดกับพื้นหน้า */
-  html:not([data-theme="dark"]) .users-tabs {
-    background-color: var(--color-slate-200);
-  }
-
-  .users-tab {
-    position: relative;
-    z-index: 1;
-    transition: color 140ms;
-    padding-inline: 0.75rem;
-    padding-block: 0.375rem;
-    font-size: 0.75rem;
-    line-height: 1.33333;
-    font-weight: 700;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-
-  .users-tab-active {
-    color: #0C5CA8;
-  }
-
-  .users-tab-idle {
-    color: var(--color-slate-500);
-  }
-
-  @media (hover: hover) {
-    .users-tab-idle:hover {
-      color: var(--color-slate-800);
-    }
-  }
-
   .users-error {
     padding-inline: 1rem;
     padding-block: 0.75rem;
@@ -297,52 +255,64 @@
     }
   }
 
-  /* การ์ดคำขอ: หนึ่งคนหนึ่งใบ ใช้ร่วมทั้ง Account requests และ Password resets */
+  /* รายการคำขอ: กรอบเดียว (.table-card) แต่ละรายการคั่นด้วยเส้นเดียว ใช้ร่วมทั้ง Account requests และ Password resets */
   .users-panel {
     container: users-panel / inline-size;
   }
 
-  .users-panel > :not(:last-child) {
-    margin-block-end: 0.75rem;
+  .users-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-block: 0.5rem;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable; /* มี/ไม่มีแถบเลื่อน ความกว้างแถวเท่าเดิม */
   }
 
-  .users-cards > :not(:last-child) {
-    margin-block-end: 0.5rem;
+  .users-body > * {
+    flex-shrink: 0;
   }
 
-  .users-card {
+  .users-empty {
+    margin-block: auto;
+  }
+
+  .users-item {
+    position: relative;
+    margin-inline: 0.75rem 0.375rem; /* ขวาเว้นที่แถบเลื่อนไว้แล้ว 6px รวมกันเท่าฝั่งซ้าย */
     font-size: 0.8125rem;
     line-height: 1.4;
     color: var(--color-slate-800);
-    background-color: var(--color-white);
-    border: 1px solid var(--color-slate-200);
-    border-radius: 4px;
+    border-radius: 6px;
   }
 
-  /* หัวคอลัมน์บรรทัดเดียวเหนือการ์ด ใช้ความกว้างช่องชุดเดียวกับแถว (users-cols-...) */
-  .users-head,
+  /* เส้นคั่นใต้ทุกรายการรวมรายการสุดท้าย อยู่กึ่งกลางช่องว่างระหว่างรายการ พื้นสีตอนชี้/กางจึงไม่ชนเส้น */
+  .users-item::after {
+    content: "";
+    position: absolute;
+    inset: auto 0px calc(-0.25rem - 0.5px);
+    height: 1px;
+    background-color: var(--color-slate-200);
+  }
+
+  /* ช่องชุดเดียวทั้ง 4 หน้า สลับหน้าแล้วข้อมูลไม่ขยับ: คน อีเมล แผนก/สถานะ วันที่ ปุ่ม */
   .users-row {
     display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 10rem 7rem 12rem;
     align-items: center;
-    column-gap: 1.25rem;
-    padding-inline: 1.25rem;
+    column-gap: 1.5rem;
+    min-height: 4.5rem;
+    padding: 0.75rem;
+    border-radius: 6px;
+    transition: background-color 120ms;
   }
 
-  .users-head {
-    position: sticky;
-    top: 0px;
-    z-index: 2;
-    padding-block: 0.375rem;
-    /* เท่าขอบการ์ด */
-    border-inline: 1px solid transparent;
-    font-size: 0.75rem;
-    color: var(--color-slate-500);
-    background-color: #f4f6fa;
-  }
-
-  .users-row {
-    min-height: 3.5rem;
-    padding-block: 0.625rem;
+  @media (hover: hover) {
+    .users-row:hover {
+      background-color: var(--color-slate-50);
+    }
   }
 
   .users-row > * {
@@ -350,91 +320,128 @@
     overflow-wrap: anywhere;
   }
 
-  .users-cols-pending {
-    grid-template-columns: minmax(0, 1.1fr) 5rem minmax(0, 1.5fr) 6.75rem 10rem 11.5rem;
+  /* ชื่อช่องตัวเล็กเหนือค่า แทนหัวคอลัมน์ */
+  .users-row > [data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: 0.6875rem;
+    color: var(--color-slate-500);
   }
 
-  .users-cols-approved {
-    grid-template-columns: minmax(0, 1.1fr) 5rem minmax(0, 1.5fr) 6.75rem 7rem 6.25rem 11.5rem;
+  /* วงกลมตัวย่อ + ชื่อ + รหัสพนักงาน (วงกลมสีเทาอ่อน ไม่แย่งสายตาจากชื่อ) */
+  .users-identity {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0px;
   }
 
-  .users-cols-reset {
-    grid-template-columns: minmax(0, 1.1fr) 5rem minmax(0, 1.5fr) 6.75rem 6.25rem 11.5rem;
+  .users-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-slate-500);
+    background-color: var(--color-slate-100);
+    border-radius: 999px;
+  }
+
+  .users-identity-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0px;
   }
 
   .users-name {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
     font-size: 0.875rem;
     font-weight: 600;
   }
 
+  .users-id {
+    font-size: 0.75rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-slate-500);
+  }
+
+  .users-email {
+    color: var(--color-slate-700);
+  }
+
+  /* วันที่บน เวลาล่าง */
+  .users-date {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .users-date-day {
+    font-weight: 600;
+    color: var(--color-slate-700);
+  }
+
+  .users-date-time {
+    color: var(--color-slate-500);
+  }
+
   .users-role-select {
-    width: 100%;
+    width: 8.75rem;
+    max-width: 100%;
     padding-block: 0.375rem;
   }
 
-  /* สถานะ: จุดสี + ตัวหนังสือ */
+  /* สถานะ: ป้ายพื้นสี ใช้ชุดสี --badge-* ร่วมทั้งเว็บ (ธีมมืดเปลี่ยนตามเอง) */
   .users-status {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+    display: inline-block;
+    min-width: 5rem;
+    padding: 0.1875rem 0.5rem;
+    text-align: center;
     font-size: 0.75rem;
+    line-height: 1.33333;
     font-weight: 600;
     white-space: nowrap;
-  }
-
-  .users-status::before {
-    content: "";
-    flex-shrink: 0;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 999px;
-    background-color: currentColor;
-  }
-
-  .users-status-link {
-    color: var(--brand);
+    border-radius: 3px;
   }
 
   .users-status-missing {
-    color: var(--tone-bad, var(--color-red-700));
+    color: var(--badge-cancel-fg);
+    background-color: var(--badge-cancel-bg);
   }
 
   .users-status-match {
-    color: var(--tone-ok, var(--color-emerald-700));
+    color: var(--badge-done-fg);
+    background-color: var(--badge-done-bg);
   }
 
   .users-status-mismatch {
-    color: var(--color-amber-700);
+    color: var(--badge-pending-fg);
+    background-color: var(--badge-pending-bg);
   }
 
-  /* พื้นที่แคบ: ซ่อนหัวคอลัมน์ ชื่อช่องย้ายไปกำกับในการ์ดแทน */
-  @container users-panel (max-width: 56rem) {
-    .users-head {
+  /* พื้นที่แคบ: ชื่อเต็มบรรทัด ช่องอื่นเรียงต่อกันด้านล่าง */
+  @container users-panel (max-width: 52rem) {
+    .users-row {
+      grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+      gap: 0.75rem 1rem;
+    }
+
+    .users-row > :empty {
       display: none;
     }
 
-    .users-row {
-      grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-      gap: 0.625rem 1rem;
-      padding: 0.75rem 1rem;
-    }
-
-    .users-name,
+    .users-row > :first-child,
+    .users-email,
     .users-actions {
-      grid-column: 1 / -1;
-    }
-
-    .users-row > [data-label]::before {
-      content: attr(data-label);
-      display: block;
-      margin-bottom: 0.125rem;
-      font-size: 0.6875rem;
-      color: var(--color-slate-500);
-    }
-  }
-
-  @container users-panel (max-width: 30rem) {
-    .users-row > [data-label="Email"] {
       grid-column: 1 / -1;
     }
   }
@@ -564,10 +571,6 @@
   }
 }
 
-html[data-theme="dark"] .users-tab-active {
-  color: #93bfe8;
-}
-
 html[data-theme="dark"] .users-error {
   color: #f0a4ad;
 }
@@ -605,11 +608,12 @@ html[data-theme="dark"] .users-brand-strong {
 .users-menu {
   position: relative;
   align-items: center;
-  gap: 1.5rem;
+  gap: 2.5rem;
   border-bottom: 1px solid var(--color-slate-200);
 }
 
 .users-menu .users-menu-button {
+  position: relative;
   padding: 0.625rem 0.125rem;
   margin-bottom: -1px;
   background: none;
@@ -638,12 +642,15 @@ html[data-theme="dark"] .users-menu .users-menu-button-active {
   height: 2.5rem;
 }
 
-/* จำนวนรออนุมัติ: สีเดียวกับตัวเลขบนแท็บหน้า Packing (status-tabs-count) */
+/* จำนวนรออนุมัติ: สีเดียวกับตัวเลขบนแท็บหน้า Packing (status-tabs-count)
+   ลอยเยื้องมุมขวาบนของชื่อแท็บ ไม่กินความกว้างแท็บ เส้นใต้จึงเท่าเดิมทั้งตอนมีและไม่มีป้าย */
 .users-badge {
-  display: inline-block;
-  min-width: 34px;
-  margin-left: 0.5rem;
-  padding: 1px 8px;
+  position: absolute;
+  top: 0;
+  left: calc(100% - 3px);
+  min-width: 18px;
+  padding: 1px 5px;
+  line-height: 16px;
   border-radius: 999px;
   background: var(--color-blue-50);
   color: var(--brand, #0c5ca8);
@@ -665,19 +672,21 @@ html[data-theme="dark"] .users-badge {
   .users-page .users-menu {
     flex-wrap: nowrap;
     align-items: center;
-    gap: 10px;
+    gap: 26px; /* พอวางป้ายเลข 3 หลัก */
   }
 
   .users-page .users-badge {
-    min-width: 0;
-    margin-left: 2px;
-    padding-inline: 6px;
+    top: -3px;
+    left: calc(100% - 3px);
+    min-width: 16px;
+    padding-inline: 3px;
+    font-size: 10px;
   }
 
   .users-page .users-menu .users-menu-button {
     flex: 0 0 auto;
     padding: 8px 0;
-    font-size: 12px;
+    font-size: 11px;
     white-space: nowrap;
   }
 
@@ -697,22 +706,162 @@ html[data-theme="dark"] .users-badge {
   }
 }
 
-html[data-theme="dark"] .users-status-link {
-  color: #93bfe8;
+/* ปุ่มสลับ Pending / Approved: อยู่ในแถบหัวของกรอบรายการ พื้นทึบ ต่างจากแท็บหลักที่ขีดเส้นใต้ */
+.users-switch-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 10px 0.75rem;
+  background: var(--brand-tint); /* พื้นเดียวกับแถบจำนวนด้านล่าง เห็นเป็นหัวกับท้ายของกรอบ */
+  border-bottom: 1px solid var(--brand-line);
 }
 
-html[data-theme="dark"] .users-status-missing {
-  color: #f0a4ad;
+.users-search {
+  position: relative;
+  width: 16rem;
+  margin-left: auto;
 }
 
-html[data-theme="dark"] .users-status-match {
-  color: #7fd4a9;
+.users-search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  translate: 0 -50%;
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--color-slate-400);
+  pointer-events: none;
 }
 
-html[data-theme="dark"] .users-status-mismatch {
-  color: #e6c27f;
+.users-search-input {
+  width: 100%;
+  padding: 7px 2rem;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 6px;
+  background: var(--color-white);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-html[data-theme="dark"] .users-head {
-  background-color: #0d1a2b;
+.users-search-clear {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  translate: 0 -50%;
+  display: flex;
+  padding: 5px;
+  border-radius: 4px;
+  color: var(--color-slate-500);
+  cursor: pointer;
+}
+
+.users-search-clear:hover {
+  color: var(--color-slate-800);
+}
+
+.users-sort-button {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--color-slate-200);
+  border-radius: 6px;
+  background: var(--color-white);
+  color: var(--color-slate-600);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.users-sort-button:hover {
+  background: var(--color-slate-50);
+}
+
+.users-switch {
+  position: relative;
+  display: flex;
+  width: fit-content;
+  padding: 3px;
+  border: 1px solid var(--brand-line);
+  border-radius: 6px;
+  background: var(--color-white);
+}
+
+.users-switch-button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 7rem;
+  padding: 6px 12px;
+  border-radius: 4px;
+  color: var(--color-slate-500);
+  font-size: 12px;
+  font-weight: 600;
+  transition: color 140ms;
+}
+
+.users-switch-button:hover {
+  color: var(--color-slate-800);
+}
+
+.users-switch-button-active,
+.users-switch-button-active:hover {
+  color: #ffffff;
+}
+
+/* จำนวนที่ค้นเจอ โชว์เฉพาะตอนค้นหา */
+.users-switch-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.users-switch .tab-indicator-pill {
+  background: var(--brand);
+}
+
+@media (max-width: 767px) {
+  .users-switch-bar {
+    flex-wrap: wrap;
+    padding: 8px;
+  }
+
+  /* ช่องค้นหาลงบรรทัดของตัวเอง ใต้ปุ่มสลับกับปุ่มเรียง */
+  .users-search {
+    order: 1;
+    width: 100%;
+  }
+
+  .users-switch {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .users-switch-button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+/* แถบจำนวน: พื้นฟ้าอ่อนจาก theme.css แยกจากรายการ เตี้ยกว่าท้ายตารางปกติ */
+.users-panel .table-card > .table-footer {
+  min-height: 40px;
+}
+
+/* ธีมมืด: ใช้แถบเลื่อน 6px เท่าธีมสว่าง (scrollbar-color ใน dark.css ทำให้แถบกว้างขึ้น กรอบรายการจึงเยื้องจากแถบหัว) */
+html[data-theme="dark"] .users-body.users-body {
+  scrollbar-color: auto;
+}
+
+html[data-theme="dark"] .users-body.users-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html[data-theme="dark"] .users-body.users-body::-webkit-scrollbar-thumb {
+  background: #3b5679;
 }

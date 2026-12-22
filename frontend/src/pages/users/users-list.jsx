@@ -12,15 +12,14 @@ import LoadingCenter from "../../components/loading-center";
 
 import "../../styles/pages/users-list.css";
 import Highlight from "../../components/highlight";
-const formatDate = (value) =>
-  value ? new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-";
+const formatDate = (value) => (value ? new Date(value).toLocaleDateString("th-TH", { dateStyle: "short" }) : "-");
 
 const EMPTY_FORM = { employeeId: "", firstName: "", lastName: "", email: "", role: "" };
 
-// Account status: Disabled > Unconfirmed (password not set yet) > Active
+// Account status: Disabled > Pending (password not set yet) > Active
 const STATUS = {
   active: { label: "Active", cls: "users-list-status-active" },
-  pending: { label: "Unconfirmed", cls: "users-list-status-pending" },
+  pending: { label: "Pending", cls: "users-list-status-pending" },
   suspended: { label: "Disabled", cls: "users-list-status-suspended" },
 };
 const statusOf = (u) => (!u.is_active ? "suspended" : u.has_password ? "active" : "pending");
@@ -263,25 +262,30 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
         {/* ความกว้างคอลัมน์ตายตัว ค้นหา/กรองแล้วตารางไม่ขยับ */}
         <table className="users-list-table users-list-table-fixed">
           <colgroup>
-            {["15.5%", "10%", "20%", "20%", "11%", "12%", "11.5%"].map((width, i) => <col key={i} style={{ width }} />)}
+            {["9.75%", "18%", "22.25%", "24%", "10.5%", "15.5%"].map((width, i) => <col key={i} style={{ width }} />)}
           </colgroup>
           <thead className="users-list-thead-row">
             <tr>
-              <th className="users-list-cell">Full name</th>
               <th className="users-list-cell">Employee ID</th>
-              <th className="users-list-cell-center"><span className="users-list-role-head">Department</span></th>
+              <th className="users-list-cell">Full name</th>
               <th className="users-list-cell">Email</th>
-              <th className="users-list-cell-center">Status</th>
+              <th className="users-list-cell"><div className="users-list-role-head">Department</div></th>
               <th className="users-list-cell-center">Created</th>
-              <th className="users-list-cell-center">Access</th>
+              {/* หัวอยู่กลางป้ายสถานะ (เว้นที่เท่าสวิตช์ไว้ด้านขวา) */}
+              <th className="users-list-cell">
+                <div className="users-list-access-wrap">
+                  <span className="users-list-status-head">Status</span>
+                  <span className="users-list-switch-space" />
+                </div>
+              </th>
             </tr>
           </thead>
           <tbody ref={tbodyRef}>
             {loading && (
-              <tr><td colSpan={8} className="users-list-cell-empty"><LoadingCenter>Loading...</LoadingCenter></td></tr>
+              <tr><td colSpan={6} className="users-list-cell-empty"><LoadingCenter>Loading...</LoadingCenter></td></tr>
             )}
             {!loading && filtered.length === 0 && (
-              <tr><td colSpan={8} className="users-list-cell-empty">No users found</td></tr>
+              <tr><td colSpan={6} className="users-list-cell-empty">No users found</td></tr>
             )}
             {filtered.map((u) => {
               const busy = busyId === u.id;
@@ -289,6 +293,7 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
               const pending = pendingRoles[u.id];
               return (
                 <tr key={u.id} className={`users-list-row ${u.is_active ? "" : "users-list-row-muted"}`}>
+                  <td className="users-list-cell-mono"><Highlight text={u.id} q={query} /></td>
                   <td className="users-list-cell-name">
                     <Highlight text={u.full_name} q={query} />
                     {u.is_superadmin && (
@@ -297,7 +302,7 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
                       </span>
                     )}
                   </td>
-                  <td className="users-list-cell-mono"><Highlight text={u.id} q={query} /></td>
+                  <td className="users-list-cell-email" title={u.email}><Highlight text={u.email} q={query} /></td>
                   <td className="users-list-cell">
                     <div className="users-list-role-edit">
                       <Dropdown
@@ -325,16 +330,13 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
                       )}
                     </div>
                   </td>
-                  <td className="users-list-cell-email" title={u.email}><Highlight text={u.email} q={query} /></td>
-                  <td className="users-list-cell-center">
-                    <span className={`users-list-status-badge ${STATUS[statusOf(u)].cls}`}>
-                      {STATUS[statusOf(u)].label}
-                    </span>
-                  </td>
                   <td className="users-list-cell-muted users-list-cell-center">{formatDate(u.created_at)}</td>
-                  {/* เปิด/ปิดสิทธิ์เข้าสู่ระบบ: สวิตช์ + คำบอกสถานะ */}
+                  {/* ป้ายสถานะ + สวิตช์เปิด/ปิดสิทธิ์เข้าสู่ระบบ */}
                   <td className="users-list-cell">
                     <div className="users-list-access-wrap">
+                      <span className={`users-list-status-badge ${STATUS[statusOf(u)].cls}`}>
+                        {STATUS[statusOf(u)].label}
+                      </span>
                       <button
                         type="button"
                         role="switch"
@@ -351,9 +353,6 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
                           <span className={`users-list-switch-thumb ${
                             u.is_active ? "users-list-switch-thumb-on" : ""
                           }`} />
-                        </span>
-                        <span className={`users-list-switch-label ${u.is_active ? "users-list-switch-label-on" : "users-list-switch-label-off"}`}>
-                          {u.is_active ? "On" : "Off"}
                         </span>
                       </button>
                     </div>

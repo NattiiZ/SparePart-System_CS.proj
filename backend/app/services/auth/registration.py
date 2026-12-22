@@ -194,6 +194,15 @@ def reissue_setup_link(db: Session, user_id: str, admin: User) -> tuple[User, st
     return user, token
 
 
+def latest_link_times(db: Session) -> dict[str, datetime]:
+    """เวลาที่สร้างลิงก์ตั้งรหัสผ่านล่าสุดของแต่ละบัญชี (รหัสพนักงาน -> เวลา)"""
+    return dict(
+        db.query(PasswordSetupToken.user_id, func.max(PasswordSetupToken.created_at))
+        .group_by(PasswordSetupToken.user_id)
+        .all()
+    )
+
+
 def revoke_setup_links(db: Session, user_id: str) -> int:
     count = db.query(PasswordSetupToken).filter(
         PasswordSetupToken.user_id == user_id,

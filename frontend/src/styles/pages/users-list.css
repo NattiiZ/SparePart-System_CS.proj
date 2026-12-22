@@ -230,7 +230,7 @@
   }
 
   .users-list-table-fixed {
-    min-width: 61rem;
+    min-width: 66rem;
     table-layout: fixed;
   }
 
@@ -278,7 +278,18 @@
 
   .users-list-access-wrap {
     display: flex;
-    justify-content: center;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1.25rem;
+  }
+
+  .users-list-status-head {
+    width: 5rem;
+    text-align: center;
+  }
+
+  .users-list-switch-space {
+    width: 2.5rem;
   }
 
   .users-list-cell-empty {
@@ -324,10 +335,10 @@
     height: 0.75rem;
   }
 
-  /* หัวคอลัมน์เลื่อนเท่ากับช่องเลือก (.role-edit) ให้ตรงกลางเดียวกัน */
+  /* หัวชิดซ้ายตรงขอบช่องเลือก (กว้างและอยู่กลางคอลัมน์เหมือน .users-list-role-edit) */
   .users-list-role-head {
-    position: relative;
-    left: -1.75rem;
+    width: 9rem;
+    margin-inline: auto;
   }
 
   .users-list-role-edit {
@@ -335,11 +346,9 @@
     width: 9rem;
     max-width: 100%;
     margin-inline: auto;
-    left: -1.75rem;
-    /* ชดเชยให้ช่องว่างซ้าย (ถึงหัว Employee ID) เท่าขวา (ถึง Email) */
   }
 
-  /* ปุ่มยืนยัน/ยกเลิกลอยอยู่ข้างขวา ช่องเลือกจึงอยู่กลางคอลัมน์ตลอดและไม่ขยับ */
+  /* ปุ่มยืนยัน/ยกเลิกลอยอยู่ข้างขวา ช่องเลือกจึงไม่ขยับ */
   .users-list-role-edit .users-list-confirm-button,
   .users-list-role-edit .users-list-cancel-button {
     position: absolute;
@@ -406,7 +415,12 @@
     }
   }
 
+  /* กว้างเท่ากันทุกสถานะ สวิตช์จึงเรียงตรงกัน */
   .users-list-status-badge {
+    width: 5rem;
+    flex-shrink: 0;
+    text-align: center;
+    white-space: nowrap;
     padding-inline: 0.5rem;
     padding-block: 0.125rem;
     font-weight: 700;
@@ -478,20 +492,6 @@
 
   .users-list-switch-thumb-on {
     translate: 18px 0;
-  }
-
-  .users-list-switch-label {
-    width: 1.375rem;
-    text-align: left;
-    font-weight: 600;
-  }
-
-  .users-list-switch-label-on {
-    color: var(--tone-ok, var(--color-emerald-700));
-  }
-
-  .users-list-switch-label-off {
-    color: var(--tone-bad, var(--color-red-600));
   }
 
   .users-list-dialog-user {
@@ -612,14 +612,6 @@ button.users-list-confirm-button {
 
 button.users-list-confirm-button:hover {
   filter: brightness(1.08);
-}
-
-html[data-theme="dark"] .users-list-switch-label-on {
-  color: #7fd4a9;
-}
-
-html[data-theme="dark"] .users-list-switch-label-off {
-  color: #f0a4ad;
 }
 
 button.users-list-role-new {
