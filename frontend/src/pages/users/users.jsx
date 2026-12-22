@@ -1,8 +1,10 @@
 // หน้าจัดการผู้ใช้ (แท็บ ผู้ใช้ / คำขอ)
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import useFilterFade from "../../hooks/use-filter-fade";
 import { runAction } from "../../utils/action-status";
 import { Check, Copy, Link2, RefreshCw, Trash2, X } from "lucide-react";
+import Highlight from "../../components/highlight";
 import Dropdown from "../../components/dropdown";
 import TableCount from "../../components/table-count";
 import EmptyState from "../../components/empty-state";
@@ -78,6 +80,8 @@ export default function UsersPage({ currentUser }) {
   const shownTab = lists[tab] ? tab : null;
   // ลำดับตามวันที่ ใช้ร่วมทั้ง 4 หน้าย่อย เก็บใน URL (?sort=oldest) ค่าเริ่มต้นใหม่สุดก่อน
   const [sort, setSort] = useState(() => getParam("sort", SORTS, "newest"));
+  const bodyRef = useRef(null);
+  useFilterFade(bodyRef, sort);
   const changeSort = (id) => {
     setSort(id);
     setParams({ sort: id === "newest" ? null : id });
@@ -325,7 +329,7 @@ export default function UsersPage({ currentUser }) {
           onQuery={setQuery}
           counts={counts}
         />
-        <div key={tab} className={`users-body ${swapped ? "tab-swap" : ""}`}>
+        <div key={tab} ref={bodyRef} className={`users-body ${swapped ? "tab-swap" : ""}`}>
         {total > 0 && rows.length === 0 && (
           <div className="users-empty">
             <UsersNoMatch tabs={TABS} value={tab} counts={counts} onChange={changeTab} />
@@ -344,8 +348,8 @@ export default function UsersPage({ currentUser }) {
           const busy = busyId === row.id;
           return (
             <div key={row.id} className="users-item users-row">
-              <UsersIdentity firstName={row.first_name} lastName={row.last_name} employeeId={row.employee_id} />
-              <div className="users-email">{row.email}</div>
+              <UsersIdentity firstName={row.first_name} lastName={row.last_name} employeeId={row.employee_id} query={query} />
+              <div className="users-email"><Highlight text={row.email} q={query} words /></div>
               <div data-label={shownTab === "approved" ? "Department" : undefined}>
                 {shownTab === "pending" ? (
                   <Dropdown

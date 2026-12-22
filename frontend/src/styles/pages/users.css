@@ -774,10 +774,36 @@ html[data-theme="dark"] .users-badge {
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.users-sort-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  animation: app-fade-in 0.2s ease-out;
+}
+
+/* กว้างเท่ากันทั้ง Newest / Oldest กดสลับแล้วปุ่มกับช่องค้นหาไม่ขยับ */
+.users-sort-label {
+  min-width: 2.875rem;
+  text-align: left;
 }
 
 .users-sort-button:hover {
   background: var(--color-slate-50);
+}
+
+/* ไม่ใช่ลำดับเริ่มต้น (Oldest) = ขอบกับตัวอักษรสีน้ำเงินอ่อนๆ พอให้รู้ว่าเปลี่ยน */
+.users-sort-button-on,
+.users-sort-button-on:hover {
+  border-color: color-mix(in oklab, var(--brand) 45%, var(--color-white));
+  color: var(--brand);
+}
+
+html[data-theme="dark"] .users-sort-button-on {
+  border-color: #3f6f9f;
+  color: #8cc6f7;
 }
 
 .users-switch {

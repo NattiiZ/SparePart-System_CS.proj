@@ -6,6 +6,7 @@ import { AlertCircle, CheckCircle2, CloudCheck, CloudOff, FileSpreadsheet, Loade
 import { confirmPrice, getErrorMessage, getPriceRecord, reopenPrice, savePrice } from "../../../services/api";
 import ConfirmSheetModal from "./confirm-sheet";
 import ConfirmDialog from "../../../components/confirm-dialog";
+import Highlight from "../../../components/highlight";
 import LoadingCenter from "../../../components/loading-center";
 import { PACKING_AUTOSAVE_MS as AUTOSAVE_MS } from "../../../config";
 import "../../../styles/pages/packing-station.css";
@@ -319,15 +320,15 @@ export default function PackingPricePage({ group, onBack, onSaved, onDone }) {
                 <li key={r.itemKey} className="packing-price-row">
                   <div className="packing-station-item-info">
                     <span className="packing-station-item-code">
-                      {r.materialCode}
+                      <Highlight text={r.materialCode} q={query} />
                     </span>
                     {/* ใบรวมหลาย SO: เลข SO อยู่บรรทัดของตัวเอง ไม่โดนตัด */}
-                    {group.members && <small className="packing-price-so">{group.poCount > 1 ? `PO ${r.poNo} · ` : ""}SO {r.salesDoc}</small>}
+                    {group.members && <small className="packing-price-so">{group.poCount > 1 ? `PO ${r.poNo} · ` : ""}SO <Highlight text={r.salesDoc} q={query} /></small>}
                   </div>
 
-                  <span className="packing-price-customer-part" data-label="Customer: ">{r.customerPartNo}</span>
+                  <span className="packing-price-customer-part" data-label="Customer: "><Highlight text={r.customerPartNo} q={query} /></span>
 
-                  <span className="packing-station-item-desc packing-price-desc" title={r.materialDesc}>{r.materialDesc}</span>
+                  <span className="packing-station-item-desc packing-price-desc" title={r.materialDesc}><Highlight text={r.materialDesc} q={query} /></span>
 
                   {/* หน้าราคาเปิดได้เมื่อแพ็คเสร็จ จึงใช้จำนวนที่แพ็คแล้ว (Finished) ตัวเดียว */}
                   <span className="packing-price-qty">

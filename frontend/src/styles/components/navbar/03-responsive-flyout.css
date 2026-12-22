@@ -325,6 +325,19 @@
   left: 48px;
 }
 
+/* ลูกศรหมุนกลับด้านไปพร้อมเมนูที่ย่อ/ขยาย */
+.navbar-sidebar-edge-arrow {
+  transition: rotate var(--nav-ease, 0.45s ease);
+}
+
+.nav-collapsed .navbar-sidebar-edge-arrow {
+  rotate: 180deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar-sidebar-edge-arrow { transition: none; }
+}
+
 @media (max-width: 1023px) {
   .topbar-root {
     height: 56px;

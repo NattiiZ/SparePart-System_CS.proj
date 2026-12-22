@@ -15,7 +15,7 @@ from app.schemas.user import (
 )
 from app.services.auth.sessions import ADMIN_ROLES, ROLES, UsernameTaken, create_user
 from app.services.auth.registration import (
-    EMPLOYEE_ID_PATTERN, _issue_token,
+    EMPLOYEE_ID_ERROR, EMPLOYEE_ID_PATTERN, _issue_token,
     Conflict, Forbidden, NotFound, approve_request, check_can_manage, approve_reset_request, latest_link_times, list_requests,
     list_reset_requests, reissue_setup_link, reject_request, reject_reset_request,
     reset_request_view, revoke_setup_links
@@ -253,7 +253,7 @@ def create_account(body: UserCreate, db: Session = Depends(get_db), admin: User 
     if body.role == "admin" and not admin.is_superadmin:
         raise HTTPException(403, "You do not have permission to create admin accounts")
     if not EMPLOYEE_ID_PATTERN.fullmatch(body.employee_id.strip()):
-        raise HTTPException(400, "Employee ID must be 8 digits")
+        raise HTTPException(400, EMPLOYEE_ID_ERROR)
     try:
         user = create_user(
             db, body.employee_id, body.first_name, body.last_name, body.email,

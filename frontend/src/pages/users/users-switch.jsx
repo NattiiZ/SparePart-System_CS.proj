@@ -1,6 +1,7 @@
-// แถบหัวของกรอบรายการ: ปุ่มสลับ Pending / Approved ทางซ้าย ช่องค้นหาและปุ่มเรียงตามวันที่ทางขวา (ใช้ร่วม Account requests และ Password resets)
+// แถบหัวของกรอบรายการ: ปุ่มสลับ Pending / Approved ทางซ้าย ช่องค้นหา ปุ่มเรียงตามวันที่ และปุ่มรีเซ็ตทางขวา (ใช้ร่วม Account requests และ Password resets)
 // ตั้งใจให้ต่างจากแท็บหลักด้านบนที่เป็นขีดเส้นใต้
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Search, X } from "lucide-react";
+import ResetFilterButton from "../../components/reset-filter";
 import TabIndicator from "../../components/tab-indicator";
 import { SORTS } from "./users-rows";
 
@@ -43,9 +44,13 @@ export default function UsersSwitch({ tabs, value, onChange, sort, onSort, query
         )}
       </div>
       {/* กดแล้วสลับลำดับ ข้อความบนปุ่ม = ลำดับที่ใช้อยู่ */}
-      <button type="button" className="users-sort-button" onClick={() => onSort(next.id)} title={`Sorted by date. Click for ${next.label.toLowerCase()}`}>
-        <SortIcon className="users-icon-sm" /> {current.label}
+      <button type="button" className={`users-sort-button ${sort === "newest" ? "" : "users-sort-button-on"}`} onClick={() => onSort(next.id)} title={`Sorted by date. Click for ${next.label.toLowerCase()} first`}>
+        {/* key = เล่นแอนิเมชันใหม่ทุกครั้งที่สลับ */}
+        <span key={sort} className="users-sort-content">
+          <SortIcon className="users-icon-sm" /> <span className="users-sort-label">{current.label}</span>
+        </span>
       </button>
+      <ResetFilterButton active={!!query || sort !== "newest"} onClick={() => { onQuery(""); onSort("newest"); }} title="Reset search and sorting" />
     </div>
   );
 }

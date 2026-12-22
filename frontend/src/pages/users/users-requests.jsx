@@ -1,7 +1,9 @@
 // แท็บคำขอสมัคร / คำขอรีเซ็ตรหัสผ่าน ในหน้าจัดการผู้ใช้
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import useFilterFade from "../../hooks/use-filter-fade";
 import { runAction } from "../../utils/action-status";
 import { Check, CheckCircle2, ChevronDown, KeyRound, Link2, X, XCircle } from "lucide-react";
+import Highlight from "../../components/highlight";
 import EmptyState from "../../components/empty-state";
 import TableCount from "../../components/table-count";
 import ConfirmDialog from "../../components/confirm-dialog";
@@ -53,6 +55,8 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null,
   const counts = searchCounts(lists, query);
   const total = lists[tab]?.length ?? 0;
   const rows = lists[tab] && sortRows(searchRows(lists[tab], query), tab, sort);
+  const bodyRef = useRef(null);
+  useFilterFade(bodyRef, sort);
   const [reloadKey, setReloadKey] = useState(0);
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
@@ -150,7 +154,7 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null,
           onQuery={onQuery}
           counts={counts}
         />
-        <div key={tab} className={`users-body ${switched ? "tab-swap" : ""}`}>
+        <div key={tab} ref={bodyRef} className={`users-body ${switched ? "tab-swap" : ""}`}>
         {total > 0 && rows.length === 0 && (
           <div className="users-empty">
             <UsersNoMatch tabs={TABS} value={tab} counts={counts} onChange={changeTab} />
@@ -184,14 +188,14 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null,
                 onClick={pending ? () => toggle(row.id) : undefined}>
                 {pending ? (
                   <button type="button" aria-expanded={open} className="users-requests-toggle" title={open ? "Hide details" : "Compare with account data"}>
-                    <UsersIdentity firstName={person.first_name} lastName={person.last_name} employeeId={row.submitted.employee_id}>
+                    <UsersIdentity firstName={person.first_name} lastName={person.last_name} employeeId={row.submitted.employee_id} query={query}>
                       <ChevronDown className={`users-requests-chevron ${open ? "users-requests-chevron-open" : ""}`} />
                     </UsersIdentity>
                   </button>
                 ) : (
-                  <UsersIdentity firstName={person.first_name} lastName={person.last_name} employeeId={row.submitted.employee_id} />
+                  <UsersIdentity firstName={person.first_name} lastName={person.last_name} employeeId={row.submitted.employee_id} query={query} />
                 )}
-                <div className="users-email">{person.email}</div>
+                <div className="users-email"><Highlight text={person.email} q={query} words /></div>
                 {/* แท็บ Approved เว้นช่องนี้ว่างไว้ ช่องอื่นจึงตรงกับแท็บ Pending */}
                 <div>{pending && <span className={`users-status ${badge.cls}`}>{badge.label}</span>}</div>
                 <UsersDate value={rowDate(row, tab)} label={pending ? "Requested on" : "Link created on"} />
@@ -233,7 +237,7 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null,
                                 ? <CheckCircle2 className="users-requests-tile-icon" aria-label="Matches the account" />
                                 : <XCircle className="users-requests-tile-icon" aria-label="Does not match the account" />}
                               <span className="users-requests-field-label">{f.label}</span>
-                              <span className="users-requests-field-entered">{row.submitted[f.key] || "-"}</span>
+                              <span className="users-requests-field-entered"><Highlight text={row.submitted[f.key] || "-"} q={query} words /></span>
                             </div>
                           );
                         })}

@@ -2,19 +2,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import useFilterFade from "../../hooks/use-filter-fade";
 import { runAction } from "../../utils/action-status";
-import { ArrowRight, Building2, Check, CircleDot, Crown, Search, ShieldAlert, UserPlus, X } from "lucide-react";
+import { ArrowRight, Building2, Check, CircleDot, Crown, Search, UserPlus, X } from "lucide-react";
 import Dropdown from "../../components/dropdown";
 import TableCount from "../../components/table-count";
 import ConfirmDialog from "../../components/confirm-dialog";
 import ResetFilterButton from "../../components/reset-filter";
-import { MAX_NAME, createUser, getErrorMessage, getUsers, isAdminRole, isValidEmail, updateUser } from "../../services/api";
+import { getErrorMessage, getUsers, isAdminRole, updateUser } from "../../services/api";
+import UsersCreate from "./users-create";
 import LoadingCenter from "../../components/loading-center";
 
 import "../../styles/pages/users-list.css";
 import Highlight from "../../components/highlight";
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString("th-TH", { dateStyle: "short" }) : "-");
-
-const EMPTY_FORM = { employeeId: "", firstName: "", lastName: "", email: "", role: "" };
 
 // Account status: Disabled > Pending (password not set yet) > Active
 const STATUS = {
@@ -28,10 +27,8 @@ const statusOf = (u) => (!u.is_active ? "suspended" : u.has_password ? "active" 
 // superadmin: ปิด/เปลี่ยนDepartmentไม่ได้ และเป็นคนเดียวที่สร้าง/จัดการแอดมินคนอื่นได้
 export default function UsersListPanel({ roles, currentUser, onLink, onError }) {
   const isSuperadmin = !!currentUser?.is_superadmin;
-  // เปิด/ปิดฟอร์มสร้างบัญชี (ตำแหน่งแอดมินเลือกได้เฉพาะ superadmin)
+  // เปิด/ปิดป็อปอัปสร้างบัญชี (ตำแหน่งแอดมินเลือกได้เฉพาะ superadmin)
   const [formOpen, setFormOpen] = useState(false);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [saving, setSaving] = useState(false);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
@@ -97,47 +94,11 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
     return "";
   };
 
-  const submitCreate = async (e) => {
-    e.preventDefault();
-    onError("");
-    if (!/^[0-9]{8}$/.test(form.employeeId.trim())) return onError("Employee ID must be 8 digits");
-    if (!form.firstName.trim() || !form.lastName.trim()) return onError("Please enter first and last name");
-    if (!form.email.trim()) return onError("Please enter an email");
-    if (!isValidEmail(form.email.trim())) return onError("Invalid email format");
-    const { role } = form;
-    if (!role) return onError("Please select a department");
-    setSaving(true);
-    try {
-      const data = await runAction("Creating account...", async () => {
-        const created = await createUser({ ...form, role });
-        // บัญชีสร้างแล้ว: โหลดรายชื่อใหม่พลาดก็ยังต้องได้ลิงก์
-        await getUsers().then(setUsers).catch(() => {});
-        return created;
-      }, { success: null });
-      setForm(EMPTY_FORM);
-      setFormOpen(false);
-      onLink(data); // ขึ้นหลังวงหมุนปิดแล้ว ไม่ทับกัน
-    } catch (err) {
-      onError(getErrorMessage(err, "Couldn't create account"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const toggleForm = () => {
-    setForm(EMPTY_FORM);
-    setFormOpen((o) => !o);
-  };
-
   // ตำแหน่งที่สร้างได้: ตำแหน่งทั่วไปทั้งหมด และแอดมิน (เฉพาะ superadmin) ไว้ท้ายสุด
   const creatableRoles = [
     ...roles.filter((r) => !isAdminRole(r.name)),
     ...(isSuperadmin ? roles.filter((r) => r.name === "admin") : []),
   ];
-  const creatingAdmin = form.role === "admin";
-
-  const setField = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
-
   const replace = (updated) => setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
 
   const toggleActive = (u) => setDialog({ type: "toggle", user: u });
@@ -207,54 +168,20 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
           onClick={() => { setQuery(""); setStatusFilter("all"); setRoleFilter("all"); }}
           title="Reset filters"
         />
-        <button type="button" onClick={toggleForm} title="New user"
+        <button type="button" onClick={() => { onError(""); setFormOpen(true); }} title="New user"
           className="filter-action users-list-add-button">
           <UserPlus className="users-list-icon" /> <span className="filter-text">New user</span>
         </button>
       </div>
 
       {formOpen && (
-        <form onSubmit={submitCreate} className="users-list-create-card">
-          <div className="users-list-between">
-            <p className="users-list-create-title">
-              Create an account. You'll get a password link to send to the user
-            </p>
-            <button type="button" onClick={() => setFormOpen(false)} className="users-list-close-button" aria-label="Close">
-              <X className="users-list-icon" />
-            </button>
-          </div>
-          <div className="users-list-create-grid">
-            <input value={form.employeeId} placeholder="Employee ID (8 digits)" inputMode="numeric" maxLength={8}
-              onChange={(e) => setForm((f) => ({ ...f, employeeId: e.target.value.replace(/[^0-9]/g, "") }))}
-              className="users-list-field" />
-            <input value={form.firstName} onChange={setField("firstName")} placeholder="First name" maxLength={MAX_NAME}
-              className="users-list-field" />
-            <input value={form.lastName} onChange={setField("lastName")} placeholder="Last name" maxLength={MAX_NAME}
-              className="users-list-field" />
-            <input type="email" value={form.email} onChange={setField("email")} placeholder="Email"
-              className="users-list-field" />
-            <Dropdown
-              value={form.role}
-              onChange={(role) => setForm((f) => ({ ...f, role }))}
-              options={roleOptions(creatableRoles)}
-              placeholder="Select department"
-              highlight={creatingAdmin}
-              className="users-list-full"
-            />
-          </div>
-          {creatingAdmin && (
-            <p className="users-list-admin-notice">
-              <ShieldAlert className="users-list-icon-fixed" />
-              Admin accounts can manage users and approve requests. Double-check before creating
-            </p>
-          )}
-          <div className="users-list-end">
-            <button type="submit" disabled={saving}
-              className="users-list-submit-button">
-              {saving ? "Creating..." : creatingAdmin ? "Create admin" : "Create user"}
-            </button>
-          </div>
-        </form>
+        <UsersCreate
+          roleOptions={roleOptions(creatableRoles)}
+          // บัญชีสร้างแล้ว: โหลดรายชื่อใหม่พลาดก็ยังต้องได้ลิงก์
+          onCreated={() => getUsers().then(setUsers).catch(() => {})}
+          onDone={(data) => { setFormOpen(false); onLink(data); }}
+          onClose={() => setFormOpen(false)}
+        />
       )}
 
       <div className="table-card">

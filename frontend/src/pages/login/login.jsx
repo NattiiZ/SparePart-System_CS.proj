@@ -1,13 +1,19 @@
 // หน้าเข้าสู่ระบบ / สมัคร / ขอรีเซ็ตรหัสผ่าน
+import CheckedInput from "../../components/checked-input";
 import ThemeToggle from "../../components/theme-toggle";
 import { useEffect, useRef, useState } from "react";
 import "../../styles/pages/login.css";
 import {
+  ENGLISH_NAME_ERROR,
   MAX_NAME,
+  emailProblem,
+  formatName,
   getErrorMessage,
   getRegisterRoles,
+  isEnglishName,
   isValidEmail,
   login,
+  nameProblem,
   submitPasswordResetRequest,
   submitRegisterRequest,
 } from "../../services/api";
@@ -67,6 +73,24 @@ function RoleSelect({ roles, value, onChange }) {
       {open && (
         <ul role="listbox" className="login-role-select-menu">
           {!roles.length && <li className="login-role-select-empty">No departments available</li>}
+          {/* ตัวเลือกเริ่มต้น = ยังไม่เลือก (ส่งคำขอไม่ได้) */}
+          {roles.length > 0 && (
+            <li>
+              <button
+                type="button"
+                role="option"
+                aria-selected={!selected}
+                onClick={() => {
+                  onChange("");
+                  setOpen(false);
+                }}
+                className={`login-role-select-option ${selected ? "" : "login-role-select-option-active"}`}
+              >
+                <span>Select department</span>
+                {!selected && <Check className="login-role-select-check" />}
+              </button>
+            </li>
+          )}
           {roles.map((r) => {
             const active = r.name === value;
             return (
@@ -125,10 +149,7 @@ export default function LoginPage({ onLogin, notice }) {
   useEffect(() => {
     if (!isRegister || roles.length) return;
     getRegisterRoles()
-      .then((list) => {
-        setRoles(list);
-        setRegRole((current) => current || list[0]?.name || "");
-      })
+      .then(setRoles)
       .catch((err) => setError(getErrorMessage(err, "Couldn't load departments")));
   }, [isRegister, roles.length]);
 
@@ -163,11 +184,15 @@ export default function LoginPage({ onLogin, notice }) {
     setError("");
     setSuccess("");
 
-    if (!/^[0-9]{8}$/.test(fgEmployeeId.trim())) return setError("User ID must be 8 digits");
+    if (!fgEmployeeId.trim()) return setError("Please enter your User ID");
     if (!fgFirstName.trim() || !fgLastName.trim()) return setError("Please enter your first and last name");
+    if (!isEnglishName(fgFirstName.trim()) || !isEnglishName(fgLastName.trim())) return setError(ENGLISH_NAME_ERROR);
     if (!fgEmail.trim()) return setError("Please enter your email");
     if (!isValidEmail(fgEmail.trim())) return setError("Invalid email format");
 
+    // กด Enter ส่งโดยยังไม่ออกจากช่อง ชื่อยังไม่ถูกจัดรูปแบบ
+    setFgFirstName(formatName(fgFirstName));
+    setFgLastName(formatName(fgLastName));
     setConfirmOpen("forgot");
   };
 
@@ -200,13 +225,17 @@ export default function LoginPage({ onLogin, notice }) {
     setError("");
     setSuccess("");
 
-    if (!/^[0-9]{8}$/.test(regEmployeeId.trim())) return setError("User ID must be 8 digits");
+    if (!regEmployeeId.trim()) return setError("Please enter your User ID");
     if (!regFirstName.trim() || !regLastName.trim()) return setError("Please enter your first and last name");
+    if (!isEnglishName(regFirstName.trim()) || !isEnglishName(regLastName.trim())) return setError(ENGLISH_NAME_ERROR);
     if (!regEmail.trim()) return setError("Please enter your email");
     if (!isValidEmail(regEmail.trim())) return setError("Invalid email format");
     if (!regRole) return setError("Please select a department");
 
     // ส่งแล้วส่งซ้ำไม่ได้ ให้ตรวจข้อมูลก่อน
+    // กด Enter ส่งโดยยังไม่ออกจากช่อง ชื่อยังไม่ถูกจัดรูปแบบ
+    setRegFirstName(formatName(regFirstName));
+    setRegLastName(formatName(regLastName));
     setConfirmOpen("register");
   };
 
@@ -227,6 +256,7 @@ export default function LoginPage({ onLogin, notice }) {
       setRegFirstName("");
       setRegLastName("");
       setRegEmail("");
+      setRegRole("");
     } catch (err) {
       setConfirmOpen(false);
       setError(getErrorMessage(err, "Couldn't submit request. Please try again."));
@@ -356,16 +386,16 @@ export default function LoginPage({ onLogin, notice }) {
           /* ============================================================== */
           /* ฟอร์มลืมรหัสผ่าน: กรอกข้อมูลเดิมให้แอดมินตรวจ                     */
           /* ============================================================== */
-          <form key="forgot" onSubmit={handleForgot} className="login-register-form login-mode-switch-in">
+          <form key="forgot" onSubmit={handleForgot} noValidate className="login-register-form login-mode-switch-in">
             <div>
               <label className="login-register-field-label">User ID</label>
               <input
                 type="text"
                 inputMode="numeric"
-                maxLength={8}
+                maxLength={50}
                 value={fgEmployeeId}
                 onChange={(e) => setFgEmployeeId(e.target.value.replace(/[^0-9]/g, ""))}
-                placeholder="8-digit number"
+                placeholder="Employee ID"
                 className="login-register-input-username"
               />
             </div>
@@ -373,22 +403,26 @@ export default function LoginPage({ onLogin, notice }) {
             <div className="login-register-password-grid">
               <div>
                 <label className="login-register-field-label">First Name</label>
-                <input
+                <CheckedInput
+                  check={nameProblem}
+                  format={formatName}
                   type="text"
                   value={fgFirstName}
                   onChange={(e) => setFgFirstName(e.target.value)}
-                  placeholder="First name"
+                  placeholder="Somjit"
                   maxLength={MAX_NAME}
                   className="login-register-input-fullname"
                 />
               </div>
               <div>
                 <label className="login-register-field-label">Last Name</label>
-                <input
+                <CheckedInput
+                  check={nameProblem}
+                  format={formatName}
                   type="text"
                   value={fgLastName}
                   onChange={(e) => setFgLastName(e.target.value)}
-                  placeholder="Last name"
+                  placeholder="Jaidee"
                   maxLength={MAX_NAME}
                   className="login-register-input-fullname"
                 />
@@ -397,7 +431,8 @@ export default function LoginPage({ onLogin, notice }) {
 
             <div>
               <label className="login-register-field-label">Email</label>
-              <input
+              <CheckedInput
+                check={emailProblem}
                 type="email"
                 value={fgEmail}
                 onChange={(e) => setFgEmail(e.target.value)}
@@ -429,7 +464,7 @@ export default function LoginPage({ onLogin, notice }) {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="User ID"
+                  placeholder="Employee ID"
                   className="login-input-username"
                 />
               </div>
@@ -511,16 +546,16 @@ export default function LoginPage({ onLogin, notice }) {
           /* ============================================================== */
           /* 2. ฟอร์มสมัครบัญชีใหม่                                          */
           /* ============================================================== */
-          <form key="register" onSubmit={handleRegister} className="login-register-form login-mode-switch-in">
+          <form key="register" onSubmit={handleRegister} noValidate className="login-register-form login-mode-switch-in">
             <div>
               <label className="login-register-field-label">User ID</label>
               <input
                 type="text"
                 inputMode="numeric"
-                maxLength={8}
+                maxLength={50}
                 value={regEmployeeId}
                 onChange={(e) => setRegEmployeeId(e.target.value.replace(/[^0-9]/g, ""))}
-                placeholder="8-digit number"
+                placeholder="Employee ID"
                 className="login-register-input-username"
               />
             </div>
@@ -528,22 +563,26 @@ export default function LoginPage({ onLogin, notice }) {
             <div className="login-register-password-grid">
               <div>
                 <label className="login-register-field-label">First Name</label>
-                <input
+                <CheckedInput
+                  check={nameProblem}
+                  format={formatName}
                   type="text"
                   value={regFirstName}
                   onChange={(e) => setRegFirstName(e.target.value)}
-                  placeholder="First name"
+                  placeholder="Somjit"
                   maxLength={MAX_NAME}
                   className="login-register-input-fullname"
                 />
               </div>
               <div>
                 <label className="login-register-field-label">Last Name</label>
-                <input
+                <CheckedInput
+                  check={nameProblem}
+                  format={formatName}
                   type="text"
                   value={regLastName}
                   onChange={(e) => setRegLastName(e.target.value)}
-                  placeholder="Last name"
+                  placeholder="Jaidee"
                   maxLength={MAX_NAME}
                   className="login-register-input-fullname"
                 />
@@ -552,7 +591,8 @@ export default function LoginPage({ onLogin, notice }) {
 
             <div>
               <label className="login-register-field-label">Email</label>
-              <input
+              <CheckedInput
+                check={emailProblem}
                 type="email"
                 value={regEmail}
                 onChange={(e) => setRegEmail(e.target.value)}

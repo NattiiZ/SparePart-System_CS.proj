@@ -1,7 +1,7 @@
 // วันที่ การเรียง และการค้นหาของรายการคำขอ (ใช้ร่วม Account requests และ Password resets)
 export const SORTS = [
-  { id: "newest", label: "Newest first" },
-  { id: "oldest", label: "Oldest first" },
+  { id: "newest", label: "Newest" },
+  { id: "oldest", label: "Oldest" },
 ];
 
 // Pending = วันที่ส่งคำขอ, Approved = วันที่สร้างลิงก์ล่าสุด (ไม่เคยมีลิงก์ = วันที่ของรายการเอง)
