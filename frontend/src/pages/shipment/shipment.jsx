@@ -1,5 +1,6 @@
 // หน้า Shipment (สำหรับ Sales / Admin): ติดตามรายการที่ทำราคาแล้ว รอส่ง / ส่งแล้ว และกรอกข้อมูลจัดส่ง
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import useFilterFade from "../../hooks/use-filter-fade";
 import { runAction } from "../../utils/action-status";
 import {
   CalendarRange,
@@ -177,6 +178,8 @@ export default function ShipmentPage({ onNavigate }) {
   const [shipType, setShipType] = useState("all");
   const [searchText, setSearchText] = useState(getSearchParam);
   const [page, setPage] = useState(1);
+  const tbodyRef = useRef(null);
+  useFilterFade(tbodyRef, [selectedWeek, shipType, urgentOnly, sort.key, sort.dir, page].join("|"));
 
   // ฟอร์มกรอกข้อมูลจัดส่ง (invoice / วันที่ / รูปแบบ)
   const [shipTarget, setShipTarget] = useState(null);
@@ -545,7 +548,7 @@ export default function ShipmentPage({ onNavigate }) {
                     <th className="packing-th-sort packing-th-min-180">Actions</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody ref={tbodyRef}>
                   {loading ? (
                     <tr className="orders-empty-row">
                       <td colSpan={statusFilter === "sent" ? 9 : 8} className="empty-state">

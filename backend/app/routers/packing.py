@@ -369,7 +369,6 @@ def _xlsx(rec: PackingList, view: dict, with_prices: bool = False) -> Response:
         "prices": prices,
         "customer": header["customer"],
         "po_no": header["poNo"],
-        "so": header["so"],
         "week": header["week"],
         "saved_at": _iso(rec.confirmed_at or rec.saved_at),
         "updated_by_name": rec.saver.full_name if rec.saver else None,

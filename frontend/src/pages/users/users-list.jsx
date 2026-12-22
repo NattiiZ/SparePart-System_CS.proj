@@ -1,5 +1,6 @@
 // แท็บรายชื่อผู้ใช้: เพิ่ม แก้ไข ปิดบัญชี
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import useFilterFade from "../../hooks/use-filter-fade";
 import { runAction } from "../../utils/action-status";
 import { ArrowRight, Building2, Check, CircleDot, Crown, Search, ShieldAlert, UserPlus, X } from "lucide-react";
 import Dropdown from "../../components/dropdown";
@@ -38,6 +39,8 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [roleFilter, setRoleFilter] = useState("all");
+  const tbodyRef = useRef(null);
+  useFilterFade(tbodyRef, `${statusFilter}|${roleFilter}`);
   // Departmentที่เลือกไว้แต่ยังไม่กดยืนยัน { [userId]: role }
   const [pendingRoles, setPendingRoles] = useState({});
   // ป็อปอัพยืนยัน { type: "toggle" | "role", user }
@@ -273,7 +276,7 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
               <th className="users-list-cell-center">Access</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={tbodyRef}>
             {loading && (
               <tr><td colSpan={8} className="users-list-cell-empty"><LoadingCenter>Loading...</LoadingCenter></td></tr>
             )}

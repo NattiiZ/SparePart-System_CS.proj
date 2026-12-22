@@ -15,7 +15,6 @@
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
-  animation: packing-combo-in .2s ease;
   transition: filter .15s, box-shadow .15s;
 }
 
@@ -23,15 +22,10 @@
   filter: brightness(1.1);
 }
 
-@keyframes packing-combo-in {
+/* ปรากฏแบบจางเข้าอยู่กับที่ */
+@keyframes packing-pick-fade {
   from {
     opacity: 0;
-    transform: scale(.94);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 
@@ -42,6 +36,7 @@
   color: var(--brand, #0c5ca8);
   filter: none;
   cursor: default;
+  animation: packing-pick-fade .15s ease-out;
 }
 
 html[data-theme="dark"] .packing-action-main-picked {
@@ -116,54 +111,100 @@ html[data-theme="dark"] .packing-action-main-picked {
   color: var(--color-slate-500, #64748b);
 }
 
-/* แถบแพ็ครวมใต้ตาราง (ขึ้นเมื่อติ๊กเลือก): โทนเดียวกับแถวที่เลือก ปุ่มอยู่ขวาแนวเดียวกับคอลัมน์ Actions */
+/* เปิด/ปิดแถบ: ค่อยๆ ยืด/หดความสูง ตารางปรับตามไม่กระตุก */
+.packing-pick-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  flex-shrink: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows .2s ease-out, opacity .15s ease-out, visibility 0s .2s;
+}
+
+.packing-pick-wrap[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition: grid-template-rows .2s ease-out, opacity .15s ease-out;
+}
+
+.packing-pick-wrap > .packing-pick-bar {
+  min-height: 0;
+  overflow: hidden;
+  padding-block: 0;
+}
+
+/* หุบแล้วไม่เหลือเส้นขอบ 1px */
+.packing-pick-wrap:not([data-open]) > .packing-pick-bar {
+  border-top-width: 0;
+}
+
+/* แถบแพ็ครวมใต้ตาราง (ขึ้นเมื่อติ๊กเลือก): พื้นเทาอ่อน + เส้นบนให้แยกจากท้ายตาราง ปุ่มอยู่ขวาแนวเดียวกับคอลัมน์ Actions */
 .packing-pick-bar {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
   padding: 8px 16px;
-  border-top: 1px solid var(--color-blue-200, #bfdbfe);
-  background: var(--color-blue-50, #eff6ff);
+  border-top: 1px solid var(--color-slate-300, #cbd5e1);
+  background: var(--color-slate-100, #f1f5f9);
   color: var(--color-slate-700, #334155);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .packing-pick-bar > span {
   margin-right: auto;
 }
 
+/* เลขเปลี่ยน = จางเข้าอยู่กับที่ */
+.packing-pick-bar strong {
+  color: var(--color-slate-900);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  animation: packing-pick-fade .15s ease-out;
+}
+
+/* Clear / Pack / Combine ขนาดเท่ากัน ไม่ขยับเวลาข้อความเปลี่ยน */
+.packing-pick-bar > button {
+  box-sizing: border-box;
+  width: 116px;
+  height: 36px;
+  margin-block: 9px;
+  padding: 0;
+}
+
 .packing-pick-clear {
-  height: 34px;
-  padding: 0 12px;
-  border: 0;
+  border: 1px solid var(--color-slate-300, #cbd5e1);
   border-radius: 4px;
-  background: none;
-  color: var(--color-slate-600, #475569);
+  background: var(--color-white);
+  transition: background-color .15s;
+  color: var(--color-slate-700, #334155);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .packing-pick-clear:hover {
-  background: rgba(15, 23, 42, .06);
+  background: var(--color-slate-50, #f8fafc);
 }
 
+/* ปุ่มหลัก: เขียวจาก .packing-combo-btn ให้ต่างจากปุ่ม Pack สีน้ำเงินในแถว */
 .packing-pick-bar .packing-combo-btn {
-  width: auto;
-  height: 34px;
-  padding: 0 18px;
   font-size: 13px;
 }
 
-html[data-theme="dark"] .packing-pick-bar {
-  border-top-color: rgba(96, 165, 250, .35);
-  background: rgba(59, 130, 246, .16);
-  color: var(--color-slate-200, #e2e8f0);
+.packing-pick-bar > button:focus-visible {
+  outline: 2px solid var(--brand, #0c5ca8);
+  outline-offset: 2px;
 }
 
-html[data-theme="dark"] .packing-pick-clear {
-  color: var(--color-slate-300, #cbd5e1);
+@media (prefers-reduced-motion: reduce) {
+  .packing-pick-wrap, .packing-pick-wrap[data-open], .packing-pick-bar strong, .packing-action-main-picked,
+  .packing-sub-pick, .packing-sub-pick::before {
+    transition: none;
+    animation: none;
+  }
 }
 
 .packing-confirm-list li {
@@ -201,7 +242,8 @@ html[data-theme="dark"] .packing-pick-clear {
 
 .packing-confirm-cancel {
   height: 30px;
-  padding: 0 14px;
+  width: 100px;
+  padding: 0;
   border: 1px solid var(--color-slate-300, #cbd5e1);
   border-radius: 4px;
   background: var(--color-white);
@@ -211,25 +253,16 @@ html[data-theme="dark"] .packing-pick-clear {
   cursor: pointer;
 }
 
-/* ปุ่ม Pack together ในกล่องยืนยัน: กว้างตามข้อความ (ในตารางกว้างคงที่) */
+/* ปุ่มในกล่องยืนยันกว้างเท่ากัน */
 .packing-confirm-actions .packing-combo-btn {
-  width: auto;
-  padding: 0 14px;
+  width: 100px;
 }
 
 .packing-confirm-cancel:hover {
   background: var(--color-slate-100, #f1f5f9);
 }
 
-html[data-theme="dark"] .packing-confirm-box {
-  background: var(--color-slate-800, #1e293b);
-}
-
-html[data-theme="dark"] .packing-confirm-box h3, html[data-theme="dark"] .packing-confirm-list li span:first-child {
-  color: var(--color-slate-100, #f1f5f9);
-}
-
+/* ธีมมืด: สีใน --color-* กลับด้านให้แล้ว (dark.css) ไม่ต้องสลับเฉดซ้ำ */
 html[data-theme="dark"] .packing-confirm-cancel {
   background: transparent;
-  color: var(--color-slate-200, #e2e8f0);
 }

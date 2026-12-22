@@ -495,8 +495,8 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
             {isBellOpen && (
               <>
                 <div className="navbar-notify-dropdown animate-in fade-in">
-                  <div className="navbar-profile-dropdown-header navbar-notify-header">
-                    <p className="navbar-profile-dropdown-name">Notifications</p>
+                  <div className="navbar-notify-header">
+                    <p className="navbar-notify-title">Notifications</p>
                     <button
                       type="button"
                       onClick={() => setIsBellOpen(false)}
@@ -518,7 +518,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
                           setIsBellOpen(false);
                           onSelectMenu("accounts", `?section=${n.section}`);
                         }}
-                        className="navbar-profile-dropdown-item"
+                        className="navbar-profile-dropdown-item navbar-notify-item"
                       >
                         <span className="navbar-notify-item-label">{n.label}</span>
                         <span className="navbar-notify-item-count">{n.count}</span>

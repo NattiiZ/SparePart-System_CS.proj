@@ -216,9 +216,13 @@ html[data-theme="dark"] .packing-sub-tag-urgent {
 }
 
 /* แถว SO ที่ติ๊กเลือก: พื้นฟ้าเข้มกว่าแถว SO ปกติ + แถบซ้ายสีแบรนด์เต็ม (โทนเดียวกับกลุ่ม PO) */
+/* เอาติ๊กออก: สีแถวค่อยๆ หายเหมือนตอนติ๊ก */
+.packing-row td {
+  transition: background-color .15s ease-out;
+}
+
 .packing-subRowPicked td {
   background: color-mix(in srgb, var(--brand, #0c5ca8) 17%, var(--color-white)) !important;
-  transition: background-color .2s;
 }
 
 .packing-subRowPicked td:first-child {

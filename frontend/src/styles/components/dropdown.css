@@ -125,6 +125,28 @@
   box-shadow: 0 10px 15px -3px color-mix(in oklab, var(--color-slate-900) 10%, transparent), 0 4px 6px -4px color-mix(in oklab, var(--color-slate-900) 10%, transparent);
 }
 
+/* เปิดเมนู: จางเข้าพร้อมเลื่อนออกจากปุ่มเล็กน้อย */
+.dropdown-menu {
+  animation: dropdown-menu-in 0.15s ease-out;
+}
+
+.dropdown-menu-up {
+  --dropdown-from: 4px;
+}
+
+@keyframes dropdown-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--dropdown-from, -4px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown-menu {
+    animation: none;
+  }
+}
+
 .dropdown-option {
   display: flex;
   width: 100%;
