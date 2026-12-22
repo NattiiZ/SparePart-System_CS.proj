@@ -1,19 +1,32 @@
 // หน้าตั้งรหัสผ่านจากลิงก์ที่ผู้ดูแลส่งให้
 import { useEffect, useState } from "react";
-import { AlertCircle, ArrowRight, Check, CheckCircle2, X } from "lucide-react";
+import { AlertCircle, ArrowRight, Check, CheckCircle2, Circle } from "lucide-react";
 import { checkSetupToken, getErrorMessage, setupPassword } from "../../services/api";
 
 import "../../styles/pages/login.css";
 import { MAX_PASSWORD } from "../../config";
 // ต้องตรงกับ PASSWORD_RULES / MIN_PASSWORD / MAX_PASSWORD ใน backend (auth_service.py)
 const PASSWORD_RULES = [
-  { label: "At least 8 characters", test: (p) => p.length >= 8 },
-  { label: "Uppercase letter (A-Z)", test: (p) => /[A-Z]/.test(p) },
-  { label: "Lowercase letter (a-z)", test: (p) => /[a-z]/.test(p) },
-  { label: "Number (0-9)", test: (p) => /[0-9]/.test(p) },
-  { label: "Special character (e.g. ! @ # $)", test: (p) => /[!-/:-@[-`{-~]/.test(p) },
-  { label: "English characters only, no spaces", test: (p) => /^[!-~]+$/.test(p) },
+  { label: "8+ characters", test: (p) => p.length >= 8 },
+  { label: "Uppercase A-Z", test: (p) => /[A-Z]/.test(p) },
+  { label: "Lowercase a-z", test: (p) => /[a-z]/.test(p) },
+  { label: "Number 0-9", test: (p) => /[0-9]/.test(p) },
+  { label: "Symbol ! @ # $", test: (p) => /[!-/:-@[-`{-~]/.test(p) },
+  { label: "English, no spaces", test: (p) => /^[!-~]+$/.test(p) },
 ];
+
+// ความแข็งแรง 1-4 (0 = ยังไม่พิมพ์) เป็นคำแนะนำเท่านั้น ตั้งรหัสได้เมื่อผ่านกฎครบ
+// ผ่านกฎไม่เกิน 3 ข้อ = Weak / เกือบครบ = Fair / ครบ = Good
+// Strong = ครบ และยาว 12 ตัวขึ้นไป ไม่ค่อยซ้ำ ไม่มีคำเดาง่ายหรือรหัสพนักงาน
+const STRENGTH = ["", "Weak", "Fair", "Good", "Strong"];
+const EASY_WORDS = /password|qwerty|admin|abcd|1234/i;
+const strengthOf = (p, userId) => {
+  if (!p) return 0;
+  const passed = PASSWORD_RULES.filter((r) => r.test(p)).length;
+  if (passed < PASSWORD_RULES.length) return passed <= 3 ? 1 : 2;
+  const easy = EASY_WORDS.test(p) || (userId && p.includes(userId));
+  return p.length >= 12 && new Set(p).size >= 8 && !easy ? 4 : 3;
+};
 
 // อ่าน token จาก #token=... (ส่วนหลัง # ไม่ถูกส่งไปที่เซิร์ฟเวอร์)
 const readToken = () => new URLSearchParams(window.location.hash.slice(1)).get("token") || "";
@@ -42,6 +55,8 @@ export default function SetPasswordPage({ onDone }) {
       cancelled = true;
     };
   }, [token]);
+
+  const strength = strengthOf(password, account?.user_id);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -123,10 +138,21 @@ export default function SetPasswordPage({ onDone }) {
                 autoComplete="new-password"
                 className="login-register-input-password"
               />
+              <div className="login-strength" data-level={strength}>
+                <div className="login-strength-bar" aria-hidden="true">
+                  {[1, 2, 3, 4].map((n) => (
+                    <span key={n} className={`login-strength-step ${n <= strength ? "login-strength-step-on" : ""}`} />
+                  ))}
+                </div>
+                <div className="login-strength-text">
+                  <span>Strength: <b className="login-strength-label" aria-live="polite">{STRENGTH[strength] || "-"}</b></span>
+                  <span>{password.length} {password.length === 1 ? "character" : "characters"}</span>
+                </div>
+              </div>
               <ul className="login-rules">
                 {PASSWORD_RULES.map((rule) => {
                   const ok = rule.test(password);
-                  const Icon = ok ? Check : X;
+                  const Icon = ok ? Check : Circle;
                   return (
                     <li key={rule.label} className={`login-rule ${ok ? "login-rule-ok" : "login-rule-idle"}`}>
                       <Icon className="login-rule-icon" />

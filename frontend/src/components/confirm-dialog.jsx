@@ -1,5 +1,6 @@
 // กล่องยืนยันก่อนทำรายการ (ใช้ร่วมกันทุกหน้า)
 import { useEffect, useLayoutEffect, useRef } from "react";
+import popupMotion from "../utils/popup-motion";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Info } from "lucide-react";
 
@@ -65,6 +66,8 @@ export default function ConfirmDialog({
   // วาดที่ body: ฉากเบลอคลุมทั้งจอ ไม่ถูกกรอบของหน้า (main) ตัดครึ่งล่าง
   return createPortal(
     <div
+      ref={popupMotion}
+      data-anim=""
       className="confirm-dialog-overlay"
       onMouseDown={(e) => e.target === e.currentTarget && !busy && onCancel()}
     >

@@ -126,6 +126,7 @@ body:has(> .users-create-overlay) > .dropdown-menu {
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
+.users-create-role-empty .dropdown-value,
 .users-create-input::placeholder {
   color: var(--color-slate-400);
 }
@@ -193,15 +194,40 @@ body:has(> .users-create-overlay) > .dropdown-menu {
   color: #ffffff;
 }
 
+.users-create-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border: 2px solid rgb(255 255 255 / 0.4);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: spinner-rotate 0.8s linear infinite;
+}
+
 .users-create-submit:hover {
   filter: brightness(1.08);
 }
 
 .users-create-close:disabled,
-.users-create-cancel:disabled,
-.users-create-submit:disabled {
+.users-create-cancel:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* กำลังสร้าง: ปุ่มสีเต็มให้เห็นวงหมุนชัด ช่องกรอกจางลง */
+.users-create-submit:disabled {
+  filter: none;
+  cursor: progress;
+}
+
+.users-create-body {
+  transition: opacity 0.2s;
+}
+
+.users-create-body[inert] {
+  opacity: 0.5;
 }
 
 html[data-theme="dark"] .users-create-head-icon {
@@ -214,4 +240,45 @@ html[data-theme="dark"] .users-create-note-admin {
 
 html[data-theme="dark"] .users-create-note-error {
   color: #f0a4ad;
+}
+
+/* ธีมมืด: ช่องกรอกเข้มกว่ากล่องและขอบสว่างขึ้น แยกจากพื้นชัดเจน */
+html[data-theme="dark"] .users-create-label {
+  color: #c3d3e6;
+}
+
+html[data-theme="dark"] .users-create-input,
+html[data-theme="dark"] .users-create-role.users-create-role {
+  border-color: #4a6484;
+  background: #0b1523;
+  color: #f4f9ff;
+}
+
+html[data-theme="dark"] .users-create-role .dropdown-value {
+  color: #f4f9ff;
+}
+
+html[data-theme="dark"] .users-create-role-empty .dropdown-value,
+html[data-theme="dark"] .users-create-input::placeholder {
+  color: #8ba3be;
+}
+
+html[data-theme="dark"] .users-create-input:hover,
+html[data-theme="dark"] .users-create-role.users-create-role:hover {
+  border-color: #6584a8;
+}
+
+html[data-theme="dark"] .users-create-input:focus,
+html[data-theme="dark"] .users-create-role.users-create-role[aria-expanded="true"] {
+  border-color: #6bb7f5;
+  box-shadow: 0 0 0 2px rgb(107 183 245 / 0.25);
+}
+
+html[data-theme="dark"] .checked-input .users-create-input.checked-input-field[aria-invalid="true"] {
+  border-color: #e07a88;
+}
+
+html[data-theme="dark"] .users-create-cancel {
+  border-color: #4a6484;
+  color: #c3d3e6;
 }

@@ -2,6 +2,7 @@
 import CheckedInput from "../../components/checked-input";
 import ThemeToggle from "../../components/theme-toggle";
 import { useEffect, useRef, useState } from "react";
+import popupMotion from "../../utils/popup-motion";
 import "../../styles/pages/login.css";
 import {
   ENGLISH_NAME_ERROR,
@@ -71,7 +72,7 @@ function RoleSelect({ roles, value, onChange }) {
       </button>
 
       {open && (
-        <ul role="listbox" className="login-role-select-menu">
+        <ul ref={popupMotion} data-menu="" role="listbox" className="login-role-select-menu">
           {!roles.length && <li className="login-role-select-empty">No departments available</li>}
           {/* ตัวเลือกเริ่มต้น = ยังไม่เลือก (ส่งคำขอไม่ได้) */}
           {roles.length > 0 && (
@@ -682,7 +683,7 @@ export default function LoginPage({ onLogin, notice }) {
       </div>
 
       {confirmOpen && (
-        <div className="login-modal-backdrop">
+        <div ref={popupMotion} data-anim="" className="login-modal-backdrop">
           <div className="login-modal" role="dialog" aria-modal="true">
             <div className="login-modal-icon login-modal-icon-warn">
               <AlertCircle className="login-icon-lg" />
@@ -737,7 +738,7 @@ export default function LoginPage({ onLogin, notice }) {
       )}
 
       {doneOpen && (
-        <div className="login-modal-backdrop">
+        <div ref={popupMotion} data-anim="" className="login-modal-backdrop">
           <div className="login-modal login-center" role="dialog" aria-modal="true">
             <div className="login-modal-icon login-modal-icon-success">
               <CheckCircle2 className="login-icon-lg" />

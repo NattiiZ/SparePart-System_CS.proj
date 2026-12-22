@@ -1,5 +1,6 @@
 // หน้าต่างรายละเอียดของ order หนึ่งแถว (กดไอคอนรูปตาในตาราง)
 import { useEffect } from "react";
+import popupMotion from "../../utils/popup-motion";
 import { TriangleAlert, X } from "lucide-react";
 import StatusBadge from "./orders-status";
 import { AGING_CLASS, agingText, isUrgent } from "./orders-display";
@@ -17,6 +18,8 @@ export default function OrderDetailModal({ order, onClose }) {
 
   return (
     <div
+      ref={popupMotion}
+      data-anim=""
       className="orders-detail-overlay"
       onMouseDown={(e) => e.target === e.currentTarget && e.detail < 2 && onClose()} // detail 2 = จังหวะที่สองของดับเบิ้ลคลิกที่แถว ไม่ปิด
     >

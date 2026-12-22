@@ -1,20 +1,29 @@
 // ป็อปอัปสร้างบัญชีใหม่ (เปิดจากปุ่ม New user ในแท็บ User list) สร้างเสร็จได้ลิงก์ตั้งรหัสผ่าน
 import { useEffect, useRef, useState } from "react";
+import popupMotion from "../../utils/popup-motion";
 import { createPortal } from "react-dom";
 import { AlertCircle, ShieldAlert, UserPlus, X } from "lucide-react";
 import CheckedInput from "../../components/checked-input";
 import Dropdown from "../../components/dropdown";
 import useModalExit from "../../hooks/use-modal-exit";
-import { runAction } from "../../utils/action-status";
 import { ENGLISH_NAME_ERROR, MAX_NAME, createUser, emailProblem, formatName, getErrorMessage, isEnglishName, isValidEmail, nameProblem } from "../../services/api";
 
 import "../../styles/pages/users-create.css";
 
 const EMPTY_FORM = { employeeId: "", firstName: "", lastName: "", email: "", role: "" };
 
+const MIN_LOADING_MS = 900;
+
+// ตัวเลือกเริ่มต้น = ยังไม่เลือก (สร้างบัญชีไม่ได้)
+const NO_ROLE = { value: "", label: "Select department" };
+
+// แอดมินสร้างบัญชีต้องใส่รหัสครบ 8 หลัก (ฟอร์มขอบัญชีไม่บังคับ) ต้องตรงกับ NEW_USER_ID_PATTERN ใน backend
+const idProblem = (id) => (/^[0-9]{8}$/.test(id) ? "" : "Must be 8 digits");
+
 // ข้อความผิดพลาดแรกที่เจอ ("" = ผ่าน)
 const checkForm = (form) => {
-  if (!form.employeeId) return "Please enter an employee ID";
+  if (!form.employeeId) return "Please enter a User ID";
+  if (idProblem(form.employeeId)) return "User ID must be 8 digits";
   if (!form.firstName || !form.lastName) return "Please enter first and last name";
   if (!isEnglishName(form.firstName) || !isEnglishName(form.lastName)) return ENGLISH_NAME_ERROR;
   if (!form.email) return "Please enter an email";
@@ -64,12 +73,15 @@ export default function UsersCreate({ roleOptions, onCreated, onDone, onClose })
     if (problem) return;
     setSaving(true);
     try {
-      const data = await runAction("Creating account...", async () => {
+      // วงหมุนอยู่ในปุ่ม ไม่ใช้ runAction เพราะแผ่นขาวของมันจะทับฉากเบลอของป็อปอัปนี้
+      // เซิร์ฟเวอร์ตอบเร็วก็หมุนให้เห็นอย่างน้อย MIN_LOADING_MS ไม่งั้นเหมือนจอค้างแวบเดียว (ผิดพลาดแจ้งทันที)
+      const create = async () => {
         const created = await createUser(values);
         await onCreated();
         return created;
-      }, { success: null });
-      onDone(data); // ขึ้นลิงก์หลังวงหมุนปิดแล้ว ไม่ทับกัน
+      };
+      const [data] = await Promise.all([create(), new Promise((resolve) => setTimeout(resolve, MIN_LOADING_MS))]);
+      onDone(data);
     } catch (err) {
       setError(getErrorMessage(err, "Couldn't create account"));
       setSaving(false);
@@ -86,7 +98,7 @@ export default function UsersCreate({ roleOptions, onCreated, onDone, onClose })
 
   // กดนอกกล่องปิดได้เฉพาะตอนยังไม่ได้กรอกอะไร กันข้อมูลหายเพราะกดพลาด
   return createPortal(
-    <div className="users-create-overlay" data-anim="" data-closing={closing || undefined}
+    <div ref={popupMotion} className="users-create-overlay" data-anim="" data-closing={closing || undefined}
       onMouseDown={(e) => e.target === e.currentTarget && isEmpty && !saving && close()}>
       <form ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="users-create-title" noValidate
         onSubmit={submit} onKeyDown={keepFocus} className="users-create-dialog">
@@ -99,12 +111,13 @@ export default function UsersCreate({ roleOptions, onCreated, onDone, onClose })
           <button type="button" onClick={close} disabled={saving} className="users-create-close" aria-label="Close"><X /></button>
         </div>
 
-        <div className="users-create-body">
-          {textField("employeeId", "Employee ID", {
+        <div className="users-create-body" inert={saving}>
+          {textField("employeeId", "User ID", {
             autoFocus: true,
             inputMode: "numeric",
-            maxLength: 50,
-            placeholder: "Used to sign in",
+            check: idProblem,
+            maxLength: 8,
+            placeholder: "Employee ID",
             onChange: (e) => setField("employeeId", e.target.value.replace(/[^0-9]/g, "")),
           })}
           <div className="users-create-names">
@@ -114,8 +127,8 @@ export default function UsersCreate({ roleOptions, onCreated, onDone, onClose })
           {textField("email", "Email", { check: emailProblem, type: "email", placeholder: "name@company.com" })}
           <div className="users-create-field">
             <span className="users-create-label">Department</span>
-            <Dropdown value={form.role} onChange={(role) => setField("role", role)} options={roleOptions}
-              placeholder="Select department" title="Department" highlight={creatingAdmin} className="users-create-role" />
+            <Dropdown value={form.role} onChange={(role) => setField("role", role)} options={[NO_ROLE, ...roleOptions]}
+              title="Department" highlight={creatingAdmin} className={`users-create-role ${form.role ? "" : "users-create-role-empty"}`} />
           </div>
           {creatingAdmin && (
             <p className="users-create-note users-create-note-admin">
@@ -127,7 +140,8 @@ export default function UsersCreate({ roleOptions, onCreated, onDone, onClose })
 
         <div className="users-create-actions">
           <button type="button" onClick={close} disabled={saving} className="users-create-cancel">Cancel</button>
-          <button type="submit" disabled={saving} className="users-create-submit">
+          <button type="submit" disabled={saving} aria-busy={saving} className="users-create-submit">
+            {saving && <span className="users-create-spinner" aria-hidden="true" />}
             {saving ? "Creating..." : creatingAdmin ? "Create admin" : "Create user"}
           </button>
         </div>

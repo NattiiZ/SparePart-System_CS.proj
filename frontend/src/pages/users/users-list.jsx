@@ -65,10 +65,12 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
     });
   }, [users, query, statusFilter, roleFilter]);
 
-  const counts = useMemo(
-    () => ({ all: users.length, active: users.filter((u) => statusOf(u) === "active").length }),
-    [users]
-  );
+  // จำนวนทุกบัญชีแยกตามสถานะ (ไม่ขึ้นกับตัวกรอง)
+  const counts = useMemo(() => {
+    const n = { active: 0, pending: 0, suspended: 0 };
+    users.forEach((u) => { n[statusOf(u)] += 1; });
+    return n;
+  }, [users]);
 
   const run = async (id, action) => {
     setBusyId(id);
@@ -293,8 +295,12 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
       <div className="table-footer">
         {!loading && (
           <>
-            <TableCount shown={filtered.length} total={counts.all} unit="accounts" />
-            <span className="users-list-active-count">{counts.active} active</span>
+            <TableCount shown={filtered.length} total={users.length} unit="accounts" />
+            <div className="users-list-counts">
+              {["suspended", "pending", "active"].map((id) => (
+                <span key={id} className={`users-list-count users-list-count-${id}`}>{STATUS[id].label} <b className="users-list-count-number">{counts[id]}</b></span>
+              ))}
+            </div>
           </>
         )}
       </div>

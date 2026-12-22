@@ -1,4 +1,5 @@
 # API ของผู้ดูแล: จัดการผู้ใช้ คำขอสมัคร และคำขอรีเซ็ตรหัสผ่าน
+import re
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -15,7 +16,7 @@ from app.schemas.user import (
 )
 from app.services.auth.sessions import ADMIN_ROLES, ROLES, UsernameTaken, create_user
 from app.services.auth.registration import (
-    EMPLOYEE_ID_ERROR, EMPLOYEE_ID_PATTERN, _issue_token,
+    _issue_token,
     Conflict, Forbidden, NotFound, approve_request, check_can_manage, approve_reset_request, latest_link_times, list_requests,
     list_reset_requests, reissue_setup_link, reject_request, reject_reset_request,
     reset_request_view, revoke_setup_links
@@ -247,13 +248,17 @@ class UserCreate(BaseModel):
     role: str
 
 
+# แอดมินสร้างบัญชีต้องใส่รหัสครบ 8 หลัก (คำขอสร้างบัญชีไม่บังคับ) ต้องตรงกับ users-create.jsx
+NEW_USER_ID_PATTERN = re.compile(r"[0-9]{8}")
+
+
 # แอดมินสร้างบัญชีให้เอง (ได้ลิงก์ตั้งรหัสผ่าน) สร้างแอดมินได้เฉพาะ superadmin
 @router.post("/users", response_model=SetupLinkResponse, status_code=201)
 def create_account(body: UserCreate, db: Session = Depends(get_db), admin: User = Depends(admin_only)):
     if body.role == "admin" and not admin.is_superadmin:
         raise HTTPException(403, "You do not have permission to create admin accounts")
-    if not EMPLOYEE_ID_PATTERN.fullmatch(body.employee_id.strip()):
-        raise HTTPException(400, EMPLOYEE_ID_ERROR)
+    if not NEW_USER_ID_PATTERN.fullmatch(body.employee_id.strip()):
+        raise HTTPException(400, "User ID must be 8 digits")
     try:
         user = create_user(
             db, body.employee_id, body.first_name, body.last_name, body.email,

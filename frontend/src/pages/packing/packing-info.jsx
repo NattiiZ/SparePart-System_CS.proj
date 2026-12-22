@@ -1,5 +1,6 @@
 // ปุ่ม i ข้างป้ายสถานะ: กดดูว่าใครแพ็ค/ออกใบ เวลาไหน
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import popupMotion from "../../utils/popup-motion";
 import { createPortal } from "react-dom";
 import { Info } from "lucide-react";
 import { formatEditorLabel } from "./packing-storage";
@@ -12,6 +13,11 @@ export default function PackingInfo({ rec, sub }) {
   const [pos, setPos] = useState(null);
   const btnRef = useRef(null);
   const popRef = useRef(null);
+  const setPop = useCallback((el) => {
+    popRef.current = el;
+    const leave = popupMotion(el);
+    return () => { popRef.current = null; leave(); };
+  }, []);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -58,7 +64,7 @@ export default function PackingInfo({ rec, sub }) {
         <Info />
       </button>
       {open && pos && createPortal(
-        <div ref={popRef} className="packing-progress-pop" style={{ top: pos.top, left: pos.left }} role="dialog">
+        <div ref={setPop} data-menu="" className="packing-progress-pop" style={{ top: pos.top, left: pos.left }} role="dialog">
           <strong>{issued ? "Issued" : "In progress"} · {prog.packed.toLocaleString()}/{prog.total.toLocaleString()} pcs</strong>
           <dl>
             <dt>By</dt>

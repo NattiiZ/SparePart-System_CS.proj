@@ -1,5 +1,6 @@
 // ปุ่ม ⋯ เมนูงานรองของแต่ละแถวในตาราง Packing
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import popupMotion from "../../utils/popup-motion";
 import { createPortal } from "react-dom";
 import { Ellipsis } from "lucide-react";
 import "../../styles/pages/packing.css";
@@ -9,6 +10,11 @@ export default function PackingRowMenu({ items }) {
   const [pos, setPos] = useState(null);
   const btnRef = useRef(null);
   const menuRef = useRef(null);
+  const setMenu = useCallback((el) => {
+    menuRef.current = el;
+    const leave = popupMotion(el);
+    return () => { menuRef.current = null; leave(); };
+  }, []);
   useEffect(() => {
     if (!pos) return undefined;
     const close = (e) => {
@@ -38,7 +44,7 @@ export default function PackingRowMenu({ items }) {
         <Ellipsis className="packing-icon-sm" />
       </button>
       {pos && createPortal(
-        <div ref={menuRef} className="packing-row-menu" style={{ top: pos.top, right: pos.right }} role="menu">
+        <div ref={setMenu} data-menu="" className="packing-row-menu" style={{ top: pos.top, right: pos.right }} role="menu">
           {items.map(({ label, icon: Icon, onClick }) => (
             <button key={label} type="button" role="menuitem" onClick={() => { setPos(null); onClick(); }}>
               <Icon className="packing-icon-sm" />
