@@ -159,3 +159,45 @@
     min-width: 160px !important;
   }
 }
+
+/* มือถือ: คอลัมน์แคบลง เห็น PO + SO + จำนวนพร้อมกันโดยไม่ต้องเลื่อน */
+@media (max-width: 767px) {
+  .packing-table {
+    --detail-col: 48px;
+    --name-col: 184px;
+    --name-rest: 0px;
+    min-width: 740px;
+  }
+
+  .packing-table .packing-col-aging {
+    width: 84px;
+  }
+
+  .packing-table .packing-col-actions {
+    width: 170px;
+  }
+
+  .packing-table tr > :first-child {
+    padding-left: 8px !important;
+  }
+
+  .packing-table tr > .packing-cell-pick {
+    padding-left: 32px !important;
+  }
+
+  .packing-po-pick {
+    width: 32px;
+    padding-left: 8px;
+  }
+
+  .packing-scroll th:first-child,
+  .packing-scroll td:first-child {
+    min-width: 0 !important;
+  }
+
+  .packing-table tr > :nth-child(2),
+  .packing-table tr > :nth-child(7) {
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+  }
+}

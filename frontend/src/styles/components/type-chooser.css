@@ -158,3 +158,61 @@
 html[data-theme="dark"] .type-chooser-error {
   color: #f0a4ad;
 }
+
+/* มือถือ: การ์ดกระชับ เห็นครบทั้งสองประเภทในจอเดียว */
+@media (max-width: 767px) {
+  .type-chooser-wrap {
+    padding: 0.75rem;
+  }
+
+  .type-chooser-header {
+    margin-bottom: 0.625rem;
+  }
+
+  .type-chooser-title {
+    font-size: 1rem;
+  }
+
+  .type-chooser-subtitle {
+    display: none;
+  }
+
+  .type-chooser-grid {
+    gap: 0.625rem;
+  }
+
+  .type-chooser-card {
+    gap: 0.625rem;
+    padding: 0.875rem;
+  }
+
+  .type-chooser-iconBox {
+    padding: 0.4rem;
+  }
+
+  .type-chooser-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .type-chooser-name {
+    font-size: 1rem;
+  }
+
+  .type-chooser-total strong {
+    font-size: 1.75rem;
+  }
+
+  .type-chooser-stat {
+    padding: 0.375rem 0.625rem;
+  }
+
+  .type-chooser-stat strong {
+    font-size: 1rem;
+  }
+
+  .type-chooser-chip {
+    padding: 0.125rem 0.625rem;
+    font-size: 0.75rem;
+  }
+}

@@ -13,8 +13,8 @@ const FILTER_SIZE = { sm: "dropdown-filter-sm", md: "dropdown-filter-md", lg: "d
 // และ render ไว้ที่ body (portal) เพราะแอนิเมชัน transform ของหน้าเพจทำให้ fixed เพี้ยนตำแหน่ง
 // options: [{ value, label, valueLabel? }] valueLabel = ข้อความบนปุ่มเมื่อเลือกแล้ว (ไม่ใส่ = ใช้ label)
 // prefix: ชื่อตัวกรองหน้าค่าที่เลือก เช่น "Packed:" (แสดงบนปุ่มเท่านั้น ไม่ซ้ำในรายการ)
-// icon: จอคอมแสดงเฉพาะตัวกรอง "sm" ที่ไม่มี prefix / จอเล็ก (ใน .filter-bar) แสดงแทน prefix และเหลือแต่ไอคอนเมื่อยังไม่ได้กรอง
-// filter: ช่องตัวกรองของหน้า เมนูกว้างเท่าปุ่ม / ความกว้าง: true = กลาง, "sm" = Orders Packing, "md" = Files, "lg" = Users
+// icon: ตัวกรองบนจอคอมไม่แสดง (ใช้ prefix) / จอเล็ก (ใน .filter-bar) แสดงแทน prefix และเหลือแต่ไอคอนเมื่อยังไม่ได้กรอง
+// filter: ช่องตัวกรองของหน้า เมนูกว้างเท่าปุ่ม ปุ่มยืดตามข้อความได้ / ความกว้างขั้นต่ำ: true = กลาง, "sm" = Orders Packing, "md" = Files, "lg" = Users
 export default function Dropdown({
   options,
   value,

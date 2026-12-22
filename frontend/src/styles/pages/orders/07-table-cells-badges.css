@@ -270,3 +270,23 @@
   color: var(--badge-pending-fg, #a16207) !important;
   border: 1px solid var(--badge-pending-bd, #fde68a) !important;
 }
+
+/* มือถือ: ช่อง PO / SO แคบลง เห็นสถานะโดยไม่ต้องเลื่อน (PO ยาวตัดด้วย ...) */
+@media (max-width: 767px) {
+  .orders-th-po {
+    min-width: 0 !important;
+  }
+
+  .orders-sizer-po {
+    max-width: 130px;
+  }
+
+  .orders-po-text {
+    max-width: 108px;
+  }
+
+  .order-table .orders-col-so {
+    min-width: 0;
+    padding-right: 8px;
+  }
+}

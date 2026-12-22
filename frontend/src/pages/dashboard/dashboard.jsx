@@ -290,7 +290,7 @@ export default function DashboardPage() {
               options={[{ value: "all", label: "All" }, ...[...yearWeeks].reverse().map((n) => ({ value: n, label: weekText(n) }))]}
             />
             <Dropdown
-              filter prefix={category === "all" ? "Category:" : undefined} icon={Layers} title="Select category"
+              filter prefix="Category:" icon={Layers} title="Select category"
               value={category}
               onChange={setCategory}
               options={[{ value: "all", label: "All" }, ...CATEGORIES.map((c) => ({ value: c.id, label: c.label }))]}

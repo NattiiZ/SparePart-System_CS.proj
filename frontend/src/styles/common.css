@@ -683,7 +683,8 @@ td {
   .list-footer {
     flex-wrap: wrap;
     gap: 4px 8px;
-    padding: 6px 8px;
+    min-height: 40px;
+    padding: 4px 8px;
   }
 }
 

@@ -837,3 +837,11 @@ html[data-theme="dark"] .files-toast-icon-error {
 .files-fm-badge-warn {
   color: var(--badge-pending-fg);
 }
+
+/* มือถือ: ชื่อไฟล์สั้นลง ช่องว่างระหว่างคอลัมน์แคบลง */
+@media (max-width: 767px) {
+  .files-fm-table {
+    --table-w: 860px;
+    --name-w: 176px;
+  }
+}
