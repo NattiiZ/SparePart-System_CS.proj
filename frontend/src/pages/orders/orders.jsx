@@ -463,8 +463,7 @@ function OrdersPage({ currentUser, onNavigate }) {
                 <div key={name} className="filter-group orders-field-col">
                   <Dropdown
                     filter="sm"
-                    // เลือกค่าแล้วใช้ไอคอนแทนคำนำหน้า ช่องจึงแคบได้
-                    prefix={value === "all" ? `${name}:` : undefined}
+                    prefix={`${name}:`}
                     icon={icon}
                     value={value}
                     onChange={(v) => startTransition(() => setter(v))}

@@ -135,3 +135,22 @@
 .shipment-col-date    { width: 120px; }
 .shipment-col-method  { width: 120px; }
 .shipment-col-actions { width: 170px; }
+
+/* มือถือ: แท็บ Shipped คอลัมน์แคบลง ฟอร์มช่องกรอกไม่ทำให้ iOS ซูมหน้า */
+@media (max-width: 767px) {
+  .shipment-sent {
+    min-width: 940px !important;
+  }
+
+  .shipment-col-invoice { width: 120px; }
+  .shipment-col-date    { width: 90px; }
+  .shipment-col-method  { width: 90px; }
+
+  .shipment-form {
+    gap: 12px;
+  }
+
+  .shipment-input {
+    font-size: 16px;
+  }
+}

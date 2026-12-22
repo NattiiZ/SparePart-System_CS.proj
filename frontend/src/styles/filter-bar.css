@@ -60,7 +60,7 @@
     font-size: 12px;
   }
   .filter-bar.filter-bar .filter-reset { width: 32px; padding: 0; }
-  .filter-bar.filter-bar .order-urgent-filter { width: auto; gap: 6px; padding: 0 8px 0 10px; }
+  .filter-bar.filter-bar .order-urgent-filter { width: auto; gap: 5px; padding: 0 6px 0 8px; }
   .filter-bar.filter-bar .filter-action { width: 32px; padding: 0; justify-content: center; }
   .filter-bar.filter-bar .filter-action svg { width: 15px; height: 15px; }
 }

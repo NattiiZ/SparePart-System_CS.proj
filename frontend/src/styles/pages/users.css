@@ -891,3 +891,16 @@ html[data-theme="dark"] .users-body.users-body::-webkit-scrollbar-track {
 html[data-theme="dark"] .users-body.users-body::-webkit-scrollbar-thumb {
   background: #3b5679;
 }
+
+/* มือถือ: แถวคำขอกระชับ เห็นหลายคนต่อจอ */
+@media (max-width: 767px) {
+  .users-page .users-row {
+    gap: 6px 12px;
+    padding-block: 10px;
+  }
+
+  .users-page .users-row .users-email {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

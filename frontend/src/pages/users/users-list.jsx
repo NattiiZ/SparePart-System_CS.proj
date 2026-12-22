@@ -149,7 +149,7 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
         </div>
         <Dropdown
           filter="lg"
-          prefix={statusFilter === "all" ? "Status:" : undefined}
+          prefix="Status:"
           icon={CircleDot}
           title="Filter by status"
           value={statusFilter}
@@ -158,7 +158,7 @@ export default function UsersListPanel({ roles, currentUser, onLink, onError }) 
         />
         <Dropdown
           filter="lg"
-          prefix={roleFilter === "all" ? "Department:" : undefined}
+          prefix="Department:"
           icon={Building2}
           title="Filter by department"
           value={roleFilter}

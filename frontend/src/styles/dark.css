@@ -52,7 +52,8 @@ html[data-theme="dark"] body {
 }
 
 html[data-theme="dark"] .topbar-root {
-  background-color: rgba(13, 26, 43, 0.88);
+  background-color: rgba(20, 38, 61, 0.96);
+  border-color: rgba(147, 191, 232, 0.18);
 }
 
 html[data-theme="dark"] input,

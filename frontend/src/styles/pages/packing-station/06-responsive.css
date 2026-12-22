@@ -77,6 +77,56 @@
   .packing-station-foot .packing-station-primary-btn {
     flex-shrink: 0;
   }
+
+  /* แถบล่าง 2 บรรทัด: ความคืบหน้าอยู่บน ปุ่มเต็มแถวอยู่ล่าง */
+  .packing-station-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .packing-station-foot-stats {
+    flex: none;
+    gap: 6px;
+  }
+
+  .packing-station-foot .packing-station-foot-actions {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+  }
+
+  .packing-station-foot .packing-station-issue-wrap {
+    display: contents;
+  }
+
+  .packing-station-foot .packing-station-issue-wrap > span {
+    position: static;
+    grid-column: 1 / -1;
+    order: -1;
+    text-align: right;
+  }
+
+  .packing-station-foot .packing-station-issue-hidden {
+    display: none;
+  }
+
+  /* หัวกล่อง: ชื่อกับป้ายไม่ตัดบรรทัดกลางคำ */
+  .packing-station-box-head {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+  }
+
+  .packing-station-box-title {
+    white-space: nowrap;
+  }
+
+  .packing-station-box-meta {
+    flex: 1;
+  }
 }
 
 /* =====================================================================

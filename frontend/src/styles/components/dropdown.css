@@ -44,22 +44,23 @@
 /* ช่องตัวกรอง: Orders / Packing (sm) เท่าปุ่ม Urgent, Files (md) เท่าปุ่ม Template / Upload
    Dashboard = ค่ากลาง, Users (lg) พอดี "Department: All" + เผื่อท้าย */
 .dropdown-filter {
-  width: 8rem;
+  min-width: 8rem;
+  max-width: 14rem;
   flex-shrink: 0;
   gap: 0.25rem;
   padding-inline: 0.5rem 0.375rem;
 }
 
 .dropdown-filter.dropdown-filter-sm {
-  width: 128px;
+  min-width: 128px;
 }
 
 .dropdown-filter.dropdown-filter-md {
-  width: 7.5rem;
+  min-width: 7.5rem;
 }
 
 .dropdown-filter.dropdown-filter-lg {
-  width: 9rem;
+  min-width: 9rem;
 }
 
 .dropdown-filter .dropdown-chevron {
@@ -218,10 +219,9 @@ html[data-theme="dark"] .dropdown-option-active {
   color: var(--color-slate-500);
 }
 
-/* จอคอม: ตัวกรองที่มีชื่อนำหน้าไม่ต้องมีไอคอน (ช่อง sm ที่เลือกค่าแล้วใช้ไอคอนแทนชื่อ) */
+/* จอคอม: ตัวกรองใช้ชื่อนำหน้าเสมอ ทั้งก่อนและหลังเลือกค่า ไม่ต้องมีไอคอน */
 @media (min-width: 1024px) {
-  .dropdown-filter:not(.dropdown-filter-sm) .dropdown-icon,
-  .dropdown-filter:has(.dropdown-prefix) .dropdown-icon {
+  .dropdown-filter .dropdown-icon {
     display: none;
   }
 }
@@ -230,6 +230,7 @@ html[data-theme="dark"] .dropdown-option-active {
 @media (max-width: 1023px) {
   .filter-bar.filter-bar .dropdown-filter {
     width: auto;
+    min-width: 0;
     max-width: 150px;
     gap: 5px;
     padding: 0 8px 0 10px;
@@ -271,5 +272,19 @@ html[data-theme="dark"] .dropdown-option-active {
 
   html[data-theme="dark"] .filter-bar .dropdown-filter:not(.dropdown-unfiltered) .dropdown-icon {
     color: #93bfe8;
+  }
+}
+
+/* มือถือ: ตัวกรองที่เลือกแล้วกระชับ (ไอคอน + ค่า ไม่มีลูกศร) ให้ทั้งแถบอยู่บรรทัดเดียว */
+@media (max-width: 767px) {
+  .filter-bar.filter-bar .dropdown-filter:not(.dropdown-unfiltered) {
+    gap: 4px;
+    padding: 0 7px;
+    font-size: 11px;
+    background-color: color-mix(in oklab, var(--brand) 10%, var(--color-white));
+  }
+
+  .filter-bar .dropdown-filter .dropdown-chevron {
+    display: none;
   }
 }
