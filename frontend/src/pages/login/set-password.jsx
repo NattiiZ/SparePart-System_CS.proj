@@ -12,6 +12,7 @@ const PASSWORD_RULES = [
   { label: "Lowercase letter (a-z)", test: (p) => /[a-z]/.test(p) },
   { label: "Number (0-9)", test: (p) => /[0-9]/.test(p) },
   { label: "Special character (e.g. ! @ # $)", test: (p) => /[!-/:-@[-`{-~]/.test(p) },
+  { label: "English characters only, no spaces", test: (p) => /^[!-~]+$/.test(p) },
 ];
 
 // อ่าน token จาก #token=... (ส่วนหลัง # ไม่ถูกส่งไปที่เซิร์ฟเวอร์)
@@ -117,6 +118,7 @@ export default function SetPasswordPage({ onDone }) {
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                placeholder="New password"
                 maxLength={MAX_PASSWORD}
                 autoComplete="new-password"
                 className="login-register-input-password"
@@ -140,7 +142,7 @@ export default function SetPasswordPage({ onDone }) {
                 type={showPassword ? "text" : "password"}
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
-                placeholder="••••••••"
+                placeholder="Same as above"
                 maxLength={MAX_PASSWORD}
                 autoComplete="new-password"
                 className="login-register-input-password"

@@ -11,13 +11,14 @@ from app.models.user import (
     PasswordResetRequest, PasswordSetupToken, RegisterRequest, Role, User, UserSession
 )
 from app.services.auth.sessions import (
-    EMAIL_ERROR, NAME_ERROR, PASSWORD_ERROR, REGISTER_ROLES, ROLES,
-    UsernameTaken, _hash_token, create_user, hash_password, valid_email, valid_name, valid_password
+    EMAIL_ERROR, ENGLISH_NAME_ERROR, NAME_ERROR, PASSWORD_ERROR, REGISTER_ROLES, ROLES,
+    UsernameTaken, _hash_token, create_user, english_name, format_name, hash_password, valid_email, valid_name, valid_password
 )
 
 
-# รหัสพนักงาน: ตัวเลข 8 หลัก
-EMPLOYEE_ID_PATTERN = re.compile(r"[0-9]{8}")
+# รหัสพนักงาน: ตัวเลขเท่านั้น ไม่บังคับจำนวนหลัก (สูงสุด 50 ตามขนาดคอลัมน์)
+EMPLOYEE_ID_PATTERN = re.compile(r"[0-9]{1,50}")
+EMPLOYEE_ID_ERROR = "Employee ID must contain numbers only"
 
 
 class NotFound(Exception):
@@ -66,12 +67,14 @@ def submit_request(
 ) -> None:
     """ตอบเหมือนกันเสมอ ไม่บอกว่ามีบัญชีหรือมีคำขออยู่แล้ว (กันคนนอกใช้เช็ครายชื่อบัญชี)"""
     employee_id = employee_id.strip()
-    first_name, last_name, email = first_name.strip(), last_name.strip(), email.strip().lower()
+    first_name, last_name, email = format_name(first_name), format_name(last_name), email.strip().lower()
 
     if not EMPLOYEE_ID_PATTERN.fullmatch(employee_id):
-        raise ValueError("Employee ID must be 8 digits")
+        raise ValueError(EMPLOYEE_ID_ERROR)
     if not valid_name(first_name, last_name):
         raise ValueError(NAME_ERROR)
+    if not english_name(first_name, last_name):
+        raise ValueError(ENGLISH_NAME_ERROR)
     if not valid_email(email):
         raise ValueError(EMAIL_ERROR)
 
@@ -271,7 +274,7 @@ def submit_reset_request(
     """ตอบเหมือนกันเสมอ ไม่บอกว่ามีบัญชีนี้หรือไม่ ให้แอดมินเป็นคนตรวจ"""
     employee_id = employee_id.strip()
     email = email.strip().lower()
-    first_name, last_name = first_name.strip(), last_name.strip()
+    first_name, last_name = format_name(first_name), format_name(last_name)
 
     if not employee_id or len(employee_id) > 50:
         raise ValueError("Please enter an employee ID")
@@ -279,6 +282,8 @@ def submit_reset_request(
         raise ValueError(EMAIL_ERROR)
     if not valid_name(first_name, last_name):
         raise ValueError(NAME_ERROR)
+    if not english_name(first_name, last_name):
+        raise ValueError(ENGLISH_NAME_ERROR)
 
     # มีคำขอรออยู่แล้ว ไม่ต้องสร้างซ้ำ
     if db.query(PasswordResetRequest).filter(

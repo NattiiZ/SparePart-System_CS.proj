@@ -22,6 +22,7 @@ import Pager from "../../components/pager";
 import { getIsoWeek, isWeekFileMissing } from "../../services/orders";
 import useModalExit from "../../hooks/use-modal-exit";
 import useFilterFade from "../../hooks/use-filter-fade";
+import Highlight from "../../components/highlight";
 import { PREVIEW_PAGE_SIZE as PREVIEW_ROWS } from "../../config";
 import { formatFileSize, formatDate, formatTime, weekKey, fileWeek, columnLetter } from "./files-format";
 // ช่องข้อความยาวเท่านั้นที่ตัดด้วย … (มี title ให้ชี้ดูเต็ม) ช่องสั้นไม่ต้องตัด
@@ -517,7 +518,7 @@ function FilesPage()
                                         )}
                                     </span>
                                     <div className="files-fm-name-wrap">
-                                        <span className="files-fm-name-text" title={file.original_filename}>{file.original_filename}</span>
+                                        <span className="files-fm-name-text" title={file.original_filename}><Highlight text={file.original_filename} q={search} words /></span>
                                     </div>
                                     </div>
                                 </td>

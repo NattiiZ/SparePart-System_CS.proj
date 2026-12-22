@@ -108,8 +108,27 @@ export const getErrorMessage = (error, fallback) => {
 // ---------- ตรวจข้อมูลในฟอร์ม (ต้องตรงกับ backend auth_service) ----------
 export { MAX_NAME };
 // ชื่อ@โดเมน.นามสกุล เช่น name@company.co.th
-const EMAIL_PATTERN = /^[^\s@]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+const EMAIL_PATTERN = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 export const isValidEmail = (email) => email.length <= 255 && EMAIL_PATTERN.test(email);
+
+// ชื่อ / นามสกุลในฟอร์มสมัคร / สร้างบัญชี / ลืมรหัสผ่าน: ภาษาอังกฤษเท่านั้น (เว้นวรรค จุด ขีด และ ' ได้) ต้องตรงกับ NAME_PATTERN ใน backend
+const NAME_PATTERN = /^[A-Za-z][A-Za-z .'-]*$/;
+export const isEnglishName = (name) => NAME_PATTERN.test(name);
+export const ENGLISH_NAME_ERROR = "First and last name must be in English";
+
+// ขึ้นต้นทุกคำด้วยตัวพิมพ์ใหญ่ เช่น somjit -> Somjit ต้องตรงกับ format_name ใน backend
+// ตัวใหญ่กลางคำคงไว้ (McDonald) ยกเว้นพิมพ์ใหญ่มาทั้งชื่อ (SOMJIT -> Somjit)
+export const formatName = (name) => {
+  const text = name.trim().replace(/\s+/g, " ");
+  return (/[a-z]/.test(text) ? text : text.toLowerCase()).replace(/(^|[ .'-])([a-z])/g, (_, before, letter) => before + letter.toUpperCase());
+};
+
+// ข้อความสั้นข้างชื่อช่อง ตรวจทีละช่องเมื่อกรอกเสร็จ ("" = ผ่าน)
+export const nameProblem = (name) => {
+  if (isEnglishName(name)) return "";
+  return /[^ -~]/.test(name) ? "English only" : "Letters only";
+};
+export const emailProblem = (email) => (isValidEmail(email) ? "" : "Invalid email");
 
 
 // ---------- Auth ----------

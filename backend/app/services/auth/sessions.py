@@ -16,20 +16,36 @@ from app.core.config import (
 from app.models.user import Role, User, UserSession
 
 
-# รหัสผ่าน: 8-128 ตัว มีตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก ตัวเลข และอักขระพิเศษ (ต้องตรงกับ PASSWORD_RULES ในหน้าเว็บ)
+# รหัสผ่าน: 8-128 ตัว มีตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก ตัวเลข และอักขระพิเศษ ใช้ภาษาอังกฤษเท่านั้น ไม่มีเว้นวรรค (ต้องตรงกับ PASSWORD_RULES ในหน้าเว็บ)
 # ใช้ตอนตั้งรหัสใหม่เท่านั้น รหัสเดิมที่ตั้งไว้ก่อนมีกฎนี้ยัง login ได้
-PASSWORD_ERROR = f"Password must be at least {MIN_PASSWORD} characters and include uppercase, lowercase, a number and a special character"
-PASSWORD_RULES = (r"[A-Z]", r"[a-z]", r"[0-9]", r"[!-/:-@\[-`{-~]")
+PASSWORD_ERROR = f"Password must be at least {MIN_PASSWORD} characters and include uppercase, lowercase, a number and a special character, using English characters only without spaces"
+PASSWORD_RULES = (r"[A-Z]", r"[a-z]", r"[0-9]", r"[!-/:-@\[-`{-~]", r"\A[!-~]+\Z")
 
 # ชื่อ / นามสกุล ช่องละไม่เกิน 50 ตัว (ต้องตรงกับ varchar(50) ใน DB และ maxLength ในหน้าเว็บ)
 NAME_ERROR = f"First and last name must not exceed {MAX_NAME} characters"
+# ชื่อของบัญชีใหม่ / คำขอสมัคร / คำขอรีเซ็ตรหัสผ่าน: ภาษาอังกฤษเท่านั้น (ต้องตรงกับ NAME_PATTERN ในหน้าเว็บ)
+NAME_PATTERN = re.compile(r"[A-Za-z][A-Za-z .'-]*")
+ENGLISH_NAME_ERROR = "First and last name must be in English"
 # ชื่อ@โดเมน.นามสกุล เช่น name@company.co.th (ต้องตรงกับ EMAIL_PATTERN ในหน้าเว็บ)
-EMAIL_PATTERN = re.compile(r"[^\s@]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+EMAIL_PATTERN = re.compile(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 EMAIL_ERROR = "Invalid email format"
 
 
 def valid_name(first_name: str, last_name: str) -> bool:
     return 1 <= len(first_name) <= MAX_NAME and 1 <= len(last_name) <= MAX_NAME
+
+
+def english_name(first_name: str, last_name: str) -> bool:
+    return all(NAME_PATTERN.fullmatch(name) for name in (first_name, last_name))
+
+
+def format_name(name: str) -> str:
+    """ขึ้นต้นทุกคำด้วยตัวพิมพ์ใหญ่ เช่น somjit -> Somjit (ต้องตรงกับ formatName ในหน้าเว็บ)
+    ตัวใหญ่กลางคำคงไว้ (McDonald) ยกเว้นพิมพ์ใหญ่มาทั้งชื่อ (SOMJIT -> Somjit)"""
+    name = " ".join(name.split())
+    if name.isupper():
+        name = name.lower()
+    return re.sub(r"(^|[ .'-])([a-z])", lambda m: m[1] + m[2].upper(), name)
 
 
 def valid_email(email: str) -> bool:
@@ -106,13 +122,16 @@ def create_user(
     """commit=False ใช้ flush แทน ให้ผู้เรียก commit ทีเดียว
     password=None สร้างบัญชีที่ยังไม่มีรหัสผ่าน (รอตั้งผ่านลิงก์)"""
     user_id = user_id.strip()
-    first_name, last_name, email = first_name.strip(), last_name.strip(), email.strip().lower()
+    first_name, last_name, email = format_name(first_name), format_name(last_name), email.strip().lower()
 
     if not 1 <= len(user_id) <= 50:
         raise ValueError("Employee ID must be 1-50 characters")
 
     if not valid_name(first_name, last_name):
         raise ValueError(NAME_ERROR)
+
+    if not english_name(first_name, last_name):
+        raise ValueError(ENGLISH_NAME_ERROR)
 
     if not valid_email(email):
         raise ValueError(EMAIL_ERROR)

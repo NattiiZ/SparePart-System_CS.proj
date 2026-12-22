@@ -236,7 +236,7 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
         title={isCollapsed ? "Expand menu" : "Collapse menu"}
         aria-label={isCollapsed ? "Expand menu" : "Collapse menu"}
       >
-        {isCollapsed ? <ChevronRight className="navbar-icon-sm" /> : <ChevronLeft className="navbar-icon-sm" />}
+        <ChevronLeft className="navbar-icon-sm navbar-sidebar-edge-arrow" />
       </button>
       {isNavOpen && <div className="navbar-sidebar-backdrop" onClick={() => setIsNavOpen(false)} />}
       <aside
