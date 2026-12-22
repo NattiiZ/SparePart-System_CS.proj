@@ -47,6 +47,7 @@ export default function Dropdown({
         // ไม่ให้เมนูล้นขอบขวาของหน้าจอ
         left: Math.max(8, Math.min(r.left, window.innerWidth - width - 12)),
         width,
+        up: !below,
         top: below ? r.bottom + 6 : r.top - menuH - 6,
       });
     };
@@ -102,7 +103,7 @@ export default function Dropdown({
         <ul
           ref={menuRef}
           role="listbox"
-          className="dropdown-menu"
+          className={`dropdown-menu ${pos.up ? "dropdown-menu-up" : ""}`}
           style={{ top: pos.top, left: pos.left, minWidth: pos.width }}
         >
           {options.map((o) => {

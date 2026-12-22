@@ -2,6 +2,8 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import useAfterDelay from "../../hooks/use-after-delay";
 import useDelayedFlag from "../../hooks/use-delayed-flag";
+import useFilterFade from "../../hooks/use-filter-fade";
+import useModalExit from "../../hooks/use-modal-exit";
 import { createPortal } from "react-dom";
 import { CalendarRange, ChevronDown, Layers, CircleDollarSign, Info, ChevronUp, ChevronsUpDown, FileText, FileX, FolderUp, PackageCheck, SearchX, TriangleAlert } from "lucide-react";
 import Highlight from "../../components/highlight";
@@ -311,6 +313,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
   const clearPicks = () => setPickedKeys([]);
   // กด "Pack N SOs" = ถามยืนยันก่อน (แสดง SO ที่จะรวม) ค่อยเปิดโต๊ะแพ็ค
   const [confirmCombo, setConfirmCombo] = useState(null); // { subs, pos }
+  const [comboClosing, closeCombo] = useModalExit(() => setConfirmCombo(null));
   const packPicked = () => {
     const subs = [...pickedSubs].sort((a, b) => a.poNo.localeCompare(b.poNo) || a.so.localeCompare(b.so) || (a.weekNum || 0) - (b.weekNum || 0));
     if (!subs.length) return;
@@ -380,12 +383,15 @@ export default function PackingPage({ currentUser, onNavigate }) {
   // เปิดหน้า: รอเมนูย่อยหดเสร็จ + สถานะการแพ็คมาก่อน ค่อยวาดรายการ (เมนูลื่น ตารางไม่ขยับ) หลังจากนั้นวาดตามปกติ
   const afterMenuAnim = useAfterDelay(MENU_ANIM_MS);
   const packingKnown = packingReady || !!packingError;
+  const filterKey = [selectedWeek, urgentOnly, sort.key, sort.dir, pageStart].join("|");
   // แท็บกับแถวไปด้วยกัน: การ์ดตารางสลับ (เล่น transition) ตอนแถวของแท็บใหม่พร้อมแล้ว ไม่ใช่ตอนยังเป็นแถวเดิม
   const tableView = useMemo(
-    () => ({ tab: statusFilter, groups: afterMenuAnim && packingKnown ? pageGroups : NO_GROUPS }),
-    [statusFilter, afterMenuAnim, packingKnown, pageGroups]
+    () => ({ tab: statusFilter, groups: afterMenuAnim && packingKnown ? pageGroups : NO_GROUPS, filterKey }),
+    [statusFilter, afterMenuAnim, packingKnown, pageGroups, filterKey]
   );
-  const { tab: shownTab, groups: shownGroups } = useDeferredValue(tableView, { tab: statusFilter, groups: NO_GROUPS });
+  const { tab: shownTab, groups: shownGroups, filterKey: shownFilterKey } = useDeferredValue(tableView, { tab: statusFilter, groups: NO_GROUPS, filterKey: null });
+  const tbodyRef = useRef(null);
+  useFilterFade(tbodyRef, shownFilterKey);
   // ยังวาดหน้าใหม่ไม่เสร็จ (ชุดเดิมยังโชว์) / เกิน 300ms ค่อยขึ้นโหลด เร็วกว่านั้นสลับเลย
   const showBusy = useDelayedFlag(afterMenuAnim && packingKnown && shownGroups !== pageGroups, 300);
   // กรอบ Q'TY กว้างเท่ากันทุกแถว พอดีกับตัวเลขที่ยาวสุดที่แสดงอยู่: วัดความกว้างจริงของเลข แล้วตั้ง --qty-w ให้ทั้งตาราง
@@ -441,6 +447,12 @@ export default function PackingPage({ currentUser, onNavigate }) {
 
   // ช่องติ๊กมีเฉพาะแท็บ Not Packed แท็บอื่นเว้นที่ไว้ คอลัมน์ตรงกันทุกแท็บ
   const showPick = canPack && shownTab === "todo";
+  const pickOpen = showPick && pickedSubs.length > 0;
+  // เลขบนแถบแพ็ครวม: ตอนแถบกำลังหุบค้างเลขล่าสุดไว้ ไม่กระพริบเป็น 0
+  const [pickCount, setPickCount] = useState({ pos: 0, subs: 0 });
+  if (pickOpen && (pickCount.pos !== pickedPos.size || pickCount.subs !== pickedSubs.length)) {
+    setPickCount({ pos: pickedPos.size, subs: pickedSubs.length });
+  }
   // ช่องติ๊กหน้าแถว PO = เลือก/ยกเลิกทุก SO ของ PO ที่แสดงอยู่และยังไม่มีใบแพ็ค
   const poPick = (subs) => {
     if (!showPick) return null;
@@ -934,7 +946,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                     </tr>
                   </thead>
 
-                  <tbody>
+                  <tbody ref={tbodyRef}>
                     {/* มีข้อมูลแล้วแต่รายการยังวาดไม่เสร็จ (ตอนเปิดหน้า) = โชว์โหลดหมุนแทนตารางว่าง */}
                     {loading || (filteredGroups.length > 0 && shownGroups.length === 0) ? (
                       <tr>
@@ -970,16 +982,18 @@ export default function PackingPage({ currentUser, onNavigate }) {
                 </div>
               )}
               {/* เลือกไว้แล้ว: แถบแพ็ครวม (จำนวนรวมที่ถูกค้นหา/กรองซ่อนอยู่) อยู่ใต้ตาราง แถวที่กำลังติ๊กไม่ขยับ */}
-              {showPick && pickedSubs.length > 0 && (
-                <div className="packing-pick-bar" role="status">
-                  <span>
-                    <strong>{pickedPos.size}</strong> PO{pickedPos.size === 1 ? "" : "s"} · <strong>{pickedSubs.length}</strong> SO{pickedSubs.length === 1 ? "" : "s"} selected
-                  </span>
-                  <button type="button" className="packing-pick-clear" onClick={clearPicks}>Clear</button>
-                  <button type="button" className="packing-combo-btn" onClick={packPicked}>
-                    {pickedSubs.length > 1 ? <Layers className="packing-icon-sm" /> : <PackageCheck className="packing-icon-sm" />}
-                    {pickedSubs.length > 1 ? "Pack together" : "Pack"}
-                  </button>
+              {canPack && (
+                <div className="packing-pick-wrap" data-open={pickOpen || undefined} inert={!pickOpen}>
+                  <div className="packing-pick-bar">
+                    <span role="status">
+                      <strong key={`po${pickCount.pos}`}>{pickCount.pos}</strong> PO{pickCount.pos === 1 ? "" : "s"} · <strong key={`so${pickCount.subs}`}>{pickCount.subs}</strong> SO{pickCount.subs === 1 ? "" : "s"} selected
+                    </span>
+                    <button type="button" className="packing-pick-clear" onClick={clearPicks}>Clear</button>
+                    <button type="button" className="packing-combo-btn" onClick={packPicked}>
+                      {pickCount.subs > 1 ? <Layers className="packing-icon-sm" /> : <PackageCheck className="packing-icon-sm" />}
+                      {pickCount.subs > 1 ? "Combine" : "Pack"}
+                    </button>
+                  </div>
                 </div>
               )}
               <div className="table-footer">
@@ -1035,7 +1049,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
 
         {/* ยืนยันก่อนแพ็ครวมหลาย SO */}
         {confirmCombo && createPortal(
-          <div className="packing-confirm-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setConfirmCombo(null)}>
+          <div className="packing-confirm-backdrop" data-anim="" data-closing={comboClosing || undefined} onMouseDown={(e) => e.target === e.currentTarget && closeCombo()}>
             <div className="packing-confirm-box" role="dialog" aria-modal="true" aria-labelledby="combo-confirm-title">
               <div className="packing-confirm-icon"><Layers /></div>
               <h3 id="combo-confirm-title">Pack {confirmCombo.pos.length > 1 ? `${confirmCombo.pos.length} POs` : `${confirmCombo.subs.length} SOs`} together?</h3>
@@ -1053,10 +1067,10 @@ export default function PackingPage({ currentUser, onNavigate }) {
               </ul>
               <p className="packing-confirm-note">They share one packing list. You can split it while it's a draft.</p>
               <div className="packing-confirm-actions">
-                <button type="button" className="packing-confirm-cancel" onClick={() => setConfirmCombo(null)}>Cancel</button>
-                <button type="button" className="packing-combo-btn" onClick={startCombo} autoFocus>
+                <button type="button" className="packing-confirm-cancel" onClick={closeCombo}>Cancel</button>
+                <button type="button" className="packing-combo-btn" onClick={startCombo} disabled={comboClosing} autoFocus>
                   <Layers className="packing-icon-sm" />
-                  Pack together
+                  Combine
                 </button>
               </div>
             </div>

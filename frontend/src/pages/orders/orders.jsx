@@ -1,6 +1,7 @@
 // หน้า Orders: ตาราง order ค้นหา กรอง เรียง และเลือกหลายแถว
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, useDeferredValue } from "react";
 import useAfterDelay from "../../hooks/use-after-delay";
+import useFilterFade from "../../hooks/use-filter-fade";
 import useDelayedFlag from "../../hooks/use-delayed-flag";
 import { getErrorMessage, getOrderSheet, getOrderSheets, peekOrderSheet, watchOrderVersion } from "../../services/api";
 import { ORDER_TYPES, getParam, getSearchParam, setParams } from "../../utils/route";
@@ -290,14 +291,17 @@ function OrdersPage({ currentUser, onNavigate }) {
   // กรองแล้วไม่เหลือรายการที่เลือกได้ / ไม่มีงานด่วน → ปิดปุ่ม (ถ้าเปิดค้างอยู่ ยังกดปิดได้)
   // แถวของหน้านี้ วาดแบบไม่บล็อกหน้าจอ (React แบ่งงานเป็นช่วงสั้น ๆ ระหว่างนั้นเมนู/แอนิเมชันยังลื่น)
   // แล้วแสดงทีเดียวครบทุกแถว ตารางไม่เด้ง / ตอนเปิดหน้าเริ่มจากว่างก่อน หน้าโผล่ทันที
+  const filterKey = [selectedWeek, packedFilter, sentFilter, urgentOnly, sort.key, sort.dir, pageStart].join("|");
   const pageRows = useMemo(
-    () => ({ start: pageStart, rows: filteredOrders.slice(pageStart, pageStart + PAGE) }),
-    [filteredOrders, pageStart],
+    () => ({ start: pageStart, rows: filteredOrders.slice(pageStart, pageStart + PAGE), filterKey }),
+    [filteredOrders, pageStart, filterKey],
   );
   // เลขแถว (start) มากับชุดแถวเดียวกัน ไม่คลาดกันระหว่างรอวาด
   // เปิดหน้า: รอเมนูย่อยหดเสร็จก่อนค่อยวาดแถว (เมนูลื่น) หลังจากนั้นวาดตามปกติ
   const afterMenuAnim = useAfterDelay(MENU_ANIM_MS);
   const shownPage = useDeferredValue(afterMenuAnim ? pageRows : NO_ROWS, NO_ROWS);
+  const tbodyRef = useRef(null);
+  useFilterFade(tbodyRef, shownPage.filterKey);
   const { start: shownStart, rows: shownRows } = shownPage;
   // ยังวาดชุดใหม่ไม่เสร็จ (ระหว่างนี้แถวชุดเดิมยังโชว์อยู่) / เกิน 300ms ค่อยขึ้นโหลด เร็วกว่านั้นสลับเลย
   const pageStale = afterMenuAnim && shownPage !== pageRows;
@@ -527,6 +531,7 @@ function OrdersPage({ currentUser, onNavigate }) {
               </thead>
 
               <tbody
+                ref={tbodyRef}
                 title={!selectMode && shownRows.length > 0 ? "Click to view details" : undefined}
                 onClick={(e) => {
                   // โหมดเลือก: คลิกที่แถว/ช่องติ๊ก (Shift+คลิก = เลือกทั้งช่วง) อ่านค่า Shift จาก click จริง

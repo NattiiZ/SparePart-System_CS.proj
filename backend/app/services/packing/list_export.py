@@ -96,7 +96,8 @@ LABEL_ROW, TOTAL_ROW, SPACER_1, SIGN_ROW, SPACER_2, RECEIVER_ROW = 21, 22, 23, 2
 def _write_packing_sheet(ws, payload: dict) -> None:
     customer = str(payload.get("customer") or "-").strip()
     po_no = str(payload.get("po_no") or "-").strip()
-    so = str(payload.get("so") or "-").strip()
+    # ใบรวมหลาย PO: หัวใบเขียน PO ALL (เลข PO ของแต่ละรายการอยู่ในคอลัมน์ Customer PO) ตรงกับ packing-list.jsx
+    many_pos = len({str(ln.get("poNo") or "-").strip() for ln in payload.get("lines") or []}) > 1
     boxes = [b for b in (payload.get("boxes") or []) if isinstance(b.get("items"), list) and b["items"]]
     date_text = _format_dot_date(payload.get("saved_at"))
 
@@ -146,7 +147,7 @@ def _write_packing_sheet(ws, payload: dict) -> None:
     ws["A1"] = "PACKING LIST "
     ws["A2"] = "ATTN"
     ws["E2"] = customer
-    ws["H2"] = f"ORDER No. PO.{po_no}"
+    ws["H2"] = "ORDER No. PO ALL" if many_pos else f"ORDER No. PO.{po_no}"
     ws["A3"] = "Attn "
     ws["B3"] = "K. "
     ws["E3"] = "EXPORT"
@@ -246,7 +247,7 @@ def _write_packing_sheet(ws, payload: dict) -> None:
     # ----- แถว ID / SO, รวม, ลายเซ็น -----
     lr, tr = r_label + 1, r_total + 1
     ws.cell(lr, 6, "ID-")
-    ws.cell(lr, 7, f"SO # {so}" if so and so != "-" else "SO #")
+    ws.cell(lr, 7, "SO #")  # เว้นเลขไว้ตามแบบฟอร์ม
     ws.cell(tr, 7, "Total")
     d1, d2 = first_data + 1, last_data + 1
     for col in (9, 15, 16, 17, 18, 19, 20):
@@ -401,7 +402,7 @@ def _parse_date(value):
 
 
 def build_packing_list_xlsx(payload: dict) -> bytes:
-    """สร้างไฟล์ .xlsx ใบ Packing List จากข้อมูล customer, po_no, so, week, boxes, lines, saved_at"""
+    """สร้างไฟล์ .xlsx ใบ Packing List จากข้อมูล customer, po_no, week, boxes, lines, saved_at"""
     wb = Workbook()
     confirm = wb.active
     confirm.title = "confirm"

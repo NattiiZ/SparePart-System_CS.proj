@@ -126,7 +126,59 @@
   width: 15px;
   height: 15px;
   cursor: pointer;
-  accent-color: var(--t-0c5ca8, #0C5CA8);
+  /* วาดช่องติ๊กเอง ให้เครื่องหมายถูกค่อยๆ ปรากฏ (ช่องของเบราว์เซอร์ทำ animation ไม่ได้) */
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  border: 1px solid var(--color-slate-400, #94a3b8);
+  border-radius: 3px;
+  background: var(--color-white);
+  transition: background-color .15s ease-out, border-color .15s ease-out;
+}
+
+.packing-sub-pick::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  background: #fff;
+  clip-path: polygon(14% 47%, 4% 58%, 39% 90%, 97% 21%, 86% 11%, 38% 67%);
+  opacity: 0;
+  transition: opacity .15s ease-out;
+}
+
+.packing-sub-pick:hover:not(:disabled) {
+  border-color: #0c5ca8;
+}
+
+.packing-sub-pick:focus-visible {
+  outline: 2px solid var(--color-blue-300, #93c5fd);
+  outline-offset: 1px;
+}
+
+.packing-sub-pick:checked, .packing-sub-pick:indeterminate {
+  border-color: #0c5ca8;
+  background: #0c5ca8;
+}
+
+.packing-sub-pick:checked::before, .packing-sub-pick:indeterminate::before {
+  opacity: 1;
+}
+
+/* เลือกบาง SO ของ PO = ขีด */
+.packing-sub-pick:indeterminate::before {
+  clip-path: inset(41% 12%);
+}
+
+html[data-theme="dark"] .packing-sub-pick:not(:checked):not(:indeterminate) {
+  background: transparent;
+  border-color: rgba(148, 163, 184, .6);
+}
+
+@media (forced-colors: active) {
+  .packing-sub-pick {
+    appearance: auto;
+  }
 }
 
 .packing-sub-pick:disabled {

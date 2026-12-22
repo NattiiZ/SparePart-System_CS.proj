@@ -21,6 +21,7 @@ import "../../styles/pages/files.css";
 import Pager from "../../components/pager";
 import { getIsoWeek, isWeekFileMissing } from "../../services/orders";
 import useModalExit from "../../hooks/use-modal-exit";
+import useFilterFade from "../../hooks/use-filter-fade";
 import { PREVIEW_PAGE_SIZE as PREVIEW_ROWS } from "../../config";
 import { formatFileSize, formatDate, formatTime, weekKey, fileWeek, columnLetter } from "./files-format";
 // ช่องข้อความยาวเท่านั้นที่ตัดด้วย … (มี title ให้ชี้ดูเต็ม) ช่องสั้นไม่ต้องตัด
@@ -39,6 +40,8 @@ function FilesPage()
     const [search, setSearch] = useState("");
     const [weekFilter, setWeekFilter] = useState("");
     const [yearFilter, setYearFilter] = useState("");
+    const tbodyRef = useRef(null);
+    useFilterFade(tbodyRef, `${weekFilter}|${yearFilter}`);
     const [selectedFile, setSelectedFile] = useState(null);
     const [preview, setPreview] = useState(null);
     // เปลี่ยนหน้า (Previous/Next): ล็อกความกว้างคอลัมน์ตามหน้าปัจจุบัน ตารางไม่ขยับ เปลี่ยนแค่ข้อมูล
@@ -479,7 +482,7 @@ function FilesPage()
                             </tr>
                         </thead>
 
-                        <tbody>
+                        <tbody ref={tbodyRef}>
                             {loading ? (
                             <tr>
                                 <td colSpan="8" className="empty-state">

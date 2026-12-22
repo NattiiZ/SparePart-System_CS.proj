@@ -189,6 +189,9 @@ export default function PackingListModal({
     }
   };
 
+  // ใบรวมหลาย PO: หัวใบเขียน PO ALL (เลข PO ของแต่ละรายการอยู่ในคอลัมน์ Customer PO) ตรงกับ list_export.py
+  const manyPos = new Set((lines || []).map((l) => String(l.poNo || "-").trim())).size > 1;
+
   return createPortal(
     <div className="packing-pl-modal-overlay" data-anim={swap ? "swap" : ""} data-closing={closing || undefined} onClick={() => !confirming && close()}>
       <div className="packing-pl-modal" onClick={(e) => e.stopPropagation()}>
@@ -252,7 +255,7 @@ export default function PackingListModal({
                     {String(group.customer || "-").toUpperCase()}
                   </th>
                   <th colSpan={10} className="packing-pl-banner-order">
-                    ORDER No. PO.{group.poNo || "-"}
+                    {manyPos ? "ORDER No. PO ALL" : `ORDER No. PO.${group.poNo || "-"}`}
                   </th>
                   <th colSpan={3} className="packing-pl-blank"></th>
                 </tr>
@@ -342,7 +345,7 @@ export default function PackingListModal({
                       <td className="packing-pl-po-col"></td>
                       <td></td>
                       <td className="packing-pl-id-cell">ID-</td>
-                      <td className="packing-pl-id-cell">SO # {group.so && group.so !== "-" ? group.so : ""}</td>
+                      <td className="packing-pl-id-cell">SO #</td>
                       <td colSpan={13}></td>
                     </tr>
 
