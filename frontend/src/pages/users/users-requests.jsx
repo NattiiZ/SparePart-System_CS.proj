@@ -5,7 +5,11 @@ import { Check, CheckCircle2, ChevronDown, KeyRound, Link2, X, XCircle } from "l
 import EmptyState from "../../components/empty-state";
 import TableCount from "../../components/table-count";
 import ConfirmDialog from "../../components/confirm-dialog";
-import TabIndicator from "../../components/tab-indicator";
+import UsersSwitch from "./users-switch";
+import UsersIdentity from "./users-identity";
+import UsersDate from "./users-date";
+import UsersNoMatch from "./users-no-match";
+import { rowDate, searchCounts, searchRows, sortRows } from "./users-rows";
 import {
   approvePasswordResetRequest,
   getErrorMessage,
@@ -35,18 +39,20 @@ const FIELDS = [
   { key: "last_name", label: "Last name" },
 ];
 
-const formatDate = (value) =>
-  value ? new Date(value).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-";
+// ชื่อและอีเมลที่โชว์ในแถว = ข้อมูลในระบบ (ไม่พบบัญชี = ใช้ค่าที่กรอกมา) ค่าที่กรอกดูได้ในช่องตรวจสอบ
+const personOf = (row) => row.account ?? row.submitted;
 
 // initialPending = รายการรออนุมัติที่หน้าแม่โหลดไว้แล้ว (ตอนนับจำนวนบนแท็บ) เปิดแล้วขึ้นทันที
 // แสดงลิงก์ที่ได้หลังอนุมัติ ใช้ตัวเดียวกับหน้าAccount requests
-export default function UsersResetRequestsPanel({ onLink, initialPending = null }) {
+export default function UsersResetRequestsPanel({ onLink, initialPending = null, sort, onSort, query, onQuery }) {
   // แท็บอ่าน/เก็บใน URL (?tab=approved)
   const [tab, setTab] = useState(() => getParam("tab", TABS, "pending"));
   const [switched, setSwitched] = useState(false); // สลับแท็บย่อยแล้ว (เปิดหน้าครั้งแรกทั้งแผงเด้งอยู่แล้ว ไม่เล่นซ้อน)
   // โหลดทั้งสองแท็บไว้ล่วงหน้า สลับแท็บแล้วขึ้นทันที (null = ยังโหลดไม่เสร็จ)
   const [lists, setLists] = useState({ pending: initialPending, approved: null });
-  const rows = lists[tab];
+  const counts = searchCounts(lists, query);
+  const total = lists[tab]?.length ?? 0;
+  const rows = lists[tab] && sortRows(searchRows(lists[tab], query), tab, sort);
   const [reloadKey, setReloadKey] = useState(0);
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
@@ -83,7 +89,7 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null 
   };
 
   const changeTab = (id) => {
-    if (id === tab) return;
+    if (id === tab) return load(); // กดปุ่มเดิมซ้ำ = โหลดรายการใหม่
     setTab(id);
     setSwitched(true);
     setParams({ tab: id === "pending" ? null : id });
@@ -127,33 +133,31 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null 
     else await run(row.id, () => approvePasswordResetRequest(row.id), { withLink: true });
   };
 
-  // เปิดหน้า: รอข้อมูลชุดแรกก่อน แท็บย่อยกับเนื้อหาจะได้ค่อยๆ เข้าพร้อมกันทั้งแผง
-  if (!rows && !switched) return null;
-
-  // การ์ดละคำขอ กดที่ชื่อเพื่อกางดูผลเทียบข้อมูล (กรอบ ปุ่ม แท็บย่อย ใช้ class ร่วมใน users.css)
+  // กรอบเดียว: ปุ่มสลับ รายการ จำนวน กดที่แถวเพื่อกางดูผลเทียบข้อมูล (class ร่วมอยู่ใน users.css)
   return (
     <>
-      <div className="users-tabs">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            data-tab-on={tab === t.id || undefined}
-            onClick={() => changeTab(t.id)}
-            className={`users-tab ${tab === t.id ? "users-tab-active" : "users-tab-idle"}`}
-          >
-            {t.label}
-          </button>
-        ))}
-        <TabIndicator value={tab} variant="pill" />
-      </div>
-
       {error && <div className="users-error">{error}</div>}
 
-      {rows && (
-      <div key={tab} className={`users-panel fit-grow ${switched ? "tab-swap" : ""}`}>
-        {rows.length === 0 && (
-          <div className="users-card">
+      <div className="users-panel fit-grow">
+        <div className="table-card fit-fill">
+        <UsersSwitch
+          tabs={TABS}
+          value={tab}
+          onChange={changeTab}
+          sort={sort}
+          onSort={onSort}
+          query={query}
+          onQuery={onQuery}
+          counts={counts}
+        />
+        <div key={tab} className={`users-body ${switched ? "tab-swap" : ""}`}>
+        {total > 0 && rows.length === 0 && (
+          <div className="users-empty">
+            <UsersNoMatch tabs={TABS} value={tab} counts={counts} onChange={changeTab} />
+          </div>
+        )}
+        {rows && total === 0 && (
+          <div className="users-empty">
             <EmptyState
               icon={KeyRound}
               title={tab === "pending" ? "No pending password reset requests" : "No approved requests yet"}
@@ -161,50 +165,36 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null 
             />
           </div>
         )}
-        <div className="users-cards fit-list">
-        {rows.length > 0 && (
-          <div className={`users-head users-cols-reset ${tab === "pending" ? "users-requests-head-indent" : ""}`}>
-            <span>Full name</span>
-            <span>Employee ID</span>
-            <span>Email</span>
-            <span>Requested on</span>
-            <span>Status</span>
-          </div>
-        )}
-        {rows.map((row) => {
+        {rows?.map((row) => {
           const busy = busyId === row.id;
+          const person = personOf(row);
           const allMatch = row.matches && FIELDS.every((f) => row.matches[f.key]);
           // แท็บ Approved ไม่ต้องเทียบข้อมูลแล้ว
           const pending = tab === "pending";
           const open = pending && expanded.has(row.id);
           const badge = !row.account
-            ? { label: "No account", cls: "users-status-missing" }
+            ? { label: "Not found", cls: "users-status-missing" }
             : allMatch
-              ? { label: "Match", cls: "users-status-match" }
+              ? { label: "Matched", cls: "users-status-match" }
               : { label: "Mismatch", cls: "users-status-mismatch" };
           return (
-            <div key={row.id} className="users-card">
+            <div key={row.id} className={`users-item ${open ? "users-requests-open" : ""}`}>
               {/* กดตรงไหนของแถวก็กางได้ (คีย์บอร์ดกดที่ปุ่มชื่อ) */}
-              <div className={`users-row users-cols-reset ${pending ? "users-requests-clickable" : ""}`}
+              <div className={`users-row ${pending ? "users-requests-clickable" : ""}`}
                 onClick={pending ? () => toggle(row.id) : undefined}>
-                <div className="users-name">
-                  {pending ? (
-                    <button type="button" aria-expanded={open} className="users-requests-toggle" title={open ? "Hide details" : "Compare with account data"}>
+                {pending ? (
+                  <button type="button" aria-expanded={open} className="users-requests-toggle" title={open ? "Hide details" : "Compare with account data"}>
+                    <UsersIdentity firstName={person.first_name} lastName={person.last_name} employeeId={row.submitted.employee_id}>
                       <ChevronDown className={`users-requests-chevron ${open ? "users-requests-chevron-open" : ""}`} />
-                      {row.submitted.first_name} {row.submitted.last_name}
-                    </button>
-                  ) : (
-                    <>{row.submitted.first_name} {row.submitted.last_name}</>
-                  )}
-                </div>
-                <div data-label="Employee ID">{row.submitted.employee_id}</div>
-                <div data-label="Email">{row.submitted.email}</div>
-                <div data-label="Requested on">{formatDate(row.created_at)}</div>
-                <div data-label="Status">
-                  {pending
-                    ? <span className={`users-status ${badge.cls}`}>{badge.label}</span>
-                    : <span className="users-status users-status-link" title="Waiting for the user to set a password">Link created</span>}
-                </div>
+                    </UsersIdentity>
+                  </button>
+                ) : (
+                  <UsersIdentity firstName={person.first_name} lastName={person.last_name} employeeId={row.submitted.employee_id} />
+                )}
+                <div className="users-email">{person.email}</div>
+                {/* แท็บ Approved เว้นช่องนี้ว่างไว้ ช่องอื่นจึงตรงกับแท็บ Pending */}
+                <div>{pending && <span className={`users-status ${badge.cls}`}>{badge.label}</span>}</div>
+                <UsersDate value={rowDate(row, tab)} label={pending ? "Requested on" : "Link created on"} />
                 <div className="users-actions" onClick={(e) => e.stopPropagation()}>
                   {pending ? (
                     <>
@@ -231,34 +221,24 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null 
                   {!row.account ? (
                     <p>No account found for employee ID {row.submitted.employee_id}</p>
                   ) : (
-                    <table className="users-requests-compare-table">
-                      <thead>
-                        <tr>
-                          <th className="users-requests-th-field">Field</th>
-                          <th>User entered</th>
-                          <th>In the system</th>
-                          <th className="users-requests-th-result">Result</th>
-                        </tr>
-                      </thead>
-                      <tbody>
+                    // ค่าที่ผู้ใช้กรอกมา พร้อมไอคอนบอกว่าตรงกับในระบบ (ในแถวด้านบน) ไหม
+                    <>
+                      <div className="users-requests-caption">Entered by user</div>
+                      <div className="users-requests-fields">
                         {FIELDS.map((f) => {
                           const ok = row.matches?.[f.key];
                           return (
-                            <tr key={f.key}>
-                              <td className="users-requests-field-label">{f.label}</td>
-                              <td className={ok ? "" : "users-requests-field-wrong"}>{row.submitted[f.key]}</td>
-                              <td>{row.account[f.key]}</td>
-                              <td>
-                                <span className={`users-requests-result ${ok ? "users-requests-result-ok" : "users-requests-result-wrong"}`}>
-                                  {ok ? <CheckCircle2 className="users-icon-sm" /> : <XCircle className="users-icon-sm" />}
-                                  {ok ? "Same" : "Different"}
-                                </span>
-                              </td>
-                            </tr>
+                            <div key={f.key} className={`users-requests-tile ${ok ? "" : "users-requests-tile-wrong"}`}>
+                              {ok
+                                ? <CheckCircle2 className="users-requests-tile-icon" aria-label="Matches the account" />
+                                : <XCircle className="users-requests-tile-icon" aria-label="Does not match the account" />}
+                              <span className="users-requests-field-label">{f.label}</span>
+                              <span className="users-requests-field-entered">{row.submitted[f.key] || "-"}</span>
+                            </div>
                           );
                         })}
-                      </tbody>
-                    </table>
+                      </div>
+                    </>
                   )}
                 </div>
               )}
@@ -266,9 +246,9 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null 
           );
         })}
         </div>
-        <div className="table-footer list-footer"><TableCount shown={rows.length} total={rows.length} /></div>
+        <div className="table-footer">{rows && <TableCount shown={rows.length} total={total} />}</div>
+        </div>
       </div>
-      )}
 
       {confirmDel && (
         <ConfirmDialog
@@ -282,7 +262,7 @@ export default function UsersResetRequestsPanel({ onLink, initialPending = null 
           onCancel={() => setConfirmDel(null)}
         >
           <div className="users-confirm-user">
-            <span className="users-dialog-name">{confirmDel.row.submitted.first_name} {confirmDel.row.submitted.last_name}</span>
+            <span className="users-dialog-name">{personOf(confirmDel.row).first_name} {personOf(confirmDel.row).last_name}</span>
             <span className="users-dialog-id">{confirmDel.row.submitted.employee_id}</span>
           </div>
         </ConfirmDialog>

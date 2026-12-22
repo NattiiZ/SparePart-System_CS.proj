@@ -1,0 +1,13 @@
+// ตัวคนในรายการคำขอ: วงกลมตัวย่อ ชื่อ และรหัสพนักงาน (ใช้ร่วม Account requests และ Password resets)
+// children = ของต่อท้ายชื่อ เช่น ลูกศรกางรายละเอียด
+export default function UsersIdentity({ firstName = "", lastName = "", employeeId, children }) {
+  return (
+    <span className="users-identity">
+      <span className="users-avatar" aria-hidden="true">{`${[...firstName][0] ?? ""}${[...lastName][0] ?? ""}`.toUpperCase()}</span>
+      <span className="users-identity-text">
+        <span className="users-name">{firstName} {lastName}{children}</span>
+        <span className="users-id">{employeeId}</span>
+      </span>
+    </span>
+  );
+}
