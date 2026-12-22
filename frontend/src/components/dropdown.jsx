@@ -1,5 +1,6 @@
 // ตัวเลือกแบบ dropdown (ใช้ร่วมกันทุกหน้า)
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import popupMotion from "../utils/popup-motion";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 
@@ -31,6 +32,11 @@ export default function Dropdown({
   const [pos, setPos] = useState(null);
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
+  const setMenu = useCallback((el) => {
+    menuRef.current = el;
+    const leave = popupMotion(el);
+    return () => { menuRef.current = null; leave(); };
+  }, []);
   const selected = options.find((o) => o.value === value);
   const unfiltered = filter && Icon && (value === "all" || value === ""); // ยังไม่ได้กรอง
 
@@ -101,7 +107,8 @@ export default function Dropdown({
 
       {open && pos && createPortal(
         <ul
-          ref={menuRef}
+          ref={setMenu}
+          data-menu=""
           role="listbox"
           className={`dropdown-menu ${pos.up ? "dropdown-menu-up" : ""}`}
           style={{ top: pos.top, left: pos.left, minWidth: pos.width }}

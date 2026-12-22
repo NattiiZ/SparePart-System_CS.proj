@@ -708,7 +708,12 @@ td {
 @keyframes modal-fade-out { to { opacity: 0; } }
 @keyframes modal-pop-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
 @keyframes modal-pop-out { to { opacity: 0; transform: translateY(8px) scale(0.97); } }
+/* เมนูเล็ก: จางเข้าพร้อมเลื่อนออกจากปุ่ม ปิดแล้วจางออก / วงหมุนกลางจอจางออก (ตอนหายใช้ utils/popup-motion.js) */
+[data-menu] { animation: menu-in 0.15s ease-out; }
+[data-menu][data-closing], .action-overlay[data-closing] { animation: modal-fade-out 0.15s ease-in forwards; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(var(--dropdown-from, -4px)); } }
 @media (prefers-reduced-motion: reduce) {
+  [data-menu]:not([data-closing]) { animation-name: modal-fade-in; }
   [data-anim] > * { animation-name: modal-fade-in; }
   [data-anim][data-closing] > * { animation-name: modal-fade-out; }
 }

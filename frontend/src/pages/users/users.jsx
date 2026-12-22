@@ -1,5 +1,6 @@
 // หน้าจัดการผู้ใช้ (แท็บ ผู้ใช้ / คำขอ)
 import { useCallback, useEffect, useRef, useState } from "react";
+import popupMotion from "../../utils/popup-motion";
 import { createPortal } from "react-dom";
 import useFilterFade from "../../hooks/use-filter-fade";
 import { runAction } from "../../utils/action-status";
@@ -284,7 +285,7 @@ export default function UsersPage({ currentUser }) {
 
       {/* วาดที่ body: ฉากเบลอคลุมทั้งจอ ไม่ถูกกรอบของหน้าตัด */}
       {link && createPortal(
-        <div className="users-overlay" data-anim="" onClick={() => setLink(null)}>
+        <div ref={popupMotion} className="users-overlay" data-anim="" onClick={() => setLink(null)}>
         <div role="dialog" aria-modal="true" className="users-dialog" onClick={(e) => e.stopPropagation()}>
           <div className="users-dialog-icon">
             <Link2 className="users-icon-lg" />

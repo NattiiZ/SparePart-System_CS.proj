@@ -1,5 +1,6 @@
 // วงหมุน / Success กลางจอ ของงานที่ทำกับข้อมูล (ควบคุมด้วย runAction ใน utils/action-status.js) วางไว้ครั้งเดียวที่ App
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import popupMotion from "../utils/popup-motion";
 import { createPortal } from "react-dom";
 import { CheckCircle2 } from "lucide-react";
 import { getActionState, subscribeAction } from "../utils/action-status";
@@ -20,7 +21,7 @@ export default function ActionOverlay() {
   }, [open]);
   if (!s) return null;
   return createPortal(
-    <div className="action-overlay" role="status" aria-live="polite">
+    <div ref={popupMotion} className="action-overlay" role="status" aria-live="polite">
       <div className="action-area" ref={ref}>
       <div className="action-card" key={s.phase}>
         {s.phase === "busy" ? <span className="loading-spinner" /> : <CheckCircle2 className="action-check" />}

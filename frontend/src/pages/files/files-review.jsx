@@ -1,5 +1,6 @@
 // หน้าต่างตรวจรายการที่เปลี่ยนก่อนนำเข้าไฟล์
 import { useEffect, useMemo, useState } from "react";
+import popupMotion from "../../utils/popup-motion";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Check } from "lucide-react";
 import ConfirmDialog from "../../components/confirm-dialog";
@@ -147,7 +148,7 @@ export default function FilesImportReview({ batch, busy, error, onCommit, onCanc
 
   // แสดงที่ body ให้อยู่เหนือแถบด้านบนเสมอ
   return createPortal(
-    <div className="files-review-overlay">
+    <div ref={popupMotion} data-anim="" className="files-review-overlay">
       <div role="dialog" aria-modal="true" className="files-review-dialog">
         <header className="files-review-head">
           <div>
