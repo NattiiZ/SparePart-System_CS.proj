@@ -1,0 +1,6 @@
+[Unit]
+Description=Back up sparepart
+
+[Service]
+Type=oneshot
+ExecStart=%h/backup.sh

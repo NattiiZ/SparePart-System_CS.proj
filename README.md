@@ -65,11 +65,13 @@ SparePart-System/
 │   ├── 2_create_tables.sql               ตารางทั้งหมดแบบล่าสุด (ผู้ใช้, Packing List, นำเข้าออเดอร์) + ตำแหน่งงานตั้งต้น (1 superadmin / 2 admin / 3 sales / 4 packer) + สิทธิ์ (ไม่มี user ไม่มี DROP)
 │   └── dev_seed_users.sql                (ชั่วคราว เฉพาะ dev) สร้าง 3 บัญชีหลัก: 22000609 superadmin / 22000619 sales / 22000629 packer
 ├── uploads/                  ไฟล์ Excel ที่อัปโหลด (backend สร้างให้เอง, ไม่อยู่ใน git)
-├── server/                   สคริปต์เครื่อง server: autostart, auto-update, backup (ไม่อยู่ใน git)
+├── vps/                      สคริปต์ server แบบ VPS Ubuntu: ติดตั้ง, deploy, สำรอง, กู้คืน
+├── server/                   สคริปต์เครื่อง server (Windows): autostart, auto-update, backup (ไม่อยู่ใน git)
 ├── START-Local.bat           เปิดระบบแบบ local (backend 8000 + frontend 3000)
 ├── STOP-Local.bat            ปิดระบบแบบ local
 ├── RESTART-Local.bat         รีสตาร์ทระบบแบบ local (ปิดแล้วเปิดใหม่)
 └── docs/                     เอกสาร
+    ├── vps-server.md                   คู่มือ server แบบ VPS: ติดตั้ง, DB, deploy, สำรอง, กู้คืน
     ├── server-setup-and-migration.md   คู่มือติดตั้ง/ย้ายเครื่อง server แบบละเอียด
     └── fix-db-connection-mtu.md        แก้ปัญหาเชื่อมต่อ DB หลุดเมื่อส่งข้อมูลใหญ่ (MTU / MSS)
 ```
@@ -150,11 +152,14 @@ cd ..
 | โหมด | เปิดด้วย | Backend | Frontend | ใช้ตอนไหน |
 |---|---|---|---|---|
 | Local | `START-Local.bat` | `8000` | `3000` (vite dev, แก้โค้ดแล้วเห็นทันที) | พัฒนา / ทดสอบ |
-| Server | `server\START-Server.bat` / scheduled task (ปิด `STOP-Server.bat`, รีสตาร์ท `RESTART-Server.bat`) | `8080` | `5173` (vite build + preview) | ใช้งานจริงผ่าน Cloudflare Tunnel |
+| Server (VPS Ubuntu) | service `sparepart` ([docs/vps-server.md](docs/vps-server.md)) | `8080` | nginx (ไฟล์จาก `frontend/dist`) | server ปัจจุบัน |
+| Server (Windows) | `server\START-Server.bat` / scheduled task (ปิด `STOP-Server.bat`, รีสตาร์ท `RESTART-Server.bat`) | `8080` | `5173` (vite build + preview) | ใช้งานจริงผ่าน Cloudflare Tunnel |
 
 สองโหมดใช้คนละพอร์ต รันพร้อมกันบนเครื่องเดียวได้ — การติดตั้งเครื่อง server, Cloudflare Tunnel, autostart, auto-update, backup และการเปิดให้เครื่อง dev ต่อ DB จากภายนอก ดูใน [docs/server-setup-and-migration.md](docs/server-setup-and-migration.md)
 
 ## Backup ฐานข้อมูล
+
+> server แบบ VPS: ดูการสำรองและกู้คืนใน [docs/vps-server.md](docs/vps-server.md#สำรองข้อมูล) หัวข้อนี้เป็นของ server แบบ Windows
 
 เครื่อง server รัน `server\backup\backup-db.ps1` อัตโนมัติ (scheduled task ตอน logon) → เก็บไว้ที่ `Desktop\BackupServer\database\`
 

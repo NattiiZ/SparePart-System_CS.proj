@@ -1,0 +1,6 @@
+[Unit]
+Description=Update sparepart from GitHub
+
+[Service]
+Type=oneshot
+ExecStart=%h/deploy.sh
