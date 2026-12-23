@@ -15,7 +15,7 @@
 --        psql -U postgres -h localhost -d sp_system -v ON_ERROR_STOP=1 -f sql/2_create_tables.sql
 --
 -- WHAT THIS FILE CREATES:
---   Users    : user_roles, users, user_register, password_reset_requests, password_setup_tokens, user_sessions
+--   Users    : user_roles, users, registration_requests, password_reset_requests, password_setup_tokens, user_sessions
 --   Import   : imports (1 uploaded file = 1 import), import_rows (compare results waiting for confirmation)
 --   Orders   : orders (1 row = 1 Item of DOOR / SP in a plan year), order_history
 --   Packing  : packing_lists, packing_list_items, packing_boxes, packing_box_items
@@ -50,13 +50,13 @@ SET LOCAL ROLE sp_admin;
 CREATE TABLE public.user_roles (
     id serial PRIMARY KEY,
     -- code used in permission checks: DO NOT change (superadmin / admin / sales / packer)
-    role varchar(30) NOT NULL CONSTRAINT uq_user_roles_role UNIQUE,
+    code varchar(30) NOT NULL CONSTRAINT uq_user_roles_code UNIQUE,
     -- display name: can be changed
     name varchar(100) NOT NULL
 );
 
 -- registration requests (approved = becomes a row in users)
-CREATE TABLE public.user_register (
+CREATE TABLE public.registration_requests (
     id serial PRIMARY KEY,
     employee_id varchar(50) NOT NULL,
     first_name varchar(50) NOT NULL,
@@ -68,12 +68,12 @@ CREATE TABLE public.user_register (
     reviewed_at timestamptz,
     reject_reason text,
     created_at timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT ck_user_register_status CHECK (status IN ('pending', 'approved', 'rejected', 'completed'))
+    CONSTRAINT ck_registration_requests_status CHECK (status IN ('pending', 'approved', 'rejected', 'completed'))
 );
-CREATE INDEX ix_user_register_status ON public.user_register (status);
+CREATE INDEX ix_registration_requests_status ON public.registration_requests (status);
 -- one open request per employee / email
-CREATE UNIQUE INDEX ux_user_register_employee ON public.user_register (employee_id) WHERE status <> 'rejected';
-CREATE UNIQUE INDEX ux_user_register_email ON public.user_register (lower(email)) WHERE status <> 'rejected';
+CREATE UNIQUE INDEX ux_registration_requests_employee ON public.registration_requests (employee_id) WHERE status <> 'rejected';
+CREATE UNIQUE INDEX ux_registration_requests_email ON public.registration_requests (lower(email)) WHERE status <> 'rejected';
 
 CREATE TABLE public.users (
     -- employee id
@@ -86,12 +86,12 @@ CREATE TABLE public.users (
     password_hash varchar(255),
     is_active boolean NOT NULL DEFAULT true,
     must_change_password boolean NOT NULL DEFAULT false,
-    register_id integer REFERENCES public.user_register (id) ON DELETE SET NULL,
+    register_id integer REFERENCES public.registration_requests (id) ON DELETE SET NULL,
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
-ALTER TABLE public.user_register
-    ADD CONSTRAINT fk_user_register_reviewed_by FOREIGN KEY (reviewed_by)
+ALTER TABLE public.registration_requests
+    ADD CONSTRAINT fk_registration_requests_reviewed_by FOREIGN KEY (reviewed_by)
     REFERENCES public.users (user_id) ON DELETE SET NULL;
 
 CREATE TABLE public.password_reset_requests (
@@ -118,7 +118,8 @@ CREATE TABLE public.password_setup_tokens (
     created_by varchar(50) REFERENCES public.users (user_id) ON DELETE SET NULL,
     created_at timestamptz NOT NULL DEFAULT now(),
     used_at timestamptz,
-    revoked_at timestamptz
+    revoked_at timestamptz,
+    expires_at timestamptz   -- ลิงก์หมดอายุ (null = ลิงก์เก่าก่อนมีกฎนี้ ไม่หมดอายุ); ตั้งค่าโดยแอป = created_at + SETUP_TOKEN_AGE
 );
 -- one usable link per user
 CREATE UNIQUE INDEX ux_password_setup_tokens_active ON public.password_setup_tokens (user_id)
@@ -369,8 +370,8 @@ LEFT JOIN (
 ) p ON p.order_id = o.id;
 
 -- ========== Default data: roles ==========
---   role = used to check permissions. **DO NOT change**   name = display name. **can be changed**
-INSERT INTO public.user_roles (id, role, name) VALUES
+--   code = used to check permissions. **DO NOT change**   name = display name. **can be changed**
+INSERT INTO public.user_roles (id, code, name) VALUES
     (1, 'superadmin', 'System Administrator'),
     (2, 'admin',      'Administrator'),
     (3, 'sales',      'Sales Officer'),

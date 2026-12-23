@@ -171,7 +171,7 @@ database\
 ```
 
 - **เก็บข้อมูลอย่างเดียว:** INSERT ทุกแถว + ค่า sequence ไม่มี role / ตาราง / สิทธิ์ (โครงสร้างมาจาก `sql\1` และ `sql\2`)
-- **ไฟล์ backup ก่อน 2026-12-07 21:01:** ตาราง `user_roles` ยังเป็นโครงสร้างเก่า (`name_en`, `name_th`, `is_active`) ตอนนี้เหลือ `id, role, name` ถ้าจำเป็นต้องกู้จากไฟล์เก่า ให้แก้ 4 บรรทัด `INSERT INTO public.user_roles` เป็น `(id, role, name) VALUES (<id>, '<role>', '<ชื่อไทย>')` ก่อนรัน
+- **ไฟล์ backup ก่อน 2026-12-07 21:01:** ตาราง `user_roles` ยังเป็นโครงสร้างเก่า (`name_en`, `name_th`, `is_active`) ตอนนี้เหลือ `id, code, name` ถ้าจำเป็นต้องกู้จากไฟล์เก่า ให้แก้ 4 บรรทัด `INSERT INTO public.user_roles` เป็น `(id, code, name) VALUES (<id>, '<code>', '<ชื่อไทย>')` ก่อนรัน
 - **กู้ข้อมูล:** ปิด backend ก่อน แล้วรันไฟล์ล่าสุดด้วย `postgres` (superuser) ที่ DB `sp_system` (HeidiSQL: เปิดไฟล์ → F9 หรือใช้ psql) — ถ้า DB หรือตารางหายไปด้วย ให้รัน `sql\1` → `sql\2` ก่อน
   ```powershell
   & 'C:\Program Files\PostgreSQL\19\bin\psql.exe' -U postgres -h localhost -d sp_system -v ON_ERROR_STOP=1 -f <ไฟล์ backup>.sql

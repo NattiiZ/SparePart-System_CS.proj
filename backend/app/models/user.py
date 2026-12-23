@@ -10,14 +10,14 @@ class Role(Base):
     __tablename__ = "user_roles"
 
     id = Column(Integer, primary_key=True)
-    # คอลัมน์ role: ใช้ตรวจสิทธิ์ในโค้ด (superadmin / admin / sales / packer) ห้ามเปลี่ยน
-    code = Column("role", String(30), unique=True, nullable=False)
+    # คอลัมน์ code: ใช้ตรวจสิทธิ์ในโค้ด (superadmin / admin / sales / packer) ห้ามเปลี่ยน
+    code = Column(String(30), unique=True, nullable=False)
     # ชื่อตำแหน่งงานที่แสดงบนเว็บ แก้ได้
     name = Column(String(100), nullable=False)
 
 
 class RegisterRequest(Base):
-    __tablename__ = "user_register"
+    __tablename__ = "registration_requests"
 
     id = Column(Integer, primary_key=True)
     employee_id = Column(String(50), nullable=False)
@@ -46,7 +46,7 @@ class User(Base):
     last_name = Column(String(50), nullable=False)
     is_active = Column(Boolean, nullable=False, default=True)
     must_change_password = Column(Boolean, nullable=False, default=False)
-    register_id = Column(Integer, ForeignKey("user_register.id", ondelete="SET NULL"))
+    register_id = Column(Integer, ForeignKey("registration_requests.id", ondelete="SET NULL"))
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     role_ref = relationship("Role", lazy="joined")
@@ -108,6 +108,7 @@ class PasswordSetupToken(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     used_at = Column(DateTime(timezone=True))  # ใช้แล้ว = ลิงก์ใช้ไม่ได้อีก
     revoked_at = Column(DateTime(timezone=True))
+    expires_at = Column(DateTime(timezone=True))  # หมดอายุแล้ว = ลิงก์ใช้ไม่ได้ (null = ลิงก์เก่าก่อนมีกฎนี้ ไม่หมดอายุ)
 
     user = relationship("User", foreign_keys=[user_id])
 

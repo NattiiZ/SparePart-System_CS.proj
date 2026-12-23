@@ -7,6 +7,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.config import SETUP_TOKEN_AGE
 from app.models.user import (
     PasswordResetRequest, PasswordSetupToken, RegisterRequest, Role, User, UserSession
 )
@@ -126,7 +127,7 @@ def _get_pending(db: Session, request_id: int) -> RegisterRequest:
 
 
 def _issue_token(db: Session, user: User, admin: User) -> str:
-    """ยกเลิกลิงก์เก่าที่ยังไม่ใช้ แล้วออกลิงก์ใหม่ (ไม่มีวันหมดอายุ ใช้ได้ครั้งเดียว)"""
+    """ยกเลิกลิงก์เก่าที่ยังไม่ใช้ แล้วออกลิงก์ใหม่ (ใช้ได้ครั้งเดียว หมดอายุใน SETUP_TOKEN_AGE)"""
     db.query(PasswordSetupToken).filter(
         PasswordSetupToken.user_id == user.user_id,
         PasswordSetupToken.used_at.is_(None),
@@ -137,7 +138,8 @@ def _issue_token(db: Session, user: User, admin: User) -> str:
     db.add(PasswordSetupToken(
         token_hash=_hash_token(token),
         user_id=user.user_id,
-        created_by=admin.user_id
+        created_by=admin.user_id,
+        expires_at=_now() + SETUP_TOKEN_AGE
     ))
     return token
 
@@ -227,6 +229,9 @@ def _valid_token(db: Session, token: str, lock: bool = False) -> PasswordSetupTo
     )
     row = (query.with_for_update() if lock else query).first()
     if not row:
+        raise NotFound(LINK_INVALID)
+    # ลิงก์หมดอายุ (null = ลิงก์เก่าก่อนมีกฎนี้ ยังใช้ได้)
+    if row.expires_at and _now() > row.expires_at:
         raise NotFound(LINK_INVALID)
     if not row.user.is_active:
         raise NotFound("This account is disabled. Please contact an administrator")
