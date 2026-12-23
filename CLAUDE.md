@@ -30,6 +30,7 @@ frontend/src/
   components/        Navbar Dropdown ConfirmDialog Pager ... (ใช้ร่วม)
   hooks/ utils/ (route.js เก็บหน้า/แท็บใน URL)
   styles/            tokens common theme dark + pages/ + components/
+vps/                 สคริปต์ server Ubuntu (ติดตั้ง deploy สำรอง กู้คืน) คู่มือ docs/vps-server.md
 sql/                 1_create_database_and_users, 2_create_tables (โครงทั้งหมด)
 ```
 

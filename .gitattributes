@@ -1,0 +1,3 @@
+# Linux scripts must keep LF line endings on Windows
+*.sh text eol=lf
+vps/systemd/* text eol=lf
