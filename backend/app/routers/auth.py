@@ -1,5 +1,5 @@
 # API เข้าสู่ระบบ / ออกจากระบบ / สมัคร / ตั้งรหัสผ่าน
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
@@ -13,6 +13,7 @@ from app.schemas.user import (
     SetPasswordRequest, UserResponse
 )
 from app.services.auth.sessions import AccountDisabled, authenticate, create_session, delete_session
+from app.services.auth.login_limit import login_succeeded, reserve_attempt
 from app.services.auth.registration import (
     NotFound, check_setup_token, list_register_roles,
     set_password_with_token, submit_request, submit_reset_request
@@ -89,7 +90,17 @@ def create_reset_request(body: ResetRequestBody, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=LoginResponse)
-def login(body: LoginRequest, db: Session = Depends(get_db)):
+def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    ip = request.client.host if request.client else ""
+    wait = reserve_attempt(ip, body.user_id)
+    if wait:
+        minutes = -(-wait // 60)
+        raise HTTPException(
+            429,
+            f"Too many failed sign-in attempts. Please try again in {minutes} minute{'s' if minutes > 1 else ''}",
+            headers={"Retry-After": str(wait)}
+        )
+
     try:
         user = authenticate(db, body.user_id, body.password)
     except AccountDisabled as error:
@@ -98,6 +109,7 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
     if not user:
         raise HTTPException(401, "Invalid employee ID or password")
 
+    login_succeeded(ip, body.user_id)
     token = create_session(db, user, body.remember)
     return {"access_token": token, "user": user}
 

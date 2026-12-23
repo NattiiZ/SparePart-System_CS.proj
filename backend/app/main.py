@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
+from app.core.config import API_DOCS
 from app.routers.admin import router as admin_router
 from app.routers.auth import router as auth_router
 from app.routers.files import router as files_router
@@ -18,7 +19,8 @@ from app.routers.storage import router as storage_router
 app = FastAPI(
     title="Spare Part System",
     description="Backend API for Spare Part System",
-    version="1.0.0"
+    version="1.0.0",
+    openapi_url="/openapi.json" if API_DOCS else None  # None = ปิด /docs และ /redoc ด้วย
 )
 
 
