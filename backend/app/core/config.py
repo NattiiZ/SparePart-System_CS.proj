@@ -37,6 +37,11 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
 
 
+# หน้า /docs เปิดเฉพาะตอนรันในเครื่อง (ตั้ง API_DOCS=on / off เพื่อบังคับ)
+API_DOCS = os.getenv("API_DOCS", "").strip().lower()
+API_DOCS = API_DOCS == "on" if API_DOCS else FRONTEND_URL.startswith(("http://localhost", "http://127.0.0.1"))
+
+
 FILE_STORAGE = os.getenv("FILE_STORAGE", "local").strip().lower()
 
 REMOTE_STORAGE_URL = os.getenv("REMOTE_STORAGE_URL", "").rstrip("/")
@@ -70,6 +75,11 @@ PACK_ROLES = (*ADMIN_ROLES, "packer")  # บันทึก / ยืนยัน
 
 
 # ---------- Session / login ----------
+# login ผิดเกินนี้ภายในช่วงเวลา ต้องรอ (นับแยกตาม IP)
+LOGIN_WINDOW_SECONDS = 15 * 60
+LOGIN_MAX_FAILS_ACCOUNT = 5   # ต่อบัญชี
+LOGIN_MAX_FAILS_IP = 30       # รวมทุกบัญชี (ออฟฟิศเดียวกันมักใช้ IP เดียวกัน)
+
 SESSION_AGE = timedelta(hours=12)
 REMEMBER_AGE = timedelta(days=7)
 # ไม่ได้ใช้งานเกินนี้ต้อง login ใหม่ (ทั้งแบบจดจำและไม่จดจำ)

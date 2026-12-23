@@ -61,7 +61,7 @@ SparePart-System/
 │   ├── vite.config.js        พอร์ต + proxy /api → backend
 │   └── dist/                 ผลจากการ build (สร้างเอง ห้ามแก้ ไม่อยู่ใน git)
 ├── sql/                      สร้าง DB ใหม่ตั้งแต่ศูนย์
-│   ├── 1_create_database_and_users.sql   user sp_admin / sp_dev + database + สิทธิ์
+│   ├── 1_create_database_and_users.sql   user sp_admin / sp_app / sp_dev + database + สิทธิ์
 │   ├── 2_create_tables.sql               ตารางทั้งหมดแบบล่าสุด (ผู้ใช้, Packing List, นำเข้าออเดอร์) + ตำแหน่งงานตั้งต้น (1 superadmin / 2 admin / 3 sales / 4 packer) + สิทธิ์ (ไม่มี user ไม่มี DROP)
 │   └── dev_seed_users.sql                (ชั่วคราว เฉพาะ dev) สร้าง 3 บัญชีหลัก: 22000609 superadmin / 22000619 sales / 22000629 packer
 ├── uploads/                  ไฟล์ Excel ที่อัปโหลด (backend สร้างให้เอง, ไม่อยู่ใน git)
@@ -93,7 +93,7 @@ cd SparePart-System_CS.proj
 
 ### 3. สร้างฐานข้อมูล
 
-1. เปิด `sql\1_create_database_and_users.sql` แก้ `CHANGE_ME_ADMIN` / `CHANGE_ME_DEV` เป็นรหัสผ่านจริง (ห้าม commit รหัสจริง)
+1. เปิด `sql\1_create_database_and_users.sql` แก้ `CHANGE_ME_ADMIN` / `CHANGE_ME_APP` / `CHANGE_ME_DEV` เป็นรหัสผ่านจริง (ห้าม commit รหัสจริง)
 2. รันไฟล์ 1 ด้วย user `postgres` ที่ database `postgres`
 3. รันไฟล์ 2 ด้วย user `postgres` ที่ database `sp_system`
 
@@ -182,6 +182,7 @@ database\
 |---|---|
 | `DATABASE_URL` | ที่อยู่ DB รูปแบบ `postgresql+psycopg://<user>:<pass>@<host>:<port>/sp_system` |
 | `FRONTEND_URL` | URL หน้าเว็บ ใช้สร้างลิงก์ตั้งรหัสผ่าน (`START-Local.bat` ตั้งเป็น `http://localhost:3000` ให้เอง) |
+| `API_DOCS` | `on` / `off` หน้า `/docs` (ไม่ตั้ง = เปิดเฉพาะเมื่อ `FRONTEND_URL` เป็น localhost) |
 | `FILE_STORAGE` | `local` = เก็บไฟล์ใน `uploads` / `remote` = ใช้ไฟล์บน server (เครื่อง dev) |
 | `STORAGE_API_KEY` | กุญแจของ endpoint `/storage` — server กับเครื่อง dev ต้องตรงกัน (ว่าง = ปิด endpoint) |
 | `REMOTE_STORAGE_URL` | URL ของ API server ใช้เมื่อ `FILE_STORAGE=remote` |
@@ -207,6 +208,8 @@ database\
 
 ## ข้อควรรู้
 
+- **จำกัดการ login ผิด:** ผิด 5 ครั้งต่อบัญชี หรือ 30 ครั้งรวมทุกบัญชี จาก IP เดียวกันใน 15 นาที ต้องรอ / ตั้งค่าที่ `LOGIN_*` ใน `core/config.py` นับแยกต่อ worker และเริ่มใหม่เมื่อ restart
+- **User ของ DB:** เว็บบน server ใช้ `sp_app` (แก้ได้แค่ข้อมูล) / `sp_admin` ใช้แก้โครงสร้างตาราง / `sp_dev` ใช้จากเครื่อง dev
 - **ไฟล์ที่ไม่อยู่ใน git** (ต้องเก็บ/คัดลอกเอง): `backend\.env`, `uploads\`, `server\`
 - **สร้างใหม่ได้เอง ลบได้:** `backend\.venv\`, `frontend\node_modules\`, `frontend\dist\`, `__pycache__\`
 - **แก้หน้าเว็บ** ที่ `frontend\index.html`, `public\`, `src\` เท่านั้น — อย่าแก้ใน `dist\`
