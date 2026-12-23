@@ -118,7 +118,8 @@ CREATE TABLE public.password_setup_tokens (
     created_by varchar(50) REFERENCES public.users (user_id) ON DELETE SET NULL,
     created_at timestamptz NOT NULL DEFAULT now(),
     used_at timestamptz,
-    revoked_at timestamptz
+    revoked_at timestamptz,
+    expires_at timestamptz   -- ลิงก์หมดอายุ (null = ลิงก์เก่าก่อนมีกฎนี้ ไม่หมดอายุ); ตั้งค่าโดยแอป = created_at + SETUP_TOKEN_AGE
 );
 -- one usable link per user
 CREATE UNIQUE INDEX ux_password_setup_tokens_active ON public.password_setup_tokens (user_id)

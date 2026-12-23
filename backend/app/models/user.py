@@ -108,6 +108,7 @@ class PasswordSetupToken(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     used_at = Column(DateTime(timezone=True))  # ใช้แล้ว = ลิงก์ใช้ไม่ได้อีก
     revoked_at = Column(DateTime(timezone=True))
+    expires_at = Column(DateTime(timezone=True))  # หมดอายุแล้ว = ลิงก์ใช้ไม่ได้ (null = ลิงก์เก่าก่อนมีกฎนี้ ไม่หมดอายุ)
 
     user = relationship("User", foreign_keys=[user_id])
 

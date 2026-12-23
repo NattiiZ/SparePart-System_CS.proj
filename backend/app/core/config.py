@@ -87,6 +87,9 @@ IDLE_TIMEOUT = timedelta(minutes=30)
 # อัปเดต last_seen_at ไม่ถี่กว่านี้ ไม่ต้องเขียน DB ทุก request
 TOUCH_INTERVAL = timedelta(seconds=30)
 
+# ลิงก์ตั้ง/รีเซ็ตรหัสผ่านหมดอายุหลังออกลิงก์ (ยังใช้ได้ครั้งเดียว และแอดมินยกเลิกได้)
+SETUP_TOKEN_AGE = timedelta(hours=72)
+
 # รหัสผ่าน 8-128 ตัว (ต้องตรงกับ frontend/src/config.js)
 MIN_PASSWORD = 8
 MAX_PASSWORD = 128
