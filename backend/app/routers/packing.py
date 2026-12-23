@@ -360,12 +360,13 @@ def _commit(db: Session, what: str) -> None:
         raise _conflict(db, error, what)
 
 
-def _xlsx(rec: PackingList, view: dict, with_prices: bool = False) -> Response:
+def _xlsx(rec: PackingList, view: dict, with_prices: bool = False, mode: str = "normal") -> Response:
     prices = None
     if with_prices:
         prices = {str(li.order_id): float(li.unit_price) for li in rec.items if li.unit_price is not None}
     header = header_of(view["lines"])
     content = build_packing_list_xlsx({
+        "mode": mode,
         "prices": prices,
         "customer": header["customer"],
         "po_no": header["poNo"],
@@ -380,7 +381,7 @@ def _xlsx(rec: PackingList, view: dict, with_prices: bool = False) -> Response:
     # ใบรวมหลาย PO: ชื่อไฟล์ใช้ PO แรก + จำนวนที่เหลือ (ใส่ครบจะยาวจนโดนตัด)
     pos = sorted({str(ln["poNo"]).strip() for ln in view["lines"]})
     po_label = f"{pos[0]} +{len(pos) - 1}PO" if len(pos) > 1 else header["poNo"]
-    filename = safe_packing_filename(po_label, header["week"])
+    filename = safe_packing_filename(po_label, header["week"], "ByBox" if mode == "per_box" else None)
     return Response(
         content=content,
         media_type=XLSX_MEDIA_TYPE,
@@ -483,15 +484,22 @@ def reopen_packing(body: KeyBody, db: Session = Depends(get_db), user: User = De
     return _out(db, body.key)
 
 
-# ดาวน์โหลดไฟล์ Packing List (.xlsx) จากข้อมูลที่บันทึกไว้
+# ดาวน์โหลดไฟล์ Packing List (.xlsx) จากข้อมูลที่บันทึกไว้ (mode="normal" = ตารางรวม, mode="per_box" = แยกตารางแต่ละกล่อง)
 @router.get("/export")
-def export_packing(key: str = Query(min_length=1), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def export_packing(
+    key: str = Query(min_length=1),
+    mode: str = Query(default="normal"),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    if mode not in ("normal", "per_box"):
+        raise HTTPException(400, "Invalid export mode")
     rec = _load(db, key)
     if not rec:
         raise HTTPException(404, "No saved record for this purchase order")
     # จุดดาวน์โหลดเดียว: ยืนยันราคาแล้ว = มีราคาในไฟล์ (เฉพาะคนที่มีสิทธิ์เห็นราคา)
     with_prices = rec.price_status == "confirmed" and _can_price(user)
-    return _xlsx(rec, _view(rec, LineBuilder(db)), with_prices=with_prices)
+    return _xlsx(rec, _view(rec, LineBuilder(db)), with_prices=with_prices, mode=mode)
 
 
 # ---------- ราคา (ทำได้หลังยืนยันใบแพ็คแล้ว) ----------
