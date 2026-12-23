@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Update the website from GitHub.
-#   bash deploy.sh            run by the timer every minute: follows main in auto mode, does nothing in manual mode
+#   bash deploy.sh            run by the timer every 30 seconds: follows main in auto mode, does nothing in manual mode
 #   bash deploy.sh auto       auto mode: every merge into main goes online
 #   bash deploy.sh manual     manual mode: nothing goes online until you say so
 #   bash deploy.sh VERSION    put a tag, commit or "main" online now, and switch to manual mode
