@@ -1,7 +1,7 @@
-// ตัวอย่าง Packing List (ผังเดียวกับไฟล์ Excel ต้นฉบับ) + ดาวน์โหลด
-import { useEffect, useMemo, useState } from "react";
+// ตัวอย่าง Packing List (ผังเดียวกับไฟล์ Excel ต้นฉบับ) + ดาวน์โหลด (แบบปกติ หรือ แยกตารางตามกล่อง)
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, CheckCircle2, FileSpreadsheet, Loader2, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, FileSpreadsheet, Layers, Loader2, Table2, X } from "lucide-react";
 import { downloadPackingList, getErrorMessage } from "../../services/api";
 
 import useModalExit from "../../hooks/use-modal-exit";
@@ -150,19 +150,45 @@ export default function PackingListModal({
   const review = mode === "review";
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportWrapRef = useRef(null);
   const [closing, close] = useModalExit(onClose);
+
+  // นับจำนวนกลุ่มกล่องที่มีของสำหรับแสดงในเมนู Export แบบแยกตาราง
+  const boxGroupCount = useMemo(
+    () => (boxes || []).filter((b) => Array.isArray(b.items) && b.items.length > 0).length,
+    [boxes]
+  );
 
   useEffect(() => {
     if (!open) {
       setExportError("");
-      return;
+      setExportMenuOpen(false);
     }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
     const onKey = (e) => {
-      if (e.key === "Escape" && !confirming) close();
+      if (e.key !== "Escape") return;
+      if (exportMenuOpen) setExportMenuOpen(false);
+      else if (!confirming) close();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, close, confirming]);
+  }, [open, close, confirming, exportMenuOpen]);
+
+  // คลิกนอกเมนูเลือกรูปแบบ Export = ปิดเมนู
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const onDown = (e) => {
+      if (exportWrapRef.current && !exportWrapRef.current.contains(e.target)) {
+        setExportMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [exportMenuOpen]);
 
   const { rows, totals } = useMemo(() => buildPackingRows(boxes, group, lines), [boxes, group, lines]);
 
@@ -176,12 +202,13 @@ export default function PackingListModal({
 
   const dateText = formatDotDate(savedAt);
 
-  const handleExportExcel = async () => {
+  const handleExportExcel = async (exportMode = "normal") => {
     try {
       setExporting(true);
       setExportError("");
-      // ออกไฟล์จากข้อมูลที่บันทึกในระบบ (รูปแบบเดียวกับไฟล์ตัวอย่าง)
-      await downloadPackingList(group.key);
+      setExportMenuOpen(false);
+      // ออกไฟล์จากข้อมูลที่บันทึกในระบบ ("normal" = ตารางรวม, "per_box" = แยกตารางตามกลุ่มกล่อง)
+      await downloadPackingList(group.key, exportMode);
     } catch (err) {
       setExportError(getErrorMessage(err, "Couldn't export Excel file"));
     } finally {
@@ -205,15 +232,60 @@ export default function PackingListModal({
           </div>
           <div className="packing-pl-actions">
             {!review && canExport && (
-            <button
-              type="button"
-              disabled={exporting || rows.length === 0}
-              onClick={handleExportExcel}
-              className="packing-pl-export-button"
-            >
-              <FileSpreadsheet className="packing-pl-icon" />
-              <span>{exporting ? "Exporting…" : "Export Excel"}</span>
-            </button>
+            <div className="packing-pl-export-wrap" ref={exportWrapRef}>
+              <button
+                type="button"
+                disabled={exporting || rows.length === 0}
+                onClick={() => setExportMenuOpen((v) => !v)}
+                className="packing-pl-export-button"
+                aria-expanded={exportMenuOpen}
+                aria-haspopup="menu"
+              >
+                <FileSpreadsheet className="packing-pl-icon" />
+                <span>{exporting ? "Exporting…" : "Export Excel"}</span>
+                <ChevronDown className={`packing-pl-export-caret ${exportMenuOpen ? "open" : ""}`} />
+              </button>
+
+              {exportMenuOpen && (
+                <div className="packing-pl-export-menu" role="menu" aria-label="Export Excel format">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={exporting}
+                    onClick={() => handleExportExcel("normal")}
+                    className="packing-pl-export-option"
+                  >
+                    <span className="packing-pl-export-opt-icon">
+                      <Table2 className="packing-pl-icon" />
+                    </span>
+                    <span className="packing-pl-export-opt-text">
+                      <strong>Standard Packing List</strong>
+                      <span>All boxes combined in one table</span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={exporting || boxGroupCount === 0}
+                    onClick={() => handleExportExcel("per_box")}
+                    className="packing-pl-export-option"
+                  >
+                    <span className="packing-pl-export-opt-icon">
+                      <Layers className="packing-pl-icon" />
+                    </span>
+                    <span className="packing-pl-export-opt-text">
+                      <strong>Split by Box</strong>
+                      <span>
+                        {boxGroupCount > 0
+                          ? `1 table per box (${boxGroupCount} ${boxGroupCount === 1 ? "table" : "tables"})`
+                          : "No boxes packed yet"}
+                      </span>
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
             )}
             <button
               type="button"

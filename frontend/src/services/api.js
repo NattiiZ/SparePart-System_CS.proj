@@ -496,10 +496,12 @@ export const savePackingDraft = async (body) => (await api.put("/packing/record"
 export const confirmPacking = async (body) => (await api.post("/packing/confirm", body)).data;
 export const reopenPacking = async (key) => (await api.post("/packing/reopen", { key })).data;
 
-// ดาวน์โหลดใบ Packing List (.xlsx) ของใบที่บันทึกไว้
-export const downloadPackingList = async (key, fallbackFilename = "Packing_List.xlsx") => {
+// ดาวน์โหลดใบ Packing List (.xlsx) ของใบที่บันทึกไว้ (mode: "normal" = ตารางรวม, "per_box" = แยกตารางตามกล่อง)
+export const downloadPackingList = async (key, mode = "normal", fallbackFilename = "Packing_List.xlsx") => {
   try {
-    const response = await api.get("/packing/export", { params: { key }, responseType: "blob" });
+    const params = { key };
+    if (mode === "per_box") params.mode = "per_box";
+    const response = await api.get("/packing/export", { params, responseType: "blob" });
     const cd = response.headers?.["content-disposition"] || "";
     const utf8Match = cd.match(/filename\*=UTF-8''([^;]+)/i);
     saveBlob(response.data, utf8Match ? decodeURIComponent(utf8Match[1]) : fallbackFilename);
