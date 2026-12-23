@@ -12,6 +12,11 @@
     color: var(--color-slate-600);
   }
 
+  /* เช็คเสร็จเร็วไม่ต้องโชว์ข้อความ ไม่งั้นแวบขึ้นมาทุกครั้งที่ F5 */
+  .app-checking-text {
+    animation: app-fade-in 0.3s ease-out 0.5s both;
+  }
+
   .app-notice-card {
     width: 100%;
     max-width: 24rem;

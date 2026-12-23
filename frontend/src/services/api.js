@@ -138,6 +138,8 @@ export const isAdminRole = (role) => role === "superadmin" || role === "admin";
 const toUser = (data) => ({
   id: data.id, // รหัสผู้ใช้งาน
   name: data.full_name,
+  firstName: data.first_name,
+  lastName: data.last_name,
   role: data.role,
   roleNameTh: data.role_name_th,
   is_superadmin: !!data.is_superadmin,

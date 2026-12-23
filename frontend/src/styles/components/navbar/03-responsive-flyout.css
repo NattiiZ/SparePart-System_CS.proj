@@ -83,14 +83,35 @@
     transition: margin-left var(--nav-ease);
   }
 
+  /* ระยะซ้ายเท่ากันทั้งตอนกางและหุบ (โลโก้ ไอคอน avatar อยู่กึ่งกลางแถบ 64px เสมอ) ตอนย่อ/ขยายเปลี่ยนแค่ความกว้าง */
   .sidebar-root {
     overflow-x: hidden;
-    transition: width var(--nav-ease), padding var(--nav-ease);
+    padding-inline: 10px;
+    transition: width var(--nav-ease);
   }
 
   .navbar-sidebar-brand, .navbar-sidebar-nav-item, .navbar-sidebar-user-card {
     overflow: hidden;
-    transition: padding var(--nav-ease), background-color 0.2s ease-in-out;
+    transition: background-color 0.2s ease-in-out;
+  }
+
+  .navbar-sidebar-brand {
+    padding-inline: 2px 0;
+  }
+
+  .navbar-sidebar-user-card {
+    padding-inline: 4px 0;
+  }
+
+  .navbar-sidebar-user-card > .navbar-relative, .navbar-sidebar-nav-icon-wrap {
+    flex-shrink: 0;
+  }
+
+  /* ห้ามตัดบรรทัดตอนแถบแคบ ไม่งั้นการ์ดสูงขึ้นแล้วดัน avatar */
+  .navbar-sidebar-user-role {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .navbar-sidebar-logo + div {
@@ -108,18 +129,11 @@
 
   .nav-collapsed .sidebar-root {
     width: 64px;
-    padding-left: 10px;
-    padding-right: 10px;
   }
 
   .nav-collapsed .navbar-sidebar-logo + div, .nav-collapsed .sidebar-nav .navbar-flex-col > :not(.navbar-sidebar-nav-icon-wrap), .nav-collapsed .navbar-sidebar-user-info {
     opacity: 0;
     transition-delay: 0s;
-  }
-
-  .nav-collapsed .navbar-sidebar-brand {
-    padding-left: 2px;
-    padding-right: 0;
   }
 
   .nav-collapsed .navbar-sidebar-subnav-wrap {
@@ -131,11 +145,6 @@
 
   .nav-collapsed .navbar-sidebar-nav-parent-active {
     background: rgba(255, 255, 255, 0.18);
-  }
-
-  .nav-collapsed .navbar-sidebar-user-card {
-    padding-left: 4px;
-    padding-right: 0;
   }
 
   .nav-collapsed .topbar-root, .page-collapsed .app-page {
@@ -272,14 +281,6 @@
   .nav-collapsed .navbar-sidebar-subnav {
     padding-top: 0;
     padding-bottom: 0;
-  }
-
-  .navbar-sidebar-nav-icon {
-    transition: scale var(--nav-ease);
-  }
-
-  .nav-collapsed .navbar-sidebar-nav-icon {
-    scale: 1.12;
   }
 
   .nav-collapsed .navbar-sidebar-nav-item-active, .nav-collapsed .navbar-sidebar-nav-parent-active {

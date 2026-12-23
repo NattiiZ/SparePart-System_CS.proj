@@ -10,6 +10,8 @@ class LoginRequest(BaseModel):
 
 class UserResponse(BaseModel):
     id: str  # รหัสพนักงาน (ใช้เข้าระบบ)
+    first_name: str
+    last_name: str
     full_name: str
     role: str  # code: superadmin / admin / sales / packer
     role_name_th: str | None = None
