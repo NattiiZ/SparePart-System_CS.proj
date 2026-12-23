@@ -43,16 +43,13 @@ function App() {
   const [connectionError, setConnectionError] = useState(false);
   const [notice, setNotice] = useState("");
 
-  // เล่นแอนิเมชันเปิดหน้าครั้งแรกหลังล็อกอิน
-  const [entering, setEntering] = useState(true);
+  // แอนิเมชันเปิดหน้า: app-enter = หลังล็อกอิน (เลื่อนเข้า) / app-refresh = F5 ตอนล็อกอินอยู่ (เฟดอยู่กับที่)
+  const [entering, setEntering] = useState(() => (getToken() ? "app-refresh" : ""));
   useEffect(() => {
-    if (!currentUser) {
-      setEntering(true);
-      return;
-    }
-    const t = setTimeout(() => setEntering(false), 1200);
+    if (entering !== "app-enter") return;
+    const t = setTimeout(() => setEntering(""), 1200);
     return () => clearTimeout(t);
-  }, [currentUser]);
+  }, [entering]);
 
   // เมนูปัจจุบันที่เลือกอยู่: overview, file, order, packing, dashboard, accounts (อ่านจาก URL)
   const [currentMenu, setCurrentMenu] = useState(menuFromPath);
@@ -185,6 +182,7 @@ function App() {
     setNotice("");
     // เข้าหน้าตาม URL เช่น หมดเวลาแล้ว login ใหม่ก็กลับหน้าเดิม
     setCurrentMenu(menuFromPath());
+    setEntering("app-enter");
     setCurrentUser(user);
   };
 
@@ -228,7 +226,7 @@ function App() {
     return (
       <div className="app-center-page">
         {checking ? (
-          <p>Checking sign-in...</p>
+          <p className="app-checking-text">Checking sign-in...</p>
         ) : (
           <div role="alert" className="app-notice-card">
             {/* offline = เน็ตฝั่งผู้ใช้ / server = หน้าเว็บติดต่อได้แต่ backend ไม่พร้อม */}
@@ -263,7 +261,7 @@ function App() {
   }
 
   return (
-    <div className={`app-shell ${entering ? "app-enter" : ""}`}>
+    <div className={`app-shell ${entering}`}>
       {/* แถบเมนูด้านข้าง (5 เมนู) และ Top Bar */}
       <Navbar
         currentMenu={menu}

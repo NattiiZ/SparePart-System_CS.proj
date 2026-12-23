@@ -345,6 +345,51 @@ td {
   animation: app-topbar-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
 }
 
+/* F5: เมนูซ้ายเลื่อนออกมาจากขอบซ้ายทั้งแถบ ปุ่มย่อ/ขยายเกาะขอบมาด้วย (เวลา/จังหวะต้องเท่ากัน) / แถบบนเฟดอยู่กับที่ (เนื้อหาหน้ามีแอนิเมชันของตัวเองด้านล่าง) */
+@keyframes app-sidebar-slide-in {
+  from { transform: translateX(-100%); }
+  to   { transform: none; }
+}
+
+/* ระยะเลื่อน = ความกว้างเมนู (กาง 200px / หุบ 64px) */
+@keyframes app-sidebar-toggle-in {
+  from { opacity: 0; transform: translateX(calc(-1 * var(--app-nav-width, 200px))); }
+  30%  { opacity: 1; }
+  to   { opacity: 1; transform: none; }
+}
+
+.nav-collapsed .app-refresh {
+  --app-nav-width: 64px;
+}
+
+.app-refresh .sidebar-root {
+  animation: app-sidebar-slide-in 0.75s cubic-bezier(0.33, 1, 0.68, 1) backwards;
+}
+
+.app-refresh .navbar-sidebar-edge-toggle {
+  animation: app-sidebar-toggle-in 0.75s cubic-bezier(0.33, 1, 0.68, 1) backwards;
+}
+
+.app-refresh .topbar-root {
+  animation: app-fade-in 0.45s ease-out;
+}
+
+/* พื้นหลังแถบบนยื่นไปทางซ้ายใต้เมนู: เมนูเลื่อนมาทับ จึงเห็นเป็นพื้นหลังหดเข้าที่ โดยตัวหนังสือ/ปุ่มไม่ขยับ */
+@media (min-width: 1024px) {
+  .app-refresh .topbar-root::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 100%;
+    bottom: -1px;
+    width: 200px;
+    border-bottom: 1px solid;
+    border-color: inherit;
+    background: inherit;
+    pointer-events: none;
+  }
+}
+
 /* เนื้อหาหน้า: ส่วนย่อยค่อยๆ ขึ้นมาทีละส่วน (เล่นซ้ำทุกครั้งที่สลับเมนู) */
 .app-page > * > * {
   animation: app-content-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -375,6 +420,9 @@ td {
 
 @media (prefers-reduced-motion: reduce) {
   .app-enter .sidebar-root,
+  .app-refresh .sidebar-root,
+  .app-refresh .navbar-sidebar-edge-toggle,
+  .app-refresh .topbar-root,
   .app-enter .sidebar-nav > *,
   .app-enter .topbar-root,
   .app-page > * > * {

@@ -1,5 +1,5 @@
 // แถบเมนูด้านข้าง + แถบหัวหน้า + การแจ้งเตือน
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   LayoutDashboard,
   FileSpreadsheet,
@@ -31,6 +31,7 @@ import {
   Truck,
   FileText,
 } from "lucide-react";
+import { getInitials } from "../utils/initials";
 import { getTheme, switchTheme } from "../utils/theme";
 import { getLoginAt, getPasswordResetRequests, getRegisterRequests, isAdminRole } from "../services/api";
 import { ORDER_TYPES, getParam } from "../utils/route";
@@ -68,7 +69,8 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
   // เปิดเว็บใหม่ = เมนูกางเสมอ (จำการหุบ/กางแค่ในแท็บนี้)
   const firstRun = useRef(true);
   const [isCollapsed, setIsCollapsed] = useState(() => sessionStorage.getItem("navCollapsed") === "1");
-  useEffect(() => {
+  // layout effect: ใส่ class ก่อนวาดครั้งแรก F5 ตอนหุบอยู่จะได้ไม่เห็นเมนูกางแล้วหุบ
+  useLayoutEffect(() => {
     sessionStorage.setItem("navCollapsed", isCollapsed ? "1" : "0");
     // เมนูขยับทันที ส่วนเนื้อหาหน้าจางลง → ย้ายตำแหน่งตอนจาง (จัดวางครั้งเดียว) → ค่อยๆ ชัดกลับ ซ่อนการกระโดด
     const body = document.body;
@@ -108,7 +110,10 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
     };
   }, [isCollapsed]);
   // ออกจากระบบ (Navbar หายไป) ค่อยล้าง class / ไม่ล้างทุกครั้งที่สลับ ไม่งั้นวัดตำแหน่งก่อนหน้าผิด
-  useEffect(() => () => document.body.classList.remove("nav-collapsed", "page-collapsed"), []);
+  useLayoutEffect(() => () => {
+    document.body.classList.remove("nav-collapsed", "page-collapsed");
+    firstRun.current = true;
+  }, []);
   // ย่อเมนูอยู่: เมนูย่อยเฟดออกมาจากขอบแถบเมนู (null = ปิด, closing = กำลังเฟดกลับ)
   const [flyout, setFlyout] = useState(null);
   const flyoutTimer = useRef(null);
@@ -553,13 +558,10 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
             {isOpen && (
               <>
                 <div className="navbar-profile-dropdown animate-in fade-in">
-                  {/* หัวเมนู: ไอคอนตามบทบาท ชื่อ และตำแหน่ง */}
+                  {/* หัวเมนู: ตัวย่อชื่อ-นามสกุล ชื่อ และตำแหน่ง */}
                   <div className="navbar-profile-card">
-                    <div className="navbar-profile-card-avatar">
-                      {(() => {
-                        const RoleIcon = ROLE_ICONS[currentUser?.role] || User;
-                        return <RoleIcon className="navbar-profile-card-avatar-icon" />;
-                      })()}
+                    <div className="navbar-profile-card-avatar" aria-hidden="true">
+                      {getInitials(currentUser?.firstName, currentUser?.lastName)}
                     </div>
                     <div className="navbar-profile-card-text">
                       <p className="navbar-profile-card-name" title={currentUser?.name || ""}>

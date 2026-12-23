@@ -183,12 +183,9 @@
   justify-content: center;
   border-radius: 9999px;
   background-color: color-mix(in oklab, var(--brand) 10%, transparent);
+  font-size: 0.8125rem;
+  font-weight: 600;
   color: var(--brand);
-}
-
-.navbar-profile-card-avatar-icon {
-  height: 1.25rem;
-  width: 1.25rem;
 }
 
 .navbar-profile-card-text {
