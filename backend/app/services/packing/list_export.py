@@ -296,18 +296,26 @@ def _write_packing_sheet(ws, payload: dict) -> None:
     ws.sheet_view.zoomScaleSheetLayoutView = 90
 
 
-def _format_iso_date(value: str | None) -> str:
+def _format_slash_date(value: str | None) -> str:
     if value:
         try:
             dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
-            return dt.strftime("%Y-%m-%d")
+            return dt.strftime("%d/%m/%Y")
         except ValueError:
             pass
-    return datetime.now().strftime("%Y-%m-%d")
+    return datetime.now().strftime("%d/%m/%Y")
+
+
+# ความกว้างคอลัมน์ A..T สำหรับโหมดแยกตารางตามกล่อง (เผื่อช่อง ITEM PLAN และ Q'ty/Box ไม่ให้ตัวเลขใหญ่ขึ้น ###)
+PER_BOX_COL_WIDTHS = {
+    1: 8.5, 2: 6.5, 3: 11.5, 4: 32.0, 5: 20.0, 6: 22.0, 7: 46.0,
+    8: 11.5, 9: 6.8, 10: 6.0, 11: 3.0, 12: 6.0, 13: 3.0, 14: 6.0,
+    15: 9.0, 16: 9.5, 17: 8.5, 18: 9.5, 19: 9.5, 20: 11.5,
+}
 
 
 def _write_packing_per_box_sheet(ws, payload: dict) -> None:
-    """วาดใบ Packing List แบบแยก 1 ตารางต่อ 1 กลุ่มกล่อง เรียงต่อกันลงมาในชีตเดียว"""
+    """วาดใบ Packing List แบบแยก 1 ตารางต่อ 1 กลุ่มกล่อง เรียงต่อกันลงมาในชีตเดียว (ตามแบบใบปะหน้ากล่อง)"""
     boxes = [b for b in (payload.get("boxes") or []) if isinstance(b.get("items"), list) and b["items"]]
     if not boxes:
         _write_packing_sheet(ws, payload)
@@ -315,7 +323,7 @@ def _write_packing_per_box_sheet(ws, payload: dict) -> None:
 
     default_customer = str(payload.get("customer") or "-").strip()
     default_po = str(payload.get("po_no") or "-").strip()
-    date_text = _format_iso_date(payload.get("saved_at"))
+    date_text = _format_slash_date(payload.get("saved_at"))
     checker = str(payload.get("checked_by_name") or payload.get("updated_by_name") or "").strip()
 
     lines = payload.get("lines") or []
@@ -324,11 +332,6 @@ def _write_packing_per_box_sheet(ws, payload: dict) -> None:
         for ln in lines
         if ln.get("itemKey") and str(ln.get("customer") or "").strip()
     }
-    open_keys = set()
-    for ln in lines:
-        pending = _to_float(ln.get("pending")) or 0
-        if not (pending > 0 and (_to_float(ln.get("packed")) or 0) >= pending):
-            open_keys.add(ln.get("itemKey"))
 
     # คำนวณเลข C/NO. สะสมแต่ละกลุ่มกล่อง (เช่น 1-20, 21-45, 46)
     groups = []
@@ -339,103 +342,180 @@ def _write_packing_per_box_sheet(ws, payload: dict) -> None:
         cursor += carton
         groups.append({"box": box, "carton": carton, "label": label, "items": box["items"]})
 
-    headers = {
-        1: "C / NO.", 2: "ITEM NO.", 3: "ITEM PLAN", 4: "Customer PO", 5: "PART P/O",
-        6: "PART HTC", 7: "PART NAME", 8: "Q'ty\n/Box",
-        10: "Size W x L x H  (CM)\nกล่องกระดาษ", 15: "Net Weight (Kg)", 16: "GrossWeight (Kg)",
-        17: "Q'ty\nbox",
-    }
-    header_font = Font(name="Arial Narrow", size=11, bold=True)
-    title_font = Font(name="Arial Narrow", size=22, bold=True)
-    check_font = Font(name="Arial Narrow", size=11, bold=True)
-    cno_font = Font(name="Arial Narrow", size=18, bold=True)
-    footer_font = Font(name="Arial Narrow", size=14, bold=True)
-    center_align = Alignment(horizontal="center", vertical="center")
-    thin_side = Side(style="thin")
-    check_border = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
-    empty_fill = PatternFill()
-    empty_border = Border()
+    # รูปแบบสี / ฟอนต์ / เส้นขอบ ให้ตรงกับใบปะหน้ากล่องจริง
+    thin = Side(style="thin", color="000000")
+    box_border = Border(left=thin, right=thin, top=thin, bottom=thin)
+    cut_line_top = Border(top=thin)
+    attn_row_border = Border(bottom=thin)
 
-    def style_row(excel_row: int, source: int):
-        for c in range(21):
-            _apply(ws.cell(excel_row, c + 1), GRID[source][c])
-        if source in ROW_HEIGHTS and ROW_HEIGHTS[source]:
-            ws.row_dimensions[excel_row].height = ROW_HEIGHTS[source]
+    fill_yellow = PatternFill("solid", fgColor="FFFF00")
+    fill_green = PatternFill("solid", fgColor="D8E4BC")
+    fill_lavender = PatternFill("solid", fgColor="CCC0DA")
+
+    f_title = Font(name="Arial", size=20, bold=True, color="000000")
+    f_chk_sm = Font(name="Arial", size=8, bold=True, color="000000")
+    f_chk = Font(name="Arial", size=9, bold=True, color="000000")
+    f_attn = Font(name="Arial", size=11, bold=True, color="000000")
+    f_cust = Font(name="Arial", size=14, bold=True, color="C00000")
+    f_po = Font(name="Arial", size=11, bold=True, color="C00000")
+    f_sub = Font(name="Arial", size=9, bold=True, color="000000")
+    f_head = Font(name="Arial", size=10, bold=True, color="000000")
+    f_head_sm = Font(name="Arial", size=8.5, bold=True, color="000000")
+    f_data = Font(name="Arial", size=10, bold=True, color="000000")
+    f_data_name = Font(name="Arial", size=9.5, bold=True, color="000000")
+    f_big_num = Font(name="Arial", size=18, bold=True, color="000000")
+    f_qbox = Font(name="Arial", size=13, bold=True, color="000000")
+    f_total_lbl = Font(name="Arial", size=12, bold=True, color="000000")
+    f_total_val = Font(name="Arial", size=14, bold=True, color="FF0000")
+    f_cno = Font(name="Arial", size=18, bold=True, color="000000")
+    f_origin = Font(name="Arial", size=15, bold=True, color="000000")
+    f_checker = Font(name="Arial", size=9.5, bold=True, color="000000")
+
+    al_center = Alignment(horizontal="center", vertical="center")
+    al_center_wrap = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    al_left = Alignment(horizontal="left", vertical="center")
+    al_right = Alignment(horizontal="right", vertical="center")
+    al_center_shrink = Alignment(horizontal="center", vertical="center", shrink_to_fit=True)
+
+    headers = {
+        1: ("C / NO.", f_head_sm),
+        2: ("ITEM\nNO.", f_head_sm),
+        3: ("ITEM PLAN", f_head_sm),
+        4: ("Customer PO", f_head),
+        5: ("PART P/O", f_head),
+        6: ("PART HTC", f_head),
+        7: ("PART NAME", f_head),
+        8: ("Q'ty\n/Box", f_head_sm),
+        10: ("Size W x L x H  (CM)\nกล่องกระดาษ", f_head_sm),
+        15: ("Net\nWeight\n(Kg)", f_head_sm),
+        16: ("Gross\nWeight\n(Kg)", f_head_sm),
+        17: ("Q'ty\nbox", f_head_sm),
+    }
 
     top = 1
     last_row = 1
-    for info in groups:
+    for card_idx, info in enumerate(groups):
         box, carton, items = info["box"], info["carton"], info["items"]
         box_pos = sorted({str(it.get("poNo") or default_po).strip() for it in items if str(it.get("poNo") or default_po).strip()})
-        box_po_label = f"PO.{box_pos[0]}" if len(box_pos) == 1 else "PO ALL"
+        box_po_label = box_pos[0] if len(box_pos) == 1 else "PO ALL"
         box_customers = sorted({customer_by_key.get(it.get("itemKey")) for it in items if customer_by_key.get(it.get("itemKey"))})
         box_customer = box_customers[0] if len(box_customers) == 1 else default_customer
 
-        # ----- หัวใบของกลุ่มกล่องนี้ (5 แถว) -----
         r0, r1, r2, r3, r4 = top, top + 1, top + 2, top + 3, top + 4
-        for idx_h, rr in enumerate((r0, r1, r2, r3, r4)):
-            style_row(rr, idx_h)
 
-        # แถวบนสุด: PACKING LIST + ช่องเช็ค (Parts No.CHECK / QTY CHECK / ASN CHECK)
-        ws.merge_cells(start_row=r0, start_column=5, end_row=r0, end_column=8)
-        ws.cell(r0, 5, "PACKING LIST ").font = title_font
-        ws.cell(r0, 5).alignment = center_align
-        for start_c, end_c, text in ((9, 12, "Parts No.CHECK"), (13, 15, "QTY CHECK"), (16, 17, "ASN CHECK")):
-            ws.merge_cells(start_row=r0, start_column=start_c, end_row=r0, end_column=end_c)
+        # ----- แถวที่ 1 (r0): PACKING LIST + ช่องเช็คสีเหลือง 3 คู่ -----
+        ws.row_dimensions[r0].height = 30
+        if card_idx > 0:
+            for cc in range(1, 18):
+                ws.cell(r0, cc).border = cut_line_top
+
+        ws.merge_cells(start_row=r0, start_column=4, end_row=r0, end_column=7)
+        t_cell = ws.cell(r0, 4, "PACKING LIST")
+        t_cell.font = f_title
+        t_cell.alignment = al_center
+
+        # ช่องติ๊กเหลืองเปล่าคู่กับป้ายเช็ค: H (เปล่า) + I:K (Parts No.CHECK), L (เปล่า) + M:N (QTY CHECK), O (เปล่า) + P:Q (ASN CHECK)
+        for start_c, end_c, text, font in (
+            (8, 8, None, f_chk),
+            (9, 11, "Parts\nNo.CHECK", f_chk_sm),
+            (12, 12, None, f_chk),
+            (13, 14, "QTY CHECK", f_chk),
+            (15, 15, None, f_chk),
+            (16, 17, "ASN CHECK", f_chk),
+        ):
+            if end_c > start_c:
+                ws.merge_cells(start_row=r0, start_column=start_c, end_row=r0, end_column=end_c)
             for cc in range(start_c, end_c + 1):
-                ws.cell(r0, cc).border = check_border
-            cell = ws.cell(r0, start_c, text)
-            cell.font = check_font
-            cell.alignment = center_align
+                c_obj = ws.cell(r0, cc)
+                c_obj.fill = fill_yellow
+                c_obj.border = box_border
+            if text:
+                lbl = ws.cell(r0, start_c, text)
+                lbl.font = font
+                lbl.alignment = al_center_wrap
 
-        # แถว ATTN (A:C) / ลูกค้า (D:G) / ORDER No. (H:J) / PO (K:Q)
-        ws.cell(r1, 1, "ATTN")
-        _apply(ws.cell(r1, 4), 6)
-        ws.cell(r1, 4, box_customer)
-        ws.cell(r1, 8, "ORDER No.")
-        ws.cell(r1, 11, box_po_label)
-        ws.merge_cells(start_row=r1, start_column=1, end_row=r1, end_column=3)
+        # ----- แถวที่ 2 (r1): ATTN + ลูกค้า (พื้นเขียว ตัวแดง) + ORDER No. + PO (พื้นเขียว ตัวแดง) -----
+        ws.row_dimensions[r1].height = 22
+        for cc in range(1, 18):
+            ws.cell(r1, cc).border = attn_row_border
+
+        attn_c = ws.cell(r1, 1, "ATTN")
+        attn_c.font = f_attn
+        attn_c.alignment = al_left
+
         ws.merge_cells(start_row=r1, start_column=4, end_row=r1, end_column=7)
+        for cc in range(4, 8):
+            ws.cell(r1, cc).fill = fill_green
+        cust_c = ws.cell(r1, 4, box_customer)
+        cust_c.font = f_cust
+        cust_c.alignment = al_center_shrink
+
         ws.merge_cells(start_row=r1, start_column=8, end_row=r1, end_column=10)
+        ord_c = ws.cell(r1, 8, "ORDER No.")
+        ord_c.font = f_attn
+        ord_c.alignment = al_left
+
         ws.merge_cells(start_row=r1, start_column=11, end_row=r1, end_column=17)
-        for col_c in (4, 11):
-            align = copy(ws.cell(r1, col_c).alignment)
-            align.shrink_to_fit = True
-            ws.cell(r1, col_c).alignment = align
+        for cc in range(11, 18):
+            ws.cell(r1, cc).fill = fill_green
+        po_c = ws.cell(r1, 11, box_po_label)
+        po_c.font = f_po
+        po_c.alignment = al_center_shrink
 
-        # แถว Attn K. / EXPORT / HEAD OFFICE / DATE (YYYY-MM-DD)
-        ws.cell(r2, 1, "Attn ")
-        ws.cell(r2, 2, "K. ")
-        ws.cell(r2, 5, "EXPORT")
-        ws.cell(r2, 8, "HEAD OFFICE")
-        ws.cell(r2, 15, "DATE")
-        ws.cell(r2, 16, date_text)
+        # ----- แถวที่ 3 (r2): Attn | K. | EXPORT | HEAD OFFICE | DATE | DD/MM/YYYY -----
+        ws.row_dimensions[r2].height = 18
+        for cc in range(1, 18):
+            ws.cell(r2, cc).border = Border(top=thin, bottom=thin)
+        ws.cell(r2, 1, "Attn").font = f_sub
+        ws.cell(r2, 1).alignment = al_center
+        ws.cell(r2, 1).border = Border(top=thin, bottom=thin, left=thin, right=thin)
+
+        ws.cell(r2, 2, "K.").font = f_sub
+        ws.cell(r2, 2).alignment = al_left
+
         ws.merge_cells(start_row=r2, start_column=5, end_row=r2, end_column=7)
-        ws.merge_cells(start_row=r2, start_column=8, end_row=r2, end_column=14)
-        ws.merge_cells(start_row=r2, start_column=16, end_row=r2, end_column=17)
+        ws.cell(r2, 5, "EXPORT").font = f_sub
+        ws.cell(r2, 5).alignment = al_center
 
-        # หัวตาราง 2 แถว (r3..r4): ช่อง I วาง "Q'ty" ที่แถวล่าง (r4) และไม่ใส่หัวคอลัมน์ R..T
-        for col_c, text in headers.items():
-            cell = ws.cell(r3, col_c, text)
-            cell.font = header_font
-        qty_head = ws.cell(r4, 9, "Q'ty")
-        qty_head.font = header_font
-        ws.row_dimensions[r4].height = 48
+        ws.merge_cells(start_row=r2, start_column=8, end_row=r2, end_column=14)
+        ws.cell(r2, 8, "HEAD OFFICE").font = f_sub
+        ws.cell(r2, 8).alignment = al_center
+        ws.cell(r2, 8).border = Border(top=thin, bottom=thin, left=thin)
+
+        ws.cell(r2, 15, "DATE").font = f_sub
+        ws.cell(r2, 15).alignment = al_center
+        ws.cell(r2, 15).border = box_border
+
+        ws.merge_cells(start_row=r2, start_column=16, end_row=r2, end_column=17)
+        ws.cell(r2, 16, date_text).font = f_sub
+        ws.cell(r2, 16).alignment = al_center
+        ws.cell(r2, 16).border = Border(top=thin, bottom=thin, left=thin)
+        ws.cell(r2, 17).border = Border(top=thin, bottom=thin, right=thin)
+
+        # ----- แถวที่ 4-5 (r3..r4): หัวตารางพื้นขาวขอบบางสีดำ + ช่อง I แยก Q'ty ลงแถวล่าง -----
+        ws.row_dimensions[r3].height = 14
+        ws.row_dimensions[r4].height = 30
+        for rr in (r3, r4):
+            for cc in range(1, 18):
+                ws.cell(rr, cc).border = box_border
+
+        for col_c, (text, font) in headers.items():
+            c_obj = ws.cell(r3, col_c, text)
+            c_obj.font = font
+            c_obj.alignment = al_center_wrap
+
+        q_cell = ws.cell(r4, 9, "Q'ty")
+        q_cell.font = f_head_sm
+        q_cell.alignment = al_center
+
         ws.merge_cells(start_row=r3, start_column=10, end_row=r4, end_column=14)
         for c in range(1, 18):
             if c != 9 and not 10 <= c <= 14:
                 ws.merge_cells(start_row=r3, start_column=c, end_row=r4, end_column=c)
-        for rr in (r3, r4):
-            for cc in range(18, 22):
-                ws.cell(rr, cc).border = empty_border
-                ws.cell(rr, cc).fill = empty_fill
 
-        # ----- รายการสินค้าในกล่องนี้ (อย่างน้อย 2 แถวเพื่อความโปร่งเหมือนต้นฉบับ) -----
+        # ----- แถวรายการสินค้าในกล่องนี้ (จำนวนแถวตามรายการจริง ไม่มีแถวว่างเกิน) -----
         d1 = top + 5
-        box_data_rows = max(2, len(items))
-        d2 = d1 + box_data_rows - 1
-        for rr in range(d1, d2 + 1):
-            style_row(rr, 5)
+        d2 = d1 + len(items) - 1
 
         w, l, h = (_to_float(box.get(k)) for k in ("width", "length", "height"))
         has_dims = all(v is not None and v > 0 for v in (w, l, h))
@@ -443,84 +523,143 @@ def _write_packing_per_box_sheet(ws, payload: dict) -> None:
 
         for idx, it in enumerate(items):
             r = d1 + idx
+            ws.row_dimensions[r].height = 25
+            for cc in range(1, 18):
+                ws.cell(r, cc).border = box_border
+
             qty = max(_to_int(it.get("qty"), 0), 0)
             part_po = it.get("customerPartNo") or it.get("partNo") or "-"
             part_htc = it.get("haierPartNo") or it.get("partNo") or "-"
             plan = it.get("itemPlan")
-            ws.cell(r, 1, info["label"] if idx == 0 else None)
-            ws.cell(r, 2, idx + 1)
-            ws.cell(r, 3, _num(plan) if isinstance(plan, (int, float)) or str(plan or "").replace(".", "", 1).isdigit() else (plan or "-"))
-            ws.cell(r, 4, it.get("poNo") or default_po)
-            if it.get("itemKey") in open_keys:
-                ws.cell(r, 4).fill = empty_fill
-            ws.cell(r, 5, str(part_po))
-            ws.cell(r, 6, str(part_htc))
-            ws.cell(r, 7, str(it.get("description") or "-"))
-            ws.cell(r, 8, _num(qty / carton))
-            ws.cell(r, 9, qty)
+            plan_val = _num(plan) if isinstance(plan, (int, float)) or str(plan or "").replace(".", "", 1).isdigit() else (plan or "-")
+
+            # A: C / NO. (เฉพาะแถวแรกเมื่อมีหลายลัง เช่น 1-20)
+            c_a = ws.cell(r, 1, info["label"] if (idx == 0 and carton > 1) else None)
+            c_a.font = f_data
+            c_a.alignment = al_center
+
+            # B: ITEM NO.
+            c_b = ws.cell(r, 2, idx + 1)
+            c_b.font = f_data
+            c_b.alignment = al_center
+
+            # C: ITEM PLAN (พื้นม่วงอ่อน #CCC0DA ตัวเลขใหญ่หนา)
+            c_c = ws.cell(r, 3, plan_val)
+            c_c.font = f_big_num
+            c_c.fill = fill_lavender
+            c_c.alignment = al_center
+
+            # D: Customer PO
+            c_d = ws.cell(r, 4, it.get("poNo") or default_po)
+            c_d.font = f_data
+            c_d.alignment = al_center_shrink
+
+            # E: PART P/O
+            c_e = ws.cell(r, 5, str(part_po))
+            c_e.font = f_data
+            c_e.alignment = al_left
+
+            # F: PART HTC
+            c_f = ws.cell(r, 6, str(part_htc))
+            c_f.font = f_data
+            c_f.alignment = al_left
+
+            # G: PART NAME
+            c_g = ws.cell(r, 7, str(it.get("description") or "-"))
+            c_g.font = f_data_name
+            c_g.alignment = al_left
+
+            # H: Q'ty/Box (พื้นเหลืองสด #FFFF00 ตัวเลขใหญ่หนา)
+            c_h = ws.cell(r, 8, _num(qty / carton))
+            c_h.font = f_big_num
+            c_h.fill = fill_yellow
+            c_h.alignment = al_center
+
+            # I: Q'ty (รวมทั้งหมดของรายการนี้ในกลุ่มกล่อง)
+            c_i = ws.cell(r, 9, qty)
+            c_i.font = f_data
+            c_i.alignment = al_center
+
+            # J..N: ขนาด W x L x H (ใส่ X ใน K และ M ทุกแถวเหมือนตัวอย่าง)
+            ws.cell(r, 11, "X").font = f_data
+            ws.cell(r, 11).alignment = al_center
+            ws.cell(r, 13, "X").font = f_data
+            ws.cell(r, 13).alignment = al_center
+
             if idx == 0:
-                ws.cell(r, 11, "X")
-                ws.cell(r, 13, "X")
                 if has_dims:
-                    ws.cell(r, 10, _num(w))
-                    ws.cell(r, 12, _num(l))
-                    ws.cell(r, 14, _num(h))
+                    for col_d, val_d in ((10, _num(w)), (12, _num(l)), (14, _num(h))):
+                        cd = ws.cell(r, col_d, val_d)
+                        cd.font = f_data
+                        cd.alignment = al_center
                 if net is not None:
                     tare = round(gross - net, 4) if gross is not None else None
-                    ws.cell(r, 15, f"={_num(gross)}-{_num(tare)}" if tare is not None and tare > 0 else net)
+                    c_o = ws.cell(r, 15, f"={_num(gross)}-{_num(tare)}" if tare is not None and tare > 0 else net)
+                    c_o.font = f_data
+                    c_o.alignment = al_center
+                    c_o.number_format = "0.00"
                 if gross is not None:
-                    ws.cell(r, 16, gross)
-                ws.cell(r, 17, carton)
+                    c_p = ws.cell(r, 16, gross)
+                    c_p.font = f_data
+                    c_p.alignment = al_center
+                    c_p.number_format = "0.00"
+                c_q = ws.cell(r, 17, carton)
+                c_q.font = f_qbox
+                c_q.alignment = al_center
+                # คอลัมน์คำนวณเสริม R..T นอกพื้นที่พิมพ์ (เหมือนต้นฉบับ)
                 if net is not None:
-                    ws.cell(r, 18, f"=+O{r}*Q{r}")
+                    ws.cell(r, 18, f"=+O{r}*Q{r}").number_format = "0.00"
                 if gross is not None:
-                    ws.cell(r, 19, f"=+P{r}*Q{r}")
+                    ws.cell(r, 19, f"=+P{r}*Q{r}").number_format = "0.00"
                 if has_dims:
-                    ws.cell(r, 20, f"=+Q{r}*J{r}*L{r}*N{r}/1000000")
+                    ws.cell(r, 20, f"=+Q{r}*J{r}*L{r}*N{r}/1000000").number_format = "0.0000"
 
-        # แถวว่างเสริม (กรณีมี 1 พาร์ท): ใส่ X ในช่องขนาดเหมือนต้นฉบับและไม่ระบายเหลือง
-        for rr in range(d1 + len(items), d2 + 1):
-            ws.cell(rr, 4).fill = empty_fill
-            ws.cell(rr, 11, "X")
-            ws.cell(rr, 13, "X")
-
-        # ----- แถว Total (เฉพาะช่อง G = Total และ H = ผลรวม Q'ty/Box ตามต้นฉบับ) -----
+        # ----- แถว Total (G = Total ชิดขวา, H = ผลรวมตัวแดงพื้นเหลืองสด ชิดขวา) -----
         r_total = d2 + 1
-        style_row(r_total, TOTAL_ROW)
-        for cc in range(9, 18):
-            ws.cell(r_total, cc).fill = empty_fill
-        for cc in range(18, 22):
-            ws.cell(r_total, cc).fill = empty_fill
-            ws.cell(r_total, cc).border = empty_border
-        ws.cell(r_total, 7, "Total")
-        ws.cell(r_total, 8, f"=SUM(H{d1}:H{d2})")
+        ws.row_dimensions[r_total].height = 22
+        tot_lbl = ws.cell(r_total, 7, "Total")
+        tot_lbl.font = f_total_lbl
+        tot_lbl.alignment = al_right
 
+        tot_val = ws.cell(r_total, 8, f"=SUM(H{d1}:H{d2})")
+        tot_val.font = f_total_val
+        tot_val.fill = fill_yellow
+        tot_val.alignment = al_right
+        tot_val.number_format = "#,##0"
+
+        # ----- กรอบสี่เหลี่ยมคอลัมน์ G: C/NO. + แถวว่าง + MADE IN THAILAND (และชื่อผู้เช็คคอลัมน์ E) -----
         r_cno = r_total + 1
+        r_mid = r_cno + 1
+        r_footer = r_mid + 1
         ws.row_dimensions[r_cno].height = 24
-        cno_cell = ws.cell(r_cno, 7, f"C/NO. {info['label']}")
-        cno_cell.font = cno_font
-        cno_cell.alignment = center_align
-
-        r_blank = r_cno + 1
-        ws.row_dimensions[r_blank].height = 10
-
-        r_footer = r_blank + 1
+        ws.row_dimensions[r_mid].height = 14
         ws.row_dimensions[r_footer].height = 22
+
+        cno_cell = ws.cell(r_cno, 7, f"C/NO. {info['label']}")
+        cno_cell.font = f_cno
+        cno_cell.alignment = al_center
+        cno_cell.border = Border(top=thin, left=thin, right=thin)
+
+        ws.cell(r_mid, 7).border = Border(left=thin, right=thin)
+
         if checker:
             chk_cell = ws.cell(r_footer, 5, checker)
-            chk_cell.font = footer_font
-            chk_cell.alignment = center_align
-        origin_cell = ws.cell(r_footer, 7, "MADE IN THAILAND")
-        origin_cell.font = footer_font
-        origin_cell.alignment = center_align
+            chk_cell.font = f_checker
+            chk_cell.alignment = al_left
 
+        origin_cell = ws.cell(r_footer, 7, "MADE IN THAILAND")
+        origin_cell.font = f_origin
+        origin_cell.alignment = al_center
+        origin_cell.border = Border(left=thin, right=thin, bottom=thin)
+
+        # แถวว่างคั่นก่อนขึ้นใบถัดไป
         r_sep = r_footer + 1
-        ws.row_dimensions[r_sep].height = 18
+        ws.row_dimensions[r_sep].height = 12
         last_row = r_footer
         top = r_sep + 1
 
-    for c, width in COL_WIDTHS.items():
-        ws.column_dimensions[get_column_letter(c + 1)].width = width
+    for c, width in PER_BOX_COL_WIDTHS.items():
+        ws.column_dimensions[get_column_letter(c)].width = width
 
     ws.page_setup.orientation = ws.ORIENTATION_PORTRAIT
     ws.page_setup.paperSize = ws.PAPERSIZE_A4
@@ -642,19 +781,14 @@ def _parse_date(value):
 
 
 def build_packing_list_xlsx(payload: dict) -> bytes:
-    """สร้างไฟล์ .xlsx ใบ Packing List (mode='normal' = ตารางรวม, mode='per_box' = แยกตารางตามกลุ่มกล่อง)"""
+    """สร้างไฟล์ .xlsx ใบ Packing List เฉพาะชีต PACKING (mode='normal' = ตารางรวม, mode='per_box' = แยกตารางตามกล่อง)"""
     wb = Workbook()
-    confirm = wb.active
-    confirm.title = "confirm"
-    _write_confirm_sheet(confirm, payload)
-    packing_ws = wb.create_sheet("PACKING")
+    packing_ws = wb.active
+    packing_ws.title = "PACKING"
     if payload.get("mode") == "per_box":
         _write_packing_per_box_sheet(packing_ws, payload)
     else:
         _write_packing_sheet(packing_ws, payload)
-    # เปิดไฟล์มาเจอชีต PACKING ก่อน (เหมือนต้นฉบับ)
-    wb.active = 1
-    confirm.sheet_view.tabSelected = False
 
     buffer = BytesIO()
     wb.save(buffer)
