@@ -781,19 +781,14 @@ def _parse_date(value):
 
 
 def build_packing_list_xlsx(payload: dict) -> bytes:
-    """สร้างไฟล์ .xlsx ใบ Packing List (mode='normal' = ตารางรวม, mode='per_box' = แยกตารางตามกลุ่มกล่อง)"""
+    """สร้างไฟล์ .xlsx ใบ Packing List เฉพาะชีต PACKING (mode='normal' = ตารางรวม, mode='per_box' = แยกตารางตามกล่อง)"""
     wb = Workbook()
-    confirm = wb.active
-    confirm.title = "confirm"
-    _write_confirm_sheet(confirm, payload)
-    packing_ws = wb.create_sheet("PACKING")
+    packing_ws = wb.active
+    packing_ws.title = "PACKING"
     if payload.get("mode") == "per_box":
         _write_packing_per_box_sheet(packing_ws, payload)
     else:
         _write_packing_sheet(packing_ws, payload)
-    # เปิดไฟล์มาเจอชีต PACKING ก่อน (เหมือนต้นฉบับ)
-    wb.active = 1
-    confirm.sheet_view.tabSelected = False
 
     buffer = BytesIO()
     wb.save(buffer)
