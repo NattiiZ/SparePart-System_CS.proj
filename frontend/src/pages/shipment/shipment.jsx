@@ -10,7 +10,7 @@ import {
   FileText,
   FileX,
   FolderUp,
-  PackageCheck,
+  Pencil,
   SearchX,
   TriangleAlert,
   Truck,
@@ -503,26 +503,26 @@ export default function ShipmentPage({ onNavigate }) {
 
           <div key={statusFilter} className="table-card fit-fill tab-swap orders-table-card">
             <div className="table-scroll packing-scroll">
-              <table className={`packing-table ${statusFilter === "sent" ? "shipment-sent" : ""}`}>
+              <table className={`packing-table packing-orders-table ${statusFilter === "sent" ? "shipment-sent" : ""}`}>
                 <colgroup>
                   <col className="packing-col-customer" />
                   <col className="packing-col-so" />
-                  <col className="packing-col-items" />
-                  <col className="packing-col-qty" />
-                  <col className="packing-col-week" />
                   {statusFilter === "sent" ? (
                     <>
+                      <col className="shipment-col-detail" />
                       <col className="shipment-col-invoice" />
-                      <col className="shipment-col-date" />
-                      <col className="shipment-col-method" />
+                      <col className="shipment-col-detail" />
+                      <col className="shipment-col-detail" />
                     </>
                   ) : (
                     <>
+                      <col className="packing-col-items" />
+                      <col className="packing-col-qty" />
+                      <col className="packing-col-week" />
                       <col className="packing-col-aging" />
-                      <col className="packing-col-status" />
                     </>
                   )}
-                  <col className={statusFilter === "sent" ? "shipment-col-actions" : "packing-col-actions"} />
+                  <col className="packing-col-actions" />
                 </colgroup>
                 <thead>
                   <tr>
@@ -530,9 +530,8 @@ export default function ShipmentPage({ onNavigate }) {
                       <span className="orders-order-dot-slot" />Customer
                     </th>
                     <th className="packing-th-so">SO</th>
-                    <th className="packing-th-sort packing-th-min-90" title="Number of different parts in this order">Items</th>
+                    {statusFilter !== "sent" && <th className="packing-th-sort packing-th-min-90" title="Number of different parts in this order">Items</th>}
                     <th className="packing-th-sort packing-th-min-90">Q'TY</th>
-                    {sortTh("week", "Week", "packing-th-min-90")}
                     {statusFilter === "sent" ? (
                       <>
                         <th className="packing-th-sort">Invoice No.</th>
@@ -541,8 +540,8 @@ export default function ShipmentPage({ onNavigate }) {
                       </>
                     ) : (
                       <>
+                        {sortTh("week", "Week", "packing-th-min-90")}
                         {sortTh("aging", "Aging (days)", "packing-th-min-110")}
-                        <th className="packing-th-sort packing-th-min-140">Status Sent</th>
                       </>
                     )}
                     <th className="packing-th-sort packing-th-min-180">Actions</th>
@@ -551,13 +550,13 @@ export default function ShipmentPage({ onNavigate }) {
                 <tbody ref={tbodyRef}>
                   {loading ? (
                     <tr className="orders-empty-row">
-                      <td colSpan={statusFilter === "sent" ? 9 : 8} className="empty-state">
+                      <td colSpan={7} className="empty-state">
                         <LoadingCenter>Loading shipment orders...</LoadingCenter>
                       </td>
                     </tr>
                   ) : filtered.length === 0 || noFile || error ? (
                     <tr className="orders-empty-row">
-                      <td colSpan={statusFilter === "sent" ? 9 : 8} />
+                      <td colSpan={7} />
                     </tr>
                   ) : (
                     pageRows.map((g) => {
@@ -577,32 +576,27 @@ export default function ShipmentPage({ onNavigate }) {
                             </div>
                           </td>
                           <td className="packing-cell-so"><Highlight text={g.so} q={searchQ} /></td>
-                          <td className="packing-cell-items">{g.itemCount.toLocaleString()}</td>
+                          {statusFilter !== "sent" && <td className="packing-cell-items">{g.itemCount.toLocaleString()}</td>}
                           <td className="packing-cell-qty" title={hasPl ? `${rec.boxCount} ${rec.boxCount === 1 ? "box" : "boxes"}` : undefined}>
                             {g.totalQty.toLocaleString()}
                           </td>
-                          <td className="packing-cell-week"><Highlight text={g.week} q={searchQ} /></td>
                           {statusFilter === "sent" ? (
                             <>
                               <td className="packing-cell-center"><Highlight text={rec?.invoiceNo || "-"} q={searchQ} /></td>
                               <td className="packing-cell-center">{formatDate(rec?.shipDate)}</td>
                               <td className="packing-cell-center">
-                                {rec?.shipMethod ? <span className="packing-status-tag packing-status-tag-done">{rec.shipMethod}</span> : <span className="orders-dash">-</span>}
+                                {rec?.shipMethod ? <span className="shipment-method-tag">{rec.shipMethod}</span> : <span className="orders-dash">-</span>}
                               </td>
                             </>
                           ) : (
                             <>
+                              <td className="packing-cell-week"><Highlight text={g.week} q={searchQ} /></td>
                               <td className="packing-cell-center">
                                 {g.agingLevel === "muted" || g.daysLeft == null ? (
                                   <span className="orders-dash">-</span>
                                 ) : (
                                   <span className={`orders-aging-value ${AGING_CLASS[g.agingLevel] || ""}`} title="Most overdue item (days from the delivery date)">{g.daysLeft}</span>
                                 )}
-                              </td>
-                              <td className="packing-cell-center">
-                                <div className="packing-status-inline">
-                                  <span className="packing-status-tag packing-status-tag-pending">Pending</span>
-                                </div>
                               </td>
                             </>
                           )}
@@ -612,11 +606,11 @@ export default function ShipmentPage({ onNavigate }) {
                                 {rec && (
                                   <button
                                     type="button"
-                                    className={`packing-action-main ${rec.invoiceNo ? "packing-action-main-view" : ""}`}
+                                    className={`packing-action-main ${rec.invoiceNo ? "packing-action-main-view" : "packing-action-main-price"}`}
                                     onClick={() => openShipForm(g, rec)}
                                     title="Enter invoice, ship date and ship type"
                                   >
-                                    <PackageCheck className="packing-icon-sm" />
+                                    {rec.invoiceNo ? <Pencil className="packing-icon-sm" /> : <Truck className="packing-icon-sm" />}
                                     <span>{rec.invoiceNo ? "Edit" : "Ship"}</span>
                                   </button>
                                 )}

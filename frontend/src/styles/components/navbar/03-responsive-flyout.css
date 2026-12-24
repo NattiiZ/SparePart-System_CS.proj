@@ -83,6 +83,13 @@
     transition: margin-left var(--nav-ease);
   }
 
+  /* ยกเว้นตาราง Orders / Packing / Shipment: เลื่อนไปพร้อมเมนู ไม่จาง (ดู navbar.jsx) */
+  @media (prefers-reduced-motion: no-preference) {
+    .app-page:has(.order-table-container, .packing-orders-table) {
+      transition: margin-left var(--nav-ease);
+    }
+  }
+
   /* ระยะซ้ายเท่ากันทั้งตอนกางและหุบ (โลโก้ ไอคอน avatar อยู่กึ่งกลางแถบ 64px เสมอ) ตอนย่อ/ขยายเปลี่ยนแค่ความกว้าง */
   .sidebar-root {
     overflow-x: hidden;

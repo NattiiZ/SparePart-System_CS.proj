@@ -229,7 +229,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
   }, [groupedOrders]);
 
   const matchesSearch = (group, q) =>
-    !q || [group.customer, group.poNo, group.so, group.week, group.statusLabel, group.aging]
+    !q || [group.customer, group.poNo, group.so, group.week, group.aging]
       .some((v) => String(v || "").toLowerCase().includes(q));
 
   // กรองตาม Week และคำค้นหา
@@ -612,23 +612,15 @@ export default function PackingPage({ currentUser, onNavigate }) {
                             )}
                           </td>
 
-                          {/* สถานะ + ความคืบหน้าการแพ็ค */}
-                          <td className="packing-cell-center">
-                            <div className="packing-status-inline">
-                              <span className={`packing-status-tag ${{ pending: "packing-status-tag-pending", done: "packing-status-tag-done", cancel: "packing-status-tag-cancel" }[group.statusTone] || ""} ${packedProgress(recFor(group)) && recFor(group).status !== "confirmed" && group.statusTone === "pending" ? "packing-status-tag-working" : ""}`}
-                                title={packedProgress(recFor(group)) && recFor(group).status !== "confirmed" && group.statusTone === "pending" ? "Packing in progress" : undefined}>
-                                {group.statusLabel}
-                              </span>
-                              <PackingInfo rec={recFor(group)} sub={group} />
-                            </div>
-                          </td>
-
                           {/* ปุ่มหลัก + เมนู ⋯ อยู่กลางช่องทุกแถว */}
                           <td className="packing-cell-actions">
                             {(() => {
                               const savedRec = recFor(group);
                               const hasSaved = Boolean(savedRec && savedRec.boxCount > 0);
                               const confirmed = savedRec?.status === "confirmed";
+                              // ทำค้างไว้ (ลงกล่องแล้วยังไม่ยืนยัน / ราคายังเป็นฉบับร่าง) = ปุ่ม Continue (ปุ่มเหมือนเดิม มีจุดส้มมุมขวาบน)
+                              const packStarted = hasSaved && !confirmed;
+                              const priceStarted = savedRec?.priceStatus === "draft";
                               const showPrice = canPrice && group.statusTone === "done";
                               // ยืนยันราคาแล้ว = ปุ่ม Price เปลี่ยนเป็น View (แบบเดียวกับ Pack)
                               const priced = savedRec?.priceStatus === "confirmed";
@@ -646,22 +638,23 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                   ) : canPack && !(isAdmin && group.statusTone === "done") ? (
                                     <button
                                       type="button"
-                                      className={`packing-action-main ${confirmed ? "packing-action-main-view" : ""}`}
+                                      className={`packing-action-main ${confirmed ? "packing-action-main-view" : packStarted ? "packing-action-started" : ""}`}
+                                      title={packStarted ? "Packing in progress" : undefined}
                                       onClick={() => openStation(packTarget(group))}
                                     >
                                       <PackageCheck className="packing-icon-sm" />
-                                      <span>{confirmed ? "View" : "Pack"}</span>
+                                      <span>{confirmed ? "View" : packStarted ? "Continue" : "Pack"}</span>
                                     </button>
                                   ) : canPrice ? (
                                     <button
                                       type="button"
-                                      className={`packing-action-main ${priced ? "packing-action-main-view" : "packing-action-main-price"}`}
+                                      className={`packing-action-main ${priced ? "packing-action-main-view" : "packing-action-main-price"} ${priceStarted ? "packing-action-started" : ""}`}
                                       disabled={!showPrice}
-                                      title={!showPrice ? "Available once packing is finished" : priced ? "View price" : "Set price"}
+                                      title={!showPrice ? "Available once packing is finished" : priced ? "View price" : priceStarted ? "Price not confirmed yet" : "Set price"}
                                       onClick={() => handleOpenPrice(group)}
                                     >
                                       <CircleDollarSign className="packing-icon-sm" />
-                                      <span>{priced ? "View" : "Price"}</span>
+                                      <span>{priced ? "View" : priceStarted ? "Continue" : "Price"}</span>
                                     </button>
                                   ) : null}
                                   {/* งานรอง (ดูใบ Packing List / ราคา) อยู่ในเมนู ⋯ ไม่มีก็เว้นช่องไว้ ปุ่มหลักตรงแนวทุกแถว */}
@@ -670,6 +663,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
                                       hasSaved && { label: "Packing list", icon: FileText, onClick: () => openPackingList(packTarget(group).key) },
                                       // แอดมิน แถวที่แพ็คเสร็จแล้ว: ปุ่มหลักเป็นราคา ดูโต๊ะแพ็คอยู่ในเมนู ⋯
                                       isAdmin && group.statusTone === "done" && !(isPicked(group) && pickedSubs.length >= 2) && { label: "View packing", icon: PackageCheck, onClick: () => openStation(packTarget(group)) },
+                                      hasSaved && { label: "Status detail", icon: Info, panel: <PackingInfo rec={savedRec} sub={group} /> },
                                     ].filter(Boolean)}
                                   />
                                   </span>
@@ -687,7 +681,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
     const shown = expanded.has(po.key) || po.subs.some(soHit);
     // กำลังหุบ: ปุ่ม/สีแถวกลับเป็นปิดทันที แต่แถว SO ยังอยู่จนแอนิเมชันจบ
     const open = shown && !leaving;
-    const tone = { pending: "packing-status-tag-pending", done: "packing-status-tag-done", cancel: "packing-status-tag-cancel" }[po.statusTone] || "";
     const head = (
       <tr
         key={po.key}
@@ -780,26 +773,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
             </span>
           )}
         </td>
-        <td className="packing-cell-center">
-          <div className="packing-status-inline">
-            {/* แพ็คเสร็จแค่บาง SO = บอกจำนวนที่เสร็จแทนคำว่า Pending */}
-            {po.statusTone === "pending" && po.doneSubs > 0 ? (
-              <span className="packing-status-tag packing-status-tag-pending packing-status-tag-working" title={`${po.doneSubs} of ${po.activeSubs} SO/week finished`}>
-                <span className="packing-status-count">{po.doneSubs}/{po.activeSubs}</span>
-                <span>Finish</span>
-              </span>
-            ) : (
-              /* ยังไม่มี SO ไหนเสร็จแต่เริ่มแพ็คแล้ว = Pending เส้นประ */
-              (() => {
-                const working = po.statusTone === "pending" && po.subs.some((g) => g.statusTone === "pending" && packedProgress(recFor(g)) && recFor(g).status !== "confirmed");
-                return (
-                  <span className={`packing-status-tag ${tone} ${working ? "packing-status-tag-working" : ""}`} title={working ? "Packing in progress" : undefined}>{po.statusLabel}</span>
-                );
-              })()
-            )}
-            <span className="packing-info-slot" aria-hidden="true" />
-          </div>
-        </td>
         <td className="packing-cell-actions">
           <div className="packing-action-group">
             {/* ปุ่มแพ็คที่เลือกอยู่ที่แถบล่างที่เดียว แถว PO กางดู SO ได้เสมอ */}
@@ -825,7 +798,7 @@ export default function PackingPage({ currentUser, onNavigate }) {
     if (po.hiddenSubs > 0) {
       rows.push(
         <tr key={`${po.key}__hidden`} className={`packing-subRow packing-subHiddenRow ${leaving ? "packing-subRowOut" : ""}`}>
-          <td colSpan={8} className="packing-subHidden">
+          <td colSpan={7} className="packing-subHidden">
             +{po.hiddenSubs} more SO/week not in this filter
           </td>
         </tr>
@@ -925,9 +898,9 @@ export default function PackingPage({ currentUser, onNavigate }) {
               {showBusy && <LoadingCenter local>Updating...</LoadingCenter>}
               <div ref={tableScrollRef} className={`table-scroll packing-scroll ${showBusy ? "orders-no-pointer" : ""}`}>
                 {/* ความกว้างคอลัมน์ตายตัว (CSS) ไม่ขึ้นกับแถวที่แสดง ค้นหา/กรองแล้วตารางไม่ขยับ */}
-                <table className="packing-table">
+                <table className="packing-table packing-orders-table">
                   <colgroup>
-                    {["packing-col-customer", "packing-col-so", "packing-col-items", "packing-col-qty", "packing-col-week", "packing-col-aging", "packing-col-status", "packing-col-actions"].map((c) => (
+                    {["packing-col-customer", "packing-col-so", "packing-col-items", "packing-col-qty", "packing-col-week", "packing-col-aging", "packing-col-actions"].map((c) => (
                       <col key={c} className={c} />
                     ))}
                   </colgroup>
@@ -941,7 +914,6 @@ export default function PackingPage({ currentUser, onNavigate }) {
                       <th className="packing-th-sort packing-th-min-90">Q'TY</th>
                       {sortTh("week", "Week", "packing-th-min-90")}
                       {sortTh("aging", "Aging (days)", "packing-th-min-110")}
-                      <th className="packing-th-sort packing-th-min-140">Status Packed</th>
                       <th className="packing-th-sort packing-th-min-180">Actions</th>
                     </tr>
                   </thead>
@@ -950,14 +922,14 @@ export default function PackingPage({ currentUser, onNavigate }) {
                     {/* มีข้อมูลแล้วแต่รายการยังวาดไม่เสร็จ (ตอนเปิดหน้า) = โชว์โหลดหมุนแทนตารางว่าง */}
                     {loading || (filteredGroups.length > 0 && shownGroups.length === 0) ? (
                       <tr>
-                        <td colSpan={8} className="empty-state orders-empty-cell">
+                        <td colSpan={7} className="empty-state orders-empty-cell">
                           <LoadingCenter>Loading orders...</LoadingCenter>
                         </td>
                       </tr>
                     ) : noFile || error || filteredGroups.length === 0 ? (
                       // ข้อความจริงอยู่ใน overlay ด้านล่าง (เหมือนหน้า Orders) แถวนี้แค่กันความสูง
                       <tr className="orders-empty-row">
-                        <td colSpan={8} />
+                        <td colSpan={7} />
                       </tr>
                     ) : (
                       shownGroups.flatMap(renderPo)

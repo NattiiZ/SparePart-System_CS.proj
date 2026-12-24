@@ -83,6 +83,12 @@ export default function Navbar({ currentMenu = "overview", onSelectMenu: selectM
       apply();
       return;
     }
+    // ตาราง Orders / Packing / Shipment: ไม่จาง เนื้อหาเลื่อนตามเมนู (transition ของ .app-page ใน 03-responsive-flyout.css)
+    // Orders ยืด/หดเฉพาะ Part Description, Packing / Shipment เฉพาะ Customer ถึง Aging
+    if (page.querySelector(".order-table-container, .packing-orders-table")) {
+      apply();
+      return;
+    }
     // จางลงเบาๆ พร้อมเลื่อนไปทางที่เนื้อหากำลังจะไป แล้วโผล่จากอีกด้านเลื่อนเข้าที่ (ทิศเดียวกับการเคลื่อนของเมนู)
     // ตัดส่วนที่ล้นแนวนอนระหว่างเลื่อน ไม่ให้ scrollbar ของหน้าโผล่/หายแล้วทำให้ตารางขยับ
     const root = document.documentElement;

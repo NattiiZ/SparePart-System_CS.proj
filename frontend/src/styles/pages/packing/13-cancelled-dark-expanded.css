@@ -227,19 +227,6 @@ html[data-theme="dark"] .packing-poRowOpen td:first-child {
   background: var(--color-amber-50);
 }
 
-/* แท็ก "1/2 Finish": ตัวเลขเป็นป้ายเล็กเข้มชัด เว้นระยะจากคำ */
-.packing-status-count {
-  display: inline-block;
-  margin-right: 5px;
-  padding: 0 5px;
-  border-radius: 3px;
-  background: color-mix(in srgb, currentColor 16%, transparent);
-  font-weight: 800;
-  font-size: 11.5px;
-  line-height: 14px;
-  font-variant-numeric: tabular-nums;
-}
-
 /* แถว "มีอีก N ใบที่ไม่อยู่ในตัวกรอง": ข้อความเล็กสีเทา ย่อหน้าเท่าแถวย่อย ไม่มีเส้นโยง */
 .packing-subHiddenRow td:first-child::before, .packing-subHiddenRow td:first-child::after {
   content: none;

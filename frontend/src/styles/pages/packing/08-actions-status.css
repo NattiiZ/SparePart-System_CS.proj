@@ -105,33 +105,6 @@ html[data-theme="dark"] .packing-action-icon-price:hover {
   gap: 5px;
 }
 
-.packing-status-tag {
-  display: inline-block;
-  padding: 3px 10px;
-  border: 1px solid;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.packing-status-tag-pending {
-  background: var(--t-fffbeb, #fffbeb);
-  color: var(--t-b45309, #b45309);
-  border-color: var(--t-fde68a, #fde68a);
-}
-
-.packing-status-tag-done {
-  background: var(--t-ecfdf5, #ecfdf5);
-  color: var(--t-047857, #047857);
-  border-color: var(--t-a7f3d0, #a7f3d0);
-}
-
-.packing-status-tag-cancel {
-  background: var(--t-fef2f2, #fef2f2);
-  color: var(--t-b91c1c, #b91c1c);
-  border-color: var(--t-fecaca, #fecaca);
-}
-
 .packing-progress-chip {
   display: inline-flex;
   align-items: center;
@@ -185,7 +158,6 @@ html[data-theme="dark"] .packing-action-icon-price:hover {
 .packing-progress-pop {
   position: fixed;
   z-index: 70;
-  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -208,10 +180,8 @@ html[data-theme="dark"] .packing-action-icon-price:hover {
 .packing-progress-pop dl {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 4px 12px;
-  margin: 8px 0 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--color-slate-100);
+  gap: 2px 12px;
+  margin: 4px 0 0;
 }
 
 .packing-progress-pop dt {
@@ -224,7 +194,7 @@ html[data-theme="dark"] .packing-action-icon-price:hover {
   color: var(--color-slate-800);
 }
 
-/* ปุ่มหลักของฝ่ายขาย (Price) */
+/* ปุ่มหลักของฝ่ายขาย (Price / Ship) */
 .packing-action-main-price {
   background: #0f766e;
 }
@@ -241,65 +211,26 @@ html[data-theme="dark"] .packing-action-main.packing-action-main-price:not(:disa
   background: #0d9488;
 }
 
-/* ป้ายสถานะ + ปุ่ม i ในบรรทัดเดียว */
-.packing-status-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+/* ปุ่ม Continue (งานทำค้าง): จุดส้มมุมขวาบนแบบจุดแจ้งเตือน */
+.packing-action-started {
+  position: relative;
 }
 
-.packing-info-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--color-slate-400);
-  cursor: pointer;
-}
-
-.packing-info-btn svg {
-  width: 14px;
-  height: 14px;
-}
-
-.packing-info-btn:hover, .packing-info-btn-on {
-  background: var(--color-slate-100);
-  color: var(--t-0c5ca8, #0c5ca8);
+.packing-action-started:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f59e0b;
+  pointer-events: none;
 }
 
 .packing-qty-packed {
   color: var(--t-0c5ca8, #0c5ca8);
   font-weight: 700;
-}
-
-/* ป้ายสถานะกว้างเท่ากันทุกแบบ + ช่องปุ่ม i ตายตัว → ตรงแนวทุกแถว */
-.packing-status-inline .packing-status-tag {
-  min-width: 64px;
-  text-align: center;
-}
-
-.packing-info-slot {
-  display: inline-block;
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-}
-
-/* สถานะอยู่กลางคอลัมน์ ปุ่ม i ต่อท้ายโดยไม่ดันป้ายออกจากกลาง */
-.packing-status-inline {
-  position: relative;
-}
-
-.packing-status-inline > .packing-info-btn, .packing-status-inline > .packing-info-slot {
-  position: absolute;
-  left: calc(100% + 4px);
-  top: 50%;
-  transform: translateY(-50%);
 }
 
 /* Q'TY ระหว่างแพ็ค: ตัวเลข แพ็คแล้ว / ทั้งหมด + แถบความคืบหน้าบางๆ ด้านล่าง */
@@ -354,12 +285,6 @@ html[data-theme="dark"] .packing-action-main.packing-action-main-price:not(:disa
 
 .packing-qty-full .packing-qty-bar > span {
   background: var(--t-10b981, #10b981);
-}
-
-/* กำลังแพ็คอยู่ (มีของในกล่องแล้วแต่ยังไม่ออกใบ): ขอบเส้นประ */
-.packing-status-tag.packing-status-tag-working {
-  border-style: dashed;
-  border-color: currentColor;
 }
 
 /* เลขยาว (เช่น 1,250/12,000): ตัวเล็กลง ไม่ล้นคอลัมน์ */

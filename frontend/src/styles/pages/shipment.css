@@ -111,40 +111,57 @@
 }
 
 /* ===== แท็บ Shipped =====
-   ใช้ตารางของหน้า Packing แต่มี 9 คอลัมน์ (ยกเลิกกฎตำแหน่งคอลัมน์เฉพาะของ Packing) */
+   ใช้ตารางและความกว้างของหน้า Packing (07-table-layout.css) มี 7 คอลัมน์เท่าแท็บ Not Shipped
+   Customer, SO และปุ่ม Actions จึงตรงกับแท็บนั้นเอง
+   --sent-area = ที่ของ Items ถึง Aging เดิม แบ่งให้ Q'TY / Ship Date / Ship type ช่องละ 22% และ Invoice No. 34% */
 .shipment-sent {
-  min-width: 1180px !important;
+  --sent-area: calc(var(--detail-col) * 4);
 }
 
-.shipment-sent.shipment-sent tr > :nth-child(n + 2) {
-  padding-left: 4px !important;
-  padding-right: 4px !important;
+@media (min-width: 1024px) {
+  .shipment-sent {
+    --sent-area: calc(var(--detail-col) * 4 + var(--so-base));
+  }
 }
 
-.shipment-sent.shipment-sent tr > :last-child {
-  padding-left: 16px !important;
-  padding-right: 50px !important;
+.shipment-sent .shipment-col-detail {
+  width: calc(var(--sent-area) * 0.22);
 }
 
-.shipment-sent.shipment-sent th:nth-child(7) {
-  overflow: hidden !important;
+.shipment-sent .shipment-col-invoice {
+  width: calc(var(--sent-area) * 0.34);
 }
 
-/* ===== ความกว้างคอลัมน์ ===== */
-.shipment-col-invoice { width: 150px; }
-.shipment-col-date    { width: 120px; }
-.shipment-col-method  { width: 120px; }
-.shipment-col-actions { width: 170px; }
+/* ช่องว่างซ้ายขวาของเลข Invoice ใกล้เคียงกัน: วันที่กว้างกว่าตัวเลข Q'TY จึงขยับเลข Invoice ไปซ้าย */
+.shipment-sent.shipment-sent tr > :nth-child(4) {
+  padding-right: 28px !important;
+}
 
-/* มือถือ: แท็บ Shipped คอลัมน์แคบลง ฟอร์มช่องกรอกไม่ทำให้ iOS ซูมหน้า */
+/* Ship type: แท็กพื้นอ่อนไม่มีขอบ กว้างเท่ากันทุกประเภท */
+.shipment-method-tag {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 64px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--color-slate-100);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  color: var(--color-slate-700);
+}
+
+/* มือถือ: แท็บ Shipped เผื่อที่ให้เลข Invoice ฟอร์มช่องกรอกไม่ทำให้ iOS ซูมหน้า */
 @media (max-width: 767px) {
   .shipment-sent {
-    min-width: 940px !important;
+    --sent-area: 400px;
+    min-width: 840px !important;
   }
 
-  .shipment-col-invoice { width: 120px; }
-  .shipment-col-date    { width: 90px; }
-  .shipment-col-method  { width: 90px; }
+  .shipment-sent.shipment-sent tr > :nth-child(4) {
+    padding-right: 4px !important;
+  }
 
   .shipment-form {
     gap: 12px;

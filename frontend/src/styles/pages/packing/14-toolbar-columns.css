@@ -48,10 +48,6 @@
   min-width: 110px !important;
 }
 
-.packing-th-min-140 {
-  min-width: 140px !important;
-}
-
 .packing-th-min-180 {
   min-width: 180px !important;
 }
@@ -151,10 +147,6 @@
     min-width: 72px !important;
   }
 
-  .packing-th-min-140 {
-    min-width: 120px !important;
-  }
-
   .packing-th-min-180 {
     min-width: 160px !important;
   }
@@ -166,7 +158,7 @@
     --detail-col: 48px;
     --name-col: 184px;
     --name-rest: 0px;
-    min-width: 740px;
+    min-width: 660px;
   }
 
   .packing-table .packing-col-aging {
@@ -195,8 +187,7 @@
     min-width: 0 !important;
   }
 
-  .packing-table tr > :nth-child(2),
-  .packing-table tr > :nth-child(7) {
+  .packing-table tr > :nth-child(2) {
     padding-left: 4px !important;
     padding-right: 4px !important;
   }

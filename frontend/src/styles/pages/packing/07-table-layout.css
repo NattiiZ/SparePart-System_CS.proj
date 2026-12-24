@@ -21,9 +21,8 @@
   white-space: nowrap;
 }
 
-/* 4 บล็อก: PO | SO | Items-Aging | Status + Actions
-   ช่องว่าง PO-SO, SO-Items, Aging-Status, Status-Actions เท่ากันทุกจอ:
-   SO กับ Status ไม่ตั้งความกว้าง = แบ่งพื้นที่ที่เหลือเท่ากัน ช่องอื่นเป็น px
+/* 4 บล็อก: PO | SO | Items-Aging | Actions
+   จอคอม: ช่อง SO กว้างตามสูตรใน @media ด้านล่าง ที่เหลือแบ่งให้ Items-Aging เท่ากัน / จอเล็กกว่านั้น SO รับที่ว่างทั้งหมด
    ปรับได้ 3 ค่า: --action-btn (ความกว้างปุ่มหลัก) --detail-col (ระยะในบล็อกรายละเอียด ยิ่งแคบ ช่องว่างระหว่างบล็อกยิ่งกว้าง) และ --name-col (ช่องชื่อ)
    274px = จุดจบของชื่อลูกค้าความยาวทั่วไป ใช้เป็นขอบขวาของบล็อก PO */
 .packing-table {
@@ -38,7 +37,7 @@
   width: var(--name-col);
 }
 
-.packing-col-so, .packing-col-status {
+.packing-col-so {
   width: auto;
 }
 
@@ -93,27 +92,75 @@
   padding-right: max(0px, var(--name-rest) - (var(--detail-col) - 15px) / 2) !important;
 }
 
-.packing-table tr > :nth-child(7) {
-  padding-left: max(0px, 15px + var(--name-rest) - (var(--detail-col) - 25px) / 2) !important;
-  padding-right: 0 !important;
-}
-
-.packing-table th:nth-child(6), .packing-table th:nth-child(7) {
+/* ไอคอนเรียง Aging ล้นเข้าช่อง Actions ต้องอยู่เหนือหัวช่องถัดไป */
+.packing-table th:nth-child(6) {
   overflow: visible !important;
-  z-index: 21 !important;
+  z-index: 22 !important;
   white-space: nowrap !important;
 }
 
-.packing-table th:nth-child(6) {
-  z-index: 22 !important;
-}
-
-/* ไอคอนเรียง Aging ล้นเข้าช่อง Status ต้องอยู่เหนือหัวช่องถัดไป */
-
-/* หัว Status Packed กว้างกว่าป้ายเล็กน้อย */
-.packing-table tr > :nth-child(8) {
+/* ช่อง Actions */
+.packing-table tr > :nth-child(7) {
   padding-left: calc(15px + var(--name-rest)) !important;
   padding-right: 50px !important;
+}
+
+/* หน้า Packing และ Shipment (แท็บ Shipped แบ่งช่องกลางใหม่ใน shipment.css) ตอนย่อเมนูซ้าย: ได้ที่ว่างเพิ่ม 200 - 64 = 136px (--nav-gain)
+   --block-shift = ก้อน Items ถึง Aging ขยับซ้าย (ช่อง Actions กว้างขึ้นเท่านี้ แต่ปุ่มอยู่ตำแหน่งเดิมบนจอ)
+   --so-gain = ช่อง SO กว้างขึ้น (ข้อความ SO ขยับซ้าย = --block-shift + ครึ่งหนึ่งของค่านี้) ที่เหลือให้ Customer
+   --so-base = ครึ่งหนึ่งของที่เหลือ เป็นช่อง SO / อีกครึ่งแบ่งให้ Items ถึง Aging ช่องละเท่ากัน (shipment.css ใช้ค่านี้ด้วย): 298px = เมนู 200px + ขอบหน้า/แถบเลื่อน 98px
+   จังหวะต้องเท่ากับ .app-page (03-responsive-flyout.css) / จอแคบที่ตารางยังต้องเลื่อน ได้เฉพาะส่วนที่เกินความกว้างขั้นต่ำ 965px */
+@property --nav-gain {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@media (min-width: 1024px) {
+  .packing-orders-table {
+    --table-min: 1040px;
+    --nav-gain: 0px;
+    --so-base: calc((max(100vw - 298px, var(--table-min)) - var(--name-col) - 4 * var(--detail-col) - 66px - var(--name-rest) - var(--action-btn)) / 2);
+    --so-gain: calc(var(--nav-gain) * 0.35);
+    --block-shift: calc(var(--nav-gain) * 0.18);
+  }
+
+  .page-collapsed .packing-orders-table {
+    --nav-gain: clamp(0px, 100vw - 1127px, 136px);
+  }
+
+  .packing-orders-table .packing-col-customer {
+    width: calc(var(--name-col) + var(--nav-gain) - var(--so-gain) - var(--block-shift));
+  }
+
+  .packing-orders-table .packing-col-so {
+    width: calc(var(--so-base) + var(--so-gain));
+  }
+
+  .packing-orders-table .packing-col-items, .packing-orders-table .packing-col-qty,
+  .packing-orders-table .packing-col-week, .packing-orders-table .packing-col-aging {
+    width: calc(var(--detail-col) + var(--so-base) / 4);
+  }
+
+  .packing-orders-table .packing-col-actions {
+    width: auto;
+  }
+
+  .packing-orders-table tr > :nth-child(7) {
+    padding-left: calc(15px + var(--name-rest) + var(--block-shift)) !important;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1399px) {
+  .packing-orders-table {
+    --table-min: 965px;
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .packing-orders-table {
+    transition: --nav-gain var(--nav-ease);
+  }
 }
 
 /* 50px = ปุ่ม ⋯ 36px + ขอบขวา 14px */

@@ -95,11 +95,23 @@
 
 /* เท่ากันทั้ง Spare Part / Door Foam */
 
-/* --desc-fit คำนวณใน orders.jsx ให้ Week จบพอดีขอบตาราง / 190px = กว้างขั้นต่ำ */
+/* --desc-fit คำนวณใน orders.jsx ให้ Week จบพอดีขอบตาราง / --desc-min = กว้างขั้นต่ำ (จอคอม 100px, จอเล็กกว่านั้นตารางต้องเลื่อนอยู่แล้ว ใช้ 190px) */
+.order-table {
+  --desc-min: 190px;
+}
+
+@media (min-width: 1024px) {
+  .order-table {
+    --desc-min: 100px;
+  }
+}
+
 .orders-th-desc {
-  width: max(190px, var(--desc-fit, 190px)) !important;
-  min-width: max(190px, var(--desc-fit, 190px)) !important;
-  max-width: max(190px, var(--desc-fit, 190px)) !important;
+  width: max(var(--desc-min), var(--desc-fit, 190px)) !important;
+  min-width: max(var(--desc-min), var(--desc-fit, 190px)) !important;
+  max-width: max(var(--desc-min), var(--desc-fit, 190px)) !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Haier Part / Customer Part กว้างเท่ากัน */
@@ -133,7 +145,7 @@
 }
 
 .orders-cell-desc {
-  max-width: max(190px, var(--desc-fit, 190px)) !important;
+  max-width: max(var(--desc-min), var(--desc-fit, 190px)) !important;
   overflow: hidden !important;
   text-overflow: ellipsis;
 }
