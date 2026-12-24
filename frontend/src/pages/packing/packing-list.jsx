@@ -259,8 +259,8 @@ export default function PackingListModal({
                       <Table2 className="packing-pl-icon" />
                     </span>
                     <span className="packing-pl-export-opt-text">
-                      <strong>Standard Packing List</strong>
-                      <span>All boxes combined in one table</span>
+                      <strong>All boxes</strong>
+                      <span>1 table</span>
                     </span>
                   </button>
 
@@ -275,10 +275,10 @@ export default function PackingListModal({
                       <Layers className="packing-pl-icon" />
                     </span>
                     <span className="packing-pl-export-opt-text">
-                      <strong>Split by Box</strong>
+                      <strong>By box</strong>
                       <span>
                         {boxGroupCount > 0
-                          ? `1 table per box (${boxGroupCount} ${boxGroupCount === 1 ? "table" : "tables"})`
+                          ? `${boxGroupCount} ${boxGroupCount === 1 ? "table" : "tables"}`
                           : "No boxes packed yet"}
                       </span>
                     </span>
