@@ -212,6 +212,9 @@ def _summary(rec: PackingList, view: dict) -> dict:
         "updatedBy": _person(rec.saved_by, rec.saver),
         "confirmedAt": _iso(rec.confirmed_at),
         "confirmedBy": _person(rec.confirmed_by, rec.confirmer),
+        # ใคร/เมื่อไหร่ ของราคา (หน้าต่าง Status detail)
+        "priceAt": _iso(rec.price_confirmed_at or rec.price_saved_at),
+        "priceBy": _person(rec.price_confirmed_by, rec.price_confirmer) if rec.price_confirmed_at else _person(rec.price_saved_by, rec.price_saver),
         "invoiceNo": rec.invoice_no,
         "shipDate": rec.ship_date.isoformat() if rec.ship_date else None,
         "shipMethod": rec.ship_method,

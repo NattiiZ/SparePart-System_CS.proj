@@ -146,11 +146,6 @@ html[data-theme="dark"] .packing-po-expand:hover, html[data-theme="dark"] .packi
   border-color: var(--color-slate-400);
 }
 
-/* ป้ายสถานะกว้างเท่ากันทุกแถว (รวม "2/3 Finish") */
-.packing-status-inline .packing-status-tag {
-  min-width: 84px;
-}
-
 /* ค่าที่สรุปจากหลาย SO ในแถว PO (SO / Week / Aging): พื้นจางสีเดียวกับตัวเลข + เส้นประใต้ = ค่ารวม ชี้ดูรายละเอียด */
 .packing-multi-val {
   display: inline-block;
